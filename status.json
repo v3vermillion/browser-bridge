@@ -1,0 +1,19 @@
+{
+  "id": "s1210175829",
+  "state": "starting",
+  "config": {
+    "device": "desktop",
+    "browser": "chromium",
+    "detail": 2,
+    "idleMinutes": 10,
+    "maxMinutes": 25,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": false,
+    "url": "https://sfb-value.forgetraining.workers.dev/"
+  },
+  "startedAt": "2026-12-10T17:59:01.896Z",
+  "endsAt": "2026-12-10T18:24:01.896Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-10T17:59:02.402Z"
+}

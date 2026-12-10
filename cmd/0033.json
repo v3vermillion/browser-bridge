@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "document.body.innerText.split(\"Finish\")[0].replace(/\\n/g,\" \")+\" || \"+[...document.querySelectorAll(\"[aria-label^=Remove]\")].map(b=>b.getAttribute(\"aria-label\")).join(\"; \")", "shot": false}

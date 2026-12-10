@@ -1,0 +1,87 @@
+{
+  "seq": "36.5",
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Home",
+      "href": null,
+      "box": [
+        1334,
+        5,
+        71,
+        35
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "input",
+      "role": null,
+      "type": "password",
+      "name": "",
+      "href": null,
+      "box": [
+        433,
+        373,
+        560,
+        56
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "input",
+      "role": null,
+      "type": "password",
+      "name": "",
+      "href": null,
+      "box": [
+        433,
+        506,
+        560,
+        56
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "button",
+      "role": null,
+      "type": "submit",
+      "name": "Save password",
+      "href": null,
+      "box": [
+        433,
+        562,
+        267,
+        60
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 68
+}

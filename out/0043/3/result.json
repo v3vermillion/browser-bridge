@@ -1,0 +1,387 @@
+{
+  "seq": "43.3",
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Home",
+      "href": null,
+      "box": [
+        1334,
+        5,
+        71,
+        35
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Add an item",
+      "href": null,
+      "box": [
+        20,
+        203,
+        181,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Print the list",
+      "href": null,
+      "box": [
+        213,
+        203,
+        165,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Save a backup copy",
+      "href": null,
+      "box": [
+        390,
+        203,
+        244,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Load a backup copy",
+      "href": null,
+      "box": [
+        646,
+        203,
+        243,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Make an Excel copy",
+      "href": null,
+      "box": [
+        901,
+        203,
+        241,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change password",
+      "href": null,
+      "box": [
+        1155,
+        203,
+        222,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Instructions",
+      "href": null,
+      "box": [
+        20,
+        264,
+        161,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Lock and leave",
+      "href": null,
+      "box": [
+        193,
+        264,
+        194,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "input",
+      "role": null,
+      "type": "text",
+      "name": "",
+      "href": null,
+      "box": [
+        81,
+        322,
+        520,
+        56
+      ],
+      "covered": false
+    },
+    {
+      "ref": 11,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Air freshener",
+      "href": null,
+      "box": [
+        1185,
+        480,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 12,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Air freshener",
+      "href": null,
+      "box": [
+        1299,
+        480,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 13,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 1-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1185,
+        551,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 14,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 1-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1299,
+        551,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 15,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 6-pack 4 oz",
+      "href": null,
+      "box": [
+        1185,
+        614,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 16,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 6-pack 4 oz",
+      "href": null,
+      "box": [
+        1299,
+        614,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 17,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 12-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1185,
+        677,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 18,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 12-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1299,
+        677,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 19,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 24 oz",
+      "href": null,
+      "box": [
+        1185,
+        740,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 20,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 24 oz",
+      "href": null,
+      "box": [
+        1299,
+        740,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 21,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 48 oz",
+      "href": null,
+      "box": [
+        1185,
+        803,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 22,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 48 oz",
+      "href": null,
+      "box": [
+        1299,
+        803,
+        98,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 23,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Bagels",
+      "href": null,
+      "box": [
+        1185,
+        866,
+        109,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 24,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Bagels",
+      "href": null,
+      "box": [
+        1299,
+        866,
+        98,
+        41
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 9634,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 69
+}

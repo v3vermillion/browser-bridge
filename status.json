@@ -1,6 +1,6 @@
 {
   "id": "s1210175829",
-  "state": "ready",
+  "state": "ended",
   "config": {
     "device": "desktop",
     "browser": "chromium",
@@ -15,6 +15,7 @@
   "startedAt": "2026-12-10T17:59:01.896Z",
   "endsAt": "2026-12-10T18:24:01.896Z",
   "lastSeq": 43,
-  "updatedAt": "2026-12-10T18:06:34.125Z",
-  "url": "https://sfb-value.forgetraining.workers.dev/"
+  "updatedAt": "2026-12-10T18:16:34.180Z",
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "reason": "idle timeout"
 }

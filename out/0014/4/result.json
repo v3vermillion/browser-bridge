@@ -1,0 +1,25 @@
+{
+  "seq": "14.4",
+  "action": "type",
+  "ok": false,
+  "files": [
+    "shot.jpg"
+  ],
+  "error": "locator.fill: Error: Element is not an <input>, <textarea>, <select> or [contenteditable] and does not have a role allowing [aria-readonly]",
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 31
+}

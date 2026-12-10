@@ -1,0 +1,127 @@
+{
+  "what": "tap 3",
+  "zero": "the tap",
+  "realMs": 1200,
+  "pageMs": 1200,
+  "slowmo": 1,
+  "conditions": [],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 2,
+  "clock": "ms relative to t = 0 on the page clock; frames use the compositor swap time",
+  "frames": {
+    "source": "screencast (frames as Chromium paints them)",
+    "received": 5,
+    "inWindow": 5,
+    "picked": 4,
+    "pageFrames": 91,
+    "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+  },
+  "motion": {
+    "startsAt": 21,
+    "endsAt": 21,
+    "stillMovingAtEnd": false,
+    "biggestChangeAt": 21
+  },
+  "region": null,
+  "explained": {
+    "animatedElements": 0,
+    "media": 0,
+    "elsewhere": 100
+  },
+  "animations": [],
+  "webFontsLoaded": [],
+  "animationsNotRunning": 0,
+  "layoutShifts": [
+    {
+      "t": 3,
+      "value": 0.0277,
+      "afterInput": true,
+      "sources": [
+        {
+          "element": "div#find",
+          "fromY": 205,
+          "toY": 198,
+          "fromH": 681,
+          "toH": 681
+        },
+        {
+          "element": "div.row.end",
+          "fromY": 416,
+          "toY": 516,
+          "fromH": 49,
+          "toH": 49
+        },
+        {
+          "element": "span#running-count.total-count",
+          "fromY": 81,
+          "toY": 81,
+          "fromH": 27,
+          "toH": 27
+        }
+      ]
+    }
+  ],
+  "longTasks": [],
+  "load": null,
+  "media": {
+    "libraries": [],
+    "videos": [],
+    "canvases": [],
+    "iframes": [],
+    "gifs": []
+  },
+  "notes": [],
+  "motionMeasuredIn": "the whole screen",
+  "frameMeta": [
+    {
+      "file": "frames/001_m00293ms.jpg",
+      "t": -293,
+      "y": 0,
+      "why": "first"
+    },
+    {
+      "file": "frames/002_m00197ms.jpg",
+      "t": -197,
+      "y": 0,
+      "why": "before motion"
+    },
+    {
+      "file": "frames/003_00021ms.jpg",
+      "t": 21,
+      "y": 0,
+      "why": "motion starts · biggest change · motion ends"
+    },
+    {
+      "file": "frames/005_01016ms.jpg",
+      "t": 1016,
+      "y": 0,
+      "why": "last"
+    }
+  ],
+  "changeSeries": [
+    [
+      -293,
+      0
+    ],
+    [
+      -197,
+      0
+    ],
+    [
+      21,
+      7.6558
+    ],
+    [
+      517,
+      0
+    ],
+    [
+      1016,
+      0
+    ]
+  ]
+}

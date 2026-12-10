@@ -1,0 +1,30 @@
+{
+  "seq": 13,
+  "action": "evaluate",
+  "ok": true,
+  "files": [],
+  "value": {
+    "active": "qty",
+    "val": "30",
+    "sel": [
+      0,
+      2
+    ]
+  },
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 2
+}

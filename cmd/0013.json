@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "(()=>({active:document.activeElement.id, val:document.getElementById(\"qty\").value, sel:[document.activeElement.selectionStart,document.activeElement.selectionEnd]}))()", "shot": false}

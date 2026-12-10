@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "(()=>{const b=[...document.querySelectorAll(\"button\")].find(x=>x.getAttribute(\"aria-label\")==\"Remove Peanut Butter -small -16 oz\"||x.textContent.trim()==\"Remove\"&&x.closest(\"li,div\")?.textContent.includes(\"Peanut\"));const r=b.getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()", "shot": false}

@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "press", "key": "3"}, {"action": "press", "key": "0"}, {"action": "press", "key": "Enter"}, {"action": "wait", "ms": 500}, {"action": "observe"}]}

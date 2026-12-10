@@ -1,0 +1,74 @@
+{
+  "seq": 8,
+  "action": "watch",
+  "ok": true,
+  "files": [
+    "filmstrip.jpg",
+    "watch.json"
+  ],
+  "frameFiles": [
+    "frames/001_m00293ms.jpg",
+    "frames/002_m00057ms.jpg",
+    "frames/003_00030ms.jpg",
+    "frames/005_01040ms.jpg"
+  ],
+  "watch": {
+    "what": "press Enter",
+    "zero": "the press",
+    "realMs": 1500,
+    "slowmo": 1,
+    "conditions": [],
+    "frames": {
+      "source": "screencast (frames as Chromium paints them)",
+      "received": 5,
+      "inWindow": 5,
+      "picked": 4,
+      "pageFrames": 109,
+      "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+    },
+    "motion": {
+      "startsAt": 30,
+      "endsAt": 30,
+      "stillMovingAtEnd": false,
+      "biggestChangeAt": 30
+    },
+    "region": null,
+    "explained": {
+      "animatedElements": 0,
+      "media": 0,
+      "elsewhere": 100
+    },
+    "animations": [],
+    "animationCount": 0,
+    "onScreen": 0,
+    "webFontsLoaded": [],
+    "layoutShifts": 1,
+    "layoutShiftTotal": 0.0046,
+    "longTasks": 0,
+    "load": null,
+    "media": {
+      "libraries": [],
+      "videos": 0,
+      "canvases": 0,
+      "iframes": [],
+      "gifs": 0
+    },
+    "notes": []
+  },
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 2325
+}

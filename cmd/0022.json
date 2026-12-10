@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "(()=>{const r=document.getElementById(\"add-btn\").getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()", "shot": false}

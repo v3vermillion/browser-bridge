@@ -1,0 +1,372 @@
+{
+  "seq": 31,
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Home",
+      "href": null,
+      "box": [
+        1334,
+        5,
+        71,
+        35
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Finish",
+      "href": null,
+      "box": [
+        1241,
+        64,
+        145,
+        60
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Undo",
+      "href": null,
+      "box": [
+        516,
+        160,
+        64,
+        35
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "input",
+      "role": null,
+      "type": "text",
+      "name": "",
+      "href": null,
+      "box": [
+        37,
+        241,
+        540,
+        56
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Clear",
+      "href": null,
+      "box": [
+        589,
+        245,
+        96,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Air freshener $1.50",
+      "href": null,
+      "box": [
+        38,
+        343,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Applesauce 1-Squeeze Pouch $0.50",
+      "href": null,
+      "box": [
+        38,
+        395,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Applesauce 6-pack 4 oz $1.50",
+      "href": null,
+      "box": [
+        38,
+        447,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Applesauce 12-Squeeze Pouch $6.50",
+      "href": null,
+      "box": [
+        38,
+        499,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Applesauce 24 oz $2.82",
+      "href": null,
+      "box": [
+        38,
+        551,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 11,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Applesauce 48 oz $3.24",
+      "href": null,
+      "box": [
+        38,
+        603,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 12,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Bagels $3.00",
+      "href": null,
+      "box": [
+        38,
+        655,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 13,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Bakery (box/bag)- Large $5.00",
+      "href": null,
+      "box": [
+        38,
+        707,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 14,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Bakery (box/bag) - medium $3.00",
+      "href": null,
+      "box": [
+        38,
+        760,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 15,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Bakery (box/bag) - small $1.50",
+      "href": null,
+      "box": [
+        38,
+        812,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 16,
+      "tag": "button",
+      "role": "option",
+      "type": "button",
+      "name": "Bakery (Jell-O /Pudding Mix) 3 oz $0.98",
+      "href": null,
+      "box": [
+        38,
+        864,
+        647,
+        52
+      ],
+      "covered": false
+    },
+    {
+      "ref": 17,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "One less Large Potato/Rice",
+      "href": null,
+      "box": [
+        740,
+        250,
+        48,
+        44
+      ],
+      "covered": false
+    },
+    {
+      "ref": 18,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "One more Large Potato/Rice",
+      "href": null,
+      "box": [
+        856,
+        250,
+        48,
+        44
+      ],
+      "covered": false
+    },
+    {
+      "ref": 19,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Remove Large Potato/Rice",
+      "href": null,
+      "box": [
+        1263,
+        248,
+        125,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 20,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "One less Cereal - small 8-12oz",
+      "href": null,
+      "box": [
+        740,
+        350,
+        48,
+        44
+      ],
+      "covered": false
+    },
+    {
+      "ref": 21,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "One more Cereal - small 8-12oz",
+      "href": null,
+      "box": [
+        856,
+        350,
+        48,
+        44
+      ],
+      "covered": false
+    },
+    {
+      "ref": 22,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Remove Cereal - small 8-12oz",
+      "href": null,
+      "box": [
+        1263,
+        348,
+        125,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 23,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Erase all entries",
+      "href": null,
+      "box": [
+        1183,
+        416,
+        205,
+        49
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1425,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 80
+}

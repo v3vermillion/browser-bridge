@@ -1,0 +1,93 @@
+{
+  "what": "press Enter",
+  "zero": "the press",
+  "realMs": 1500,
+  "pageMs": 1500,
+  "slowmo": 1,
+  "conditions": [],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 2,
+  "clock": "ms relative to t = 0 on the page clock; frames use the compositor swap time",
+  "frames": {
+    "source": "screencast (frames as Chromium paints them)",
+    "received": 4,
+    "inWindow": 4,
+    "picked": 3,
+    "pageFrames": 108,
+    "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+  },
+  "motion": {
+    "startsAt": 25,
+    "endsAt": 25,
+    "stillMovingAtEnd": false,
+    "biggestChangeAt": 25
+  },
+  "region": {
+    "x": 0,
+    "y": 72,
+    "w": 892,
+    "h": 516
+  },
+  "explained": {
+    "animatedElements": 0,
+    "media": 0,
+    "elsewhere": 100
+  },
+  "animations": [],
+  "webFontsLoaded": [],
+  "animationsNotRunning": 0,
+  "layoutShifts": [],
+  "longTasks": [],
+  "load": null,
+  "media": {
+    "libraries": [],
+    "videos": [],
+    "canvases": [],
+    "iframes": [],
+    "gifs": []
+  },
+  "notes": [],
+  "motionMeasuredIn": "the cropped area",
+  "frameMeta": [
+    {
+      "file": "frames/001_m00293ms.jpg",
+      "t": -293,
+      "y": 0,
+      "why": "first · before motion"
+    },
+    {
+      "file": "frames/002_00025ms.jpg",
+      "t": 25,
+      "y": 0,
+      "why": "motion starts · biggest change · motion ends"
+    },
+    {
+      "file": "frames/004_01035ms.jpg",
+      "t": 1035,
+      "y": 0,
+      "why": "last"
+    }
+  ],
+  "changeSeries": [
+    [
+      -293,
+      0
+    ],
+    [
+      25,
+      4.6722
+    ],
+    [
+      535,
+      0
+    ],
+    [
+      1035,
+      0
+    ]
+  ]
+}

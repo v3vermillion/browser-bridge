@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "(()=>{const b=document.querySelector(\"[data-bridge-ref=\\\"22\\\"]\");const r=b.getBoundingClientRect();return [b.textContent,b.getAttribute(\"aria-label\"),Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),innerWidth]})()", "shot": false}

@@ -1,0 +1,77 @@
+{
+  "seq": 23,
+  "action": "batch",
+  "ok": true,
+  "steps": 3,
+  "of": 3,
+  "results": [
+    {
+      "seq": "23.1",
+      "action": "click",
+      "ok": true,
+      "files": [],
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 900,
+      "pageWidth": 1425,
+      "layoutViewport": [
+        1440,
+        900
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "device": "desktop",
+      "ms": 708
+    },
+    {
+      "seq": "23.2",
+      "action": "click",
+      "ok": true,
+      "files": [],
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 900,
+      "pageWidth": 1425,
+      "layoutViewport": [
+        1440,
+        900
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "device": "desktop",
+      "ms": 704
+    },
+    {
+      "seq": "23.3",
+      "action": "wait",
+      "ok": true,
+      "files": [
+        "shot.jpg"
+      ],
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 900,
+      "pageWidth": 1425,
+      "layoutViewport": [
+        1440,
+        900
+      ],
+      "viewport": [
+        1440,
+        900
+      ],
+      "device": "desktop",
+      "ms": 838
+    }
+  ]
+}

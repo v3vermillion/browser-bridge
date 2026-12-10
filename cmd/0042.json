@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "type", "ref": 27, "value": "Green beans 14.5 oz can", "submit": false}, {"action": "type", "ref": 28, "value": "0.98", "submit": false}, {"action": "type", "ref": 30, "value": "string beans", "submit": false}, {"action": "watch", "ms": 1500, "after": {"action": "tap", "ref": 32}}]}

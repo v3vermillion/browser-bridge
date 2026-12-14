@@ -4,53 +4,59 @@ Status: planned. Owner approval needed before building.
 
 ## Why
 
-browser-bridge's browsers run on Linux. Some real setups can't be reproduced there:
+browser-bridge's browsers run on Linux, which leaves two common real-world setups out of reach:
 
-- **Microsoft Edge on Windows**, the default browser on most office PCs.
+- **Microsoft Edge on Windows**, the default browser on most office and school PCs.
 - **Apps opened from a file** (`file:///C:/Users/.../app.html`) instead of a link. Browsers treat saved data,
-  downloads, printing and security rules differently for files than for websites.
+  downloads, printing and security rules differently for local files than for websites, so a page that works
+  at a link can behave differently when it is opened from a file.
 
-The first case is the SEFB Donation Inventory: one HTML file, saved to
-`Documents\SEFB Donation Inventory\` on the food bank's Windows PC and opened in Edge from a desktop shortcut.
-The setup email tells staff to sign in, set the administrator password, save a backup copy to Documents,
-print the instructions and run a test donation. Today only the test link can be checked, in Linux Chromium.
+Any project that ships an HTML file to run on a Windows PC, or that needs to be checked in Edge as people
+actually use it, needs this mode.
 
-## What it does
+## What it adds
 
-A new option, `--os windows` (with `--browser edge`), runs sessions and captures on GitHub's `windows-latest` runner:
+New options, available in both sessions and batch captures: `--os windows`, `--browser edge`, and
+`--file <URL or repo path>`. These runs use GitHub's `windows-latest` runner:
 
-1. **Real Edge.** Use the Edge that comes installed on the runner, driven by Playwright (`channel: "msedge"`),
-   with a normal (headed) window, so printing and downloads behave as on a PC.
-2. **Open from a file.** A new `--file URL` (or a repo path) downloads the file to
-   `C:\Users\runneradmin\Documents\<folder>\<name>.html` and opens it as `file:///...`, exactly as staff would.
-3. **Downloads are kept.** Accept downloads into `Documents`, report each file's name and size, and let the AI
-   fetch it (needed to verify "Save a backup copy").
-4. **Restart test.** A `restart` action closes Edge and reopens the same file with the same profile, to prove the
-   saved data survives. Also offer `new-profile` (a fresh computer) and `load-file` (choose a file in a picker).
-5. **Printing.** Record the print request and save the print preview as a PDF through Edge's printing, so
-   "Print the list" and "Print the instructions" can be checked as pages.
-6. **Same interface.** Same actions, screenshots, element map and `watch` filmstrips as the Linux sessions.
-   Report `os`, Edge version and how the page was opened (file or link) in every result.
+1. **Real Edge.** Use the Edge already installed on the runner, driven by Playwright (`channel: "msedge"`), in a
+   normal (headed) window, so printing and downloads behave as on a PC.
+2. **Open from a file.** `--file` downloads the file to a folder the job names (default
+   `C:\Users\runneradmin\Documents\<folder>\`) and opens it as `file:///...`, the way a person opens it from a
+   desktop shortcut.
+3. **Kept downloads.** Accept downloads into that folder, report each file's name and size, and let the AI fetch
+   them, so "export", "save a copy" or "backup" buttons can be verified end to end.
+4. **Restart actions.** `restart` closes Edge and reopens the same page with the same profile, to prove saved data
+   survives. `new-profile` simulates a fresh computer, and `choose-file` picks a file in an upload or open dialog.
+5. **Printing.** Record print requests and save the print preview as a PDF the AI can read, so printable lists,
+   receipts and instructions can be checked as pages.
+6. **Same interface.** Same actions, screenshots, element map and `watch` filmstrips as the Linux sessions. Every
+   result reports the OS, the Edge version and how the page was opened (file or link).
+
+## Safety
+
+- Logins and other secrets are passed to the job as repository secrets and typed through a `secret:` reference.
+  They never appear in job inputs, session branches or results.
+  This matters for every mode: session commands are committed to branches, which are public in a public repo.
 
 ## Out of scope (first version)
 
-- Right-clicking in File Explorer and making desktop shortcuts. These are standard Windows actions; the mode
-  checks what happens once the file is open.
-- Windows logins and other Microsoft accounts.
+- Windows desktop actions outside the browser (File Explorer right-click menus, creating shortcuts).
+- Windows sign-in and Microsoft accounts.
 
 ## First test (go / no-go)
 
-Run the SEFB Donation Inventory setup email's steps 4-8 from a file in real Edge:
+Add `engine/test-pages/file-app.html`: a small local-file app that saves data in the browser, offers a download,
+a file upload and a print button. Then, in real Edge, opened from a file:
 
-1. Sign in with the volunteers' login (passed in as a GitHub secret, never in job inputs or results).
-2. Set an administrator password and check the "must differ from the volunteers' password" message.
-3. Save a backup copy and confirm the file lands in Documents.
-4. Open Instructions and save the print preview as a PDF.
-5. Run a test donation, Finish, start a new one.
-6. Close and reopen Edge on the same file and confirm the password and price list are still there.
+1. Enter data, then confirm it is saved.
+2. Download a file and confirm it lands in the folder.
+3. Print, and confirm the PDF contains the expected page.
+4. Restart Edge on the same file and confirm the saved data is still there.
+5. Start with a new profile and load the downloaded file back in through `choose-file`.
 
-Go if all six pass and each takes under about 10 s per step after start-up. Also time the Windows runner's
-start-up; it is likely slower than Linux.
+Go if all five pass and each step after start-up takes under about 10 s. Also time the Windows runner's start-up,
+which is likely slower than Linux.
 
 ## Costs
 

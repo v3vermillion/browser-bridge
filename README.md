@@ -30,14 +30,14 @@ link (the `see` worker) in chats that can only open links.
 | **Motion and timing bugs** | Films page loads, menus, hovers and keyboard focus frame by frame, with timestamps, so "it glitches for a second" becomes something you can see and fix. |
 | **Checking another AI's or developer's work** | Opens the live result and verifies claims against what the page actually does. |
 
-## Real results
+## Example results
 
-From the project's own use on a food bank's apps (December 2026):
+From early use on real projects (December 2026):
 
 - **Design review, iPhone view:** measured every text color (all passed WCAG AA, lowest 4.74:1) and found that a
   "this price is out of date" notice looked like ordinary information. A previewed amber warning, shown on the
   live page, made the case in one picture.
-- **Pre-launch test of a donation-totaling app:** built donations by keyboard and mouse and checked the running
+- **Pre-launch test of a totals app:** built donations by keyboard and mouse and checked the running
   total at every step, filming each keystroke, add, remove and undo. It found no flicker or jumps, confirmed that
   hurried double-clicks couldn't add or remove the wrong item, and surfaced two small polish issues that were
   fixed before launch.

@@ -1,15 +1,60 @@
 # browser-bridge
 
-**Real eyes and hands on live websites for AI assistants working in a chat, plus the frame of reference
-to critique what they see like a team of experts would.**
+**Give any AI assistant real eyes and hands on live websites, from any chat, for free.**
 
-browser-bridge runs a real browser on GitHub Actions and lets an AI drive it from its code sandbox:
-capture pages, swipe and tap through them like a person on a phone, inspect exact styles, preview design
-changes live on the real page, and bring back screenshots it can actually look at, along with measured
-data and a structured, evidence-based way to judge them.
+Most AI chats can talk about a website but can't actually see one. browser-bridge changes that. The AI opens
+your site in a real browser, taps, types and scrolls like a person, watches what happens frame by frame, measures
+what it sees, and comes back with screenshots and evidence instead of guesses.
 
-It is not an MCP server or a hosted service. It's a small, self-hosted toolkit (two GitHub workflows, a
-Node capture engine, and two Python scripts) that works anywhere an AI can run Python and reach GitHub's API.
+- **Works where you already are:** a regular AI chat, even on a phone. No local install, no browser extension.
+- **Free:** runs on GitHub Actions, free for public repositories and within GitHub Free's included minutes
+  for private ones. No subscriptions or paid device clouds.
+- **Sees like a person, measures like an engineer:** real Chromium, Safari's engine (WebKit) and Firefox; phone,
+  tablet and desktop sizes; millisecond filmstrips; contrast, layout-shift and accessibility measurements.
+- **Judges like an expert team:** every review starts from a written brief with the right expert panel and
+  criteria, and every finding cites what was seen.
+- **Safe by default:** form submissions are blocked, so it can test sign-up and checkout flows without
+  sending anything.
+
+It is a small, self-hosted toolkit (a few GitHub workflows, a Node capture engine and two Python scripts),
+not a hosted service. It works anywhere an AI can run Python and reach GitHub's API, and through a single
+link (the `see` worker) in chats that can only open links.
+
+## What people use it for
+
+| Use | What the AI does |
+|---|---|
+| **Pre-launch QA** | Walks through an app the way a volunteer or customer would, checks every total and message, and records each interaction to catch flicker, jumps and double-click mistakes. |
+| **Design and accessibility reviews** | Measures every text color's contrast, tap-target sizes and layout, then critiques against named standards (WCAG, platform guidelines) instead of taste alone. |
+| **Previewing a fix before anyone codes it** | Injects the proposed change into the real page and returns a before/after image for the owner to approve. |
+| **Motion and timing bugs** | Films page loads, menus, hovers and keyboard focus frame by frame, with timestamps, so "it glitches for a second" becomes something you can see and fix. |
+| **Checking another AI's or developer's work** | Opens the live result and verifies claims against what the page actually does. |
+
+## Real results
+
+From the project's own use on a food bank's apps (December 2026):
+
+- **Design review, iPhone view:** measured every text color (all passed WCAG AA, lowest 4.74:1) and found that a
+  "this price is out of date" notice looked like ordinary information. A previewed amber warning, shown on the
+  live page, made the case in one picture.
+- **Pre-launch test of a donation-totaling app:** built donations by keyboard and mouse and checked the running
+  total at every step, filming each keystroke, add, remove and undo. It found no flicker or jumps, confirmed that
+  hurried double-clicks couldn't add or remove the wrong item, and surfaced two small polish issues that were
+  fixed before launch.
+- **Keyboard timing:** timed a search box's focus highlight to the millisecond (about 90-170 ms) and showed
+  exactly where emulation stops being a real phone. That finding started the iPhone Simulator mode below.
+
+## Roadmap: closing the gap to "exactly what a person sees"
+
+The goal is any device a person might use. Each gap between emulation and the real thing gets a free route:
+
+| Capability | Route | Status |
+|---|---|---|
+| Phone, tablet and desktop web (Chromium, WebKit, Firefox) | Linux runners | Working |
+| One-link access for chats without a code sandbox | `see` Cloudflare Worker | Working |
+| Real iPhone Safari: on-screen keyboard, address bar, notch, native pickers | iOS Simulator on GitHub's Mac runners (`docs/ios.md`) | Preview: real Safari and whole-device screenshots work; the on-screen keyboard is not yet proven |
+| Real Microsoft Edge on Windows, including apps opened from a file | Windows runners (`docs/proposals/windows-edge.md`) | Planned |
+| Android Chrome and on-screen keyboard | Android emulator on Linux runners | Planned |
 
 ---
 
@@ -73,7 +118,7 @@ install extra browsers and take longer.
 - You're in Claude Code or Claude Desktop with a local browser tool (e.g. Playwright MCP) or Claude in Chrome:
   those are interactive in real time with no round trip. browser-bridge is for when those aren't available.
 - You only need page text: a normal web fetch or scraping tool is faster.
-- You need logged-in areas, physical-device testing, or real visitor analytics: out of scope.
+- You need logged-in areas, physical-device hardware (camera, Face ID), or real visitor analytics: out of scope.
 
 **Terms:** GitHub's Actions terms permit using Actions to develop and test your own applications, which is
 this tool's natural use (your site, its references, its redesign). Don't run it as a bulk scraping service
@@ -169,6 +214,9 @@ AGENTS.md / CLAUDE.md            operating guide for AI assistants (start here i
 docs/expert-brief.md             the expert layer: panel, references, rubric, evidence contract
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
+docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
+docs/proposals/                  planned capabilities (Windows/Edge, live observation)
+ios/                             iPhone Simulator driver and probe
 templates/                       brief and findings templates
 playbooks/                       shared, reusable expert knowledge, written during audits
 examples/                        ready-to-edit batch jobs
@@ -181,6 +229,7 @@ engine/selftest.mjs              engine self-test against local pages with known
 engine/plan.mjs, prune.mjs       browser install planning, result pruning
 .github/workflows/capture.yml    batch runs -> `results` branch
 .github/workflows/session.yml    live sessions -> `bs-<id>-cmd` / `bs-<id>-out` branches
+.github/workflows/ios.yml        iPhone Simulator runs
 .github/workflows/maintenance.yml  housekeeping
 ```
 

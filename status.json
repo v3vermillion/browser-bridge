@@ -18,8 +18,8 @@
   },
   "startedAt": "2026-12-21T22:37:59.671Z",
   "endsAt": "2026-12-21T23:07:59.671Z",
-  "lastSeq": 0,
-  "updatedAt": "2026-12-21T22:38:17.716Z",
+  "lastSeq": 1,
+  "updatedAt": "2026-12-21T22:38:26.443Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",

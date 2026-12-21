@@ -1,0 +1,527 @@
+{
+  "label": "sfb41-win-review-3",
+  "createdAt": "2026-12-21T19:02:04.793Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "sfb41/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-21T19:02:04.797Z",
+      "files": [
+        {
+          "path": "sfb41/edge-laptop-hd/shot.jpg",
+          "bytes": 44146
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/screen.jpg",
+          "bytes": 87829
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/marks.jpg",
+          "bytes": 45976
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/full.jpg",
+          "bytes": 42046
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/05-screen.jpg",
+          "bytes": 88186
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/08-screen.jpg",
+          "bytes": 95782
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/49-screen.jpg",
+          "bytes": 135936
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/50-shot.jpg",
+          "bytes": 88450
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/50-marks.jpg",
+          "bytes": 98655
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/53-screen.jpg",
+          "bytes": 109628
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print.pdf",
+          "bytes": 99917
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print-page-01.jpg",
+          "bytes": 84635
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-shot.jpg",
+          "bytes": 67567
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/59-screen.jpg",
+          "bytes": 152572
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/60-shot.jpg",
+          "bytes": 106703
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/60-marks.jpg",
+          "bytes": 115564
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/63-screen.jpg",
+          "bytes": 148105
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2022 Datacenter (build 20348, the Windows 10 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x644",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2022 Datacenter (build 20348, the Windows 10 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x644 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 644
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "targets": [
+      {
+        "name": "sfb41",
+        "file": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html"
+      }
+    ],
+    "steps": [
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#si-user",
+        "value": "SEFBValue"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#si-pw",
+        "value": "Stand-in-pw-1"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#signin-submit"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1500
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#start-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1000
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Tuna 5 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "2"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Cereal - small 8-12oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "3"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Green Beans - 15 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "5"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Pasta 16 oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Yogurt 32 oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Corn - 15 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "4"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Toilet Paper 6 Pack"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Macaroni and Cheese 7.25 oz box"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "6"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "observe"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#finish-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1200
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "click",
+        "text": "Print this donation"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#home-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1000
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#admin-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1200
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "observe"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#admin-table button:has-text(\"Change\")"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 800
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Escape"
+      }
+    ],
+    "notes": "SEFB 4.1 test copy: the Windows 10 generation on a 1366x768 laptop",
+    "devices": [
+      "laptop-hd"
+    ],
+    "windows": "10",
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-21T19:02:55.036Z"
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "ref": 1,
+    "tag": "input",
+    "role": null,
+    "type": "text",
+    "name": "",
+    "href": null,
+    "box": [
+      413,
+      233,
+      518,
+      56
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "input",
+    "role": null,
+    "type": "text",
+    "name": "",
+    "href": null,
+    "box": [
+      413,
+      338,
+      518,
+      56
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "button",
+    "role": null,
+    "type": "submit",
+    "name": "Sign in",
+    "href": null,
+    "box": [
+      413,
+      451,
+      518,
+      56
+    ],
+    "covered": false
+  }
+]

@@ -1,0 +1,80 @@
+{
+  "before": "01db42a:engine/test-pages/index.html",
+  "after": "5cf9cf8:engine/test-pages/index.html",
+  "conditions": {
+    "mode": "linux",
+    "os": {
+      "value": "Linux 7.0.0-1020-azure",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Chromium 153.0.8010.12",
+      "how": "real"
+    },
+    "device": {
+      "value": "desktop",
+      "how": "emulated"
+    },
+    "window": {
+      "value": "1440x900",
+      "how": "emulated",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 100,
+      "how": "emulated",
+      "by": "the browser's device pixel ratio"
+    },
+    "pixelRatio": {
+      "value": 1,
+      "how": "emulated"
+    },
+    "scrollbar": {
+      "value": 0,
+      "how": "real",
+      "unit": "CSS px taken from the window",
+      "by": "this browser on this system; a Windows or Mac scrollbar differs"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "emulated"
+    },
+    "colours": {
+      "value": "light",
+      "how": "emulated"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": false,
+    "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+  },
+  "same": false,
+  "counts": {
+    "added": 1
+  },
+  "pageNote": null,
+  "changes": [
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the box div#below",
+      "before": null,
+      "after": [
+        16,
+        2395,
+        113,
+        113
+      ],
+      "details": [],
+      "line": "Added: the box div#below, 113×113 px.",
+      "n": 1
+    }
+  ],
+  "notCounted": [],
+  "limits": [
+    "before: HTTP 404 for /slow.svg",
+    "after: HTTP 404 for /slow.svg"
+  ]
+}

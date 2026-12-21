@@ -1,0 +1,5322 @@
+[
+  {
+    "seq": 276,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 497,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 433
+  },
+  {
+    "seq": 277,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 497,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 420
+  },
+  {
+    "seq": 278,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 765
+  },
+  {
+    "seq": 279,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1515
+  },
+  {
+    "seq": 280,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 217
+  },
+  {
+    "seq": 281,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 737
+  },
+  {
+    "seq": 282,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1007
+  },
+  {
+    "seq": 283,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 195
+  },
+  {
+    "seq": 284,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 440
+  },
+  {
+    "seq": 285,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 505
+  },
+  {
+    "seq": 286,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 320
+  },
+  {
+    "seq": 287,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 420
+  },
+  {
+    "seq": 288,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 715
+  },
+  {
+    "seq": 289,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 424
+  },
+  {
+    "seq": 290,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 514
+  },
+  {
+    "seq": 291,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 510,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 323
+  },
+  {
+    "seq": 292,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 510,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 420
+  },
+  {
+    "seq": 293,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 565,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 714
+  },
+  {
+    "seq": 294,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 565,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 423
+  },
+  {
+    "seq": 295,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 565,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 517
+  },
+  {
+    "seq": 296,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 565,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 323
+  },
+  {
+    "seq": 297,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 565,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 418
+  },
+  {
+    "seq": 298,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 663,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 713
+  },
+  {
+    "seq": 299,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 663,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 420
+  },
+  {
+    "seq": 300,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 663,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 517
+  },
+  {
+    "seq": 301,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 663,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 309
+  },
+  {
+    "seq": 302,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 663,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 422
+  },
+  {
+    "seq": 303,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 762,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 716
+  },
+  {
+    "seq": 304,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 762,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 421
+  },
+  {
+    "seq": 305,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 762,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 505
+  },
+  {
+    "seq": 306,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 762,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 319
+  },
+  {
+    "seq": 307,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 762,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 418
+  },
+  {
+    "seq": 308,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 862,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 712
+  },
+  {
+    "seq": 309,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 862,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 424
+  },
+  {
+    "seq": 310,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 862,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 506
+  },
+  {
+    "seq": 311,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 862,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 318
+  },
+  {
+    "seq": 312,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 862,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 420
+  },
+  {
+    "seq": 313,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 961,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 716
+  },
+  {
+    "seq": 314,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 961,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 422
+  },
+  {
+    "seq": 315,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 961,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 506
+  },
+  {
+    "seq": 316,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 961,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 317
+  },
+  {
+    "seq": 317,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 961,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 421
+  },
+  {
+    "seq": 318,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1059,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 716
+  },
+  {
+    "seq": 319,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1059,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 422
+  },
+  {
+    "seq": 320,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1059,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 511
+  },
+  {
+    "seq": 321,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1059,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 310
+  },
+  {
+    "seq": 322,
+    "action": "type",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1059,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 421
+  },
+  {
+    "seq": 323,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1158,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 711
+  },
+  {
+    "seq": 324,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1158,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 206
+  },
+  {
+    "seq": 325,
+    "action": "observe",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 1158,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 105
+  },
+  {
+    "seq": 326,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 955,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 738
+  },
+  {
+    "seq": 327,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 955,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1206
+  },
+  {
+    "seq": 328,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 955,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 213
+  },
+  {
+    "seq": 329,
+    "action": "click",
+    "ok": true,
+    "printRequested": "the page called window.print(); instead of opening the print dialog (which would stop the page), the printed pages were made and are attached",
+    "print": {
+      "by": "Microsoft Edge's own print engine (the one behind its print preview and \"Save as PDF\")",
+      "settings": {
+        "paper": "letter",
+        "orientation": "portrait",
+        "margins": "default",
+        "scale": 100,
+        "headersAndFooters": true,
+        "backgroundGraphics": false,
+        "pages": "all"
+      },
+      "bytes": 99912,
+      "pages": 1,
+      "sheet": "US Letter, portrait",
+      "shown": 1,
+      "text": [
+        "Strongsville Emergency Food Bank: Donation Finished December 21, 2026 at 7:01 PM · price list last updated November 1, 2026 Product Quantity Each Total Macaroni"
+      ],
+      "notes": [
+        "page images are drawn from the PDF with pdf.js; the PDF itself is exactly what the browser produced"
+      ]
+    },
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 955,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1175
+  },
+  {
+    "seq": 330,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 737
+  },
+  {
+    "seq": 331,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 483,
+    "pageWidth": 1086,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1086,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1007
+  },
+  {
+    "seq": 332,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 734
+  },
+  {
+    "seq": 333,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 1214
+  },
+  {
+    "seq": 334,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 220
+  },
+  {
+    "seq": 335,
+    "action": "observe",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 129
+  },
+  {
+    "seq": 336,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 735
+  },
+  {
+    "seq": 337,
+    "action": "wait",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 819
+  },
+  {
+    "seq": 338,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 206
+  },
+  {
+    "seq": 339,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 11702,
+    "pageWidth": 1070,
+    "layoutViewport": [
+      1086,
+      483
+    ],
+    "clientWidth": 1070,
+    "scrollbarWidth": 16,
+    "viewport": [
+      1086,
+      483
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "1366x768@125",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1086x483",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 125,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1.25,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 16,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "1366x768@125",
+    "ms": 326
+  }
+]

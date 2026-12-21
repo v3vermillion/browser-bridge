@@ -1,0 +1,1194 @@
+{
+  "label": "sfb41-win-review-1",
+  "createdAt": "2026-12-21T18:58:00.321Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "sfb41/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:58:00.326Z",
+      "files": [
+        {
+          "path": "sfb41/edge-laptop-hd/shot.jpg",
+          "bytes": 42020
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/screen.jpg",
+          "bytes": 85326
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/marks.jpg",
+          "bytes": 46892
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/full.jpg",
+          "bytes": 39733
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/05-screen.jpg",
+          "bytes": 88724
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/08-screen.jpg",
+          "bytes": 96205
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/49-screen.jpg",
+          "bytes": 135907
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/50-shot.jpg",
+          "bytes": 87951
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/50-marks.jpg",
+          "bytes": 98146
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/53-screen.jpg",
+          "bytes": 108168
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print.pdf",
+          "bytes": 100312
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print-page-01.jpg",
+          "bytes": 84617
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/54-shot.jpg",
+          "bytes": 65705
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/59-screen.jpg",
+          "bytes": 152629
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/60-shot.jpg",
+          "bytes": 106162
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/60-marks.jpg",
+          "bytes": 114524
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps/63-screen.jpg",
+          "bytes": 149658
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 636
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "1280x720@100",
+      "dir": "sfb41/edge-1280x720-100",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:58:47.986Z",
+      "files": [
+        {
+          "path": "sfb41/edge-1280x720-100/shot.jpg",
+          "bytes": 37301
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/screen.jpg",
+          "bytes": 78624
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/marks.jpg",
+          "bytes": 40114
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/full.jpg",
+          "bytes": 36452
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/05-screen.jpg",
+          "bytes": 94376
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/08-screen.jpg",
+          "bytes": 99367
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/49-screen.jpg",
+          "bytes": 128166
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/50-shot.jpg",
+          "bytes": 82591
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/50-marks.jpg",
+          "bytes": 92319
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/53-screen.jpg",
+          "bytes": 97645
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/54-print.pdf",
+          "bytes": 100222
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/54-print-page-01.jpg",
+          "bytes": 84608
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/54-shot.jpg",
+          "bytes": 57932
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/59-screen.jpg",
+          "bytes": 139650
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/60-shot.jpg",
+          "bytes": 95904
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/60-marks.jpg",
+          "bytes": 103876
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps/63-screen.jpg",
+          "bytes": 133652
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-1280x720-100/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "1280x720@100",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1280x720",
+          "how": "real"
+        },
+        "window": {
+          "value": "1272x588",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1280x720@100 | screen 1280x720 | window 1272x588 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1272,
+        "height": 588
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "sfb41/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:59:28.076Z",
+      "files": [
+        {
+          "path": "sfb41/edge-laptop/shot.jpg",
+          "bytes": 62972
+        },
+        {
+          "path": "sfb41/edge-laptop/screen.jpg",
+          "bytes": 127121
+        },
+        {
+          "path": "sfb41/edge-laptop/marks.jpg",
+          "bytes": 67328
+        },
+        {
+          "path": "sfb41/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb41/edge-laptop/full.jpg",
+          "bytes": 59317
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/05-screen.jpg",
+          "bytes": 140030
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/08-screen.jpg",
+          "bytes": 155885
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/49-screen.jpg",
+          "bytes": 210332
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/50-shot.jpg",
+          "bytes": 131635
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/50-marks.jpg",
+          "bytes": 147646
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/53-screen.jpg",
+          "bytes": 171536
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/54-print.pdf",
+          "bytes": 99919
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/54-print-page-01.jpg",
+          "bytes": 84667
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/54-shot.jpg",
+          "bytes": 102717
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/59-screen.jpg",
+          "bytes": 237843
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/60-shot.jpg",
+          "bytes": 156874
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/60-marks.jpg",
+          "bytes": 172446
+        },
+        {
+          "path": "sfb41/edge-laptop/steps/63-screen.jpg",
+          "bytes": 227557
+        },
+        {
+          "path": "sfb41/edge-laptop/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "laptop-150",
+      "dir": "sfb41/edge-laptop-150",
+      "status": "ok",
+      "startedAt": "2026-12-21T19:00:08.205Z",
+      "files": [
+        {
+          "path": "sfb41/edge-laptop-150/shot.jpg",
+          "bytes": 67035
+        },
+        {
+          "path": "sfb41/edge-laptop-150/screen.jpg",
+          "bytes": 139311
+        },
+        {
+          "path": "sfb41/edge-laptop-150/marks.jpg",
+          "bytes": 70949
+        },
+        {
+          "path": "sfb41/edge-laptop-150/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-150/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb41/edge-laptop-150/full.jpg",
+          "bytes": 64693
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/05-screen.jpg",
+          "bytes": 156420
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/08-screen.jpg",
+          "bytes": 177405
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/49-screen.jpg",
+          "bytes": 224840
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/50-shot.jpg",
+          "bytes": 145012
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/50-marks.jpg",
+          "bytes": 161264
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/53-screen.jpg",
+          "bytes": 171897
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/54-print.pdf",
+          "bytes": 99914
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/54-print-page-01.jpg",
+          "bytes": 84495
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/54-shot.jpg",
+          "bytes": 98073
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/59-screen.jpg",
+          "bytes": 249185
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/60-shot.jpg",
+          "bytes": 163615
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/60-marks.jpg",
+          "bytes": 176962
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps/63-screen.jpg",
+          "bytes": 240897
+        },
+        {
+          "path": "sfb41/edge-laptop-150/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-laptop-150/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-150",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1272x588",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 150,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.5,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-150 | screen 1920x1080 | window 1272x588 maximized | scale 150% | zoom 100% | pixel ratio 1.5 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1272,
+        "height": 588
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb41",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html",
+      "browser": "edge",
+      "device": "1366x768@125",
+      "dir": "sfb41/edge-1366x768-125",
+      "status": "ok",
+      "startedAt": "2026-12-21T19:00:48.869Z",
+      "files": [
+        {
+          "path": "sfb41/edge-1366x768-125/shot.jpg",
+          "bytes": 53396
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/screen.jpg",
+          "bytes": 106867
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/marks.jpg",
+          "bytes": 57031
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/text.md",
+          "bytes": 158
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/full.jpg",
+          "bytes": 50745
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/05-screen.jpg",
+          "bytes": 115544
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/08-screen.jpg",
+          "bytes": 124508
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/49-screen.jpg",
+          "bytes": 154287
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/50-shot.jpg",
+          "bytes": 96400
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/50-marks.jpg",
+          "bytes": 106295
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/53-screen.jpg",
+          "bytes": 107505
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/54-print.pdf",
+          "bytes": 99912
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/54-print-page-01.jpg",
+          "bytes": 84580
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/54-print.txt",
+          "bytes": 593
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/54-shot.jpg",
+          "bytes": 57982
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/59-screen.jpg",
+          "bytes": 142070
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/60-shot.jpg",
+          "bytes": 88946
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/60-marks.jpg",
+          "bytes": 97604
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps/63-screen.jpg",
+          "bytes": 133126
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb41/edge-1366x768-125/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/SEFB-Donation-Inventory.html",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "1366x768@125",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1086x483",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 16,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1086,
+        "height": 483
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "targets": [
+      {
+        "name": "sfb41",
+        "file": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/tmp-sfb-test-41/SEFB-Donation-Inventory.html"
+      }
+    ],
+    "steps": [
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#si-user",
+        "value": "SEFBValue"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#si-pw",
+        "value": "Stand-in-pw-1"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#signin-submit"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1500
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#start-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1000
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Tuna 5 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "2"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Cereal - small 8-12oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "3"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Green Beans - 15 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "5"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Pasta 16 oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Yogurt 32 oz"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Corn - 15 oz can"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "4"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Toilet Paper 6 Pack"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "1"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#q",
+        "value": "Macaroni and Cheese 7.25 oz box"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 500
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter"
+      },
+      {
+        "action": "type",
+        "shot": false,
+        "selector": "#qty",
+        "value": "6"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Enter",
+        "waitMs": 700
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "observe"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#finish-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1200
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "click",
+        "text": "Print this donation"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#home-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1000
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#admin-btn"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 1200
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "observe"
+      },
+      {
+        "action": "click",
+        "shot": false,
+        "selector": "#admin-table button:has-text(\"Change\")"
+      },
+      {
+        "action": "wait",
+        "shot": false,
+        "ms": 800
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "press",
+        "shot": false,
+        "key": "Escape"
+      }
+    ],
+    "notes": "SEFB 4.1 test copy (stand-in sign-in): signed-in screens in real Edge at five laptop setups",
+    "devices": [
+      "laptop-hd",
+      "1280x720@100",
+      "laptop",
+      "laptop-150",
+      "1366x768@125"
+    ],
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-21T19:01:34.872Z"
+}

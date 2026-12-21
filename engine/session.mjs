@@ -1155,6 +1155,7 @@ async function watch(c, dir, res) {
   // Frames inside the window: from just before t = 0 (none before navigation start: that's the old page) to the end.
   const lead = fresh ? 0 : 400;
   let frames = rec.frames.map((f) => ({ ...f, t: Math.round(f.at - zero) })).filter((f) => f.t >= -lead && f.t <= realMs + 50);
+  const noneInWindow = !frames.length;
   if (!frames.length && rec.frames.length) frames = [{ ...rec.frames[rec.frames.length - 1], t: 0 }];   // static page: the screen as it was
   const { series, dims, energy } = await analyzeFrames(frames);
   const scrolled = frames.some((f) => f.y !== frames[0].y);
@@ -1191,6 +1192,10 @@ async function watch(c, dir, res) {
   if (!cdp && frames.length) {   // screenshot loops can stall (while a page loads, for fonts); say where the pictures are missing
     let gap = { from: fresh ? 0 : frames[0].t, to: frames[0].t };
     for (let i = 1; i < frames.length; i++) if (frames[i].t - frames[i - 1].t > gap.to - gap.from) gap = { from: frames[i - 1].t, to: frames[i].t };
+    // ...including a stall that lasted to the end of the recording, or through all of it.
+    const last = frames[frames.length - 1].t;
+    if (noneInWindow) gap = { from: 0, to: Math.round(realMs) };
+    else if (realMs - last > gap.to - gap.from) gap = { from: last, to: Math.round(realMs) };
     if (gap.to - gap.from > 400) notes.push(`no frames between ${sec(gap.from)} and ${sec(gap.to)}: this browser's screenshots had to wait (e.g. while the page loaded), so that stretch isn't pictured; the animation list still covers it`);
   }
   if (rec.stride > 1) notes.push(`long recording: kept every ${rec.stride}th frame in memory`);

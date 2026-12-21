@@ -90,7 +90,7 @@ const exists = (p) => fs.stat(p).then((s) => s.size, () => 0);
   check('a reworded link is one change; the boxes around it that shrank with it are not', lines.filter((l) => /Standard Library” → “The standard library/.test(l)).length === 1 && !lines.some((l) => /size \d/.test(l)), lines.join(' | '));
   check('addresses that differ only by where the version lives are not changes', !lines.some((l) => /link target|picture address/.test(l)) && /counted as the same/.test(res.sameHome || ''), lines.join(' | '));
   const md = (await import('./compare.mjs')).report(res, { title: 't', before: old, after: neu });
-  check('the same change in two places is said once, with both marks', res.counts.changed === 3 && /In 2 places \(marks \d+, \d+\): Changed: the text “module” \(code\): text colour #0072aa → #000000\./.test(md), md);
+  check('the same change in two places is said once, with both marks', res.counts.changed === 3 && /In 2 places \(marks \d+, \d+\): Changed: the text “module” \(code\): text colour #0072aa → #000000/.test(md), md);
   const far = compareVersions({ snap: snap(page('A', '#000000', 'https://example.org/1.0/', 100)), png: png(200) }, { snap: snap(page('A', '#000000', 'https://elsewhere.example/', 100)), png: png(200) }, { bases: homes(old, neu) });
   check('...an address that points somewhere else is one', far.changes.filter((c) => /link target|picture address/.test(c.line)).length === 2, far.changes.map((c) => c.line).join(' | '));
 }

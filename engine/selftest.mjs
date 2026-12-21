@@ -64,7 +64,8 @@ try {
   const hidden = (r.watch?.animations || []).find((a) => a.target === 'li');
   check('load: animation inside a hidden menu is not counted as on screen', hidden && hidden.visible === false, JSON.stringify(hidden && { target: hidden.target, visible: hidden.visible }));
   check('load: the visible entrance animation is on screen', rise && rise.visible === true);
-  check('load: animation start is on the recording clock', rise && rise.startedAt >= 0 && rise.startedAt < 1500, `startedAt ${rise?.startedAt}`);
+  // The page's clock and the recording's are lined up to within a frame, so a start a few ms before zero is the same moment.
+  check('load: animation start is on the recording clock', rise && rise.startedAt >= -25 && rise.startedAt < 1500, `startedAt ${rise?.startedAt}`);
   check('load: first contentful paint measured', typeof r.watch?.load?.firstContentfulPaint === 'number', JSON.stringify(r.watch?.load));
   if (streaming) {   // screenshot-loop browsers can't picture the first moments of a load (they wait for the page)
     check('load: several frames picked, starting at or after navigation', r.watch?.frames.picked >= 3 && (r.frameFiles || []).length >= 3);

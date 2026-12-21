@@ -1,0 +1,32 @@
+{
+  "label": "mf-fixwin-7347",
+  "createdAt": "2026-12-21T23:07:55.142Z",
+  "os": "windows",
+  "status": "failed",
+  "variants": [
+    {
+      "target": "c-windows-win-ini",
+      "url": "file:///C:/Windows/win.ini",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "c-windows-win-ini/edge-desktop",
+      "status": "error",
+      "startedAt": "2026-12-21T23:07:55.143Z",
+      "files": [
+        {
+          "path": "c-windows-win-ini/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "error": "That address is a file outside what was sent with the session. Give a web address, not a file of the machine that runs the browser (to open a page that lives in a file, send it with the session: docs/windows.md)."
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "url": "file:///C:/Windows/win.ini",
+    "notes": "No brief: file rule check",
+    "brief": null
+  },
+  "caveats": [],
+  "finishedAt": "2026-12-21T23:07:55.146Z"
+}

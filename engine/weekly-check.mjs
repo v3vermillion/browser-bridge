@@ -83,6 +83,9 @@ try { if (LAST) last = JSON.parse(await fs.readFile(LAST, 'utf8')); } catch {}
 const changed = Object.keys(versions).filter((k) => versions[k] && last[k] && last[k] !== versions[k]);
 if (changed.length) lines.push('## Changed since the last check', '', ...changed.map((k) => `- ${k}: ${last[k]} -> ${versions[k]}`), '');
 if (!ran) { broken.push('nothing'); lines.push('No item could run on this machine.', ''); }
+// CHECK_REHEARSE=1 reports a failure on purpose, to see that the owner is told: the issue opens, and the next
+// normal run closes it.
+if (process.env.CHECK_REHEARSE) { broken.push('rehearsal'); lines.push('## BROKEN: rehearsal (`rehearsal`)', '', '- **FAILED**: nothing is wrong. This failure was asked for, to rehearse how a broken check is reported; the next normal run closes this issue.', ''); }
 lines.push(broken.length ? `Result: BROKEN - ${broken.join(', ')}` : 'Result: everything checked works.');
 await fs.mkdir(OUT, { recursive: true });
 await fs.writeFile(path.join(OUT, 'report.md'), lines.join('\n') + '\n');

@@ -4,3 +4,5 @@ bridge-results/
 *.log
 .DS_Store
 __pycache__/
+bridge-sessions/
+.bridge-session.json

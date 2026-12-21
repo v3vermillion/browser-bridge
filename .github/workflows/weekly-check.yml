@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: "Report a failure on purpose, to see how a broken check reaches you (an issue opens; the next normal run closes it)"
+        type: boolean
+        default: false
   pull_request:
     paths: ["engine/weekly-check.mjs", ".github/workflows/weekly-check.yml"]
 
@@ -54,6 +59,7 @@ jobs:
         env:
           CHECK_OUT: ${{ runner.temp }}/weekly
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
+          CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}
         run: node weekly-check.mjs
       - name: Keep the report
         if: always()

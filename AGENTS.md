@@ -137,6 +137,8 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | `HTTP 403` | Token missing a permission (Actions: write; Contents: write for sessions/playbooks), or a rate limit. |
 | `HTTP 404` on check | Repo name wrong, token not granted this repo, or workflow file missing on the default branch. Note: GitHub answers **404, not 403**, when a fine-grained token lacks a permission or repo access, so check the token's repository list and permissions before concluding the repo is missing. |
 | Push refused: "Write access to repository not granted" | Token lacks Contents (and, for workflow files, Workflows) write on this repo. Tokens can be edited at github.com/settings/personal-access-tokens without changing their value. |
+| `using git push instead` when a session starts or acts | Not an error: your sandbox's proxy refuses branch writes through GitHub's API, so the client pushed with `git`. If that fails too it says both reasons; check `git` is installed and can reach github.com. |
+| `"evaluate" is refused ... a secret has been typed` | By design: a session that types a secret runs no script, CSS or HTML from a command, before or after. Use a second session without secrets for `evaluate`, `render`, `inject --css/--html`. |
 | `HTTP 422` on run/session | Actions disabled, or the workflow isn't on the branch used. |
 | Session never becomes ready | The client reports a failed session run with its link within ~15 s; otherwise check the repo's Actions tab (workflow "session") for a slow browser install or an unreachable URL. Unused sessions close themselves after the idle timeout. |
 | "Element N is not in the current map" | The page changed; `observe` again and use the new numbers. |

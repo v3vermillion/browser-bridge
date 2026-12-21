@@ -66,6 +66,9 @@ if (PART) {
     if (PART === 'secret-first') {
       let r = await act({ action: 'type', selector: '#user', secret: 'LOGIN' });
       check('a secret is typed (into a plain text field, drawn as dots)', r.ok && r.typed === '[secret LOGIN]' && (await look(`document.querySelector('#user').value.length`)) === SECRET.length, r.error);
+      // On a GitHub machine the value was registered for masking when the session started, so this line shows
+      // there as "***" (the value is a made-up one from this file).
+      console.log(`      a value printed on its own appears in a GitHub run log as: ${SECRET}`);
       r = await act({ action: 'evaluate', script: `[...document.querySelector('#user').value].reverse().join('')` });
       check('after a secret: evaluate is refused, and returns nothing', !r.ok && /secret has been typed/.test(r.error || '') && !('value' in r), JSON.stringify(r).slice(0, 300));
       r = await act({ action: 'evaluate', script: `btoa(document.querySelector('#user').value)` });

@@ -1,0 +1,20 @@
+{
+  "id": "wintime-b1",
+  "state": "starting",
+  "config": {
+    "device": "laptop",
+    "browser": "edge",
+    "detail": 2,
+    "idleMinutes": 1,
+    "maxMinutes": 10,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": true,
+    "os": "windows",
+    "url": "https://en.wikipedia.org/wiki/Web_browser"
+  },
+  "startedAt": "2026-12-21T18:00:01.967Z",
+  "endsAt": "2026-12-21T18:10:01.967Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-21T18:00:02.579Z"
+}

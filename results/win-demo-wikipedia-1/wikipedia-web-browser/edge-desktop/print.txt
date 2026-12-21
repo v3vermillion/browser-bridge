@@ -1,0 +1,388 @@
+--- page 1 of 9 ---
+A web browser (Safari) on a MacBook
+displaying the Wikipedia web page
+Navigating to English Wikipedia using a
+web browser (Firefox)
+Web browser
+A web browser, often abbreviated as browser, is an
+application for accessing websites. When a user requests a
+web page from a particular website, the browser retrieves its
+files from a web server and then displays the page on the
+user's screen. Browsers can also display content stored locally
+on the user's device.
+Browsers are used on a range of devices, including desktops,
+laptops, tablets, smartphones, smartwatches, smart
+televisions and consoles.[1] As of 2026, the most used
+browsers worldwide are Google Chrome (~69% market share),
+Safari (~16%), Edge (~5%), Firefox (~2%), Samsung Browser
+(~2%), and Opera (~2%).[2][3] As of 2023, an estimated 5.4 billion people had used a browser.[4]
+The purpose of a web browser is to fetch content and display it
+on the user's device.[5] This process begins when the user
+inputs a Uniform Resource Locator (URL), such as
+https://en.wikipedia.org/, into the browser's address
+bar. Virtually all URLs on the Web start with either http: or
+https: which means they are retrieved with the Hypertext
+Transfer Protocol (HTTP). For secure mode (HTTPS), the
+connection between the browser and web server is encrypted,
+providing a secure and private data transfer.[6] For this
+reason, a web browser is often referred to as an HTTP client[7]
+[8] or a user agent. Requisite materials, including text, style
+sheets, images, and other types of multimedia, are
+downloaded from the server. Once the materials have been downloaded, the web browser's engine
+(also known as a layout engine or rendering engine) is responsible for converting those resources into
+an interactive visual representation of the page on the user's device.[9] Modern web browsers also
+contain separate JavaScript engines which enable more complex interactive applications inside the
+browser.[10] A web browser that does not render a graphical user interface is known as a headless
+browser.
+Web pages usually contain hyperlinks to other pages and resources. Each link contains a URL, and
+when it is clicked or tapped, the browser navigates to the new resource. Most browsers use an internal
+cache of web page resources to improve loading times for subsequent visits to the same page. The
+Function
+0:24
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 1/9
+
+--- page 2 of 9 ---
+cache can store many items, such as large images, so they do not need to be downloaded from the
+server again. Cached items are usually only stored for as long as the web server stipulates in its HTTP
+response messages.[11][12]
+A web browser is not the same thing as a search engine, though the two are often confused.[13][14] A
+search engine is a website that provides links to other websites and allows users to search for specific
+resources using a textual query. However, web browsers are often used to access search engines, and
+most modern browsers allow users to access a default search engine directly by typing a query into the
+address bar.[15]
+The first web browser, called WorldWideWeb, was created in 1990 by Sir Tim Berners-Lee.[16][17] He
+then recruited Nicola Pellow to write the Line Mode Browser, which displayed web pages on dumb
+terminals.[18] The Mosaic web browser was released in April 1993, and was later credited as the first
+web browser to find mainstream popularity.[19][20] Its innovative graphical user interface made the
+World Wide Web easy to navigate and thus more accessible to the average person. This, in turn,
+sparked the Internet boom of the 1990s, when the Web grew at a very rapid rate.[20] The lead
+developers of Mosaic then founded the Netscape corporation, which released the Mosaic-influenced
+Netscape Navigator in 1994. Navigator quickly became the most popular browser.[21]
+Microsoft debuted Internet Explorer in 1995, leading to a browser war with Netscape. Within a few
+years, Microsoft gained a dominant position in the browser market for two reasons: it bundled
+Internet Explorer with its popular Windows operating system and did so as freeware with no
+restrictions on usage. The market share of Internet Explorer peaked at over 95% in the early 2000s.
+[22] In 1998, Netscape launched what would become the Mozilla Foundation to create a new browser
+using the open-source software model. This work evolved into the Firefox browser, first released by
+Mozilla in 2004. Firefox's market share peaked at 32% in 2010.[23] Apple released its Safari browser
+in 2003; it remains the dominant browser on Apple devices, though it did not become popular
+elsewhere.[24]
+Google debuted its Chrome browser in 2008, which steadily took market share from Internet Explorer
+and became the most popular browser in 2012.[25][26] Chrome has remained dominant ever since.[2]
+In 2015, Microsoft replaced Internet Explorer with Edge [Legacy] for the Windows 10 release.[27] In
+2020, this legacy version was replaced by a new Chromium-based version of Edge.
+Since the early 2000s, browsers have greatly expanded their HTML, CSS, JavaScript, and multimedia
+capabilities. One reason has been to enable more sophisticated websites, such as web apps. Another
+factor is the significant increase of broadband connectivity in many parts of the world, enabling
+people to access data-intensive content, such as streaming HD video on YouTube, that was not
+possible during the era of dial-up modems.[28]
+Starting in the mid-2020s, browsers with integrated artificial intelligence (AI) capabilities, known as
+AI browsers, have become increasingly common. This includes both new entrants to the browser
+market, such as Perplexity Comet and ChatGPT Atlas, and established browsers that added AI
+features, such as Chrome with the Gemini chatbot and Edge with the Copilot chatbot.[29][30]
+History
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 2/9
+
+--- page 3 of 9 ---
+Traditional browser arrangement
+has user interface features above
+page content.
+The most popular browsers share many features. They automatically log users' browsing history,
+unless the users turn off their browsing history or use the non-logging private mode. They also allow
+users to set bookmarks, customize the browser with extensions, and manage their downloads[31] and
+passwords.[32] Some provide a sync service[33] and web accessibility features.[34]
+Common user interface (UI) features:
+Allowing the user to have multiple pages open at the same
+time, either in different windows or in different tabs of the same
+window.
+Back and forward buttons to go back to the previous page
+visited or forward to the next one.
+A refresh or reload and a stop button to reload and cancel
+loading the current page. (In most browsers, the stop button is
+merged with the reload button.)
+A home button to return to the start page.
+An address bar to input the URL of a page and display it, and a
+search bar to input queries into a search engine. (In most browsers, the search bar is merged with
+the address bar.)
+While mobile browsers have similar UI features as desktop versions, the limitations of the often-
+smaller touch screens require mobile UIs to be simpler.[35] The difference is significant for users
+accustomed to keyboard shortcuts.[36] Responsive web design is used to create websites that offer a
+consistent experience across the desktop and mobile versions of the website and across varying screen
+sizes. The most popular desktop browsers also have sophisticated web development tools.[37]
+Access to some web content — particularly streaming services like Netflix, Disney+, and Spotify — is
+restricted by Digital Rights Management (DRM) software. A web browser is able to access DRM-
+restricted content through the use of a Content Decryption Module (CDM) such as Widevine. As of
+2020, the CDMs used by dominant web browsers require browser providers to pay costly license fees,
+making it unfeasible for most independent open-source browsers to offer access to DRM-restricted
+content.[38]
+Google Chrome has been the dominant browser worldwide since the mid-2010s and currently has a
+69% global market share on all devices.[2] The vast majority of its source code comes from Google's
+open-source Chromium project;[39] this code is also the basis for many other browsers, including
+Microsoft Edge, currently in third place with about a 5% share,[2] as well as Samsung Internet and
+Opera in fifth and sixth places respectively with approximately 2% market share each.[2]
+The other two browsers in the top four are made from different codebases. Safari, based on Apple's
+WebKit code, is the second most popular web browser and is dominant on Apple devices, resulting in
+a 16% global share.[2] Firefox, in fourth place, with about 2% market share,[2] is based on Mozilla's
+Features
+Browser market
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 3/9
+
+--- page 4 of 9 ---
+Internet portal
+code. Both of these codebases are open-source, so a number of small niche browsers are also made
+from them.
+The following table details the top web browsers by market share, as of April, 2025:
+Web browser Market share Reference
+Prior to late 2016, the majority of web traffic came from desktop computers. However, since then,
+mobile devices (smartphones) have represented the majority of web traffic.[41] As of February 2025,
+mobile devices represent a 62% share of Internet traffic, followed by desktop at 36% and tablet at 2%.
+[42]
+Web browsers are popular targets for hackers, who exploit security holes to steal information, destroy
+files, and partake in other malicious activities. Browser vendors regularly patch these security holes,
+so users are strongly encouraged to keep their browser software updated. Other protection measures
+are antivirus software and being aware of scams.[43]
+During the course of browsing, cookies received from various websites are stored by the browser.
+Some of them contain login credentials or site preferences.[44] However, others are used for tracking
+user behavior over long periods of time, so browsers typically provide a section in the menu for
+deleting cookies.[44]
+Some browsers have more proactive protection against cookies and trackers that limit their
+functionality and ability to track user behaviour.[45] Finer-grained management of cookies usually
+requires a browser extension.[46] Telemetry data is collected by most popular web browsers, which
+can usually be opted out of by the user.[47]
+A study from 2020 portrays that there are two tiers of browsers in terms of privacy: the privacy-
+focused browsers (Brave, DuckDuckGo, LibreWolf, Tor, Mullvad, Helium and Firefox Focus) perform
+better than popular browsers (Chrome, Firefox, and Safari) and recommend the former browsers.[48]
+Blocking fingerprinting, cookies, tracking scripts, ads, etc. seems to explain that difference.[48]
+Comparison of web browsers
+History of the World Wide Web
+Timeline of web browsers
+List of web browsers
+Market share by type of device
+Security
+Privacy
+See also
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 4/9
+
+--- page 5 of 9 ---
+1. "Which types of devices have browsers?" (https://deviceatlas.com/blog/which-devices-have-brows
+ers). deviceatlas.com. DeviceAtlas. 22 May 2015. Archived (https://web.archive.org/web/20251016
+102827/https://deviceatlas.com/blog/which-devices-have-browsers) from the original on 16
+October 2025. Retrieved 8 November 2025.
+2. "Browser Market Share Worldwide" (https://gs.statcounter.com/browser-market-share).
+StatCounter. Archived (https://web.archive.org/web/20171011022101/https://gs.statcounter.com/br
+owser-market-share/desktop/worldwide) from the original on 11 October 2017. Retrieved 21 March
+2025.
+3. "Browser Market Share Report for 2024 Q1" (https://radar.cloudflare.com/reports/browser-market-
+share-2024-q1). Cloudflare Radar. Cloudflare, Inc. 3 May 2024. Archived (https://web.archive.org/
+web/20250701113353/https://radar.cloudflare.com/reports/browser-market-share-2024-q1) from
+the original on 1 July 2025. Retrieved 22 March 2025.
+4. "World Internet Users Statistics and 2023 World Population Stats" (https://web.archive.org/web/20
+240523140912/https://www.internetworldstats.com/stats.htm). Internet World Stats. Archived from
+the original (https://www.internetworldstats.com/stats.htm) on 23 May 2024. Retrieved 21 March
+2025.
+5. "Web Browser" (https://www.geeksforgeeks.org/computer-networks/web-browser/).
+GeeksforGeeks. 28 April 2026. Retrieved 17 August 2026.
+6. Awati, Rahul; Chai, Wesley; Ferguson, Kevin (3 February 2025). "What is HTTP and how does it
+work? Hypertext Transfer Protocol Definition" (https://www.techtarget.com/whatis/definition/HTTP-
+Hypertext-Transfer-Protocol). TechTarget. Archived (https://web.archive.org/web/2022103118122
+5/https://www.techtarget.com/whatis/definition/HTTP-Hypertext-Transfer-Protocol) from the
+original on 31 October 2022. Retrieved 31 October 2022.
+7. Steelman, Liz (28 July 2024). "What Is a Web Browser? Web Browser Definition" (https://www.wix.
+com/encyclopedia/definition/web-browser). Wix Encyclopedia. Archived (https://web.archive.org/w
+eb/20250321003837/https://www.wix.com/encyclopedia/definition/web-browser) from the original
+on 21 March 2025. Retrieved 21 March 2025.
+8. Holliday, Mark A. (17 February 2004). "HTTP" (https://paws.wcu.edu/holliday/cware/Web/HTTP.ht
+ml). paws.wcu.edu. Archived (https://web.archive.org/web/20250321003858/https://paws.wcu.edu/
+holliday/cware/Web/HTTP.html) from the original on 21 March 2025. Retrieved 21 March 2025.
+9. "How browsers work" (https://web.archive.org/web/20180418175529/http://taligarsiel.com/Project
+s/howbrowserswork1.htm). Tali Garsiel. Archived from the original (http://taligarsiel.com/Projects/h
+owbrowserswork1.htm) on 18 April 2018. Retrieved 21 April 2018.
+10. haraken@ (14 August 2018). "How Blink Works" (https://docs.google.com/document/d/1aitSOucL0
+VHZa9Z2vbRJSyAIsAz24kX8LFByQ5xQnUg). Retrieved 12 March 2024 – via Google Docs.
+11. Nguyen, Hoai Viet; Lo Iacono, Luigi; Federrath, Hannes (3 October 2018). "Systematic Analysis of
+Web Browser Caches" (https://doi.org/10.1145/3240431.3240443). Proceedings of the 2nd
+International Conference on Web Studies. WS.2 2018. New York, NY, US: Association for
+Computing Machinery. pp. 64–71. doi:10.1145/3240431.3240443 (https://doi.org/10.1145%2F3240
+431.3240443). ISBN 978-1-4503-6438-6.
+12. Mishra, Vikas; Laperdrix, Pierre; Rudametkin, Walter; Rouvoy, Romain (1 April 2021). "Déjà vu:
+Abusing Browser Cache Headers to Identify and Track Online Users" (https://petsymposium.org/p
+opets/2021/popets-2021-0033.php). Proceedings on Privacy Enhancing Technologies. 2021 (2):
+391–406. doi:10.2478/popets-2021-0033 (https://doi.org/10.2478%2Fpopets-2021-0033).
+hdl:20.500.12210/57495 (https://hdl.handle.net/20.500.12210%2F57495). ISSN 2299-0984 (http
+s://search.worldcat.org/issn/2299-0984). Archived (https://web.archive.org/web/20240512214041/
+https://petsymposium.org/popets/2021/popets-2021-0033.php) from the original on 12 May 2024.
+Retrieved 28 July 2024.
+References
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 5/9
+
+--- page 6 of 9 ---
+13. Ji Lee (30 April 2009). What is a Browser? (https://www.youtube.com/watch?v=o4MwTvtyrUQ).
+Google (on YouTube). Archived (https://web.archive.org/web/20180509092322/https://www.youtub
+e.com/watch?v=o4MwTvtyrUQ) from the original on 9 May 2018. Retrieved 23 April 2018. "Less
+than 8% of people who were interviewed on this day knew what a browser was."
+14. "What is the difference between the internet, browsers, search engines and websites?" (https://blo
+g.mozilla.org/en/internet-culture/mozilla-explains/internet-search-engine-browser/). The Mozilla
+Blog. 17 June 2021. Archived (https://web.archive.org/web/20211103024121/https://blog.mozilla.or
+g/en/internet-culture/mozilla-explains/internet-search-engine-browser/) from the original on 3
+November 2021. Retrieved 13 November 2021. "Let's start by breaking down the differences
+between the internet, browsers, search engine, and websites. Lots of us get these four things
+confused with each other."
+15. Manasa, D. (19 July 2011). "Difference Between Search Engine and Browser" (https://www.differe
+ncebetween.net/technology/internet/difference-between-search-engine-and-browser/).
+differencebetween.net. Archived (https://web.archive.org/web/20241007094127/https://www.differe
+ncebetween.net/technology/internet/difference-between-search-engine-and-browser/) from the
+original on 7 October 2024. Retrieved 4 October 2024.
+16. "Tim Berners-Lee: WorldWideWeb, the first Web client" (https://www.w3.org/People/Berners-Lee/
+WorldWideWeb.html). World Wide Web Consortium. Archived (https://web.archive.org/web/20210
+501222006/https://www.w3.org/People/Berners-Lee/WorldWideWeb.html) from the original on 1
+May 2021. Retrieved 8 May 2021.
+17. Stewart, William. "Web Browser History" (https://livinginternet.com/w/wi_browse.htm). Archived (ht
+tps://web.archive.org/web/20110120213137/http://www.livinginternet.com/w/wi_browse.htm) from
+the original on 20 January 2011.
+18. Gillies, James; Cailliau, R. (2000). How the Web was Born: The Story of the World Wide Web (http
+s://archive.org/details/howwebwasbornsto00gill). Oxford University Press. pp. 6 (https://archive.or
+g/details/howwebwasbornsto00gill/page/6). ISBN 0192862073.
+19. Calore, Michael (22 April 2010). "April 22, 1993: Mosaic Browser Lights Up Web With Color,
+Creativity" (https://www.wired.com/2010/04/0422mosaic-web-browser/). Wired. ISSN 1059-1028
+(https://search.worldcat.org/issn/1059-1028). Archived (https://web.archive.org/web/20180424075
+919/https://www.wired.com/2010/04/0422mosaic-web-browser/?mbid=social_twitter_onsiteshare)
+from the original on 24 April 2018. Retrieved 31 October 2022.
+20. "Bloomberg Game Changers: Marc Andreessen" (https://www.bloomberg.com/video/67758394).
+Bloomberg. 17 March 2011. Archived (https://web.archive.org/web/20120516093712/http://www.bl
+oomberg.com/video/67758394/) from the original on 16 May 2012. Retrieved 7 December 2011.
+21. Enzer, Larry (31 August 2018). "The Evolution of the Web Browsers" (https://web.archive.org/web/
+20180831174847/https://www.mwdwebsites.com/nj-web-design-web-browsers.html). Monmouth
+Web Developers. Archived from the original (https://www.mwdwebsites.com/nj-web-design-web-br
+owsers.html) on 31 August 2018. Retrieved 31 August 2018.
+22. Baker, Loren (24 November 2004). "Mozilla Firefox Internet Browser Market Share Gains to 7.4%"
+(https://www.searchenginejournal.com/mozilla-firefox-internet-browser-market-share-gains-to-74/1
+082/). Search Engine Journal. Archived (https://web.archive.org/web/20210507013607/https://ww
+w.searchenginejournal.com/mozilla-firefox-internet-browser-market-share-gains-to-74/1082/) from
+the original on 7 May 2021. Retrieved 8 May 2021.
+23. Routley, Nick (20 January 2020). "Internet Browser Market Share (1996–2019)" (https://www.visua
+lcapitalist.com/internet-browser-market-share/). Visual Capitalist. Archived (https://web.archive.or
+g/web/20211104020700/https://www.visualcapitalist.com/internet-browser-market-share/) from the
+original on 4 November 2021. Retrieved 4 November 2021.
+24. "StatCounter August 2011 data" (http://gs.statcounter.com/#browser-ww-monthly-201108-201108-
+bar). Archived (https://web.archive.org/web/20110530110643/http://gs.statcounter.com/#browser-w
+w-monthly-201108-201108-bar) from the original on 30 May 2011. Retrieved 8 May 2021.
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 6/9
+
+--- page 7 of 9 ---
+25. "Internet Explorer usage to plummet below 50 percent by mid-2012" (https://web.archive.org/web/
+20111120200340/http://www.digitaltrends.com/web/internet-explorer-usage-to-plummet-below-50-
+percent-by-mid-2012/attachment/net-applications-browser-market/). Digital Trends. 3 September
+2011. Archived from the original (https://digitaltrends-uploads-prod.s3.amazonaws.com/2011/09/ne
+t-applications-browser-market.jpg) (JPEG) on 20 November 2011. Retrieved 8 May 2021.
+26. "StatCounter April-May 2012 data" (https://gs.statcounter.com/#browser-ww-monthly-201204-2012
+05). Archived (https://web.archive.org/web/20190526205650/http://gs.statcounter.com/#browser-w
+w-monthly-201204-201205) from the original on 26 May 2019. Retrieved 8 May 2021.
+27. Gibbs, Samuel (19 March 2018). "Windows 10: Microsoft is looking to force people to use its Edge
+browser" (https://www.theguardian.com/technology/2018/mar/19/windows-10-microsoft-force-peop
+le-edge-browser-windows-mail-chrome-firefox). The Guardian. ISSN 0261-3077 (https://search.wo
+rldcat.org/issn/0261-3077). Retrieved 28 July 2024.
+28. "Dial-Up Internet Today: Understanding Its Lasting Influence" (https://simeononsecurity.com/article
+s/modem-magic_-how-dial-up-internet-works-and-its-legacy-today/). SimeonOnSecurity. Archived
+(https://web.archive.org/web/20240415082042/https://simeononsecurity.com/articles/modem-magi
+c_-how-dial-up-internet-works-and-its-legacy-today/) from the original on 15 April 2024. Retrieved
+21 February 2024.
+29. Loic, Lando (26 January 2024). "AI Browsers Are Here, and These Are the 5 Best Options" (http
+s://www.makeuseof.com/best-ai-browsers/). Make Use Of. Archived (https://web.archive.org/web/2
+0250727125818/https://www.makeuseof.com/best-ai-browsers/) from the original on 27 July 2025.
+Retrieved 24 July 2025.
+30. Caswell, Amanda (18 July 2025). "The rise of AI browsers is shaking up the web — here's why it
+matters" (https://www.tomsguide.com/ai/the-rise-of-ai-browsers-is-shaking-up-the-web-heres-why-i
+t-matters). Tom's Guide. Retrieved 24 July 2025.
+31. "Download a file" (https://support.google.com/chrome/answer/95759?hl=en&sjid=1772282407651
+7891817-NC). Google Chrome Help. Archived (https://web.archive.org/web/20250426075121/http
+s://support.google.com/chrome/answer/95759?hl=en&sjid=17722824076517891817-NC) from the
+original on 26 April 2025. Retrieved 21 March 2025.
+32. Balaban, David (17 February 2021). "Password Manager Comparison: Top Password Managers
+for 2021" (https://www.eweek.com/search-engines/comparing-in-browser-based-commercial-pass
+word-managers/). eWEEK. Archived (https://web.archive.org/web/20230630015105/https://www.e
+week.com/search-engines/comparing-in-browser-based-commercial-password-managers/) from
+the original on 30 June 2023. Retrieved 4 November 2021.
+33. Ioannou, Pantelina; Athanasopoulos, Elias (1 July 2023). "Been Here Already? Detecting
+Synchronized Browsers in the Wild". 2023 IEEE 8th European Symposium on Security and
+Privacy (EuroS&P). IEEE. pp. 913–927. doi:10.1109/EuroSP57164.2023.00058 (https://doi.org/10.
+1109%2FEuroSP57164.2023.00058). ISBN 978-1-6654-6512-0.
+34. "Accessibility: What users can do to browse more safely - Accessibility | MDN" (https://developer.
+mozilla.org/en-US/docs/Web/Accessibility/Accessibility:_What_users_can_to_to_browse_safely).
+developer.mozilla.org. 17 April 2024. Archived (https://web.archive.org/web/20240728195804/http
+s://developer.mozilla.org/en-US/docs/Web/Accessibility/Accessibility:_What_users_can_to_to_bro
+wse_safely) from the original on 28 July 2024. Retrieved 28 July 2024.
+35. Lee, Simon (29 March 2019). "The Limitations Of Touch Interfaces" (https://web.archive.org/web/2
+0210423201549/https://thisisglance.com/the-limitations-of-touch-interfaces/). Glance. Archived
+from the original (https://thisisglance.com/the-limitations-of-touch-interfaces/) on 23 April 2021.
+Retrieved 23 April 2021.
+36. "Chrome keyboard shortcuts" (https://support.google.com/chrome/answer/157179). Google Inc.
+Archived (https://web.archive.org/web/20210422181720/https://support.google.com/chrome/answ
+er/157179) from the original on 22 April 2021. Retrieved 23 April 2021.
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 7/9
+
+--- page 8 of 9 ---
+37. "Browsers are the new IDE for Web Development" (https://web.archive.org/web/20120702141638/
+http://devworks.thinkdigit.com/Software/Browsers-are-the-new-IDE-for-Web_9995.html).
+devworks.thinkdigit.com. 29 June 2012. Archived from the original (https://devworks.thinkdigit.co
+m/Software/Browsers-are-the-new-IDE-for-Web_9995.html) on 2 July 2012.
+38. Doctorow, Cory (8 January 2020). "Three years after the W3C approved a DRM standard, it's no
+longer possible to make a functional indie browser" (https://web.archive.org/web/2020010818555
+6/https://boingboing.net/2020/01/08/rip-open-web-platform.html). Boing Boing. Archived from the
+original (https://boingboing.net/2020/01/08/rip-open-web-platform.html) on 8 January 2020.
+Retrieved 22 March 2025.
+39. Google (2 September 2008). "Welcome to Chromium" (https://blog.chromium.org/2008/09/welcom
+e-to-chromium_02.html). Archived (https://web.archive.org/web/20180112160147/https://blog.chro
+mium.org/2008/09/welcome-to-chromium_02.html) from the original on 12 January 2018.
+Retrieved 28 April 2021.
+40. "Browser Market Share Report for 2025 Q1" (https://radar.cloudflare.com/reports/browser-market-
+share-2025-q1). radar.cloudflare.com. Archived (https://web.archive.org/web/20260327183920/htt
+ps://radar.cloudflare.com/reports/browser-market-share-2025-q1) from the original on 27 March
+2026. Retrieved 5 June 2026.
+41. "Desktop vs Mobile vs Tablet Market Share Worldwide" (https://gs.statcounter.com/platform-marke
+t-share/desktop-mobile-tablet/worldwide/2016). StatCounter. Archived (https://web.archive.org/we
+b/20250319165423/https://gs.statcounter.com/platform-market-share/desktop-mobile-tablet/world
+wide/2016) from the original on 19 March 2025. Retrieved 23 March 2025.
+42. "Desktop vs Mobile vs Tablet Market Share Worldwide" (https://gs.statcounter.com/platform-marke
+t-share/desktop-mobile-tablet/worldwide). StatCounter Global Stats. Archived (https://web.archive.
+org/web/20250315082648/https://gs.statcounter.com/platform-market-share/desktop-mobile-tablet/
+worldwide/) from the original on 15 March 2025. Retrieved 23 March 2025.
+43. "Simple Steps for Internet Safety" (https://www.fbi.gov/news/stories/simple-steps-for-internet-safet
+y). fbi.gov. Federal Bureau of Investigation. Archived (https://web.archive.org/web/2024022120030
+0/https://www.fbi.gov/news/stories/simple-steps-for-internet-safety) from the original on 21
+February 2024. Retrieved 21 February 2024.
+44. "Tracking Cookies: What They Are, and How They Threaten Your Privacy" (https://www.tomsguid
+e.com/us/-tracking-cookie-definition,news-17506.html). Tom's Guide. 16 September 2013.
+Archived (https://web.archive.org/web/20190330170255/https://www.tomsguide.com/us/-tracking-c
+ookie-definition,news-17506.html) from the original on 30 March 2019. Retrieved 11 March 2019.
+45. "Enhanced Tracking Protection in Firefox for desktop" (https://support.mozilla.org/en-US/kb/enhan
+ced-tracking-protection-firefox-desktop?as=u). Mozilla Support. 26 November 2024. Archived (http
+s://web.archive.org/web/20250219130504/https://support.mozilla.org/en-US/kb/enhanced-tracking
+-protection-firefox-desktop?as=u) from the original on 19 February 2025. Retrieved 23 March
+2025.
+46. "Alternatives to Cookie AutoDelete extension" (https://alternativeto.net/software/cookie-autodelet
+e/). AlternativeTo. Archived (https://web.archive.org/web/20190330170242/https://alternativeto.net/
+software/cookie-autodelete/) from the original on 30 March 2019. Retrieved 11 March 2019.
+47. Wickramasinghe, Shanika (5 October 2023). "Telemetry 101: An Introduction To Telemetry" (http
+s://www.splunk.com/en_us/blog/learn/what-is-telemetry.html). Splunk. Archived (https://web.archiv
+e.org/web/20250326044735/https://www.splunk.com/en_us/blog/learn/what-is-telemetry.html) from
+the original on 26 March 2025. Retrieved 23 March 2025.
+48. Shehab, Mohamed (2023). Proceedings of the Thirteenth ACM Conference on Data and
+Application Security and Privacy. ACM Conferences. ACM Special Interest Group on Security,
+Audit and Control, ACM SIGs. New York, NY, United States: Association for Computing Machinery.
+ISBN 979-8-4007-0067-5.
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 8/9
+
+--- page 9 of 9 ---
+Media related to Web browsers at Wikimedia Commons
+Retrieved from "https://en.wikipedia.org/w/index.php?title=Web_browser&oldid=1392019789"
+External links
+12/21/26, 5:30 PM Web browser - Wikipedia
+https://en.wikipedia.org/wiki/Web_browser 9/9

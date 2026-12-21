@@ -1,0 +1,231 @@
+{
+  "label": "win-demo-wikipedia-1",
+  "createdAt": "2026-12-21T17:30:25.289Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "wikipedia-web-browser",
+      "url": "https://en.wikipedia.org/wiki/Web_browser",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "wikipedia-web-browser/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T17:30:25.290Z",
+      "files": [
+        {
+          "path": "wikipedia-web-browser/edge-desktop/shot.jpg",
+          "bytes": 283756
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/screen.jpg",
+          "bytes": 343017
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/marks.jpg",
+          "bytes": 314863
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/text.md",
+          "bytes": 20347
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/full.jpg",
+          "bytes": 1715831
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print.pdf",
+          "bytes": 687031
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-01.jpg",
+          "bytes": 294882
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-02.jpg",
+          "bytes": 379276
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-03.jpg",
+          "bytes": 341369
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-04.jpg",
+          "bytes": 258525
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-05.jpg",
+          "bytes": 462205
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-06.jpg",
+          "bytes": 488413
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-07.jpg",
+          "bytes": 475560
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-08.jpg",
+          "bytes": 469735
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print/page-09.jpg",
+          "bytes": 43136
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/print.txt",
+          "bytes": 28452
+        },
+        {
+          "path": "wikipedia-web-browser/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://en.wikipedia.org/wiki/Web_browser",
+      "title": "Web browser - Wikipedia",
+      "env": {
+        "pc": "desktop",
+        "screen": "1920x1080",
+        "scale": 100,
+        "theme": "Windows (light)",
+        "browserZoom": 100,
+        "pixelRatio": 1,
+        "window": "maximized",
+        "real": true
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    },
+    {
+      "target": "wikipedia-web-browser",
+      "url": "https://en.wikipedia.org/wiki/Web_browser",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "wikipedia-web-browser/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-21T17:30:48.199Z",
+      "files": [
+        {
+          "path": "wikipedia-web-browser/edge-laptop/shot.jpg",
+          "bytes": 278949
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/screen.jpg",
+          "bytes": 344107
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/marks.jpg",
+          "bytes": 320329
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/text.md",
+          "bytes": 20347
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/full.jpg",
+          "bytes": 2300256
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print.pdf",
+          "bytes": 802247
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-01.jpg",
+          "bytes": 296652
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-02.jpg",
+          "bytes": 379359
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-03.jpg",
+          "bytes": 344949
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-04.jpg",
+          "bytes": 258605
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-05.jpg",
+          "bytes": 462130
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-06.jpg",
+          "bytes": 488403
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-07.jpg",
+          "bytes": 475557
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-08.jpg",
+          "bytes": 469705
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print/page-09.jpg",
+          "bytes": 43129
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/print.txt",
+          "bytes": 28452
+        },
+        {
+          "path": "wikipedia-web-browser/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://en.wikipedia.org/wiki/Web_browser",
+      "title": "Web browser - Wikipedia",
+      "env": {
+        "pc": "laptop",
+        "screen": "1920x1080",
+        "scale": 125,
+        "theme": "Windows (light)",
+        "browserZoom": 100,
+        "pixelRatio": 1.25,
+        "window": "maximized",
+        "real": true
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "targets": [
+      {
+        "name": "wikipedia-web-browser",
+        "url": "https://en.wikipedia.org/wiki/Web_browser"
+      }
+    ],
+    "devices": [
+      "desktop",
+      "laptop"
+    ],
+    "print": true,
+    "notes": "Demonstration on a public site: Windows scrollbar, a 125% page, and the printed PDF. | No brief: demonstration on a public site",
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-21T17:31:04.521Z"
+}

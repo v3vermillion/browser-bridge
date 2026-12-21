@@ -10,29 +10,35 @@
 // Env:
 //   SESSION_ID      unique id (letters, numbers, . _ -)
 //   SESSION_CONFIG  JSON: { url, device, browser, detail, idleMinutes, maxMinutes, hide, blockWrites }
+//                   Windows + Edge (docs/windows.md): { os: "windows", device: <pc>, screen, scale, theme, zoom, file, folder }
+//   BRIDGE_SECRETS  optional JSON of secrets a session may type (see secrets.mjs); never written to results
 //   REPO_DIR        path to a checkout of the repo with push access (default: cwd/..)
-//   OUT_WT          worktree path for the results branch (default: /tmp/bridge-session-out)
+//   OUT_WT          worktree path for the results branch (default: <temp dir>/bridge-session-out)
 //   POLL_MS         command poll interval (default 1000)
 //   CHROMIUM_PATH   optional custom Chromium (local testing)
 
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import {
-  ENGINES, DEVICE_PRESETS, slug, sleep, writeJson,
+  ENGINES, DEVICE_PRESETS, slug, sleep,
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
+import { WindowsPC, resolvePc, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
+import { printPage } from './print.mjs';
+import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
 
 const ID = process.env.SESSION_ID || '';
 const REPO_DIR = path.resolve(process.env.REPO_DIR || '..');
-const OUT_WT = path.resolve(process.env.OUT_WT || '/tmp/bridge-session-out');
+const OUT_WT = path.resolve(process.env.OUT_WT || path.join(os.tmpdir(), 'bridge-session-out'));
 const POLL_MS = Number(process.env.POLL_MS || 1000);
 const CMD_BRANCH = `bs-${ID}-cmd`;
 const OUT_BRANCH = `bs-${ID}-out`;
@@ -44,10 +50,35 @@ cfg.idleMinutes = Math.min(Number(cfg.idleMinutes) || 10, cfg.maxMinutes);
 const git = (args, cwd = REPO_DIR) => execFileP('git', args, { cwd, maxBuffer: 32 * 1024 * 1024 });
 const nowIso = () => new Date().toISOString();
 
+// Secrets are read once and removed from the environment before any browser starts. Everything written to the
+// (public) results goes through scrub().
+let secrets = Secrets.fromEnv();
+const writeJson = async (file, data) => {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, secrets.scrub(JSON.stringify(data, null, 2)));
+};
+
 // ---------------------------------------------------------------------------- browser
 let browser, context, page, cdp = null;
 let touchEnabled = false;
 const blocked = [];
+// Windows + Edge: the PC (screen, scale, theme, the real window), Edge's own zoom, and how far mouse positions
+// must be stretched to land where the page thinks they are when Edge is zoomed.
+let pc = null, toolBrowser = null, profileDir = null;
+let zoom = 100, inputScale = 1, startUrl = null;
+const isWindows = () => cfg.os === 'windows';
+const needPc = (what) => { if (!pc) throw new Error(`"${what}" needs a Windows session (start one with --os windows).`); };
+
+// The size of the area the page is drawn in, in CSS pixels. A real window has no fixed size to ask Playwright for.
+async function viewport() {
+  return page.viewportSize() || page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+}
+// Mouse input in the page's own (CSS) pixels.
+const mouse = {
+  move: (x, y, o) => page.mouse.move(x * inputScale, y * inputScale, o),
+  click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
+  wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
+};
 
 function resolveDevice(name) {
   if (DEVICE_PRESETS[name]) return { name, ...DEVICE_PRESETS[name] };
@@ -55,21 +86,133 @@ function resolveDevice(name) {
   throw new Error(`Unknown device "${name}". Use desktop | laptop | tablet | mobile | android or a Playwright device name.`);
 }
 
+async function blockWrites() {
+  if (!cfg.blockWrites) return;
+  await context.route('**/*', (route) => {
+    const r = route.request();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return route.continue();
+    if (blocked.length < 200) blocked.push({ method: r.method(), url: r.url().slice(0, 300) });
+    return route.abort();
+  });
+}
+
+// Opens Edge on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
+// then a fresh Edge starts maximized, as it would for someone who just switched their PC on.
+async function openWindows(url, change = {}) {
+  if (context) await context.close().catch(() => {});
+  context = null;
+  if (!pc) pc = await WindowsPC.start({ standIn: !onWindows });
+  if (change.device !== undefined || pc.applied.width === null) {
+    const want = resolvePc(change.device ?? cfg.device, change.device !== undefined ? {} : { screen: cfg.screen, scale: cfg.scale });
+    await pc.apply({ ...want, theme: resolveTheme(change.theme ?? cfg.theme ?? pc.asked.theme) });
+    cfg.device = want.name;
+  } else await pc.apply({ theme: resolveTheme(change.theme ?? pc.asked.theme) });
+  cfg.theme = pc.asked.theme;
+  if (profileDir) await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {});
+  profileDir = await pc.newProfile();
+  context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
+  touchEnabled = false;
+  await blockWrites();
+  // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
+  // there. Note the request instead; the pages are then made with the same print engine (see print.mjs).
+  await context.addInitScript(() => {
+    window.print = () => {
+      window.__bridgePrintAsked = (window.__bridgePrintAsked || 0) + 1;
+      try { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); } catch {}
+    };
+  });
+  page = context.pages()[0] || await context.newPage();
+  cdp = cfg.cdp !== false ? await context.newCDPSession(page) : null;
+  pc.window = 'maximized';
+  zoom = 100; inputScale = 1;
+  if (url) {
+    await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+    await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
+  }
+  await pc.focus(true).catch(() => {});
+  await measure();
+}
+
+// What the page is really being shown at. Edge's zoom is remembered per site, so it is measured, not assumed.
+async function measure() {
+  if (!pc) return;
+  const dpr = await page.evaluate(() => devicePixelRatio).catch(() => null);
+  if (!dpr) return;
+  cfg.detail = Math.round(dpr * 1000) / 1000;
+  const z = (dpr / (pc.applied.scale / 100)) * 100;
+  const now = ZOOM_STEPS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+  if (now === zoom) return;
+  zoom = now;
+  inputScale = 1;
+  if (zoom === 100) return;
+  // Find out where a mouse position lands in a zoomed page by trying it once.
+  try {
+    await page.evaluate(() => { window.__bridgeMouse = null; addEventListener('mousemove', (e) => { window.__bridgeMouse = e.clientX; }, { once: true, capture: true }); });
+    await page.mouse.move(240, 2);
+    const x = await page.evaluate(() => window.__bridgeMouse);
+    if (x > 0) inputScale = Math.round((240 / x) * 1000) / 1000;
+  } catch {}
+  if (inputScale === 1) inputScale = zoom / 100;
+}
+
+// Sets Edge's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
+async function setBrowserZoom(percent) {
+  const target = Number(String(percent).replace('%', ''));
+  if (!ZOOM_STEPS.includes(target)) throw new Error(`Edge zooms in steps: ${ZOOM_STEPS.join(', ')} (percent). "${percent}" is not one of them.`);
+  await measure();
+  if (pc.standIn) {
+    // No real browser window to zoom: scale the page's CSS instead, and say so.
+    await page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, target / 100);
+    return { zoom: target, by: 'css (stand-in, approximate)' };
+  }
+  if (target === 100) await pc.keys('ctrl+0');
+  else {
+    let guard = 0;
+    while (zoom !== target && guard++ < 20) {
+      const before = zoom;
+      await pc.keys(target > zoom ? 'ctrl+plus' : 'ctrl+minus');
+      await sleep(350);
+      await measure();
+      if (zoom === before) break;
+    }
+  }
+  await sleep(400);
+  await measure();
+  if (zoom !== target) throw new Error(`Edge's zoom is at ${zoom}%, not ${target}% (the key presses did not all take effect).`);
+  return { zoom, by: 'Edge (Ctrl +/-)' };
+}
+
+// Resizes Edge's window: maximized (the default), half (as when snapped to one side), or WxH.
+async function setWindow(spec) {
+  const how = String(spec || 'maximized').toLowerCase();
+  const { windowId } = await cdp.send('Browser.getWindowForTarget');
+  const set = (bounds) => cdp.send('Browser.setWindowBounds', { windowId, bounds });
+  if (how === 'maximized' || how === 'max') { await set({ windowState: 'normal' }).catch(() => {}); await set({ windowState: 'maximized' }); pc.window = 'maximized'; }
+  else {
+    const scr = await page.evaluate(() => ({ w: screen.availWidth, h: screen.availHeight }));
+    let w, h;
+    const m = /^(\d{3,4})x(\d{3,4})$/.exec(how);
+    if (how === 'half' || how === 'snap') { w = Math.round(scr.w / 2); h = scr.h; }
+    else if (m) { w = Math.min(+m[1], scr.w); h = Math.min(+m[2], scr.h); }
+    else throw new Error('window must be maximized | half | WIDTHxHEIGHT (the window\'s outer size, e.g. 1280x800)');
+    await set({ windowState: 'normal' });
+    await set({ left: 0, top: 0, width: w, height: h });
+    pc.window = how === 'half' || how === 'snap' ? `half the screen (${w}x${h})` : `${w}x${h}`;
+  }
+  await sleep(600);
+  return pc.window;
+}
+
 async function openContext(deviceName, url) {
+  if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
+  if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (context) await context.close().catch(() => {});
   const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice(deviceName);
   const opts = { ...dev, deviceScaleFactor: cfg.detail || 1, ignoreHTTPSErrors: true };
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
-  if (cfg.blockWrites) {
-    await context.route('**/*', (route) => {
-      const r = route.request();
-      if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return route.continue();
-      if (blocked.length < 200) blocked.push({ method: r.method(), url: r.url().slice(0, 300) });
-      return route.abort();
-    });
-  }
+  await blockWrites();
   page = await context.newPage();
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
   cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
@@ -173,7 +316,29 @@ const inspectElement = (target) => {
   };
 };
 
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight] });
+// clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
+// Windows), which is where "100vw is wider than the page" bugs come from.
+const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth });
+
+// Things on screen that reach under a scrollbar that takes up space: the classic cause is width:100vw, which is
+// the window's width including the scrollbar, so the right end of the element is hidden behind it.
+const underScrollbar = () => {
+  const cw = document.documentElement.clientWidth, sb = innerWidth - cw;
+  if (sb < 1) return [];
+  const out = [];
+  const desc = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+  const all = document.body ? document.body.querySelectorAll('*') : [];
+  for (let i = 0; i < all.length && i < 6000 && out.length < 6; i++) {
+    const el = all[i];
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 4 || r.right <= cw + 1 || r.left >= cw || r.bottom <= 0 || r.top >= innerHeight) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || el.id === '__bridge_marks') continue;
+    if (el.parentElement && out.some((o) => o.el.contains(el))) continue;
+    out.push({ el, element: desc(el), position: cs.position, hiddenPx: Math.round(Math.min(r.right, innerWidth) - cw), width: Math.round(r.width), cssWidth: el.style.width || null });
+  }
+  return out.map(({ el: _e, ...o }) => o);
+};
 
 // ---------------------------------------------------------------------------- targeting + gestures
 async function assertRef(c) {
@@ -192,13 +357,19 @@ async function pointFor(c) {
   const loc = locatorFor(c);
   if (!loc) return null;
   await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  if (inputScale !== 1) {
+    // Zoomed Edge: measure in the page's own pixels (mouse.* converts them).
+    const r = await loc.evaluate((el) => { const q = el.getBoundingClientRect(); return q.width && q.height ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, null, { timeout: 5000 });
+    if (!r) throw new Error('Target not visible (map may be stale: run observe again).');
+    return { x: r[0], y: r[1] };
+  }
   const b = await loc.boundingBox({ timeout: 5000 });
   if (!b) throw new Error('Target not visible (map may be stale: run observe again).');
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
 async function swipe(c) {
-  const vp = page.viewportSize();
+  const vp = await viewport();
   const dir = String(c.direction || 'up').toLowerCase();
   const start = (await pointFor(c)) || { x: vp.width / 2, y: vp.height / 2 };
   const dist = Number(c.distance) || Math.round((dir === 'up' || dir === 'down' ? vp.height : vp.width) * 0.6);
@@ -206,7 +377,7 @@ async function swipe(c) {
   const d = { up: [0, -dist], down: [0, dist], left: [-dist, 0], right: [dist, 0] }[dir];
   if (!d) throw new Error('direction must be up | down | left | right');
   const end = { x: Math.min(Math.max(start.x + d[0], 1), vp.width - 1), y: Math.min(Math.max(start.y + d[1], 1), vp.height - 1) };
-  if (cdp) {
+  if (cdp && !pc) {
     const steps = 12;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
     for (let i = 1; i <= steps; i++) {
@@ -217,9 +388,10 @@ async function swipe(c) {
     return 'touch';
   }
   // WebKit / Firefox: no raw touch injection in Playwright; approximate with wheel scrolling at the start point.
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.wheel(-(end.x - start.x), -(end.y - start.y));
-  return 'wheel-fallback';
+  // A Windows PC without a touch screen: the mouse wheel is what a person there has.
+  await mouse.move(start.x, start.y);
+  await mouse.wheel(-(end.x - start.x), -(end.y - start.y));
+  return pc ? 'wheel (a PC without a touch screen)' : 'wheel-fallback';
 }
 
 
@@ -237,7 +409,7 @@ async function liveScroll(c, dir, res) {
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     res.fresh = true;
   }
-  const vp = page.viewportSize();
+  const vp = await viewport();
   const { y0, maxY } = await page.evaluate(() => ({ y0: Math.round(scrollY), maxY: document.documentElement.scrollHeight - innerHeight }));
   let target;
   if (c.to === 'bottom') target = maxY;
@@ -279,11 +451,11 @@ async function liveScroll(c, dir, res) {
       try { await cdp.send('Page.screencastFrameAck', { sessionId }); } catch {}
     };
     cdp.on('Page.screencastFrame', onFrame);
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 65, maxWidth: vp.width * (cfg.detail || 1), maxHeight: vp.height * (cfg.detail || 1), everyNthFrame: 1 });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 65, maxWidth: Math.round(vp.width * (cfg.detail || 1)), maxHeight: Math.round(vp.height * (cfg.detail || 1)), everyNthFrame: 1 });
   }
   const grab = async () => {
     if (cdp) return;
-    const buf = await page.screenshot({ type: 'jpeg', quality: 65, scale: 'css', animations: 'allow' });
+    const buf = await page.screenshot({ type: 'jpeg', quality: 65, scale: pc ? 'device' : 'css', animations: 'allow' });
     frames.push({ data: buf.toString('base64'), t: Date.now() - zeroAt, y: await page.evaluate(() => Math.round(scrollY)) });
   };
 
@@ -310,11 +482,11 @@ async function liveScroll(c, dir, res) {
     const tick = cdp ? 16 : 120;
     const total = target - y0;
     let done = 0;
-    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await mouse.move(vp.width / 2, vp.height / 2);
     for (;;) {
       const elapsed = Date.now() - tStart;
       const dy = Math.round(Math.min(1, elapsed / Math.max(durationMs, 1)) * total) - done;
-      if (dy) { await page.mouse.wheel(0, dy); done += dy; }
+      if (dy) { await mouse.wheel(0, dy); done += dy; }
       if (!cdp) await grab(); else await sleep(tick);
       if (elapsed >= durationMs) break;
     }
@@ -334,7 +506,7 @@ async function liveScroll(c, dir, res) {
   await fs.mkdir(path.join(dir, 'frames'), { recursive: true });
   res.frameFiles = [];
   for (const [i, f] of kept.entries()) {
-    const name = path.join('frames', `${String(i + 1).padStart(3, '0')}_${String(f.t).padStart(5, '0')}ms_y${f.y}.jpg`);
+    const name = `frames/${String(i + 1).padStart(3, '0')}_${String(f.t).padStart(5, '0')}ms_y${f.y}.jpg`;
     await fs.writeFile(path.join(dir, name), Buffer.from(f.data, 'base64'));
     res.frameFiles.push(name);
   }
@@ -601,16 +773,44 @@ const diffChunk = async ({ frames, tw, cell, thr, reset }) => {
 };
 
 // A clean page for rendering and analysis: no device emulation, no request blocking, CSS-pixel output.
+// On Windows the visible Edge window is the user's browser, so tool pages get a second, windowless Edge.
 let toolCtx = null;
 async function toolPage() {
-  if (!toolCtx) toolCtx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
+  if (!toolCtx) {
+    let b = browser;
+    if (pc) b = toolBrowser = await ENGINES.chromium.launch(pc.standIn ? (process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {}) : { channel: 'msedge', headless: true });
+    toolCtx = await b.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
+  }
   return toolCtx.newPage();
 }
+
+// A picture of one element when Edge is zoomed: cut out of a picture of the whole window, which needs no
+// agreement between the page's pixels and the browser's.
+async function cropShot(file, loc, clip) {
+  const r = clip || await loc.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); const q = el.getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; });
+  const full = await page.screenshot({ type: 'png', scale: 'device', animations: 'disabled' });
+  const iw = await page.evaluate(() => innerWidth);
+  const tp = await toolPage();
+  try {
+    const b64 = await tp.evaluate(async ({ png, r, iw }) => {
+      const img = new Image();
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = 'data:image/png;base64,' + png; });
+      const k = img.naturalWidth / iw;
+      const x = Math.max(0, Math.round(r.x * k)), y = Math.max(0, Math.round(r.y * k));
+      const w = Math.max(1, Math.min(img.naturalWidth - x, Math.round(r.width * k))), h = Math.max(1, Math.min(img.naturalHeight - y, Math.round(r.height * k)));
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+    }, { png: full.toString('base64'), r, iw });
+    await fs.writeFile(file, Buffer.from(b64, 'base64'));
+  } finally { await tp.close().catch(() => {}); }
+}
+const elementShot = (file, loc) => (inputScale !== 1 ? cropShot(file, loc) : loc.screenshot({ path: file, type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' }));
 
 // Frame recorder. Chromium streams frames as it paints them (screencast), each stamped with the compositor's swap
 // time; WebKit and Firefox take screenshots in a loop (fewer frames). Long recordings are thinned evenly in memory.
 async function startFrames({ quality = 70, maxKeep = 400 } = {}) {
-  const vp = page.viewportSize();
+  const vp = await viewport();
   let frames = [], stride = 1, received = 0;
   const keep = (f) => {
     if (received++ % stride) return;
@@ -634,7 +834,7 @@ async function startFrames({ quality = 70, maxKeep = 400 } = {}) {
     while (running) {
       try {
         // A screenshot can wait (for fonts, during navigation); stamp it when it's taken, not when it was asked for.
-        const buf = await page.screenshot({ type: 'jpeg', quality, scale: 'css', animations: 'allow', timeout: 5000 });
+        const buf = await page.screenshot({ type: 'jpeg', quality, scale: pc ? 'device' : 'css', animations: 'allow', timeout: 5000 });
         const at = Date.now();
         keep({ data: buf.toString('base64'), at, y: await page.evaluate(() => Math.round(scrollY)).catch(() => 0) });
       } catch { await sleep(50); }
@@ -824,15 +1024,15 @@ async function renderFilmstrip(file, { picks, region, vp, title, overview }) {
 // scrolling the target into view, and doesn't wait for animations to finish the way locator.click does).
 async function performTrigger(t, point) {
   switch (t.action) {
-    case 'hover': await page.mouse.move(point.x, point.y, { steps: 2 }); break;
-    case 'tap': if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await page.mouse.click(point.x, point.y); break;
-    case 'click': await page.mouse.click(point.x, point.y); break;
+    case 'hover': await mouse.move(point.x, point.y, { steps: 2 }); break;
+    case 'tap': if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await mouse.click(point.x, point.y); break;
+    case 'click': await mouse.click(point.x, point.y); break;
     case 'press': await page.keyboard.press(String(t.key || 'Enter')); break;
     case 'focus': await locatorFor(t).focus({ timeout: 5000 }); break;
     case 'swipe': await swipe(t); break;
     case 'scroll': {
       if (t.to !== undefined && t.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), t.to);
-      else { const vp = page.viewportSize(); await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.wheel(0, Number(t.dy) || Math.round(vp.height * 0.8)); }
+      else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(t.dy) || Math.round(vp.height * 0.8)); }
       break;
     }
     default: throw new Error(`watch can record hover, tap, click, press, focus, swipe, or scroll; not "${t.action}"`);
@@ -845,7 +1045,7 @@ const NETWORK_PROFILES = {
 };
 
 async function watch(c, dir, res) {
-  const vp = page.viewportSize();
+  const vp = await viewport();
   const on = (v) => v !== undefined && v !== null && v !== false && v !== 0 && v !== '0' && v !== 'false';
   const rate = on(c.slowmo) ? Math.min(1, Math.max(0.02, Number(c.slowmo) || 1)) : 1;
   const pageMs = Math.min(Math.max(Number(c.ms) || Number(c.seconds) * 1000 || 3000, 200), 20000);
@@ -863,7 +1063,7 @@ async function watch(c, dir, res) {
   if (trigger) {
     await assertRef(trigger);
     if (['hover', 'tap', 'click'].includes(trigger.action)) {
-      if (trigger.action === 'hover') await page.mouse.move(1, 1);   // start from "not hovering"
+      if (trigger.action === 'hover') await mouse.move(1, 1);   // start from "not hovering"
       point = await pointFor(trigger);
       if (!point) throw new Error(`watch ${trigger.action} needs a target: an element number from observe, text, or a selector`);
     }
@@ -1007,7 +1207,7 @@ async function watch(c, dir, res) {
   const frameMeta = [];
   for (const i of order) {
     const f = frames[i];
-    const name = path.join('frames', `${String(i + 1).padStart(3, '0')}_${f.t < 0 ? 'm' : ''}${String(Math.abs(f.t)).padStart(5, '0')}ms.jpg`);
+    const name = `frames/${String(i + 1).padStart(3, '0')}_${f.t < 0 ? 'm' : ''}${String(Math.abs(f.t)).padStart(5, '0')}ms.jpg`;
     await fs.writeFile(path.join(dir, name), Buffer.from(f.data, 'base64'));
     res.frameFiles.push(name);
     frameMeta.push({ file: name, t: f.t, y: f.y, why: picked.get(i) || null });
@@ -1058,22 +1258,93 @@ async function watch(c, dir, res) {
 let outDirFor;
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
-  await page.screenshot({ path: p, type: 'jpeg', quality: 80, scale: 'css', animations: 'disabled', ...opts });
+  // On Windows pictures keep the screen's real pixels (125% scale = 1.25 pixels per page pixel), as a person sees them.
+  await page.screenshot({ path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts });
   return name;
 };
+
+// ---------------------------------------------------------------------------- secrets and private fields
+// Everything a session writes is public. A password typed as plain text would already be public in the command
+// itself, so private fields only accept a secret's name.
+async function typeInto(c, res) {
+  const loc = locatorFor(c);
+  if (!loc) throw new Error('type needs ref, selector, or text');
+  const name = c.secret ? String(c.secret).replace(/^secret:/i, '').toUpperCase() : null;
+  if (!name) {
+    const priv = await loc.evaluate(isPrivateField, null, { timeout: 8000 }).catch(() => false);
+    if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Store the value as a repository secret named BRIDGE_SECRET_<NAME> and use: type <field> secret:<NAME> (see docs/windows.md, "Signing in").');
+    await loc.fill(String(c.value ?? c.textValue ?? ''), { timeout: 8000 });
+    return loc;
+  }
+  const value = secrets.valueFor(name, page.url());
+  // Dots first, text second: the field never shows the value, in any picture.
+  const masked = await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
+  const hidden = await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc');
+  if (!hidden) { secrets.used.delete(name); throw new Error(`This browser can't draw this field as dots, so secret ${name} was not typed (it would show in screenshots). Use a Chromium-family browser or a password field.`); }
+  void masked;
+  await loc.fill(value, { timeout: 8000 });
+  res.typed = `[secret ${name}]`;
+  return loc;
+}
+
+// Does the page show a typed secret as readable text (outside the field it was typed into)? Then pictures of it
+// can't be published.
+async function secretsOnShow() {
+  if (!secrets.used.size) return [];
+  const parts = { address: page.url() };
+  for (const [i, f] of page.frames().entries()) {
+    try {
+      const v = await f.evaluate(visibleText);
+      parts[i ? `text in frame ${i}` : 'page text'] = v.text;
+      parts[i ? `a field in frame ${i}` : 'another field'] = v.fields;
+      if (!i) parts['page title'] = v.title;
+    } catch {}
+  }
+  const seen = new Set();
+  return secrets.shownIn(parts).filter((h) => !seen.has(h.name + h.where) && seen.add(h.name + h.where));
+}
+async function withhold(dir, res, hits) {
+  const pics = /\.(jpe?g|png|pdf|webp)$/i;
+  const drop = async (d) => {
+    for (const e of await fs.readdir(d, { withFileTypes: true }).catch(() => [])) {
+      if (e.isDirectory()) await drop(path.join(d, e.name));
+      else if (pics.test(e.name)) await fs.rm(path.join(d, e.name), { force: true });
+    }
+  };
+  await drop(dir);
+  res.files = res.files.filter((f) => !pics.test(f));
+  if (res.frameFiles) res.frameFiles = [];
+  res.withheld = `Pictures of this step were not published: the page shows ${[...new Set(hits.map((h) => `secret ${h.name} in ${h.where}`))].join(', ')} as readable text. Text results have it replaced by [secret NAME].`;
+}
+
+const KEYS_NOT_SENT = ['alt+f4', 'ctrl+w', 'ctrl+shift+w', 'ctrl+f4', 'ctrl+t', 'ctrl+n', 'ctrl+shift+n', 'ctrl+shift+t', 'ctrl+shift+delete', 'ctrl+tab', 'ctrl+shift+tab', 'alt+tab', 'alt+space', 'ctrl+escape', 'ctrl+alt+delete'];
+
+async function doPrint(c, dir, res) {
+  const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
+  res.print = out.summary;
+  res.files.push(...out.files);
+}
 
 async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now();
   let autoShot = c.shot !== false;
+  let exposed = [];
   try {
     await assertRef(c);
+    // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
+    if (['watch', 'livescroll', 'frames'].includes(c.action)) exposed = await secretsOnShow().catch(() => []);
     switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
         res.files.push(await shot(dir, 'shot.jpg'));
+        if (pc) {
+          const under = await page.evaluate(underScrollbar).catch(() => []);
+          if (under.length) res.underScrollbar = { note: 'these reach under the vertical scrollbar, which takes up space on Windows; their right end is hidden behind it (typical cause: width:100vw)', elements: under };
+          if (c.screen && pc.real) { await pc.screenshot(path.join(dir, 'screen.jpg')); res.files.push('screen.jpg'); }
+        }
         if (c.marks !== false && els.length) {
           await page.evaluate(drawMarks, els);
           res.files.push(await shot(dir, 'marks.jpg'));
@@ -1092,22 +1363,20 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'click': {
         const loc = locatorFor(c);
-        if (loc) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
-        else { const p = await pointFor(c); await page.mouse.click(p.x, p.y); }
+        if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
+        else { const p = await pointFor(c); if (!p) throw new Error('click needs ref, selector, text, or x/y'); await mouse.click(p.x, p.y); }
         await sleep(Number(c.waitMs) || 700); break;
       }
       case 'tap': {
         const p = await pointFor(c);
         if (!p) throw new Error('tap needs ref, selector, text, or x/y');
         if (touchEnabled) await page.touchscreen.tap(p.x, p.y);
-        else await page.mouse.click(p.x, p.y);
+        else await mouse.click(p.x, p.y);
         await sleep(Number(c.waitMs) || 700); break;
       }
-      case 'hover': { const p = await pointFor(c); await page.mouse.move(p.x, p.y); await sleep(Number(c.waitMs) || 500); break; }
+      case 'hover': { const p = await pointFor(c); await mouse.move(p.x, p.y); await sleep(Number(c.waitMs) || 500); break; }
       case 'type': case 'fill': {
-        const loc = locatorFor(c);
-        if (!loc) throw new Error('type needs ref, selector, or text');
-        await loc.fill(String(c.value ?? c.textValue ?? ''), { timeout: 8000 });
+        const loc = await typeInto(c, res);
         if (c.submit) await loc.press('Enter');
         await sleep(400); break;
       }
@@ -1116,7 +1385,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // Absolute positions ("top", "bottom", or a pixel offset) jump instantly, ignoring CSS smooth scrolling.
         if (c.to !== undefined && c.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);
         else if (c.ref !== undefined || c.selector || c.text) await locatorFor(c).scrollIntoViewIfNeeded({ timeout: 5000 });
-        else { const vp = page.viewportSize(); await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); }
+        else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); }
         await sleep(Number(c.waitMs) || 600); break;
       }
       case 'swipe': res.method = await swipe(c); await sleep(Number(c.waitMs) || 700); break;
@@ -1124,7 +1393,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const name = 'zoom.jpg';
         const loc = locatorFor(c);
         const opts = { path: path.join(dir, name), type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' };
-        if (loc) await loc.screenshot(opts);
+        if (loc) await elementShot(opts.path, loc);
+        else if (c.clip && inputScale !== 1) await cropShot(opts.path, null, c.clip);
         else if (c.clip) await page.screenshot({ ...opts, clip: c.clip });
         else throw new Error('zoom needs ref, selector, text, or clip {x,y,width,height}');
         res.files.push(name); autoShot = false; break;
@@ -1134,7 +1404,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         if (!loc) throw new Error('inspect needs ref, selector, or text');
         res.inspect = await loc.evaluate(inspectElement);
         // Picture from the same instant: styles can change with scroll position, hover, or "current" states.
-        try { await loc.screenshot({ path: path.join(dir, 'element.jpg'), type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' }); res.files.push('element.jpg'); } catch {}
+        try { await elementShot(path.join(dir, 'element.jpg'), loc); res.files.push('element.jpg'); } catch {}
         autoShot = false; break;
       }
       case 'livescroll': await liveScroll(c, dir, res); autoShot = true; break;
@@ -1142,11 +1412,11 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'fullpage': res.files.push(await shot(dir, 'full.jpg', { fullPage: true })); autoShot = false; break;
       case 'frames': {
         const count = Math.min(Number(c.count) || 6, 20);
-        const vp = page.viewportSize();
+        const vp = await viewport();
         await fs.mkdir(path.join(dir, 'frames'), { recursive: true });
         for (let i = 0; i < count; i++) {
-          res.files.push(path.join('frames', await shot(path.join(dir, 'frames'), `${String(i + 1).padStart(2, '0')}.jpg`, { animations: 'allow' })));
-          if (c.dy !== 0) { await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.5)); }
+          res.files.push('frames/' + await shot(path.join(dir, 'frames'), `${String(i + 1).padStart(2, '0')}.jpg`, { animations: 'allow' }));
+          if (c.dy !== 0) { await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.5)); }
           await sleep(Number(c.intervalMs) || 350);
         }
         autoShot = false; break;
@@ -1193,11 +1463,61 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'device': {
         const url = page.url();
-        await openContext(String(c.name || 'desktop'), url);
+        if (isWindows()) {
+          // A different PC: Windows' screen and scale are changed and Edge starts again (what a page had typed
+          // into it is gone, as after closing the browser).
+          await openWindows(url, { device: String(c.name || 'desktop') });
+          res.restarted = 'Edge was closed and started again on the new screen settings';
+        } else await openContext(String(c.name || 'desktop'), url);
         res.device = cfg.device; break;
       }
+      case 'theme': case 'contrast': {
+        needPc(c.action);
+        const name = resolveTheme(c.name ?? (c.action === 'contrast' ? 'on' : 'light'));
+        await openWindows(page.url(), { theme: name });
+        res.theme = pc.environment().theme;
+        res.restarted = 'Edge was closed and started again with the new Windows theme';
+        break;
+      }
+      case 'restart': {
+        needPc('restart');
+        // A fresh Edge and a brand-new profile, back at the page the session started on (or here=1: this page).
+        await openWindows(c.here ? page.url() : (c.url || startUrl || page.url()));
+        res.restarted = 'Edge was closed and started again with a new, empty profile';
+        break;
+      }
+      case 'browserzoom': {
+        needPc('browserzoom');
+        res.browserZoom = await setBrowserZoom(c.percent ?? c.value ?? 100);
+        break;
+      }
+      case 'window': {
+        needPc('window');
+        if (!cdp) throw new Error('window needs protocol access to the browser');
+        res.window = await setWindow(c.size ?? c.name);
+        break;
+      }
+      case 'keys': {
+        needPc('keys');
+        const chord = String(c.keys || c.key || '').toLowerCase().replace(/\s+/g, '');
+        if (KEYS_NOT_SENT.includes(chord)) throw new Error(`"${chord}" is not sent: it would close or leave the window this session is looking at.`);
+        await pc.keys(chord);
+        await sleep(Number(c.waitMs) || 900);
+        // The effect is often in Edge itself (print preview, find bar, zoom bubble), which only the screen shows.
+        await pc.screenshot(path.join(dir, 'screen.jpg'));
+        res.files.push('screen.jpg');
+        res.sentTo = 'Windows, as real key presses to the Edge window';
+        break;
+      }
+      case 'screen': {
+        needPc('screen');
+        await pc.screenshot(path.join(dir, 'screen.jpg'), Number(c.quality) || 88);
+        res.files.push('screen.jpg'); autoShot = false; break;
+      }
+      case 'print': await doPrint(c, dir, res); autoShot = false; break;
       case 'wait': if (c.selector) await page.waitForSelector(c.selector, { timeout: Number(c.ms) || 10000 }); else await sleep(Number(c.ms) || 1000); break;
       case 'evaluate': res.value = await page.evaluate(c.script); break;
+      case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': autoShot = false; break;
       default: throw new Error(`Unknown action "${c.action}"`);
     }
@@ -1206,17 +1526,40 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.error = String(e.message || e).split('\n')[0];
   }
   try {
+    if (pc && c.action !== 'print' && res.ok) {
+      // The page asked to print (a "Print" button): make the pages it would have sent to the printer.
+      const asked = await page.evaluate(() => { const n = window.__bridgePrintAsked || 0; window.__bridgePrintAsked = 0; return n; }).catch(() => 0);
+      if (asked) {
+        res.printRequested = 'the page called window.print(); instead of opening the print dialog (which would stop the page), the printed pages were made and are attached';
+        await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
+      }
+    }
     if (autoShot) res.files.push(await shot(dir, 'shot.jpg'));
+    await measure();
     Object.assign(res, await page.evaluate(pageState));
-    const vp = page.viewportSize();
+    const vp = await viewport();
     res.viewport = [vp.width, vp.height];
-    if (res.pageWidth > vp.width + 2) res.horizontalOverflow = res.pageWidth - vp.width;
+    // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
+    if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
+    if (!res.scrollbarWidth) delete res.scrollbarWidth;
   } catch (e) { res.stateError = String(e.message || e).split('\n')[0]; }
+  try {
+    const hits = [...exposed, ...await secretsOnShow()];
+    if (hits.length) await withhold(dir, res, hits);
+  } catch (e) {
+    // If it can't be checked, nothing with pixels is published.
+    if (secrets.used.size) await withhold(dir, res, [{ name: [...secrets.used].join('/'), where: 'a page that could not be checked' }]).catch(() => {});
+  }
+  if (pc) {
+    const env = pc.environment();
+    res.env = { pc: env.pc, screen: env.screen, scale: env.scale, theme: env.theme, browserZoom: zoom, pixelRatio: cfg.detail, window: env.window, real: env.real };
+    if (env.approximations.length) res.approximations = env.approximations;
+  }
   if (blocked.length) res.blockedWrites = blocked.length;
   res.device = cfg.device;
   res.ms = Date.now() - t0;
   await writeJson(path.join(dir, 'result.json'), res);
-  return res;
+  return secrets.used.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
 }
 
 // A batch is several actions sent in one command: one round trip instead of several.
@@ -1271,15 +1614,18 @@ async function main() {
   await publish('session starting', status);
 
   try {
+    await prepareConfig((file) => execFileP('git', ['show', `refs/bridge/${CMD_BRANCH}:${file}`], { cwd: REPO_DIR, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }).then((r) => r.stdout));
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
+    if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
+    if (pc) Object.assign(status, { environment: { ...pc.environment(), browserZoom: zoom }, caveats: pc.baseline() });
   } catch (e) {
     await publish('session failed', { ...status, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() });
     process.exit(1);
   }
 
   // Initial observation (seq 0) so the first look arrives with "ready".
-  const first = await execute({ seq: 0, action: 'observe' });
+  const first = await execute({ seq: 0, action: 'observe', screen: true });
   Object.assign(status, { state: 'ready', lastSeq: 0, url: first.url, updatedAt: nowIso() });
   await publish('ready', status);
   console.log(`session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
@@ -1306,6 +1652,7 @@ async function main() {
         const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
         const last = res.results ? res.results[res.results.length - 1] || {} : res;
         Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
+        if (pc) status.environment = { ...pc.environment(), browserZoom: zoom };
         if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
         await publish(`seq ${seq}: ${res.action}`, status);
         console.log(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`);
@@ -1316,26 +1663,81 @@ async function main() {
   }
   Object.assign(status, { state: 'ended', reason, updatedAt: nowIso() });
   await publish(`ended: ${reason}`, status);
-  await browser.close().catch(() => {});
+  await shutdown();
   console.log(`session ${ID} ended: ${reason}`);
+}
+
+async function shutdown() {
+  if (pc) await context?.close().catch(() => {});
+  await toolBrowser?.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  if (pc) await pc.stop().catch(() => {});
+  if (profileDir) await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {});
+}
+
+// Settles what the session opens. For Windows: defaults (Edge, a desktop PC), and a page that lives in a file:
+// it is put in the user's Documents folder and opened from there with a file:/// address, as a desktop shortcut
+// to it would. `file` is a web address to download, or the name of a file the client put on the command branch.
+async function prepareConfig(readSent) {
+  if (!isWindows()) {
+    if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
+    return;
+  }
+  if (cfg.browser === 'chromium' || !cfg.browser) cfg.browser = 'edge';
+  if (cfg.browser !== 'edge') throw new Error(`A Windows session runs Microsoft Edge (not "${cfg.browser}").`);
+  if (cfg.contrast && !cfg.theme) cfg.theme = cfg.contrast === true ? 'aquatic' : cfg.contrast;
+  cfg.theme = resolveTheme(cfg.theme);
+  const files = [cfg.file, ...(cfg.files || [])].filter(Boolean);
+  if (files.length) {
+    const folder = localFolder(cfg.folder);
+    await fs.rm(folder, { recursive: true, force: true });
+    await fs.mkdir(folder, { recursive: true });
+    let first = null;
+    for (const f of files) {
+      let name, data;
+      if (/^https?:\/\//i.test(f)) {
+        const r = await fetch(f, { redirect: 'follow' });
+        if (!r.ok) throw new Error(`Could not download ${f}: HTTP ${r.status}`);
+        data = Buffer.from(await r.arrayBuffer());
+        name = decodeURIComponent(new URL(r.url).pathname.split('/').pop() || '') || 'index.html';
+      } else if (String(f).startsWith('files/') && readSent) { data = await readSent(f); name = f.slice(6); }
+      else { data = await fs.readFile(f); name = path.basename(f); }
+      name = name.replace(/[<>:"|?*\\/]/g, '_');
+      if (!/\.[A-Za-z0-9]{1,6}$/.test(name)) name += '.html';
+      await fs.writeFile(path.join(folder, name), data);
+      first ??= path.join(folder, name);
+    }
+    cfg.openedFile = first;
+    cfg.url = pathToFileURL(first).href;
+  }
+  if (!cfg.url) throw new Error('Nothing to open: give a web address or a file.');
+  startUrl = cfg.url;
 }
 
 // 'chrome' is Google Chrome (preinstalled on GitHub's Ubuntu runners): the same engine as Chromium, plus the
 // proprietary codecs (H.264/AAC) most site videos use, which Playwright's own Chromium build doesn't have.
 async function launchBrowser() {
+  if (isWindows()) return null;   // Edge is started by openWindows, as a real window with its own profile
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
-  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox)`);
+  if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
+  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, or edge with --os windows)`);
   return ENGINES[cfg.browser].launch(cfg.browser === 'chromium' && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
 }
 
 // Local driver for tests and development: the same engine without the git channel.
 // Results go to <outDir>/<seq>/ exactly as they would on the session's results branch.
-export async function startLocal({ url, outDir, ...overrides }) {
-  Object.assign(cfg, overrides);
+export async function startLocal({ url, outDir, secrets: testSecrets, ...overrides }) {
+  Object.assign(cfg, overrides, { url });
+  if (testSecrets) secrets = new Secrets(testSecrets.values, testSecrets.sites);
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
+  await prepareConfig(null);
   browser = await launchBrowser();
-  await openContext(cfg.device, url);
-  return { execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => page, close: () => browser.close() };
+  await openContext(cfg.device, cfg.url);
+  if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
+  return {
+    execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => page, close: shutdown,
+    environment: () => (pc ? { ...pc.environment(), browserZoom: zoom, caveats: pc.baseline() } : null), config: () => ({ ...cfg }),
+  };
 }
 
 // Run the git-channel session only when executed directly (not when imported by tests).

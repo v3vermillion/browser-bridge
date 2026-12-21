@@ -199,6 +199,10 @@ public static class BridgeWin
         return a && b;
     }
 
+    // ---- window animations (off = Edge tells pages "prefers reduced motion")
+    public static bool Animations() { int on = 0; SpiInt(0x1042, 0, ref on, 0); return on != 0; }
+    public static bool SetAnimations(bool on) { return SpiPtr(0x1043, 0, new IntPtr(on ? 1 : 0), 3); }
+
     // ---- whole-screen screenshot
     public static string Capture(string file, int quality)
     {
@@ -349,6 +353,7 @@ function Bridge-applyTheme($a) {
     Start-Sleep -Milliseconds 1500
     # Applying a theme file opens the Settings app; close it so it isn't in front of the browser.
     Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    try { (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationName -match 'Personali' } | ForEach-Object { $_.Quit() } } catch {}
     @{ highContrast = [BridgeWin]::HighContrast(); sysColors = [BridgeWin]::SysColors() }
 }
 
@@ -356,6 +361,14 @@ function Bridge-setHighContrast($a) {
     $ok = [BridgeWin]::SetHighContrast([bool]$a.on, [string]$a.scheme)
     Start-Sleep -Milliseconds 3000
     @{ accepted = $ok; highContrast = [BridgeWin]::HighContrast(); sysColors = [BridgeWin]::SysColors() }
+}
+
+# A PC out of the box: window animations on, ClearType on. (GitHub's machines switch animations off.)
+function Bridge-prepare {
+    $before = [BridgeWin]::Animations()
+    if (-not $before) { [void][BridgeWin]::SetAnimations($true) }
+    if ([BridgeWin]::FontSmoothing() -ne 'cleartype') { [void][BridgeWin]::SetClearType() }
+    @{ animationsBefore = $before; animations = [BridgeWin]::Animations(); fontSmoothing = [BridgeWin]::FontSmoothing() }
 }
 
 function Bridge-setClearType { @{ accepted = [BridgeWin]::SetClearType(); fontSmoothing = [BridgeWin]::FontSmoothing() } }

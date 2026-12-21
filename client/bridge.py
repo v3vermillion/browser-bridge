@@ -2225,7 +2225,7 @@ def main():
             return cmd_relay(args)
         token = load_token(args)
         repo = load_repo(args)
-        {"check": cmd_check, "run": cmd_run, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,
+        {"check": cmd_check, "run": cmd_run, "compare": cmd_compare, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,
          "session": cmd_session, "playbook": cmd_playbook}[args.cmd](token, repo, args)
     except BridgeError as e:
         print(f"error: {e}", file=sys.stderr)

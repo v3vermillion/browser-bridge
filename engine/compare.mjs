@@ -13,7 +13,8 @@
 // Noise is not a change: at an edge a pixel counts only when it differs by more than half the edge's height
 // (text smoothing, or the same thing drawn a fraction of a pixel off, stays under that), a place or size
 // differing by one pixel is ignored, and an 8x8 cell must differ clearly (3 such pixels, or 10 of 255 levels on
-// average).
+// average). Text and boxes, whose look the description already states, may also sit up to two pixels off word by
+// word (onlyNudged); pictures, drawings and embedded pages may not.
 //
 // No browser is needed for the comparison itself: pictures are read and written with pngjs and jpeg-js.
 import { PNG } from 'pngjs';
@@ -55,10 +56,12 @@ export const snapshotInPage = (max = 2500) => {
         if (unit || text || paints) {
           if (els.length >= max) { cut = true; return; }
           const e = {
-            tag: tag.toLowerCase(), kind: unit ? 'media' : text ? 'text' : 'box', text: clip(text, 160), p: parent,
+            tag: tag.toLowerCase(), kind: unit ? 'media' : text ? 'text' : 'box', text: clip(text, 600), p: parent,
             r: [Math.round(r.left + sx), Math.round(r.top + sy), Math.round(r.width), Math.round(r.height)],
             s: { bg, bgImage, border, radius: cs.borderRadius, shadow: colours(cs.boxShadow), opacity: cs.opacity, padding: cs.padding },
           };
+          // What a reader sees there, words of inline children (links, emphasis, code) included: for naming it.
+          if (text && el.children.length) { const full = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); if (full && full !== text) e.full = clip(full, 600); }
           if (el.id) e.id = clip(el.id, 60);
           const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean)[0] : '';
           if (cls) e.cls = clip(cls, 40);
@@ -104,7 +107,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 export function describe(e) {
   const noun = NOUN[e.tag] || (e.kind === 'text' ? 'text' : e.kind === 'media' ? e.tag : 'box');
   const where = e.tag + (e.id ? `#${e.id}` : e.cls ? `.${e.cls}` : '');
-  const said = e.text || e.label || e.first || '';
+  const said = e.full || e.text || e.label || e.first || '';
   if (e.tag === 'body' || e.tag === 'html') return `the ${noun}`;
   if (!said) return `the ${noun} ${where}`;
   return `the ${noun} ${e.text || e.label ? '' : 'holding '}“${clip(said, 60)}” (${where})`;
@@ -115,6 +118,19 @@ const STYLE = {
 };
 const ATTR = { picture: 'picture address', link: 'link target', value: 'value', ticked: 'ticked', disabled: 'disabled', type: 'field type' };
 const px = (n) => `${Math.abs(n)} px`;
+// Two wordings side by side. Long ones are cut down to the part that differs, with a few words around it.
+function wording(a, b, keep = 36, most = 150) {
+  if (a.length <= most && b.length <= most) return `“${a}” → “${b}”`;
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  const part = (t) => {
+    let from = Math.max(0, p - keep), to = Math.min(t.length, t.length - q + keep);
+    if (from > 0) { const sp = t.indexOf(' ', from); if (sp >= 0 && sp < p) from = sp + 1; }
+    if (to < t.length) { const sp = t.lastIndexOf(' ', to); if (sp > t.length - q) to = sp; }
+    return `${from > 0 ? '…' : ''}${clip(t.slice(from, to), most)}${to < t.length ? '…' : ''}`;
+  };
+  return `“${part(a)}” → “${part(b)}”`;
+}
 const moved = (dx, dy) => [dx ? `${px(dx)} ${dx > 0 ? 'right' : 'left'}` : '', dy ? `${px(dy)} ${dy > 0 ? 'down' : 'up'}` : ''].filter(Boolean).join(' and ');
 
 // Longest common run of equal keys, as pairs of indexes. Keys are small integers.
@@ -159,15 +175,31 @@ export function pairUp(before, after) {
     for (let k = pi; k < i; k++) gi.push(k);
     for (let k = pj; k < j; k++) gj.push(k);
     if (gi.length && gj.length) {
-      // Between two sure pairs: pair what is left by kind and order, when the two can be the same thing.
-      const count = (list, src) => { const c = new Map(); for (const k of list) c.set(loose(src[k]), (c.get(loose(src[k])) || 0) + 1); return c; };
-      const cb = count(gi, before), ca = count(gj, after);
-      const took = new Set(), tookJ = new Set();
-      for (const [x, y] of common(gi.map((k) => loose(before[k])), gj.map((k) => loose(after[k])))) {
-        const b = before[gi[x]], a = after[gj[y]];
-        const sameCount = cb.get(loose(b)) === ca.get(loose(a));
-        if ((b.id && b.id === a.id) || sameCount || !b.text || !a.text || alike(b.text, a.text) >= 0.34) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); }
+      // Between two sure pairs: what is left is paired when the two can be the same thing. Same kind of element,
+      // and either wordless (boxes, pictures: by order), or resembling each other in words (a reworded sentence),
+      // or carrying the same id. The pairing that keeps the order and the most resemblance wins.
+      const worth = (b, a) => {
+        if (loose(b) !== loose(a)) return 0;
+        if (b.id && b.id === a.id) return 3;
+        const tb = b.full || b.text, ta = a.full || a.text;
+        if (!tb && !ta) return 1;
+        if (!tb || !ta) return 0;
+        const like = alike(tb, ta);
+        return like >= 0.34 ? 1 + like : 0;
+      };
+      const n = gi.length, m = gj.length, took = new Set(), tookJ = new Set();
+      if (n * m <= 400000) {
+        const w = m + 1, t = new Float32Array((n + 1) * w);
+        for (let x = n - 1; x >= 0; x--) for (let y = m - 1; y >= 0; y--) { const v = worth(before[gi[x]], after[gj[y]]); t[x * w + y] = Math.max(t[(x + 1) * w + y], t[x * w + y + 1], v ? t[(x + 1) * w + y + 1] + v : 0); }
+        for (let x = 0, y = 0; x < n && y < m;) {
+          const v = worth(before[gi[x]], after[gj[y]]);
+          if (v && Math.abs(t[x * w + y] - (t[(x + 1) * w + y + 1] + v)) < 1e-4) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); x++; y++; } else if (t[(x + 1) * w + y] >= t[x * w + y + 1]) x++; else y++;
+        }
       }
+      // One thing of a kind left on each side: the same thing with new words (a renamed button, a new price).
+      const left = (list, src, taken) => { const c = new Map(); list.forEach((k, x) => { if (!taken.has(x)) { const key = loose(src[k]); c.set(key, c.has(key) ? -1 : x); } }); return c; };
+      const lb = left(gi, before, took), la = left(gj, after, tookJ);
+      for (const [key, x] of lb) { const y = la.get(key); if (x >= 0 && y >= 0 && y !== undefined) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); } }
       gi.forEach((k, x) => { if (!took.has(x)) removed.push(k); });
       gj.forEach((k, y) => { if (!tookJ.has(y)) added.push(k); });
     } else { removed.push(...gi); added.push(...gj); }
@@ -179,11 +211,11 @@ export function pairUp(before, after) {
 
 // ---------------------------------------------------------------------------- 3. pictures
 const decode = (png) => (Buffer.isBuffer(png) ? PNG.sync.read(png) : png);
-// The lightest and the darkest of each colour among the pixels within one pixel of (x, y).
-function around(P, x, y) {
+// The lightest and the darkest of each colour among the pixels within `rad` pixels of (x, y).
+function around(P, x, y, rad = 1) {
   let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0;
-  for (let yy = Math.max(0, y - 1); yy <= y + 1 && yy < P.height; yy++) {
-    for (let xx = Math.max(0, x - 1); xx <= x + 1 && xx < P.width; xx++) {
+  for (let yy = Math.max(0, y - rad); yy <= y + rad && yy < P.height; yy++) {
+    for (let xx = Math.max(0, x - rad); xx <= x + rad && xx < P.width; xx++) {
       const k = (yy * P.width + xx) * 4, r = P.data[k], g = P.data[k + 1], b = P.data[k + 2];
       if (r < r0) r0 = r; if (r > r1) r1 = r; if (g < g0) g0 = g; if (g > g1) g1 = g; if (b < b0) b0 = b; if (b > b1) b1 = b;
     }
@@ -199,10 +231,18 @@ function onlySmoothing(A, i, ax, ay, B, j, bx, by, d) {
   const height = Math.max(na[1] - na[0], na[3] - na[2], na[5] - na[4], nb[1] - nb[0], nb[3] - nb[2], nb[5] - nb[4]);
   return d <= 8 + height / 2 && (within(B, j, na) || within(A, i, nb));
 }
+// The same letters set a pixel or two to the side? Browsers place each word on whole pixels, and sub-pixel
+// smoothing (ClearType) colours its edges by where it falls, so the same text in the same font can differ word
+// by word between two loads. Then every pixel of each picture is still a blend of what lies within two pixels of
+// it in the other. A new colour, a new letter shape or a new picture is not.
+function onlyNudged(A, i, ax, ay, B, j, bx, by) {
+  return within(B, j, around(A, ax, ay, 2)) && within(A, i, around(B, bx, by, 2));
+}
 // Compares one area of A (at ax, ay) with the same-sized area of B (at bx, by), skipping `holes` (rectangles
 // relative to the area). Returns null when they show the same, else { cells, box: [x, y, w, h] within the area }.
 // strict: smoothing is not set aside (used to say "no difference to see" only when there is none at all).
-export function areaDiffers(A, B, ax, ay, bx, by, w, h, holes = [], { strict = false, cell = 8 } = {}) {
+// nudge: for text and boxes, whose description already says what they should look like: see onlyNudged.
+export function areaDiffers(A, B, ax, ay, bx, by, w, h, holes = [], { strict = false, nudge = false, cell = 8 } = {}) {
   w = Math.min(w, A.width - ax, B.width - bx); h = Math.min(h, A.height - ay, B.height - by);
   if (w <= 0 || h <= 0) return null;
   let cells = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -217,6 +257,7 @@ export function areaDiffers(A, B, ax, ay, bx, by, w, h, holes = [], { strict = f
           const d = Math.max(Math.abs(A.data[i] - B.data[j]), Math.abs(A.data[i + 1] - B.data[j + 1]), Math.abs(A.data[i + 2] - B.data[j + 2]));
           if (d <= 6) continue;
           if (!strict && onlySmoothing(A, i, ax + x, ay + y, B, j, bx + x, by + y, d)) continue;
+          if (nudge && onlyNudged(A, i, ax + x, ay + y, B, j, bx + x, by + y)) continue;
           sum += d;
           if (d > 40) strong++;
         }
@@ -248,16 +289,33 @@ function write(img, x, y, text, s, c) {
     x += 6 * s;
   }
 }
-// A frame around [x, y, w, h] with a tab holding the change's number and sign.
-function mark(img, [x, y, w, h], n, sign, s) {
+// How busy an area of a picture is: 0 for a flat colour. Sampled, on the picture without marks.
+function busy(img, x, y, w, h) {
+  let n = 0, sr = 0, sg = 0, sb = 0, qr = 0, qg = 0, qb = 0;
+  for (let yy = Math.max(0, y); yy < Math.min(img.height, y + h); yy += 2) for (let xx = Math.max(0, x); xx < Math.min(img.width, x + w); xx += 2) {
+    const i = (yy * img.width + xx) * 4, r = img.data[i], g = img.data[i + 1], b = img.data[i + 2];
+    n++; sr += r; sg += g; sb += b; qr += r * r; qg += g * g; qb += b * b;
+  }
+  return n ? (qr + qg + qb - (sr * sr + sg * sg + sb * sb) / n) / n : 0;
+}
+// A frame around [x, y, w, h] with a tab holding the change's number and sign. The tab goes beside the frame
+// where the picture (`plain`, without marks) is emptiest and no other tab is, so that it covers as little as can be.
+function mark(img, plain, tabs, [x, y, w, h], n, sign, s) {
   const c = INK[sign], t = Math.max(2, s);
   x -= t; y -= t; w += 2 * t; h += 2 * t;
   fill(img, x, y, w, t, c); fill(img, x, y + h - t, w, t, c); fill(img, x, y, t, h, c); fill(img, x + w - t, y, t, h, c);
   const label = `${n}${sign}`, lw = label.length * 6 * s + s, lh = 9 * s;
-  const left = x - lw >= 0;   // beside the frame when there is room, else above it, else inside
-  const lx = left ? x - lw : Math.max(0, Math.min(x, img.width - lw)), ly = left ? Math.max(0, y) : y - lh >= 0 ? y - lh : y;
-  fill(img, lx, ly, lw, lh, c);
-  write(img, lx + s, ly + s, label, s, [255, 255, 255]);
+  const spots = [[x - lw, y], [x, y - lh], [x + w, y], [x, y + h], [x + w - lw, y - lh], [x - lw, y + h - lh], [x, y]]
+    .filter(([lx, ly]) => lx >= 0 && ly >= 0 && lx + lw <= img.width && ly + lh <= img.height);
+  let best = [Math.max(0, Math.min(x, img.width - lw)), Math.max(0, Math.min(y, img.height - lh))], least = Infinity;
+  spots.forEach(([lx, ly], k) => {
+    const onTab = tabs.some((o) => lx < o[0] + lw + 60 * s && lx + lw > o[0] && ly < o[1] + lh && ly + lh > o[1] && lx < o[0] + o[2]);
+    const cost = busy(plain, lx, ly, lw, lh) + (onTab ? 1e6 : 0) + k;   // earlier spots win a tie
+    if (cost < least) { least = cost; best = [lx, ly]; }
+  });
+  tabs.push([best[0], best[1], lw]);
+  fill(img, best[0], best[1], lw, lh, c);
+  write(img, best[0] + s, best[1] + s, label, s, [255, 255, 255]);
 }
 const blank = (w, h, c = [255, 255, 255]) => { const img = { width: w, height: h, data: Buffer.alloc(w * h * 4, 255) }; if (c[0] !== 255 || c[1] !== 255 || c[2] !== 255) fill(img, 0, 0, w, h, c); return img; };
 function paste(to, from, sx, sy, w, h, dx, dy) {
@@ -272,13 +330,15 @@ const toJpeg = (img, quality = 80) => jpeg.encode({ data: img.data, width: img.w
 // ---------------------------------------------------------------------------- the comparison
 // before, after: { snap (from snapshotInPage), png (Buffer) }. again: a second take of the before version, when
 // one was made: what differs between the two takes is the page's own movement and is listed apart.
-export function compareVersions(before, after, { again = null, maxCloseUps = 24 } = {}) {
+// bases: [where the before version lives, where the after version lives] (addresses ending in "/"), when they
+// are web addresses: an address inside the page that differs only by that is the same address.
+export function compareVersions(before, after, { again = null, maxCloseUps = 24, bases = null } = {}) {
   const A = decode(before.png), B = decode(after.png);
-  const core = diff(before.snap, after.snap, A, B);
+  const core = diff(before.snap, after.snap, A, B, bases);
   let unsteady = [];
   if (again) {
     // The same version twice: anything found here changes by itself (a clock, a rotating banner, an advert).
-    const self = diff(before.snap, again.snap, A, decode(again.png));
+    const self = diff(before.snap, again.snap, A, decode(again.png), null);
     const shaky = new Set(self.changes.flatMap((c) => c.from ?? []));
     const boxes = self.changes.map((c) => c.before || c.after).filter(Boolean);
     const overlaps = (r) => r && boxes.some((o) => r[0] < o[0] + o[2] && r[0] + r[2] > o[0] && r[1] < o[1] + o[3] && r[1] + r[3] > o[1]);
@@ -286,26 +346,30 @@ export function compareVersions(before, after, { again = null, maxCloseUps = 24 
     core.changes = core.changes.filter((c) => !unsteady.includes(c));
     if (self.pageNote && core.pageNote) { unsteady.push({ kind: 'page', line: core.pageNote }); core.pageNote = null; }
   }
+  // What changed comes first, in reading order; what only moved comes after it.
+  core.changes = [...core.changes.filter((c) => c.kind !== 'moved'), ...core.changes.filter((c) => c.kind === 'moved')];
   core.changes.forEach((c, k) => { c.n = k + 1; });
   const scale = before.snap.pixelRatio || 1, s = scale >= 1.5 ? 3 : 2;
   const dev = (r) => r.map((v) => Math.round(v * scale));
   const closeUps = [];
   for (const c of core.changes.slice(0, maxCloseUps)) closeUps.push({ n: c.n, jpeg: closeUp(A, B, c, dev, s) });
   const mb = { width: A.width, height: A.height, data: Buffer.from(A.data) }, ma = { width: B.width, height: B.height, data: Buffer.from(B.data) };
-  for (const c of core.changes) {
-    if (c.before && c.kind !== 'added' && c.kind !== 'moved') mark(mb, dev(c.before), c.n, c.sign, s);
-    if (c.after && c.kind !== 'removed') mark(ma, dev(c.after), c.n, c.sign, s);
+  const tabsB = [], tabsA = [];
+  for (const c of [...core.changes].reverse()) {   // the first changes last, so their marks lie on top
+    if (c.before && c.kind !== 'added' && c.kind !== 'moved') mark(mb, A, tabsB, dev(c.before), c.n, c.sign, s);
+    if (c.after && c.kind !== 'removed') mark(ma, B, tabsA, dev(c.after), c.n, c.sign, s);
   }
   const counts = {};
   for (const c of core.changes) counts[c.kind] = (counts[c.kind] || 0) + 1;
   return {
     same: core.changes.length === 0 && !core.pageNote, counts, changes: core.changes.map(({ from, ...c }) => c), pageNote: core.pageNote,
     unsteady: unsteady.map((c) => c.line), notes: core.notes,
+    sameHome: bases && bases[0] !== bases[1] ? `Addresses inside the page that differ only by where each version lives (${bases[0]} and ${bases[1]}) are counted as the same.` : null,
     pictures: { before: toJpeg(A), after: toJpeg(B), beforeMarked: toJpeg(mb), afterMarked: toJpeg(ma) }, closeUps,
   };
 }
 
-function diff(sa, sb, A, B) {
+function diff(sa, sb, A, B, bases) {
   const ea = sa.elements, eb = sb.elements, scale = sa.pixelRatio || 1;
   const { pairs, removed, added } = pairUp(ea, eb);
   const changes = [], notes = [];
@@ -329,24 +393,47 @@ function diff(sa, sb, A, B) {
   }
   const kids = new Map();
   eb.forEach((e, j) => { if (e.p >= 0) { if (!kids.has(e.p)) kids.set(e.p, []); kids.get(e.p).push(j); } });
+  // An address inside the page that differs only by where its version lives is the same address.
+  const home = (v, k) => (bases && bases[0] !== bases[1] && typeof v === 'string' && v.startsWith(bases[k]) ? `\u0001${v.slice(bases[k].length)}` : v);
+  // What is different about a pair by its description alone.
+  const own = (a, b) => {
+    const d = [];
+    if ((a.text || '') !== (b.text || '')) d.push(`text ${wording(a.full || a.text || '', b.full || b.text || '')}`);
+    if ((a.label || '') !== (b.label || '') && !a.text && !b.text) d.push(`name “${a.label || ''}” → “${b.label || ''}”`);
+    for (const k of Object.keys(ATTR)) if (home(a.a?.[k] ?? '', 0) !== home(b.a?.[k] ?? '', 1)) d.push(`${ATTR[k]} ${a.a?.[k] || '(none)'} → ${b.a?.[k] || '(none)'}`);
+    for (const k of Object.keys(STYLE)) if (a.s[k] !== undefined && b.s[k] !== undefined && home(a.s[k], 0) !== home(b.s[k], 1)) d.push(`${STYLE[k]} ${a.s[k]} → ${b.s[k]}`);
+    return d;
+  };
+  // Cause and consequence: an element that holds something that was added, removed, reworded, restyled or
+  // resized changes size because of it. Its new size is then not a change of its own. (Elements are in document
+  // order, so going backwards meets every element after all that it holds.)
+  const inner = new Set(), told = new Map();
+  for (const j of added) if (eb[j].p >= 0) inner.add(eb[j].p);
+  for (const i of removed) if (ea[i].p >= 0 && partnerOfA.has(ea[i].p)) inner.add(partnerOfA.get(ea[i].p));
+  for (const [i, j] of [...pairs].sort((x, y) => y[1] - x[1])) {
+    const d = own(ea[i], eb[j]);
+    told.set(j, d);
+    if (eb[j].p >= 0 && (d.length || inner.has(j) || shift.get(j)[2])) inner.add(eb[j].p);
+  }
   const pushed = new Map();   // "dx,dy" -> pairs that only moved
+  const onlyMoved = new Set();
   const keyOf = (dx, dy) => `${Math.abs(dx) > 1 ? dx : 0},${Math.abs(dy) > 1 ? dy : 0}`;
   const sharing = new Map();  // how many elements moved by the same amount: three or more were pushed along together
   for (const [dx, dy] of shift.values()) sharing.set(keyOf(dx, dy), (sharing.get(keyOf(dx, dy)) || 0) + 1);
   for (const [i, j] of pairs) {
-    const a = ea[i], b = eb[j], [dx, dy] = shift.get(j), details = [];
+    const a = ea[i], b = eb[j], [dx, dy] = shift.get(j), details = [...told.get(j)];
     let resized = shift.get(j)[2];
-    // A box that only grew or shrank in height because of what is inside it is not a change of its own.
-    if (resized && Math.abs(b.r[2] - a.r[2]) <= 1 && b.kind === 'box' && (unsure.has(j) || b.tag === 'html' || b.tag === 'body')) resized = false;
-    if ((a.text || '') !== (b.text || '')) details.push(`text “${a.text || ''}” → “${b.text || ''}”`);
-    if ((a.label || '') !== (b.label || '') && !a.text && !b.text) details.push(`name “${a.label || ''}” → “${b.label || ''}”`);
-    for (const k of Object.keys(ATTR)) if ((a.a?.[k] ?? '') !== (b.a?.[k] ?? '')) details.push(`${ATTR[k]} ${a.a?.[k] || '(none)'} → ${b.a?.[k] || '(none)'}`);
-    for (const k of Object.keys(STYLE)) if (a.s[k] !== undefined && b.s[k] !== undefined && a.s[k] !== b.s[k]) details.push(`${STYLE[k]} ${a.s[k]} → ${b.s[k]}`);
+    // Not a change of its own: a new size that follows from what is inside (see above), from its own new words,
+    // or, for the page and its body, from anything at all.
+    if (resized && (inner.has(j) || (a.text || '') !== (b.text || '') || b.tag === 'html' || b.tag === 'body')) resized = false;
     if (resized) {
       const dw = b.r[2] - a.r[2], dh = b.r[3] - a.r[3];
       details.push(`size ${a.r[2]}×${a.r[3]} → ${b.r[2]}×${b.r[3]} px (${[Math.abs(dw) > 1 ? `${px(dw)} ${dw > 0 ? 'wider' : 'narrower'}` : '', Math.abs(dh) > 1 ? `${px(dh)} ${dh > 0 ? 'taller' : 'shorter'}` : ''].filter(Boolean).join(', ')})`);
     }
-    const far = Math.abs(dx) > 1 || Math.abs(dy) > 1, alone = far && sharing.get(keyOf(dx, dy)) < 3;
+    const far = Math.abs(dx) > 1 || Math.abs(dy) > 1, up = shift.get(b.p);
+    // Worth a word beside another change only when it moved by itself: not with what holds it, not with many
+    // others, and not because its own words changed.
+    const alone = far && sharing.get(keyOf(dx, dy)) < 3 && (a.text || '') === (b.text || '') && !(up && Math.abs(up[0] - dx) <= 1 && Math.abs(up[1] - dy) <= 1);
     // The picture, each at its own place: only where the two areas are the same size and the children sit alike.
     let seen = null, checked = false, strictly = () => null;
     if (!shift.get(j)[2] && !unsure.has(j) && (a.text || '') === (b.text || '')) {
@@ -355,10 +442,11 @@ function diff(sa, sb, A, B) {
       const ax = Math.round(a.r[0] * scale), ay = Math.round(a.r[1] * scale), bx = Math.round(b.r[0] * scale), by = Math.round(b.r[1] * scale);
       if (ax >= 0 && ay >= 0 && bx >= 0 && by >= 0 && ay + h <= A.height && by + h <= B.height) {
         checked = true;
-        seen = areaDiffers(A, B, ax, ay, bx, by, w, h, holes);
+        const nudge = b.kind !== 'media';
+        seen = areaDiffers(A, B, ax, ay, bx, by, w, h, holes, { nudge });
         strictly = () => areaDiffers(A, B, ax, ay, bx, by, w, h, holes, { strict: true });
         // Places are whole pixels; the same thing can sit one pixel off in one of the pictures and be no different.
-        for (const [ox, oy] of seen ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : []) if (bx + ox >= 0 && by + oy >= 0 && !areaDiffers(A, B, ax, ay, bx + ox, by + oy, w - 1, h - 1, holes)) { seen = null; break; }
+        for (const [ox, oy] of seen ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : []) if (bx + ox >= 0 && by + oy >= 0 && !areaDiffers(A, B, ax, ay, bx + ox, by + oy, w - 1, h - 1, holes, { nudge })) { seen = null; break; }
       }
     }
     if (details.length) {
@@ -371,7 +459,12 @@ function diff(sa, sb, A, B) {
       changes.push({ kind: 'looks', sign: '~', from: [i], element: describe(b), before: [a.r[0] + box[0], a.r[1] + box[1], box[2], box[3]], after: [b.r[0] + box[0], b.r[1] + box[1], box[2], box[3]], details: [what],
         line: `Looks different: ${describe(b)}: ${what}${alone ? `; also moved ${moved(Math.abs(dx) > 1 ? dx : 0, Math.abs(dy) > 1 ? dy : 0)}` : ''}.` });
     } else if (far) {
-      const key = keyOf(dx, dy);
+      onlyMoved.add(j);
+      // Inside something that only moved too: part of that move, whatever its own amount (text that wrapped anew).
+      let top = b.p;
+      while (top >= 0 && !onlyMoved.has(top)) top = eb[top].p;
+      const key = top >= 0 ? eb[top].group : keyOf(dx, dy);
+      b.group = key;
       if (!pushed.has(key)) pushed.set(key, []);
       pushed.get(key).push([i, j]);
     }
@@ -398,7 +491,7 @@ function diff(sa, sb, A, B) {
   for (const [key, list] of pushed) {
     const [dx, dy] = key.split(',').map(Number), [i, j] = list[0];
     changes.push({ kind: 'moved', sign: '>', from: list.map((p) => p[0]), element: describe(eb[j]), before: ea[i].r, after: eb[j].r, details: [], count: list.length,
-      line: list.length === 1 ? `Moved, nothing else about it changed: ${describe(eb[j])}, ${moved(dx, dy)}.` : `Pushed along, nothing else about them changed: ${list.length} elements ${moved(dx, dy)}, from ${describe(eb[j])} on (the mark is on the first).` });
+      line: list.length === 1 ? `Moved: ${describe(eb[j])}, ${moved(dx, dy)}.` : `Pushed along: ${list.length} elements ${moved(dx, dy)}, from ${describe(eb[j])} on.` });
   }
   const at = (c) => c.after || c.before;
   changes.sort((x, y) => at(x)[1] - at(y)[1] || at(x)[0] - at(y)[0]);
@@ -436,7 +529,14 @@ export function report(result, { title, before, after, conditions }) {
   const parts = [['added', 'added +'], ['removed', 'removed −'], ['changed', 'changed ~'], ['looks', 'looking different ~']].filter(([k]) => c[k]).map(([k, said]) => `${c[k]} ${said}`);
   L.push('', result.same ? '**No differences found.**' : `**${real} change${real === 1 ? '' : 's'}**${parts.length ? ` (${parts.join(', ')})` : ''}${c.moved ? `; ${c.moved} more line${c.moved === 1 ? '' : 's'} for what only moved >` : ''}`, '');
   if (result.pageNote) L.push(result.pageNote, '');
-  for (const ch of result.changes) L.push(`${ch.n}. ${ch.sign === '-' ? '−' : ch.sign} ${ch.line}`);
+  // The same change in several places (a word restyled wherever it stands) is said once, with all its numbers.
+  const said = new Map();
+  for (const ch of result.changes) { if (!said.has(ch.line)) said.set(ch.line, []); said.get(ch.line).push(ch); }
+  const lines = (kind) => [...said.values()].filter((g) => (g[0].kind === 'moved') === kind).map((g) => `${g[0].n}. ${g[0].sign === '-' ? '−' : g[0].sign} ${g.length > 1 ? `In ${g.length} places (marks ${g.map((x) => x.n).join(', ')}): ` : ''}${g[0].line}`);
+  L.push(...lines(false));
+  const onlyMoved = lines(true);
+  if (onlyMoved.length) L.push('', 'Only moved, nothing else about them changed (most often pushed along by a change above):', ...onlyMoved.slice(0, 8), ...(onlyMoved.length > 8 ? [`…and ${onlyMoved.length - 8} more of the kind, all in changes.json and marked on after-marked.jpg.`] : []));
+  if (result.sameHome) L.push('', result.sameHome);
   if (result.unsteady.length) L.push('', 'Not counted, because the same differed between two loads of the before version (the page changes by itself there):', ...result.unsteady.map((l) => `- ${l}`));
   if (result.notes.length) L.push('', 'Limits of this comparison:', ...result.notes.map((l) => `- ${l}`));
   if (n) L.push('', `Pictures: before-marked.jpg (what was removed − and changed ~, where it was), after-marked.jpg (added +, changed ~, moved >), changes/NN.jpg (change NN close up: before on the left, after on the right${n > result.closeUps.length ? `; the first ${result.closeUps.length} only` : ''}).`);

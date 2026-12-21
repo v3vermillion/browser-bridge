@@ -31,6 +31,19 @@ const nowIso = () => new Date().toISOString();
 const oneLine = (e) => String(e?.message || e).split('\n')[0];
 const MAX_PICTURE = 16000;   // device pixels: a browser cannot draw a taller picture in one piece
 
+// Where each of two versions of a page lives: their addresses without the part they share at the end
+// (https://example.org/v1/docs/a.html and .../v2/docs/a.html live at .../v1/ and .../v2/).
+export function homes(before, after) {
+  try {
+    const a = new URL(before), b = new URL(after);
+    if (!/^https?:$/.test(a.protocol) || !/^https?:$/.test(b.protocol)) return null;
+    const pa = a.pathname.split('/'), pb = b.pathname.split('/');
+    while (pa.length > 1 && pb.length > 1 && pa.at(-1) === pb.at(-1)) { pa.pop(); pb.pop(); }
+    const [ha, hb] = [`${a.origin}${pa.join('/')}/`, `${b.origin}${pb.join('/')}/`];
+    return ha === hb ? null : [ha, hb];
+  } catch { return null; }
+}
+
 // ---------------------------------------------------------------------------- files sent with the job
 const PART = /^(?![. ]+$)[A-Za-z0-9 ._()@+,=~-]{1,120}$/;
 // Copies before/ and after/ from the job's branch into `dest`. Only ordinary files with plain names; a branch
@@ -232,7 +245,7 @@ export async function runCompareJob(raw, { outDir, label, sentDir = process.env.
             const scale = t.png.readUInt32BE(16) / t.snap.page[0];   // a PNG states its width at byte 16
             t.snap.pixelRatio = Math.abs(scale - (t.snap.pixelRatio || 1)) < 0.03 ? t.snap.pixelRatio || 1 : Math.round(scale * 1000) / 1000;   // the scale of the picture, not of the screen
           }
-          const result = compareVersions(b, a, { again });
+          const result = compareVersions(b, a, { again, bases: homes(b.finalUrl || b.url, a.finalUrl || a.url) });
           const notes = result.notes;
           if (b.conditions.line !== a.conditions.line) notes.push(`the two versions were NOT taken under the same conditions: before "${b.conditions.line}", after "${a.conditions.line}"`);
           for (const [side, t] of [['before', b], ['after', a]]) {

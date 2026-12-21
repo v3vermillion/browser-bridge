@@ -750,6 +750,20 @@ class BeforeAfter(unittest.TestCase):
             bridge.build_compare_job(self.args(before="big", after="site"))
         self.assertIn("more than one comparison takes", str(e.exception))
 
+    def test_the_command_is_reached_from_the_command_line(self):
+        seen = []
+        saved = (bridge.cmd_compare, sys.argv, dict(os.environ))
+        bridge.cmd_compare = lambda token, repo, args: seen.append((repo, args.before, args.after, args.os))
+        sys.argv = ["bridge.py", "compare", "--before", "HEAD~1:site", "--after", "site", "--os", "windows"]
+        os.environ.update(BRIDGE_REPO="o/r", BRIDGE_TOKEN="t", GH_TOKEN="t")
+        try:
+            bridge.main()
+        finally:
+            bridge.cmd_compare, sys.argv = saved[0], saved[1]
+            os.environ.clear()
+            os.environ.update(saved[2])
+        self.assertEqual(seen, [("o/r", "HEAD~1:site", "site", "windows")])
+
     def test_the_files_go_to_the_job_branch_and_the_marked_pictures_come_back(self):
         import contextlib
         import io

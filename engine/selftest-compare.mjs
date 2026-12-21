@@ -18,8 +18,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import jpeg from 'jpeg-js';
-import { areaDiffers, pairUp } from './compare.mjs';
-import { runCompareJob, fetchSent, serveSent } from './compare-run.mjs';
+import { PNG } from 'pngjs';
+import { areaDiffers, pairUp, compareVersions } from './compare.mjs';
+import { runCompareJob, fetchSent, serveSent, homes } from './compare-run.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const run = promisify(execFile);
@@ -45,6 +46,12 @@ const exists = (p) => fs.stat(p).then((s) => s.size, () => 0);
   check('strokes drawn 0.4 px off are no difference (smoothing)', same(strokes(0), strokes(0.4)));
   check('...but they are one when smoothing is not set aside', !same(strokes(0), strokes(0.4), { strict: true }));
   check('strokes moved by 3 px are a difference', !same(strokes(0), strokes(3)));
+  // Text, whose look its description states: each word may sit a pixel or two off (whole-pixel placing, ClearType).
+  check('text set 1.5 px to the side is a difference for a picture, and none for text', !same(strokes(0), strokes(1.5)) && same(strokes(0), strokes(1.5), { nudge: true }));
+  check('...text 4 px to the side is still one', !same(strokes(0), strokes(4), { nudge: true }));
+  check('...and so is text in another colour', !same(strokes(0, [68, 68, 68]), strokes(0, [0, 102, 0]), { nudge: true }));
+  const fringe = (off) => { const p = strokes(off); for (let i = 0; i < p.data.length; i += 4) if (p.data[i] > 40 && p.data[i] < 215) { p.data[i] = Math.min(255, p.data[i] + 50); p.data[i + 2] = Math.max(0, p.data[i + 2] - 50); } return p; };
+  check('coloured edges (sub-pixel smoothing) on text set half a pixel off are no difference for text', same(fringe(0), fringe(0.5), { nudge: true }));
   check('the same strokes in another colour are a difference', !same(strokes(0, [68, 68, 68]), strokes(0, [0, 102, 0])));
   check('new strokes on an empty area are a difference', !same(picture(() => white), strokes(0)));
   check('a flat area 5 of 255 levels lighter is no difference', same(picture(() => [200, 200, 200]), picture(() => [205, 205, 205])));
@@ -61,6 +68,31 @@ const exists = (p) => fs.stat(p).then((s) => s.size, () => 0);
   const pair = (i) => (m.pairs.find((p) => p[0] === i) || [])[1];
   check('pairing: same text pairs, a reworded sentence pairs, a renamed button pairs', pair(0) === 1 && pair(1) === 2 && pair(3) === 3 && pair(4) === 4, JSON.stringify(m));
   check('pairing: what has no counterpart is added or removed', JSON.stringify(m.added) === '[0]' && JSON.stringify(m.removed) === '[2]', JSON.stringify(m));
+  // Three pieces replaced by three others: paired by resemblance, not by position.
+  const C = [el('h1', 'Title'), el('span', '['), el('span', 'nbytes=None'), el('span', ']'), el('p', 'End')];
+  const D = [el('h1', 'Title'), el('span', 'nbytes'), el('span', '='), el('span', 'None'), el('p', 'End')];
+  const m2 = pairUp(C, D);
+  check('pairing: of several unlike pieces only the ones that resemble each other pair', m2.pairs.some((p) => p[0] === 2 && (p[1] === 1 || p[1] === 3)) && m2.removed.length === 2 && m2.added.length === 2, JSON.stringify(m2));
+
+  // A whole comparison from descriptions and pictures made here: what is a consequence, and what is the same address.
+  const png = (h) => PNG.sync.write(Object.assign(new PNG({ width: 400, height: h }), { data: Buffer.alloc(400 * h * 4, 255) }));
+  const snap = (els, h = 200) => ({ title: 'T', url: 'x', pixelRatio: 1, page: [400, h], elements: els, more: null });
+  const box = (tag, text, r, p, extra = {}) => ({ tag, kind: text ? 'text' : 'box', text: text || '', p, r, s: { bg: 'none', bgImage: 'none', border: 'none', radius: '0px', shadow: 'none', opacity: '1', padding: '0px', ...(text ? { colour: '#000000', font: 'Arial', size: '16px', weight: '400', slant: 'normal', line: 'none', align: 'start', lineHeight: 'normal', spacing: 'normal', case: 'none' } : {}) }, ...extra });
+  const page = (word, colour, base, wide) => [box('html', '', [0, 0, 400, 200], -1), box('body', '', [0, 0, 400, 200], 0), box('ul', '', [10, 10, wide + 40, 20], 1, { s: { ...box('ul', '').s, border: '1px solid #000000' } }),
+    box('li', '»', [10, 10, wide + 20, 20], 2), box('a', word, [30, 10, wide, 20], 3, { a: { link: `${base}docs/page.html` } }),
+    box('p', 'Use the module with care.', [10, 60, 300, 20], 1), box('code', 'module', [50, 60, 50, 20], 5, { s: { ...box('code', 'x').s, colour } }),
+    box('p', 'The module is small.', [10, 90, 300, 20], 1), box('code', 'module', [50, 90, 50, 20], 7, { s: { ...box('code', 'x').s, colour } }),
+    { ...box('img', '', [10, 120, 40, 40], 1), kind: 'media', a: { picture: `${base}_static/logo.svg` }, label: 'Logo' }];
+  const old = 'https://example.org/1.0/docs/page.html', neu = 'https://example.org/2.0/docs/page.html';
+  check('where two versions live is worked out from their addresses', JSON.stringify(homes(old, neu)) === '["https://example.org/1.0/","https://example.org/2.0/"]' && JSON.stringify(homes('https://example.org/a', 'https://staging.example.org/a')) === '["https://example.org/","https://staging.example.org/"]' && homes(old, old) === null);
+  const res = compareVersions({ snap: snap(page('The Standard Library', '#0072aa', 'https://example.org/1.0/', 160)), png: png(200) }, { snap: snap(page('The standard library', '#000000', 'https://example.org/2.0/', 150)), png: png(200) }, { bases: homes(old, neu) });
+  const lines = res.changes.map((c) => c.line);
+  check('a reworded link is one change; the boxes around it that shrank with it are not', lines.filter((l) => /Standard Library” → “The standard library/.test(l)).length === 1 && !lines.some((l) => /size \d/.test(l)), lines.join(' | '));
+  check('addresses that differ only by where the version lives are not changes', !lines.some((l) => /link target|picture address/.test(l)) && /counted as the same/.test(res.sameHome || ''), lines.join(' | '));
+  const md = (await import('./compare.mjs')).report(res, { title: 't', before: old, after: neu });
+  check('the same change in two places is said once, with both marks', res.counts.changed === 3 && /In 2 places \(marks \d+, \d+\): Changed: the text “module” \(code\): text colour #0072aa → #000000\./.test(md), md);
+  const far = compareVersions({ snap: snap(page('A', '#000000', 'https://example.org/1.0/', 100)), png: png(200) }, { snap: snap(page('A', '#000000', 'https://elsewhere.example/', 100)), png: png(200) }, { bases: homes(old, neu) });
+  check('...an address that points somewhere else is one', far.changes.filter((c) => /link target|picture address/.test(c.line)).length === 2, far.changes.map((c) => c.line).join(' | '));
 }
 
 // ---------------------------------------------------------------------------- the two test versions, end to end
@@ -89,7 +121,7 @@ for (const [mode, extra] of modes) {
   check('exactly those three are "changed"', r.counts.changed === 3, JSON.stringify(r.changes.filter((c) => c.kind === 'changed').map((c) => c.line)));
   check('a picture with the same address and size but another drawing is found', of('looks', /spring flowers.*picture itself is different/).length === 1 && r.counts.looks === 1, JSON.stringify(r.changes.filter((c) => c.kind === 'looks').map((c) => c.line)));
   check('a paragraph drawn a fraction of a pixel off is NOT a change', !r.changes.some((c) => /before noon/.test(c.line)));
-  check('what the banner pushed down is one line, not a change each', of('moved', /elements 48 px down, from the heading “Spring sale”/).length === 1 && !r.changes.some((c) => c.kind !== 'moved' && /\bmoved \d/.test(c.line)));
+  check('what the banner pushed down is one line, not a change each, and comes after the changes', of('moved', /elements 48 px down, from the heading “Spring sale”/).length === 1 && !r.changes.some((c) => c.kind !== 'moved' && /\bmoved \d/.test(c.line)) && r.changes.findIndex((c) => c.kind === 'moved') === 6 && /\n\nOnly moved, nothing else about them changed/.test(md));
   check('the grown page and page body are not listed as changes', !r.changes.some((c) => /the page( body)?:/.test(c.line)));
   check('a number the page makes up on each load is listed apart, not counted', r.notCounted.length === 1 && /span#count/.test(r.notCounted[0]) && !r.changes.some((c) => /span#count/.test(c.line)), JSON.stringify(r.notCounted));
   check('the headline counts 6 changes', /^\*\*6 changes\*\* \(1 added \+, 1 removed −, 3 changed ~, 1 looking different ~\); 2 more lines for what only moved >$/m.test(md), md.split('\n').find((l) => l.startsWith('**')));

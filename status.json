@@ -1,0 +1,21 @@
+{
+  "id": "s1221223934-c6a5",
+  "state": "starting",
+  "channel": "git",
+  "config": {
+    "device": "desktop",
+    "browser": "chromium",
+    "detail": 2,
+    "idleMinutes": 10,
+    "maxMinutes": 30,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": true,
+    "url": "https://example.org",
+    "changes": true
+  },
+  "startedAt": "2026-12-21T22:40:38.314Z",
+  "endsAt": "2026-12-21T23:10:38.314Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-21T22:40:38.601Z"
+}

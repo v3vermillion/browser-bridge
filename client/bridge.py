@@ -81,6 +81,12 @@ class BridgeError(Exception):
     pass
 
 
+def default_name(prefix, when):
+    """A name for a run or session that was given none: the time, then a few random characters, so that two
+    started in the same second (two chats, or several at once) never share a name, a branch or a results folder."""
+    return f"{prefix}{dt.datetime.now(dt.timezone.utc).strftime(when)}-{os.urandom(2).hex()}"
+
+
 # --------------------------------------------------------------------------- config
 def load_token(args):
     if args.token_file:
@@ -400,7 +406,7 @@ def cmd_run(token, repo, args):
         job["brief"] = brief
     elif args.no_brief:
         job["notes"] = (job.get("notes") + " | " if job.get("notes") else "") + f"No brief: {args.no_brief}"
-    label = args.label or f"run-{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S')}"
+    label = args.label or default_name("run-", "%Y%m%d-%H%M%S")
     if not LABEL_RE.match(label):
         raise BridgeError("Label may only contain letters, numbers, dot, dash, underscore (max 80).")
     job_json = json.dumps(job, separators=(",", ":"))
@@ -488,7 +494,7 @@ def cmd_ios(token, repo, args):
         job["brief"] = brief
     elif args.no_brief:
         job["notes"] = f"No brief: {args.no_brief}"
-    label = args.label or f"ios-{dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d-%H%M%S')}"
+    label = args.label or default_name("ios-", "%Y%m%d-%H%M%S")
     if not LABEL_RE.match(label):
         raise BridgeError("Label may only contain letters, numbers, dot, dash, underscore (max 80).")
     job_json = json.dumps(job, separators=(",", ":"))
@@ -724,11 +730,17 @@ class CommandBranch:
             raise
 
     def create(self, base, files):
-        """Makes the branch, holding the files sent with the session ({path: bytes}; may be empty)."""
+        """Makes the branch, holding the files sent with the session ({path: bytes}; may be empty).
+
+        A branch that is already there belongs to another session with the same name (two started in the same
+        moment, or a name given twice): sharing it would mix the two sessions' commands, so it is refused."""
+        if ref_sha(self.token, self.repo, self.branch):
+            raise BridgeError(f"A session named '{self.branch[3:-4]}' already exists (its branch {self.branch} is on GitHub). "
+                              "Start with another --id, or leave --id out. If that session has ended, its branches are "
+                              "removed within a minute or two.")
         if self.mode != "git":
             try:
-                if not ref_sha(self.token, self.repo, self.branch):
-                    request(self.token, "POST", f"/repos/{self.repo}/git/refs", body={"ref": f"refs/heads/{self.branch}", "sha": base})
+                request(self.token, "POST", f"/repos/{self.repo}/git/refs", body={"ref": f"refs/heads/{self.branch}", "sha": base})
                 for path, data in files.items():
                     put_file(self.token, self.repo, path, data, self.branch, f"session: {path}")
                 return
@@ -1589,7 +1601,7 @@ def cmd_session(token, repo, args):
         return
     if args.session_cmd == "start":
         brief = load_brief(args)  # decide before creating anything
-        sid = args.id or f"s{dt.datetime.now(dt.timezone.utc).strftime('%m%d%H%M%S')}"
+        sid = args.id or default_name("s", "%m%d%H%M%S")
         # Which way the session travels: the private relay when one is set up and answers, else the public git channel.
         want = "relay" if args.private else args.channel
         relay = load_relay(args) if want != "git" else None

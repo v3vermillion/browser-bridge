@@ -10,7 +10,7 @@ passes through it sealed, so:
 
 - **nothing public holds the session**: not the repository, its branches, the Actions tab or the run's log;
 - **the relay cannot read it either**: it passes frames it has no key for, and keeps them only in memory;
-- **a step takes about one to three seconds** instead of four to ten, because nothing is committed, pushed or
+- **a step takes about one to three seconds** instead of five to eight, because nothing is committed, pushed or
   polled (measured below).
 
 The repository stays public, so runs stay free on every system.
@@ -40,7 +40,7 @@ still works and still keeps the value out of results).
 
 ## A machine kept warm
 
-Most of the wait for a session is GitHub finding a machine and setting it up (about 40 s on Linux, 45 to 50 s
+Most of the wait for a session is GitHub finding a machine and setting it up (about 40 s on Linux, 45 to 55 s
 on Windows). Measured with a warm machine: 8.6 s on Linux and 16.5 s on Windows instead. `session warm` does that ahead of need:
 
 ```
@@ -64,14 +64,14 @@ the result and its pictures on disk.
 
 | | Linux, public git | Linux, relay | Windows + Edge, public git | Windows + Edge, relay |
 |---|---|---|---|---|
-| Start (command to first screen and element map) | 45-49 | 36-38 | 51 | 45 |
+| Start (command to first screen and element map) | 45 | 36-38 | 55 | 45 |
 | Start, taking a machine warmed ahead (`session warm`) | - | 8.6 | - | 16.5 |
-| `observe` (whole window + numbered map) | 4.8-6.6 | 0.8 | 3.8 | 0.7 |
-| Type into a field | 6.1 | 1.0 | 6.4 | 1.5 |
-| Scroll | 6.2-7.2 | 1.8 | 5.5 | 1.4 |
-| Two actions in one command (scroll, observe) | 6.4-7.7 | 2.1 | 7.6 | 1.6 |
-| Open another page | 7.7-10.6 | 2.9 | 9.1 | 2.8 |
-| End | 4.3 | 0.5 | 4.7 | 0.7 |
+| `observe` (whole window + numbered map) | 4.8 | 0.8 | 5.7 | 0.7 |
+| Type into a field | 6.1 | 1.0 | 6.7 | 1.5 |
+| Scroll | 6.2 | 1.8 | 6.7 | 1.4 |
+| Two actions in one command (scroll, observe) | 6.4 | 2.1 | 7.7 | 1.6 |
+| Open another page | 7.7 | 2.9 | 8.2 | 2.8 |
+| End | 4.3 | 0.5 | 4.9 | 0.7 |
 
 What the figures say:
 

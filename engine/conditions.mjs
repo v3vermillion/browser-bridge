@@ -65,3 +65,21 @@ export function stamp(mode, parts) {
 // A stamp is complete when it answers the questions every result must answer.
 export const REQUIRED = ['os', 'browser', 'window', 'scale', 'scrollbar', 'contrast'];
 export const missing = (st) => REQUIRED.filter((k) => !st || !st[k]);
+
+// The stamp of the simplest kind of mode: a real browser engine on this machine with the device emulated
+// (a viewport, a pixel ratio, touch). The Linux sessions and batch runs use it.
+export const BROWSER_LABEL = { chromium: 'Chromium', chrome: 'Google Chrome', webkit: "WebKit (Safari's engine, not Safari itself)", firefox: 'Firefox' };
+export const MEASURE = () => ({ window: [innerWidth, innerHeight], scrollbar: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches });
+export function emulatedDeviceStamp(mode, { system, browser, version, device, touch, measured: m }) {
+  return stamp(mode, {
+    os: setting(system, REAL),
+    browser: setting(`${BROWSER_LABEL[browser] || browser} ${version || ''}`.trim(), REAL),
+    device: setting(device, EMULATED),
+    window: setting(m.window.join('x'), EMULATED, { unit: 'CSS px the page is drawn in' }),
+    scale: setting(Math.round((m.pixelRatio || 1) * 100), EMULATED, { by: "the browser's device pixel ratio" }),
+    pixelRatio: setting(m.pixelRatio, EMULATED),
+    scrollbar: setting(m.scrollbar || 0, touch ? EMULATED : REAL, { unit: 'CSS px taken from the window', by: 'this browser on this system; a Windows or Mac scrollbar differs' }),
+    contrast: setting(m.forcedColors ? 'forced colours' : 'off', EMULATED),
+    colours: setting(m.dark ? 'dark' : 'light', EMULATED),
+  });
+}

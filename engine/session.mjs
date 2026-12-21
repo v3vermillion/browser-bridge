@@ -29,7 +29,7 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, stamp, setting, REAL, EMULATED } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp } from './conditions.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
@@ -93,27 +93,16 @@ registerMode('linux', {
   },
 });
 const modeName = () => (isWindows() ? 'windows' : 'linux');
-const BROWSER_LABEL = { chromium: 'Chromium', chrome: 'Google Chrome', webkit: "WebKit (Safari's engine, not Safari itself)", firefox: 'Firefox' };
 
 // The conditions stamp for the result being finished: what it was taken under, and whether each part was real.
-function conditionsNow(m, vp) {
+function conditionsNow(m) {
   const measured = { window: [m.layoutViewport[0], m.layoutViewport[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
   if (pc) {
     const st = pc.conditions(measured);
     if (zoom !== 100 && st.zoom) st.zoom.mouseScale = inputScale;
     return st;
   }
-  return stamp('linux', {
-    os: setting(`${os.type()} ${os.release()}`, REAL),
-    browser: setting(`${BROWSER_LABEL[cfg.browser] || cfg.browser} ${browser ? browser.version() : ''}`.trim(), REAL),
-    device: setting(cfg.device, EMULATED),
-    window: setting(`${vp.width}x${vp.height}`, EMULATED, { unit: 'CSS px the page is drawn in' }),
-    scale: setting(Math.round((m.pixelRatio || 1) * 100), EMULATED, { by: 'the browser\'s device pixel ratio' }),
-    pixelRatio: setting(m.pixelRatio, EMULATED),
-    scrollbar: setting(m.scrollbarWidth || 0, touchEnabled ? EMULATED : REAL, { unit: 'CSS px taken from the window', by: 'this browser on Linux; a Windows or Mac scrollbar differs' }),
-    contrast: setting(m.forcedColors ? 'forced colours' : 'off', EMULATED),
-    colours: setting(m.dark ? 'dark' : 'light', EMULATED),
-  });
+  return emulatedDeviceStamp('linux', { system: `${os.type()} ${os.release()}`, browser: cfg.browser, version: browser ? browser.version() : '', device: cfg.device, touch: touchEnabled, measured });
 }
 
 async function blockWrites() {
@@ -1629,7 +1618,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.viewport = [vp.width, vp.height];
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
     if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
-    res.conditions = conditionsNow(res, vp);
+    res.conditions = conditionsNow(res);
     for (const k of ['pixelRatio', 'forcedColors', 'dark']) delete res[k];
     if (!res.scrollbarWidth) delete res.scrollbarWidth;
   } catch (e) { res.stateError = String(e.message || e).split('\n')[0]; }

@@ -64,6 +64,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-windows.mjs
+      - name: A whole session over its git channel (throwaway local repository)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-channel.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -87,6 +91,9 @@ jobs:
         env:
           SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
         run: node selftest-windows.mjs
+      - name: A whole session over its git channel (throwaway local repository), in real Edge
+        working-directory: engine
+        run: node selftest-channel.mjs
 
   client:
     runs-on: ubuntu-latest

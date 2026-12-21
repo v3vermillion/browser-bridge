@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "reset-results = delete the results branch (next capture recreates it). clean-sessions = delete live-session branches (bs-*): all of them, or one session's if its id is given. forget-signins = delete saved sign-ins (all, or the one named below)."
+        description: "reset-results = delete the results branch (next capture recreates it). clean-sessions = delete live-session branches (bs-*) and leftover before/after file branches (bj-*): all of them, or one session's if its id is given. forget-signins = delete saved sign-ins (all, or the one named below)."
         required: true
         type: choice
         options: [reset-results, clean-sessions, forget-signins]
@@ -42,7 +42,8 @@ jobs:
             done
             exit 0
           fi
-          for b in $(git ls-remote --heads origin 'bs-*' | awk '{print $2}' | sed 's#refs/heads/##'); do
+          # bj-*: files sent with a before/after job whose run never started (a run deletes its own).
+          for b in $(git ls-remote --heads origin 'bs-*' 'bj-*' | awk '{print $2}' | sed 's#refs/heads/##'); do
             git push origin --delete "$b" || true
           done
       - name: Delete saved sign-ins

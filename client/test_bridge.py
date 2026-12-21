@@ -517,6 +517,7 @@ class FakeGitHub:
         self.endings = list(endings)      # per dispatch: "success" | "dropped" (cancelled, never got a machine) | "stopped" (cancelled while working)
         self.results = set(results)       # labels with a folder on the results branch
         self.runs, self.dispatched, self.reruns = [], [], []
+        self.files = ["summary.md"]       # what a results folder holds
 
     def __call__(self, token, method, path, body=None, accept=None, raw=False):
         if method == "POST" and path.endswith("/dispatches"):
@@ -543,7 +544,7 @@ class FakeGitHub:
         if "/actions/runs/" in path:
             return self.run(path.rsplit("/", 1)[1])
         if "/git/trees/" in path:
-            return {"tree": [{"type": "blob", "path": f"results/{l}/summary.md", "size": 20} for l in self.results]}
+            return {"tree": [{"type": "blob", "path": f"results/{l}/{f}", "size": 20} for l in self.results for f in self.files]}
         if "/contents/results/" in path:
             return b"# summary\n"
         raise AssertionError(f"unexpected request: {method} {path}")
@@ -668,6 +669,123 @@ class CancelledRuns(unittest.TestCase):
         fake, out, err = self.go(fetch, ["success"])
         self.assertIsNone(err)
         self.assertIn("# summary", out)
+
+
+class BeforeAfter(unittest.TestCase):
+    """compare: what a version may be, and what is sent for it (docs/compare.md)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = os.getcwd()
+        os.chdir(self.tmp.name)
+        env = {**os.environ, **bridge.GIT_IDENT}
+        git = lambda *a: subprocess.run(["git", *a], check=True, capture_output=True, env=env)  # noqa: E731
+        git("init", "-q", ".")
+        os.makedirs("site/img")
+        open("site/index.html", "w").write("<p>one</p>")
+        open("site/img/a b (1).svg", "w").write("<svg/>")
+        open("notes.txt", "w").write("not part of the site")
+        os.symlink("/etc/hostname", "site/link.html")
+        git("add", "-A"), git("commit", "-q", "-m", "one")
+        open("site/index.html", "w").write("<p>two</p>")
+        git("add", "-A"), git("commit", "-q", "-m", "two")
+        open("site/index.html", "w").write("<p>three, not committed</p>")
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.tmp.cleanup()
+
+    def args(self, **kw):
+        ns = argparse.Namespace(before=None, after=None, pages=None, devices=None, browsers=None, os="linux", windows="11", theme=None,
+                                zoom=None, hide=None, wait=None, detail=None, steps=None, once=False)
+        ns.__dict__.update(kw)
+        return ns
+
+    def test_two_addresses_send_no_files(self):
+        job, files = bridge.build_compare_job(self.args(before="https://example.org/", after="https://staging.example.org/", pages="/,/about", devices="desktop,mobile"))
+        self.assertEqual(files, {})
+        self.assertEqual(job, {"compare": {"before": "https://example.org/", "after": "https://staging.example.org/"}, "pages": ["/", "/about"], "devices": ["desktop", "mobile"]})
+
+    def test_two_commits_are_read_with_git_and_sent_as_files(self):
+        job, files = bridge.build_compare_job(self.args(before="HEAD~1:site", after="HEAD:site/"))
+        self.assertEqual(job["compare"], {"before": {"sent": "before", "name": "HEAD~1:site"}, "after": {"sent": "after", "name": "HEAD:site/"}})
+        self.assertEqual(files["before/index.html"], b"<p>one</p>")
+        self.assertEqual(files["after/index.html"], b"<p>two</p>")   # the commit, not what is on disk now
+        self.assertEqual(files["after/img/a b (1).svg"], b"<svg/>")
+        self.assertEqual(sorted(files), ["after/img/a b (1).svg", "after/index.html", "before/img/a b (1).svg", "before/index.html"])   # the link is not sent
+
+    def test_a_commit_against_what_is_on_disk_now(self):
+        job, files = bridge.build_compare_job(self.args(before="HEAD:site/index.html", after="site/index.html"))
+        self.assertEqual(files, {"before/index.html": b"<p>two</p>", "after/index.html": b"<p>three, not committed</p>"})
+        _, files = bridge.build_compare_job(self.args(before="HEAD:site", after="site"))
+        self.assertNotIn("after/link.html", files)   # a link on disk is not followed either
+        self.assertEqual(files["after/index.html"], b"<p>three, not committed</p>")
+
+    def test_an_address_against_files(self):
+        job, files = bridge.build_compare_job(self.args(before="https://example.org/", after="site", os="windows", theme="dark", zoom=150, once=True))
+        self.assertEqual(job["compare"], {"before": "https://example.org/", "after": {"sent": "after", "name": "site"}})
+        self.assertEqual((job["os"], job["theme"], job["zoom"], job["twice"]), ("windows", "dark", 150, False))
+        self.assertTrue(all(f.startswith("after/") for f in files))
+
+    def test_what_is_refused(self):
+        for kw, said in [
+            (dict(before="nowhere.html", after="site"), "not a web address, a file or folder here, or REV:PATH"),
+            (dict(before="nosuchrev:site", after="site"), "not a web address"),
+            (dict(before="HEAD:nothing-here", after="site"), "there is nothing at"),
+            (dict(before="site", after="site", theme="dark"), "add --os windows"),
+            (dict(before="site", after="site", os="windows", browsers="firefox"), "uses Microsoft Edge"),
+        ]:
+            with self.assertRaises(bridge.BridgeError) as e:
+                bridge.build_compare_job(self.args(**kw))
+            self.assertIn(said, str(e.exception))
+        os.makedirs("odd")
+        open("odd/a;b.html", "w").write("x")
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.build_compare_job(self.args(before="odd", after="site"))
+        self.assertIn("cannot be sent", str(e.exception))
+        os.makedirs("big")
+        for i in range(bridge.COMPARE_MAX_FILES + 1):
+            open(f"big/{i}.txt", "w").write("x")
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.build_compare_job(self.args(before="big", after="site"))
+        self.assertIn("more than one comparison takes", str(e.exception))
+
+    def test_the_files_go_to_the_job_branch_and_the_marked_pictures_come_back(self):
+        import contextlib
+        import io
+        github = FakeGitHub(["success"])
+        github.files = ["summary.md", "manifest.json", "index-html/chromium-desktop/after-marked.jpg", "index-html/chromium-desktop/before-marked.jpg",
+                        "index-html/chromium-desktop/before.jpg", "index-html/chromium-desktop/changes/01.jpg"]
+        made = []
+
+        def fake(token, method, path, body=None, **kw):
+            if method == "POST" and path.endswith("/git/refs"):
+                return made.append(body["ref"])
+            if method == "POST" and path.endswith("/dispatches"):
+                self.job = json.loads(body["inputs"]["job"])
+            return github(token, method, path, body, **kw)
+        sent = {}
+        saved = (bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S, bridge.put_file, bridge.ref_sha)
+        bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S = fake, 0, 0
+        bridge.put_file = lambda token, repo, path, data, branch, message: sent.setdefault(branch, {}).update({path: data})
+        bridge.ref_sha = lambda token, repo, ref: None if ref.startswith("bj-") else "abc"
+        os.environ["BRIDGE_BRANCH_WRITES"] = "api"
+        ns = self.args(before="HEAD~1:site/index.html", after="site/index.html", label="cmp1", ref="main", no_wait=False, timeout=30,
+                       requeue=0, include=None, all=False, out=os.path.join(self.tmp.name, "got"), brief=None, no_brief="test")
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                bridge.cmd_compare("t", "o/r", ns)
+        finally:
+            bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S, bridge.put_file, bridge.ref_sha = saved
+            os.environ.pop("BRIDGE_BRANCH_WRITES", None)
+        self.assertEqual(sent, {"bj-cmp1": {"before/index.html": b"<p>one</p>", "after/index.html": b"<p>three, not committed</p>"}})
+        self.assertEqual(made, ["refs/heads/bj-cmp1"])
+        self.assertEqual(self.job["compare"]["before"], {"sent": "before", "name": "HEAD~1:site/index.html"})
+        self.assertIn("PUBLIC while they are there", out.getvalue())
+        got = sorted(os.path.relpath(os.path.join(d, f), ns.out).replace(os.sep, "/") for d, _, fs in os.walk(ns.out) for f in fs)
+        self.assertEqual([g.split("/", 1)[-1] for g in got if g.endswith(".jpg")],
+                         ["index-html/chromium-desktop/after-marked.jpg", "index-html/chromium-desktop/before-marked.jpg"])
 
 
 if __name__ == "__main__":

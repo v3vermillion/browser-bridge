@@ -222,17 +222,31 @@ async function restoreScrollbar(before) {
   scrollbarRestoredBy = 'nothing';
 }
 
-async function fullPageShot(file) {
-  if (!pc || !cdp) return page.screenshot({ path: file, type: 'jpeg', quality: 80, scale: 'css', animations: 'disabled', fullPage: true });
+async function fullPageShot(file, png = false) {
+  if (!pc || !cdp) return page.screenshot({ path: file, ...(png ? { type: 'png' } : { type: 'jpeg', quality: 80 }), scale: 'css', animations: 'disabled', fullPage: true });
   scrollbarRestoredBy = null;
   const bar = await scrollbarNow();
   const { cssContentSize: size } = await cdp.send('Page.getLayoutMetrics');
   const dpr = cfg.detail || 1, limit = Math.floor(16000 / dpr);   // the browser can't draw a taller picture in one piece
   const height = Math.min(Math.ceil(size.height), limit);
-  const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84, captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height, scale: 1 } });
+  const { data } = await cdp.send('Page.captureScreenshot', { ...(png ? { format: 'png' } : { format: 'jpeg', quality: 84 }), captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height, scale: 1 } });
   await fs.writeFile(file, Buffer.from(data, 'base64'));
   await restoreScrollbar(bar);
   return height < Math.ceil(size.height) ? `the page is ${Math.ceil(size.height)}px tall; the picture stops at ${height}px (scroll and observe for the rest)` : null;
+}
+
+// For the before/after comparison (compare-run.mjs): what the page is made of (describe: a function run in the
+// page) and its whole-page picture, lossless. Edge hides the window's scrollbar while it draws a whole-page
+// picture, which lets the page spread into that space; so the scrollbar is put out of the way for the description
+// too, and both show the page at the same width. It is put back afterwards.
+async function describedPicture(describe, file) {
+  const bar = pc && cdp ? await scrollbarNow() : 0;
+  if (bar > 0) { await cdp.send('Emulation.setScrollbarsHidden', { hidden: true }).catch(() => {}); await sleep(250); }
+  try {
+    const snap = await page.evaluate(describe);
+    const note = await fullPageShot(file, true);
+    return { snap, note: typeof note === 'string' ? note : null, scrollbarHidden: bar > 0 ? bar : 0 };
+  } finally { if (bar > 0) await restoreScrollbar(bar); }
 }
 
 // What the page is really being shown at. Edge's zoom is remembered per site, so it is measured, not assumed.
@@ -2299,6 +2313,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
     // The page's visible text, for the engine's own use (a batch run's text.md); not a command, so it does not
     // count as script supplied by one.
     pageText: async () => secrets.scrub(await page.evaluate(() => (document.body ? document.body.innerText : ''))),
+    describedPicture,
     environment: () => (pc ? { ...pc.environment(), browserZoom: zoom, caveats: pc.baseline() } : null), config: () => ({ ...cfg }),
   };
 }

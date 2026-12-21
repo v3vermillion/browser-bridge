@@ -144,6 +144,34 @@ ITEMS.push({
     check(`a real browser on this machine, driven like a hand (${results.length} checks)`, results.length > 25 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
   },
 });
+// Before/after comparison (docs/compare.md): the known differences on this machine, then two published versions
+// of one public page.
+ITEMS.push({
+  id: 'before-after', name: 'Before/after comparison: what changed between two versions, in words and marked on the pictures', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-compare.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`two versions of a test page with known differences (${results.length} checks)`, results.length > 25 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    // Two versions of the same public page, each at an address of its own that stays as it is.
+    const { runCompareJob } = await import('./compare-run.mjs');
+    const dir = path.join(OUT, 'before-after');
+    const [before, after] = (process.env.CHECK_VERSIONS || 'https://docs.python.org/3.12/library/secrets.html,https://docs.python.org/3.13/library/secrets.html').split(',');
+    await runCompareJob({ compare: { before, after }, devices: ['desktop'], ...(here === 'windows' ? { os: 'windows' } : {}) }, { outDir: dir, label: 'weekly' });
+    const m = JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8').catch(() => '{}'));
+    const v = (m.variants || [])[0] || {};
+    check('two versions of a public page are compared', m.status === 'ok' && v.status === 'ok', m.error || v.error || m.status);
+    if (v.status !== 'ok') return;
+    const r = JSON.parse(await fs.readFile(path.join(dir, v.dir, 'changes.json'), 'utf8'));
+    note(`Public page: ${before} against ${after}: ${v.changes} change(s) listed, ${v.notCounted} not counted. Conditions: ${r.conditions.line}`);
+    check('both were taken under the same conditions, stamped in full', missing(r.conditions).length === 0 && !r.limits.some((l) => /NOT taken under the same/.test(l)), r.conditions.line);
+    check('the newer version number is among the changes, in words', r.changes.some((c) => /3\.13/.test(c.line)), r.changes.slice(0, 4).map((c) => c.line).join(' | '));
+    const marked = await fs.stat(path.join(dir, v.dir, 'after-marked.jpg')).then((st) => st.size, () => 0);
+    check('the changes are marked on the picture, with a close-up of each', marked > 20000 && (await fs.readdir(path.join(dir, v.dir, 'changes')).catch(() => [])).length > 0, `after-marked.jpg ${marked} bytes`);
+    await show('before-after', path.join(dir, v.dir, 'after-marked.jpg'));
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

@@ -92,6 +92,11 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-publish.mjs
+      - name: Before/after comparison (two versions with known differences; noise and self-changing parts not counted)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-compare.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -135,6 +140,9 @@ jobs:
       - name: Many runs publishing their results at the same moment, with Windows' git
         working-directory: engine
         run: node selftest-publish.mjs
+      - name: Before/after comparison, in real Edge
+        working-directory: engine
+        run: node selftest-compare.mjs
 
   client:
     runs-on: ubuntu-24.04

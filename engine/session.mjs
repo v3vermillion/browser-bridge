@@ -37,6 +37,7 @@ import {
 import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
+import { Hand, appearedProbe } from './human.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
@@ -97,6 +98,8 @@ const mouse = {
   move: (x, y, o) => page.mouse.move(x * inputScale, y * inputScale, o),
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
   wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
+  down: () => page.mouse.down(),
+  up: () => page.mouse.up(),
 };
 
 // The Linux browsers are one mode of the shared device-and-conditions base (conditions.mjs); Windows + Edge is
@@ -285,6 +288,7 @@ async function setWindow(spec) {
 }
 
 async function openContext(deviceName, url) {
+  hand.forget();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (context) await context.close().catch(() => {});
@@ -1101,10 +1105,76 @@ async function renderFilmstrip(file, { picks, region, vp, title, overview }) {
   } finally { await tp.close().catch(() => {}); }
 }
 
+// ---------------------------------------------------------------------------- at a person's pace
+// One intent carried out with the timing of a hand (human.mjs): {"action": "human", "do": move | click | hover |
+// type | drag | scroll, ...target}. The pointer continues from where the last such action left it.
+const hand = new Hand();
+const handIo = () => ({ mouse, keyboard: page.keyboard, sleep, viewport });
+async function human(c, res) {
+  const io = handIo();
+  const what = String(c.do || '').toLowerCase();
+  const point = async (t, name) => {
+    if (!t || typeof t !== 'object') throw new Error(`human ${what} needs ${name}`);
+    await assertRef(t);
+    const p = await pointFor(t);
+    if (!p) throw new Error(`human ${what} needs ${name}: an element number from observe, text, a selector, or x and y`);
+    return p;
+  };
+  let did;
+  switch (what) {
+    case 'move': did = await hand.move(io, await point(c, 'a target')); break;
+    case 'click': case 'tap': did = await hand.click(io, await point(c, 'a target')); break;
+    case 'hover': {
+      const p = await point(c, 'a target');
+      const before = c.until ? null : await page.evaluate(appearedProbe);
+      const appeared = c.until
+        ? () => page.locator(String(c.until)).first().isVisible().catch(() => false)
+        : async () => { const now = await page.evaluate(appearedProbe).catch(() => before); return now.popups > before.popups || now.visible > before.visible; };
+      did = await hand.hoverUntil(io, p, appeared, { timeout: Math.min(Number(c.timeoutMs) || 3000, 15000) });
+      did.appeared = did.appeared ? (c.until ? `"${c.until}" appeared` : 'something appeared') : false;
+      if (!did.appeared) res.note = `${c.until ? `"${c.until}" did not appear` : 'nothing appeared'} within ${did.waitedMs} ms of hovering`;
+      break;
+    }
+    case 'type': {
+      await typeInto(c, res, async (loc, value) => {
+        await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+        const p = await pointFor(c);
+        const clicked = await hand.click(io, p);
+        if (!c.append) await page.keyboard.press('ControlOrMeta+A');     // typing replaces what was there, as "type" does
+        did = { ...(await hand.type(io, value, c.wpm ? { wpm: Math.min(Math.max(Number(c.wpm), 10), 200) } : {})), reachedFieldInMs: clicked.ms };
+      });
+      if (c.submit) { await sleep(250); await page.keyboard.press('Enter'); }
+      break;
+    }
+    case 'drag': did = await hand.drag(io, await point(c.from, 'what to drag ("from")'), await point(c.to, 'where to drop it ("to")')); break;
+    case 'scroll': {
+      const vp = await viewport();
+      const at = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
+      let dy;
+      if (c.to === 'top') dy = -at.y;
+      else if (c.to === 'bottom') dy = at.max - at.y;
+      else if (c.to !== undefined && c.to !== null && Number.isFinite(Number(c.to))) dy = Number(c.to) - at.y;
+      else if (c.ref !== undefined || c.selector || c.text) {
+        await assertRef(c);
+        const top = await locatorFor(c).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }, null, { timeout: 5000 });
+        dy = top - vp.height / 2;
+      } else dy = Number(c.dy) || Math.round(vp.height * 0.8);
+      dy = Math.max(-at.y, Math.min(dy, at.max - at.y + 400));             // a hand stops at the ends (a little past, for pages that grow)
+      did = await hand.scroll(io, Math.max(-60000, Math.min(60000, dy)));
+      await sleep(350);
+      did.reached = await page.evaluate(() => Math.round(scrollY));
+      break;
+    }
+    default: throw new Error(`human needs "do": move | click | hover | type | drag | scroll (got "${c.do || ''}")`);
+  }
+  res.human = { did: what, ...did };
+}
+
 // The one action a watch can record, performed at a point resolved beforehand (so the recording doesn't include
 // scrolling the target into view, and doesn't wait for animations to finish the way locator.click does).
-async function performTrigger(t, point) {
+async function performTrigger(t, point, res = {}) {
   switch (t.action) {
+    case 'human': await human(t, res); break;
     case 'hover': await mouse.move(point.x, point.y, { steps: 2 }); break;
     case 'tap': if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await mouse.click(point.x, point.y); break;
     case 'click': await mouse.click(point.x, point.y); break;
@@ -1116,7 +1186,7 @@ async function performTrigger(t, point) {
       else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(t.dy) || Math.round(vp.height * 0.8)); }
       break;
     }
-    default: throw new Error(`watch can record hover, tap, click, press, focus, swipe, or scroll; not "${t.action}"`);
+    default: throw new Error(`watch can record hover, tap, click, press, focus, swipe, scroll, or a human action; not "${t.action}"`);
   }
 }
 
@@ -1130,7 +1200,7 @@ async function watch(c, dir, res) {
   const on = (v) => v !== undefined && v !== null && v !== false && v !== 0 && v !== '0' && v !== 'false';
   const rate = on(c.slowmo) ? Math.min(1, Math.max(0.02, Number(c.slowmo) || 1)) : 1;
   const pageMs = Math.min(Math.max(Number(c.ms) || Number(c.seconds) * 1000 || 3000, 200), 20000);
-  const realMs = Math.min(pageMs / rate, 20000);
+  let realMs = Math.min(pageMs / rate, 20000);
   const fresh = on(c.fresh) || on(c.load);
   const trigger = c.after && typeof c.after === 'object' ? c.after : null;
   if (fresh && trigger) throw new Error('watch records either a page load (fresh=1 / load) or one action, not both');
@@ -1183,7 +1253,7 @@ async function watch(c, dir, res) {
       await cdp.send('Animation.setPlaybackRate', { playbackRate: rate });
       restore.push(async () => { await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }); await cdp.send('Animation.disable').catch(() => {}); });
     }
-    const opts = { rate, rateByProtocol: byProtocol, maxMs: realMs + 5000, load: fresh };
+    const opts = { rate, rateByProtocol: byProtocol, maxMs: (trigger && trigger.action === 'human' ? 20000 : realMs) + 5000, load: fresh };
 
     if (fresh) {
       // A first visit, as from a new tab: blank screen, then the page loading (HTTP cache cleared in Chromium;
@@ -1206,7 +1276,9 @@ async function watch(c, dir, res) {
       if (trigger) {
         await sleep(300);   // a little "before"
         zero = Date.now();   // t = 0 at the action
-        await performTrigger(trigger, point);
+        await performTrigger(trigger, point, res);
+        // An action at a person's pace takes as long as it takes: keep recording until it is over and has settled.
+        if (trigger.action === 'human') realMs = Math.min(20000, Math.max(c.ms ? realMs : 0, Date.now() - zero + 900));
       }
     }
     const end = zero + realMs;
@@ -1299,7 +1371,7 @@ async function watch(c, dir, res) {
     frameMeta.push({ file: name, t: f.t, y: f.y, why: picked.get(i) || null });
   }
   const zeroIs = fresh ? 'navigation start' : trigger ? `the ${trigger.action}` : 'recording start';
-  const what = fresh ? 'page load' : trigger ? `${trigger.action}${trigger.ref !== undefined ? ' ' + trigger.ref : trigger.text ? ` "${trigger.text}"` : trigger.key ? ' ' + trigger.key : ''}` : 'holding still';
+  const what = fresh ? 'page load' : trigger ? `${trigger.action === 'human' ? `${trigger.do} at a person's pace` : trigger.action}${trigger.ref !== undefined ? ' ' + trigger.ref : trigger.text ? ` "${trigger.text}"` : trigger.key ? ' ' + trigger.key : ''}` : 'holding still';
   const conditions = [on(c.reduced) && 'reduced motion', c.network && `network ${c.network}`, c.cpu && `cpu ${c.cpu}x slower`, rate !== 1 && `slow motion ${rate}x`].filter(Boolean);
   if (order.length) {
     await renderFilmstrip(path.join(dir, 'filmstrip.jpg'), {
@@ -1352,14 +1424,15 @@ const shot = async (dir, name, opts = {}) => {
 // ---------------------------------------------------------------------------- secrets and private fields
 // Everything a session writes is public. A password typed as plain text would already be public in the command
 // itself, so private fields only accept a secret's name.
-async function typeInto(c, res) {
+async function typeInto(c, res, typist = null) {
+  const put = (loc, value) => (typist ? typist(loc, value) : loc.fill(value, { timeout: 8000 }));
   const loc = locatorFor(c);
   if (!loc) throw new Error('type needs ref, selector, or text');
   const name = c.secret ? String(c.secret).replace(/^secret:/i, '').toUpperCase() : null;
   if (!name) {
     const priv = await loc.evaluate(isPrivateField, null, { timeout: 8000 }).catch(() => false);
     if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Store the value as a repository secret named BRIDGE_SECRET_<NAME> and use: type <field> secret:<NAME> (see docs/windows.md, "Signing in").');
-    await loc.fill(String(c.value ?? c.textValue ?? ''), { timeout: 8000 });
+    await put(loc, String(c.value ?? c.textValue ?? ''));
     return loc;
   }
   if (ownScript) throw new Error(`Secret ${name} was not typed: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session (and run such commands in a session that types no secrets).`);
@@ -1370,7 +1443,7 @@ async function typeInto(c, res) {
   const hidden = await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc');
   if (!hidden) { secrets.used.delete(name); throw new Error(`This browser can't draw this field as dots, so secret ${name} was not typed (it would show in screenshots). Use a Chromium-family browser or a password field.`); }
   void masked;
-  await loc.fill(value, { timeout: 8000 });
+  await put(loc, value);
   res.typed = `[secret ${name}]`;
   return loc;
 }
@@ -1425,7 +1498,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
     if (own) ownScript = own;
     // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
-    if (['watch', 'livescroll', 'frames'].includes(c.action)) exposed = await secretsOnShow().catch(() => []);
+    if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
+    if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
     switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
@@ -1472,6 +1546,13 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await sleep(400); break;
       }
       case 'press': await page.keyboard.press(String(c.key || 'Enter')); await sleep(Number(c.waitMs) || 300); break;
+      case 'human': {
+        // clip=1: record what moves while it happens (the same recording "watch" makes), then show the end state.
+        const { clip, ...intent } = c;
+        if (clip && clip !== '0' && clip !== 'false') await watch({ after: intent, max: c.max }, dir, res);
+        else await human(c, res);
+        await sleep(Number(c.waitMs) || 400); break;
+      }
       case 'scroll': {
         // Absolute positions ("top", "bottom", or a pixel offset) jump instantly, ignoring CSS smooth scrolling.
         if (c.to !== undefined && c.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);

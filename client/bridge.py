@@ -1105,6 +1105,20 @@ def print_result(res, saved):
         return
     state = "ok" if res.get("ok") else f"ERROR: {res.get('error')}"
     print(f"[{res.get('seq')}] {res.get('action')} {state} ({res.get('ms')}ms)")
+    h = res.get("human")
+    if h:
+        bits = [f"{h.get('ms')} ms"]
+        if h.get("distance") is not None:
+            bits.append(f"pointer travelled {h['distance']}px")
+        if h.get("keys"):
+            bits.append(f"{h['keys']} keys")
+        if h.get("strokes"):
+            bits.append(f"{h['strokes']} strokes, now at scrollY {h.get('reached')}")
+        if "appeared" in h:
+            bits.append(f"{h['appeared']} after {h.get('waitedMs')} ms" if h["appeared"] else f"nothing appeared in {h.get('waitedMs')} ms")
+        print(f"  at a person's pace: {h.get('did')} ({', '.join(bits)})" + (f"; {h['hurried']}" if h.get("hurried") else ""))
+    if res.get("note"):
+        print(f"  note: {res['note']}")
     if res.get("url"):
         print(f"  page: {res.get('title') or ''} | {res['url']}")
         print(f"  view: {res.get('device')} {res.get('viewport')} scrollY {res.get('scrollY')} of {res.get('pageHeight')}px")
@@ -1234,6 +1248,8 @@ def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
 
 
 ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll", "livescroll", "watch", "swipe", "zoom",
+           # one intent carried out at a person's pace on the machine (docs/sessions.md, "At a person's pace")
+           "human",
            "inspect", "fullpage", "frames", "inject", "render", "reset", "analyze", "device", "goto", "back", "wait",
            "evaluate", "end",
            # every browser that can (Chromium family): the page as its print engine lays it out
@@ -1254,7 +1270,8 @@ def remember_fields(st, res):
 def refuse_public_passwords(st, cmd):
     """Commands travel through a branch anyone with repo access can read. A password must never be in one."""
     for c in cmd.get("actions", [cmd]):
-        if c.get("action") in ("type", "fill") and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
+        typing = c.get("action") in ("type", "fill") or (c.get("action") == "human" and c.get("do") == "type")
+        if typing and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
             raise BridgeError(f"Element {c['ref']} is a password field. Nothing was sent: session commands and results are public, so a "
                               "password can't be typed as plain text. Add a line NAME=the-password to the repository secret BRIDGE_SECRETS "
                               f"and use: session do type {c['ref']} secret:<NAME>   (docs/windows.md, \"Signing in\")")
@@ -1283,6 +1300,45 @@ def parse_action(tokens, args):
         else:
             cmd["value"] = " ".join(rest[1:])
         cmd["submit"] = bool(args.submit)
+    elif a == "human":
+        # At a person's pace, carried out on the machine: human click 7 | human hover 3 | human type 4 hello |
+        # human drag 5 to 9 | human scroll 1200 | human scroll to 7 (an element) | human scroll top
+        verbs = ("move", "click", "tap", "hover", "type", "drag", "scroll")
+        if not rest or rest[0] not in verbs:
+            raise BridgeError(f"human needs one of: {', '.join(verbs)} (e.g. human hover 3, human type 4 hello, human drag 5 to 9)")
+        cmd["do"] = rest[0]
+        words = [t for t in rest[1:] if "=" not in t or t.startswith("http")]
+
+        def spot(toks):
+            return target(toks[0]) if toks[0].isdigit() else target(" ".join(toks))
+        if cmd["do"] in ("move", "click", "tap", "hover"):
+            if not words:
+                raise BridgeError(f"human {cmd['do']} needs a target: an element number from observe, or its text")
+            cmd.update(spot(words))
+        elif cmd["do"] == "type":
+            if len(rest) < 3:
+                raise BridgeError("human type needs a target and text: human type 4 hello@example.org")
+            cmd.update(target(rest[1]))
+            if len(rest) == 3 and re.fullmatch(r"secret:[A-Za-z0-9_]+", rest[2]):
+                cmd["secret"] = rest[2].split(":", 1)[1].upper()
+            else:
+                cmd["value"] = " ".join(rest[2:])     # the text as written, "=" and all
+            cmd["submit"] = bool(args.submit)
+            rest = rest[:1] if "value" in cmd else rest
+        elif cmd["do"] == "drag":
+            if "to" not in words or words.index("to") in (0, len(words) - 1):
+                raise BridgeError("human drag needs what and where: human drag 5 to 9")
+            cut = words.index("to")
+            cmd["from"], cmd["to"] = spot(words[:cut]), spot(words[cut + 1:])
+        elif words:   # scroll
+            if words[0] == "to" and len(words) > 1 and words[1] not in ("top", "bottom"):
+                cmd.update(spot(words[1:]))               # to an element: it ends up in the middle of the window
+            elif words[-1] in ("top", "bottom"):
+                cmd["to"] = words[-1]
+            elif words[0].lstrip("-").isdigit():
+                cmd["dy"] = int(words[0])
+            else:
+                raise BridgeError("human scroll takes a distance (human scroll 1200), an element (human scroll to 7), or top | bottom")
     elif a == "scroll" and rest:
         if rest[0] == "to" and len(rest) > 1:      # scroll to 1316 | scroll to top
             cmd["to"] = int(rest[1]) if rest[1].isdigit() else rest[1]

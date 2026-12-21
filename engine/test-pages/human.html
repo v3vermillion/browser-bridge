@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Human pace test page</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; }
+  header { position: relative; padding: 16px; }
+  header p { margin-top: 130px; }
+  nav > button { font: inherit; padding: 8px 14px; }
+  /* A menu like many sites': opens after the pointer has rested on the button for 300 ms, closes 200 ms after it leaves both. */
+  #menu { position: absolute; left: 16px; top: 52px; width: 220px; background: #fff; border: 1px solid #666; display: none; padding: 6px; }
+  #menu.open { display: block; }
+  #menu a { display: block; padding: 10px; }
+  #note, #pw { font: inherit; padding: 6px; width: 260px; }
+  #box { position: absolute; left: 60px; top: 260px; width: 70px; height: 70px; background: #2a9d8f; cursor: grab; }
+  #zone { position: absolute; left: 520px; top: 380px; width: 180px; height: 140px; border: 3px dashed #444; }
+  #card { position: absolute; left: 60px; top: 420px; width: 90px; height: 50px; background: #e9c46a; }
+  #bin { position: absolute; left: 300px; top: 560px; width: 200px; height: 90px; border: 3px dashed #a33; }
+  main { height: 5200px; padding-top: 700px; }
+  #late { margin-top: 2600px; }
+</style>
+<header>
+  <nav><button id="products">Products</button> <button id="plain">Plain button</button></nav>
+  <div id="menu"><a href="#" id="item1">Lamps</a><a href="#" id="item2">Chairs</a></div>
+  <p><label>Note <input id="note"></label> <label>Password <input id="pw" type="password"></label></p>
+  <p id="said">nothing yet</p>
+</header>
+<div id="box"></div><div id="zone">drop here</div>
+<div id="card" draggable="true">card</div><div id="bin">bin</div>
+<main><p id="late">far down the page</p></main>
+<script>
+  const log = window.__log = { moves: [], keys: [], wheels: [], clicks: [], menuOpened: 0, menuClosed: 0, lazy: 0 };
+  const say = (t) => { document.getElementById('said').textContent = t; };
+  addEventListener('mousemove', (e) => log.moves.push([e.clientX, e.clientY, Math.round(performance.now())]));
+  addEventListener('wheel', (e) => log.wheels.push([e.deltaY, Math.round(performance.now())]), { passive: true });
+  addEventListener('mousedown', (e) => log.clicks.push(['down', Math.round(performance.now())]));
+  addEventListener('mouseup', (e) => log.clicks.push(['up', Math.round(performance.now())]));
+  const note = document.getElementById('note');
+  for (const el of [note, document.getElementById('pw')]) el.addEventListener('keydown', (e) => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) log.keys.push([el.id, Math.round(performance.now())]); });
+  // The hover menu.
+  const btn = document.getElementById('products'), menu = document.getElementById('menu');
+  let openT, closeT;
+  const over = () => { clearTimeout(closeT); if (!menu.classList.contains('open')) { clearTimeout(openT); openT = setTimeout(() => { menu.classList.add('open'); log.menuOpened++; }, 300); } };
+  const out = () => { clearTimeout(openT); closeT = setTimeout(() => { if (menu.classList.contains('open')) { menu.classList.remove('open'); log.menuClosed++; } }, 200); };
+  for (const el of [btn, menu]) { el.addEventListener('mouseenter', over); el.addEventListener('mouseleave', out); }
+  document.getElementById('item2').addEventListener('click', (e) => { e.preventDefault(); say('chose Chairs'); });
+  document.getElementById('plain').addEventListener('click', () => say('plain clicked'));
+  // Dragging by mouse events, as most sortable lists and sliders do it. A press and release without movement is a click, not a drag.
+  const box = document.getElementById('box'), zone = document.getElementById('zone');
+  let drag = null;
+  box.addEventListener('mousedown', (e) => { drag = { dx: e.clientX - box.offsetLeft, dy: e.clientY - box.offsetTop, moves: 0, t: performance.now() }; });
+  addEventListener('mousemove', (e) => { if (!drag) return; drag.moves++; box.style.left = e.clientX - drag.dx + 'px'; box.style.top = e.clientY - drag.dy + 'px'; });
+  addEventListener('mouseup', () => {
+    if (!drag) return;
+    const b = box.getBoundingClientRect(), z = zone.getBoundingClientRect();
+    const inside = b.left >= z.left && b.right <= z.right && b.top >= z.top && b.bottom <= z.bottom;
+    log.drag = { moves: drag.moves, ms: Math.round(performance.now() - drag.t), inside };
+    say(inside ? 'box dropped in the zone' : 'box dropped outside');
+    drag = null;
+  });
+  // The browser's own drag and drop.
+  const card = document.getElementById('card'), bin = document.getElementById('bin');
+  card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'card'); log.dragstart = 1; });
+  bin.addEventListener('dragover', (e) => e.preventDefault());
+  bin.addEventListener('drop', (e) => { e.preventDefault(); log.dropped = e.dataTransfer.getData('text/plain'); bin.textContent = 'card binned'; });
+  new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { log.lazy++; e.target.textContent = 'loaded when scrolled into view'; } }).observe(document.getElementById('late'));
+</script>

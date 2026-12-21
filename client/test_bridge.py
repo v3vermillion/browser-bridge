@@ -328,6 +328,45 @@ class GitFallback(unittest.TestCase):
 
 
 
+class HumanPace(unittest.TestCase):
+    """The shorthand for actions carried out at a person's pace."""
+
+    def cmd(self, *tokens):
+        return bridge.build_command(list(tokens), args())
+
+    def test_targets(self):
+        self.assertEqual(self.cmd("human", "hover", "3", "until=.menu"), {"action": "human", "do": "hover", "ref": 3, "until": ".menu"})
+        self.assertEqual(self.cmd("human", "click", "Sign", "in"), {"action": "human", "do": "click", "text": "Sign in"})
+        self.assertEqual(self.cmd("human", "drag", "5", "to", "9", "clip=1"), {"action": "human", "do": "drag", "from": {"ref": 5}, "to": {"ref": 9}, "clip": 1})
+        self.assertEqual(self.cmd("human", "drag", "Card", "one", "to", "Done", "column")["to"], {"text": "Done column"})
+
+    def test_typing_keeps_the_text_as_written(self):
+        self.assertEqual(self.cmd("human", "type", "4", "a=b", "and", "more"), {"action": "human", "do": "type", "ref": 4, "value": "a=b and more", "submit": False})
+        self.assertEqual(self.cmd("human", "type", "4", "x=1")["value"], "x=1")
+        self.assertEqual(self.cmd("human", "type", "4", "secret:login"), {"action": "human", "do": "type", "ref": 4, "secret": "LOGIN", "submit": False})
+
+    def test_scrolling(self):
+        self.assertEqual(self.cmd("human", "scroll", "1200"), {"action": "human", "do": "scroll", "dy": 1200})
+        self.assertEqual(self.cmd("human", "scroll", "-400")["dy"], -400)
+        self.assertEqual(self.cmd("human", "scroll", "to", "7"), {"action": "human", "do": "scroll", "ref": 7})
+        self.assertEqual(self.cmd("human", "scroll", "to", "bottom"), {"action": "human", "do": "scroll", "to": "bottom"})
+        self.assertEqual(self.cmd("human", "scroll"), {"action": "human", "do": "scroll"})
+
+    def test_several_in_one_command(self):
+        batch = self.cmd("human hover 3", "human click Chairs")
+        self.assertEqual([a["do"] for a in batch["actions"]], ["hover", "click"])
+
+    def test_refusals(self):
+        for bad in (["human"], ["human", "fly", "3"], ["human", "drag", "5"], ["human", "drag", "to", "9"], ["human", "type", "4"], ["human", "hover"], ["human", "scroll", "sideways"]):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.build_command(bad, args())
+
+    def test_plain_text_is_stopped_before_a_password_field_here_too(self):
+        with self.assertRaises(bridge.BridgeError):
+            bridge.refuse_public_passwords({"passwordRefs": [4]}, self.cmd("human", "type", "4", "hunter2"))
+        bridge.refuse_public_passwords({"passwordRefs": [4]}, self.cmd("human", "type", "4", "secret:login"))
+
+
 class PrivateRelay(unittest.TestCase):
     """The private channel's sealing and its place-keeping, against a small relay kept in this process."""
     KEY = bytes([7]) * 32

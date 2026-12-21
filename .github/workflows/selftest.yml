@@ -54,6 +54,12 @@ jobs:
           BROWSER: ${{ matrix.browser }}
         run: node selftest.mjs
 
+      - name: Actions at a person's pace (pointer paths, typing rhythm, hover menus, drag and drop, scrolling)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-human.mjs
+
       - name: Self-test without the Chromium protocol (the WebKit/Firefox code path)
         if: matrix.browser == 'chromium'
         working-directory: engine
@@ -105,6 +111,9 @@ jobs:
       - name: Safety rules, in real Edge
         working-directory: engine
         run: node selftest-safety.mjs
+      - name: Actions at a person's pace, in real Edge
+        working-directory: engine
+        run: node selftest-human.mjs
       - name: The private channel, in real Edge
         working-directory: engine
         run: node selftest-relay.mjs

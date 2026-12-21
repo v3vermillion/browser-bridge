@@ -82,6 +82,18 @@ ITEMS.push({
   },
 });
 
+// Actions at a person's pace (human.mjs), against a page that records the pointer, keys and wheel it receives.
+ITEMS.push({
+  id: 'human-pace', name: "Actions at a person's pace: pointer paths, typing rhythm, hover menus, drag and drop, scrolling", where: 'any',
+  run: async (check) => {
+    const { execFile } = await import('node:child_process');
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-human.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) => resolve(String(stdout) + String(stderr))));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`a real browser on this machine, driven like a hand (${results.length} checks)`, results.length > 25 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+  },
+});
+
 // CHECK_STANDIN=1 runs the Windows item on another system for development (its "real" checks then fail, as they should).
 const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : 'linux';
 let ran = 0;

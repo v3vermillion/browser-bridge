@@ -145,6 +145,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | "Element N is not in the current map" | The page changed; `observe` again and use the new numbers. |
 | Variant `status: error` in a batch run | Read `summary.md`; `error-state.jpg` shows what the browser saw. |
 | Page looks half-empty | Content appears on scroll or after a delay: `scroll`/`frames` in a session, or raise `waitMs`. |
+| A menu closes before you can use it, a field misbehaves only when typed into, drag and drop, content that loads on scroll | Do it at a person's pace: `session do human hover N`, then `human click "Item"`; `human type N text`; `human drag N to M`; `human scroll 1800`. Add `clip=1` to get a filmstrip of what moved (docs/sessions.md, "At a person's pace"). |
 | Need to see an animation (on load, hover, menu, carousel) | `session do watch load`, `watch hover N`, `watch tap N`, or `watch 5s`; look at `filmstrip.jpg` and read the animation list. Screenshots from other actions finish animations instantly, so they never show one in progress. See docs/sessions.md "Motion". |
 | A video shows only its poster / doesn't play | Playwright's Chromium lacks H.264/MP4 codecs. Start the session with `--browser chrome` (or `webkit`). |
 | Suspected motion bug while scrolling (flicker, jumping, snap-back) | `session do livescroll bottom fresh=1 --frames`, then `perceive.py motion <folder>`; view flagged frames beside their predecessors. |

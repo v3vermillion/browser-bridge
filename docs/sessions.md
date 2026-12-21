@@ -27,6 +27,7 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `hover N` | Hover (menus, hover states). |
 | `type N some text [--submit]` | Fill a field (writes are blocked: nothing is actually sent). |
 | `press Enter` | Keyboard key. |
+| `human click N` / `hover N` / `type N text` / `drag N to M` / `scroll 1200` / `move N` | The same intent carried out at a person's pace on the machine: see "At a person's pace" below. |
 | `scroll [px\|top\|bottom\|N]` / `scroll to 1316` | `scroll 600` scrolls *by* 600px with the wheel; `scroll to 1316`, `scroll top`, `scroll bottom` jump to an exact position (instantly, even on smooth-scrolling sites); `scroll N` brings element N into view. |
 | `watch [load\|ACTION] [3s] [slowmo=0.25] [reduced=1]` | Record motion without scrolling: a page load, the page holding still (carousels, loops), or what one action does (`watch hover 7`, `watch tap "Menu"`, `watch press Escape`). Returns `filmstrip.jpg` (the frames where the picture changed, cropped to what moved, with timestamps) and the animations the browser itself reports (element, properties, duration, delay, easing, repeats). See "Motion" below. |
 | `livescroll [bottom\|to Y\|distance] [fresh=1] [mode=touch\|wheel] [speed=900]` | Continuous scroll with real input while recording frames (Chromium streams them as it paints) plus motion metrics: frame timing, elements jumping on their own (layout shifts), scroll position snapping back, long tasks. Returns `sheet.jpg` (contact sheet) and `motion.json`; add `--frames` to download all frames. See "Motion" below. |
@@ -55,6 +56,50 @@ Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dar
 result. Plain text is refused in password fields: commands and results are readable by anyone who can read the repo.
 
 Full control: `session do --json '{"action":"swipe","direction":"left","ref":4,"distance":300}'`.
+
+## At a person's pace
+
+`click`, `hover`, `type` and `scroll` do their job in an instant: the pointer jumps, the text is simply there, the
+page is at its new position. A person is slower and smoother than that, and pages react to the difference: a menu
+that opens only after the pointer has rested on its button, and closes when the pointer leaves the path to it; a
+field that validates while you type; drag and drop; things that load as they scroll into view.
+
+That timing cannot be steered step by step from far away, so one command states the intent and the machine
+carries it out itself, with the timing of a hand:
+
+```bash
+python3 bridge.py session do human hover 3                 # travel to it and stay until something appears; says how long that took
+python3 bridge.py session do human hover 3 until=.submenu  # ...or until that element shows (timeoutMs=5000 to wait longer)
+python3 bridge.py session do human click "Chairs"          # goes on from where the pointer is: into the open menu
+python3 bridge.py session do human type 4 Dear team, see you at ten.     # click into the field, then key by key
+python3 bridge.py session do human drag 5 to 9             # press, carry, hold over the target, release
+python3 bridge.py session do human scroll 1800             # in strokes that tail off, with pauses between them
+python3 bridge.py session do human scroll to 12            # until element 12 is mid-window (also: top, bottom)
+python3 bridge.py session do "human hover 3" "human click Chairs"   # several in one command: no pause for a round trip between them
+```
+
+| | What the page receives |
+|---|---|
+| `move`, and the approach of every other one | The pointer travelling a slightly bowed path, speeding up and slowing down; longer for longer distances; a long move overshoots a little and comes back. It starts where the last one ended. |
+| `click` | Arrive, settle, press, hold about a tenth of a second, release. |
+| `hover` | Arrive and stay until something new is on show (a menu, tooltip, popover, expanded control, or simply more visible elements), at most 3 s. The result says what appeared and after how long, or that nothing did. |
+| `type` | A click into the field, then keys at about 50 words a minute with an uneven rhythm: longer after punctuation and spaces, the odd pause before a word. `wpm=80` sets the pace; `append=1` keeps what was there. Over 20 s worth of text is typed faster, and the result says so. `secret:NAME` works as with `type`. |
+| `drag` | Press on the first target, a short hold, a slower steadier path to the second, a pause over it, release. Works with pages that follow the mouse and with the browser's own drag and drop. |
+| `scroll` | Wheel movement in strokes of about half a window, each starting fast and tailing off, a pause between strokes. Stops at the ends of the page. |
+
+Every result has the end state (the usual screenshot and page facts) and a `human` part: what was done, how long
+it took, how far the pointer travelled. **Add `clip=1` when the motion matters**: the step is recorded as it
+happens and comes back with a filmstrip of what moved (the same recording as `watch`, so `--frames` gets every
+frame). `watch` also accepts a human action as the thing to record.
+
+What it is and is not:
+
+- It is real browser input (mouse, keyboard, wheel) with human timing, so the page's own handlers run as they
+  would for a person. On phones (`--device mobile`), scrolling by finger is `swipe`; `human scroll` uses the wheel.
+- A target that is off screen is brought into view first, in one jump. Use `human scroll to N` before it if the
+  way there matters.
+- It is not a disguise. It does not try to pass a site's bot checks, and should not be used to.
+- Plans are random within human ranges, so two runs differ slightly, as two people would.
 
 ## Motion
 

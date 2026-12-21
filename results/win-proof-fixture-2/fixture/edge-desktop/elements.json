@@ -1,0 +1,107 @@
+[
+  {
+    "ref": 1,
+    "tag": "input",
+    "role": null,
+    "type": "text",
+    "name": "Your name",
+    "href": null,
+    "box": [
+      71,
+      545,
+      201,
+      40
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "input",
+    "role": null,
+    "type": "password",
+    "name": "",
+    "href": null,
+    "box": [
+      94,
+      593,
+      201,
+      40
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "select",
+    "role": null,
+    "type": null,
+    "name": "Green Blue Red",
+    "href": null,
+    "box": [
+      76,
+      641,
+      81,
+      37
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "input",
+    "role": null,
+    "type": "checkbox",
+    "name": "on",
+    "href": null,
+    "box": [
+      28,
+      691,
+      13,
+      13
+    ],
+    "covered": false
+  },
+  {
+    "ref": 5,
+    "tag": "input",
+    "role": null,
+    "type": "date",
+    "name": "",
+    "href": null,
+    "box": [
+      62,
+      718,
+      157,
+      42
+    ],
+    "covered": false
+  },
+  {
+    "ref": 6,
+    "tag": "button",
+    "role": null,
+    "type": null,
+    "name": "Print this page",
+    "href": null,
+    "box": [
+      24,
+      776,
+      122,
+      40
+    ],
+    "covered": false
+  },
+  {
+    "ref": 7,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "A link",
+    "href": "#top",
+    "box": [
+      24,
+      833,
+      39,
+      21
+    ],
+    "covered": false
+  }
+]

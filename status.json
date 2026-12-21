@@ -16,8 +16,8 @@
   },
   "startedAt": "2026-12-21T22:40:38.314Z",
   "endsAt": "2026-12-21T23:10:38.314Z",
-  "lastSeq": 1,
-  "updatedAt": "2026-12-21T22:41:03.818Z",
+  "lastSeq": 2,
+  "updatedAt": "2026-12-21T22:41:08.479Z",
   "url": "https://example.org/",
   "conditions": {
     "mode": "linux",

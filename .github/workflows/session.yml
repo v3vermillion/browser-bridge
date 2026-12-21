@@ -25,6 +25,9 @@ concurrency:
 
 jobs:
   session:
+    # Only ever started by hand (the client or the see link): a workflow started from a fork or an outside pull
+    # request must never get the sign-in secrets or a saved sign-in.
+    if: github.event_name == 'workflow_dispatch'
     # "os": "windows" runs on GitHub's Windows machine (Windows Server 2025, the Windows 11 generation), where
     # Microsoft Edge is already installed; "windows": "10" picks the Windows 10 generation (Server 2022).
     runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-24.04' }}
@@ -71,6 +74,17 @@ jobs:
             npx playwright install --with-deps ${{ steps.plan.outputs.browser }}
           fi
 
+      # A saved sign-in (cookies and site storage, encrypted with BRIDGE_STATE_KEY by the engine) lives in the
+      # repository's Actions cache: never in a branch, never in results. See docs/signin.md.
+      - name: Saved sign-in, if this session asked for one
+        if: fromJSON(inputs.config).signin
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: bridge-signin
+          key: bridge-signin-${{ fromJSON(inputs.config).signin }}-${{ github.run_id }}
+          restore-keys: bridge-signin-${{ fromJSON(inputs.config).signin }}-
+          enableCrossOsArchive: true
+
       - name: Run session
         working-directory: engine
         env:
@@ -81,7 +95,17 @@ jobs:
           # does not start a manually run workflow that is handed the whole secrets list.)
           BRIDGE_SECRETS: ${{ secrets.BRIDGE_SECRETS }}
           BRIDGE_SECRET_SITES: ${{ vars.BRIDGE_SECRET_SITES }}
+          BRIDGE_STATE_KEY: ${{ secrets.BRIDGE_STATE_KEY }}
+          BRIDGE_SIGNIN_DIR: ${{ github.workspace }}/bridge-signin
         run: |
           git config --global user.name "browser-bridge"
           git config --global user.email "browser-bridge@users.noreply.github.com"
           REPO_DIR="$GITHUB_WORKSPACE" OUT_WT="$RUNNER_TEMP/bridge-session-out" node session.mjs
+
+      - name: Keep the sign-in this session saved
+        if: always() && env.BRIDGE_SIGNIN_SAVED == '1'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: bridge-signin
+          key: bridge-signin-${{ env.BRIDGE_SIGNIN_NAME }}-${{ github.run_id }}
+          enableCrossOsArchive: true

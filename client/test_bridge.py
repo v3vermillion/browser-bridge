@@ -189,5 +189,17 @@ class WhereIsIt(unittest.TestCase):
         self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
 
 
+
+class SignIn(unittest.TestCase):
+    def test_signin_takes_only_a_name(self):
+        self.assertEqual(build("signin", "shop"), {"action": "signin", "name": "SHOP"})
+        self.assertEqual(build("signin", "shop", "submit=0"), {"action": "signin", "name": "SHOP", "submit": 0})
+        self.assertEqual(build("save-signin"), {"action": "save-signin"})
+        with self.assertRaises(bridge.BridgeError):
+            build("signin", "hunter2!")          # looks like a value, not a name
+        with self.assertRaises(bridge.BridgeError):
+            build("signin")
+
+
 if __name__ == "__main__":
     unittest.main()

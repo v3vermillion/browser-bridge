@@ -68,6 +68,12 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing (two sessions with different made-up values; see docs/signin.md)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -94,6 +100,11 @@ jobs:
       - name: A whole session over its git channel (throwaway local repository), in real Edge
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing, in real Edge
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
 
   client:
     runs-on: ubuntu-24.04

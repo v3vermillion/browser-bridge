@@ -1,0 +1,106 @@
+{
+  "label": "cmp-same-11043",
+  "createdAt": "2026-12-21T23:31:57.312Z",
+  "kind": "compare",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "page",
+      "page": "",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "page/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:31:57.321Z",
+      "files": [
+        {
+          "path": "page/chromium-desktop/changes.md",
+          "bytes": 427
+        },
+        {
+          "path": "page/chromium-desktop/changes.json",
+          "bytes": 1447
+        },
+        {
+          "path": "page/chromium-desktop/before.jpg",
+          "bytes": 105511
+        },
+        {
+          "path": "page/chromium-desktop/after.jpg",
+          "bytes": 105511
+        }
+      ],
+      "same": true,
+      "changes": 0,
+      "counts": {},
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:32:04.259Z"
+    }
+  ],
+  "job": {
+    "compare": {
+      "before": "https://example.org/",
+      "after": "https://example.org/"
+    },
+    "devices": [
+      "desktop"
+    ],
+    "notes": "No brief: proof run",
+    "brief": null
+  },
+  "compare": {
+    "before": "https://example.org/",
+    "after": "https://example.org/",
+    "changes": 0
+  },
+  "finishedAt": "2026-12-21T23:32:04.280Z"
+}

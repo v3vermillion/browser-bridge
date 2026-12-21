@@ -1,0 +1,641 @@
+{
+  "seq": 0,
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "screen.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "",
+      "href": "/wiki/Main_Page",
+      "box": [
+        84,
+        14,
+        140,
+        38
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "input",
+      "role": null,
+      "type": "search",
+      "name": "Search Wikipedia",
+      "href": null,
+      "box": [
+        266,
+        17,
+        405,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Search",
+      "href": null,
+      "box": [
+        670,
+        17,
+        70,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Donate",
+      "href": "https://donate.wikimedia.org/?wmf_source=donate&wmf_medium=sidebar&wmf_campaign=en.wikipedia.org&uselang=en",
+      "box": [
+        1247,
+        25,
+        53,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Create account",
+      "href": "/w/index.php?title=Special:CreateAccount&returnto=Web+browser",
+      "box": [
+        1308,
+        25,
+        103,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Log in",
+      "href": "/w/index.php?title=Special:UserLogin&returnto=Web+browser",
+      "box": [
+        1419,
+        25,
+        46,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Close",
+      "href": null,
+      "box": [
+        1439,
+        75,
+        45,
+        45
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$3.25",
+      "href": null,
+      "box": [
+        1163,
+        235,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$15",
+      "href": null,
+      "box": [
+        1322,
+        235,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "💝 $25",
+      "href": null,
+      "box": [
+        1163,
+        295,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 11,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$50",
+      "href": null,
+      "box": [
+        1322,
+        295,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 12,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$100",
+      "href": null,
+      "box": [
+        1163,
+        355,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 13,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$250",
+      "href": null,
+      "box": [
+        1322,
+        355,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 14,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "$500",
+      "href": null,
+      "box": [
+        1163,
+        415,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 15,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Other",
+      "href": null,
+      "box": [
+        1322,
+        415,
+        147,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 16,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Maybe later",
+      "href": null,
+      "box": [
+        1271,
+        475,
+        90,
+        48
+      ],
+      "covered": false
+    },
+    {
+      "ref": 17,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Problems donating?",
+      "href": "https://wikimediafoundation.org/give/donor-frequently-asked-questions/#problems-donating",
+      "box": [
+        192,
+        519,
+        132,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 18,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Frequently asked questions",
+      "href": "https://wikimediafoundation.org/give/donor-frequently-asked-questions/",
+      "box": [
+        342,
+        519,
+        179,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 19,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Where your donation goes",
+      "href": "#",
+      "box": [
+        540,
+        519,
+        175,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 20,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Other ways to give",
+      "href": "https://wikimediafoundation.org/give/#ways-to-give",
+      "box": [
+        734,
+        519,
+        123,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 21,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "I already donated",
+      "href": "#",
+      "box": [
+        876,
+        519,
+        115,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 22,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Hide Contents",
+      "href": null,
+      "box": [
+        133,
+        609,
+        39,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 23,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "(Top)",
+      "href": "#",
+      "box": [
+        60,
+        645,
+        164,
+        29
+      ],
+      "covered": false
+    },
+    {
+      "ref": 24,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Function",
+      "href": "#Function",
+      "box": [
+        60,
+        674,
+        164,
+        29
+      ],
+      "covered": false
+    },
+    {
+      "ref": 25,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "History",
+      "href": "#History",
+      "box": [
+        60,
+        703,
+        164,
+        29
+      ],
+      "covered": false
+    },
+    {
+      "ref": 26,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Features",
+      "href": "#Features",
+      "box": [
+        60,
+        731,
+        164,
+        29
+      ],
+      "covered": false
+    },
+    {
+      "ref": 27,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Article",
+      "href": "/wiki/Web_browser",
+      "box": [
+        264,
+        603,
+        39,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 28,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Talk",
+      "href": "/wiki/Talk:Web_browser",
+      "box": [
+        319,
+        603,
+        25,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 29,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Read",
+      "href": "/wiki/Web_browser",
+      "box": [
+        931,
+        603,
+        33,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 30,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "View source",
+      "href": "/w/index.php?title=Web_browser&action=edit",
+      "box": [
+        981,
+        603,
+        76,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 31,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "View history",
+      "href": "/w/index.php?title=Web_browser&action=history",
+      "box": [
+        1073,
+        603,
+        75,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 32,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Save",
+      "href": "#",
+      "box": [
+        1156,
+        603,
+        32,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 33,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Hide Appearance",
+      "href": null,
+      "box": [
+        1344,
+        609,
+        39,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 34,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Page semi-protected",
+      "href": "https://en.wikipedia.org/wiki/Wikipedia:Protection_policy#semi",
+      "box": [
+        1192,
+        647,
+        20,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 35,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "",
+      "href": "https://en.wikipedia.org/wiki/File:Safari_15.png",
+      "box": [
+        954,
+        691,
+        258,
+        171
+      ],
+      "covered": false
+    },
+    {
+      "ref": 36,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "application",
+      "href": "https://en.wikipedia.org/wiki/Application_software",
+      "box": [
+        644,
+        686,
+        77,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 37,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "websites",
+      "href": "https://en.wikipedia.org/wiki/Website",
+      "box": [
+        823,
+        686,
+        62,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 38,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "user",
+      "href": "https://en.wikipedia.org/wiki/User_(computing)",
+      "box": [
+        324,
+        712,
+        31,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 39,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "web page",
+      "href": "https://en.wikipedia.org/wiki/Web_page",
+      "box": [
+        438,
+        712,
+        69,
+        18
+      ],
+      "covered": false
+    },
+    {
+      "ref": 40,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "files",
+      "href": "https://en.wikipedia.org/wiki/Computer_file",
+      "box": [
+        870,
+        712,
+        28,
+        18
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://en.wikipedia.org/wiki/Web_browser",
+  "title": "Web browser - Wikipedia",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 6969,
+  "pageWidth": 1513,
+  "layoutViewport": [
+    1528,
+    732
+  ],
+  "clientWidth": 1513,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1528,
+    732
+  ],
+  "env": {
+    "pc": "laptop",
+    "screen": "1920x1080",
+    "scale": 125,
+    "theme": "Windows (light)",
+    "browserZoom": 100,
+    "pixelRatio": 1.25,
+    "window": "maximized",
+    "real": true
+  },
+  "blockedWrites": 2,
+  "device": "laptop",
+  "ms": 830
+}

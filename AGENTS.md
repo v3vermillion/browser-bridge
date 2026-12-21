@@ -157,6 +157,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/sessions.md` - live session actions
 - `docs/job-spec.md` - batch job options and outputs
 - `docs/ios.md` - real iPhone Safari in the iOS Simulator (keyboard, address bar, notch, pickers)
+- Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

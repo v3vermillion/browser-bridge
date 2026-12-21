@@ -44,6 +44,9 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `print [paper=a4] [landscape=1] [background=1] [headers=0] [margins=none] [scale=80]` | The page as the browser's print engine lays it out (Chromium, Chrome, Edge): `print.pdf`, each page as `print/page-NN.jpg`, and the text per page. Defaults are the print dialog's. |
 | `end` | Close the session. |
 
+Every result carries `conditions`: the browser and system versions, window size, scale, scrollbar width and contrast
+mode it was taken under, each marked real, emulated or approximate (`conditions.line` is the one-line form).
+
 Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
 Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
 `window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).

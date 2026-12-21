@@ -54,8 +54,55 @@ Inside a session the usual actions work (`observe`, `click`, `type`, `press`, `s
 | `print [paper=a4] [landscape=1] [background=1] [headers=0] [margins=none] [scale=80]` | The PDF Edge's print engine makes, each page as a picture, and the text per page. If the page itself calls `window.print()`, the printed pages are produced the same way. |
 | `restart`, `restart new=1` | Closes and reopens Edge: same profile (what a returning user has), or an empty one. |
 
-Each result says which PC it was shown on (`env`), and lists under `approximations` anything Windows would
-not really do. `observe` also lists elements that reach under the scrollbar.
+`observe` also lists elements that reach under the scrollbar.
+
+### The conditions stamp
+
+Every result carries `conditions`: exactly what it was taken under, and for each item whether it was **real**
+(the machine's own setting), **emulated** (the browser was told to behave that way) or **approximate**. Its
+one-line form, from a real session:
+
+```
+Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 |
+laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px |
+contrast off | light colours | text smoothing cleartype
+```
+
+Nothing in brackets means real. Windows' own setting is used wherever the machine allows it; when it doesn't,
+Edge's emulation is used and the item is marked, for example `scale 150% (approximate)`, with the reason under
+`approximations`. Linux results carry the same stamp (`desktop (emulated) | window 1440x900 (emulated) | ...`).
+
+The stamp and the list of devices come from one small shared base, `engine/conditions.mjs`. Linux browsers and
+Windows + Edge are two modes registered with it; a later mode (iPhone, Android, a screen reader) registers its
+devices and fills in the same stamp rather than inventing its own.
+
+### A session's life
+
+- **Starting.** Measured on three real sessions (Wikipedia, laptop at 125%): **36 to 42 seconds** from the
+  start command to the first picture. About 20 seconds of that is GitHub handing over a machine and installing
+  the engine; about 17 is setting Windows, opening Edge and taking the first look. When GitHub is busy the wait
+  for a machine is longer, and the client says so.
+- **Running.** Windows and Edge start once and stay up for the whole session; each command works on the
+  same window. Only `device`, `theme`, `contrast` and `restart` reopen Edge, as they would on a PC.
+- **Ending.** A session closes itself after 10 idle minutes (`--idle`) or 30 minutes in total (`--minutes`,
+  at most 60), and GitHub stops the machine after 70 whatever happens. Checked for real: sessions started
+  with a 1-minute idle limit ended themselves a minute after their last activity.
+- **Never silent.** While starting, the client prints where things are: *"Waiting for a machine: GitHub has
+  queued the run"*, *"A machine has been assigned and is setting up"*; and if the start failed, why, with a
+  link to the run. `session status` and a command that gets no answer say the same.
+
+### Versions
+
+Pinned, so behaviour doesn't change by itself: the engine's packages (Playwright 1.63.0 and the others, exact
+versions with a lock file), every GitHub Action (by commit), and the machine images (`windows-2025`,
+`windows-2022`, `ubuntu-24.04`). **Not pinnable:** GitHub updates Windows and Edge inside those images about
+weekly, and Node stays on the latest 22.x. So the stamp records the exact Windows build and Edge version of
+every result, and the weekly check below reports when they change.
+
+`weekly-check.yml` runs every Monday on both Windows generations, against a public page: real Edge opens it,
+every condition is real, the scrollbar takes space, 125% is set in Windows, zoom, a contrast theme, printing.
+If something broke it opens an issue saying which item (GitHub emails you); when it works again it closes
+the issue. Later capabilities add their own item to `engine/weekly-check.mjs`.
 
 ### Batch runs
 
@@ -147,10 +194,15 @@ branch; 3 minutes 20 seconds from start to results for both PCs).
   a file sent with it, commands, a secret, print, end - over a throwaway git repository on the Windows machine.
 - The proof pictures above and the demonstration came from two real batch runs through the client.
 
+- Live sessions were started for real through the session workflow: ready in 36-42 seconds, stamped, and closed
+  by their own idle limit.
+- The weekly check ran on both Windows generations and passed.
+
 **Not checked end to end**, because the sandbox this was built in is not allowed to create branches on GitHub:
-driving a live Windows session over GitHub from the client (including `--file` uploading a local file), typing
-a secret that comes from real repository secrets, and the phone link (the Worker has to be redeployed first).
-The engine side of each is covered by the tests above; the first real session is worth watching.
+sending commands to a live session from the client (including `--file` uploading a local file), typing a value
+that comes from the real `BRIDGE_SECRETS` repository secret, the phone link (the Worker has to be redeployed
+first), and the weekly check's issue step (it only runs from the main branch). The engine side of each is
+covered by the tests above; the first real session is worth watching.
 
 ## Differences from the proposal
 

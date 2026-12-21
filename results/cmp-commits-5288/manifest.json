@@ -1,0 +1,222 @@
+{
+  "label": "cmp-commits-5288",
+  "createdAt": "2026-12-21T23:47:31.839Z",
+  "kind": "compare",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "index-html",
+      "page": "",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "index-html/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:47:32.331Z",
+      "files": [
+        {
+          "path": "index-html/chromium-desktop/changes.md",
+          "bytes": 793
+        },
+        {
+          "path": "index-html/chromium-desktop/changes.json",
+          "bytes": 1859
+        },
+        {
+          "path": "index-html/chromium-desktop/before.jpg",
+          "bytes": 148317
+        },
+        {
+          "path": "index-html/chromium-desktop/after.jpg",
+          "bytes": 148960
+        },
+        {
+          "path": "index-html/chromium-desktop/before-marked.jpg",
+          "bytes": 148317
+        },
+        {
+          "path": "index-html/chromium-desktop/after-marked.jpg",
+          "bytes": 150622
+        },
+        {
+          "path": "index-html/chromium-desktop/changes/01.jpg",
+          "bytes": 5238
+        }
+      ],
+      "same": false,
+      "changes": 1,
+      "counts": {
+        "added": 1
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:47:41.108Z"
+    },
+    {
+      "target": "index-html",
+      "page": "",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "index-html/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:47:41.108Z",
+      "files": [
+        {
+          "path": "index-html/chromium-mobile/changes.md",
+          "bytes": 799
+        },
+        {
+          "path": "index-html/chromium-mobile/changes.json",
+          "bytes": 1866
+        },
+        {
+          "path": "index-html/chromium-mobile/before.jpg",
+          "bytes": 51797
+        },
+        {
+          "path": "index-html/chromium-mobile/after.jpg",
+          "bytes": 52437
+        },
+        {
+          "path": "index-html/chromium-mobile/before-marked.jpg",
+          "bytes": 51797
+        },
+        {
+          "path": "index-html/chromium-mobile/after-marked.jpg",
+          "bytes": 53930
+        },
+        {
+          "path": "index-html/chromium-mobile/changes/01.jpg",
+          "bytes": 4880
+        }
+      ],
+      "same": false,
+      "changes": 1,
+      "counts": {
+        "added": 1
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:47:49.257Z"
+    }
+  ],
+  "job": {
+    "compare": {
+      "before": {
+        "sent": "before",
+        "name": "01db42a:engine/test-pages/index.html"
+      },
+      "after": {
+        "sent": "after",
+        "name": "5cf9cf8:engine/test-pages/index.html"
+      }
+    },
+    "devices": [
+      "desktop",
+      "mobile"
+    ],
+    "notes": "No brief: proof run",
+    "brief": null
+  },
+  "compare": {
+    "before": "01db42a:engine/test-pages/index.html",
+    "after": "5cf9cf8:engine/test-pages/index.html",
+    "changes": 2
+  },
+  "finishedAt": "2026-12-21T23:47:49.282Z"
+}

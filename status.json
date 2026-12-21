@@ -1,6 +1,6 @@
 {
   "id": "s1221223934-c6a5",
-  "state": "starting",
+  "state": "ready",
   "channel": "git",
   "config": {
     "device": "desktop",
@@ -16,6 +16,57 @@
   },
   "startedAt": "2026-12-21T22:40:38.314Z",
   "endsAt": "2026-12-21T23:10:38.314Z",
-  "lastSeq": -1,
-  "updatedAt": "2026-12-21T22:40:38.601Z"
+  "lastSeq": 0,
+  "updatedAt": "2026-12-21T22:40:43.970Z",
+  "url": "https://example.org/",
+  "conditions": {
+    "mode": "linux",
+    "os": {
+      "value": "Linux 7.0.0-1018-aws",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Chromium 153.0.8010.12",
+      "how": "real"
+    },
+    "device": {
+      "value": "desktop",
+      "how": "emulated"
+    },
+    "window": {
+      "value": "1440x900",
+      "how": "emulated",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 200,
+      "how": "emulated",
+      "by": "the browser's device pixel ratio"
+    },
+    "pixelRatio": {
+      "value": 2,
+      "how": "emulated"
+    },
+    "scrollbar": {
+      "value": 0,
+      "how": "real",
+      "unit": "CSS px taken from the window",
+      "by": "this browser on this system; a Windows or Mac scrollbar differs"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "emulated"
+    },
+    "colours": {
+      "value": "light",
+      "how": "emulated"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": false,
+    "line": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+  },
+  "readyAfterMs": 5656
 }

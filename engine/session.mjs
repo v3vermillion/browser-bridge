@@ -130,8 +130,20 @@ async function openWindows(url, change = {}) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
   }
-  await pc.focus(true).catch(() => {});
+  await pc.focusPage();
   await measure();
+}
+
+// The whole page in one picture, without touching the window: Playwright's own full-page screenshot resizes the
+// page behind the scenes, which in a real Edge window leaves the page without its scrollbar afterwards.
+async function fullPageShot(file) {
+  if (!pc || !cdp) return page.screenshot({ path: file, type: 'jpeg', quality: 80, scale: 'css', animations: 'disabled', fullPage: true });
+  const { cssContentSize: size } = await cdp.send('Page.getLayoutMetrics');
+  const dpr = cfg.detail || 1, limit = Math.floor(16000 / dpr);   // the browser can't draw a taller picture in one piece
+  const height = Math.min(Math.ceil(size.height), limit);
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84, captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height, scale: 1 } });
+  await fs.writeFile(file, Buffer.from(data, 'base64'));
+  return height < Math.ceil(size.height) ? `the page is ${Math.ceil(size.height)}px tall; the picture stops at ${height}px (scroll and observe for the rest)` : null;
 }
 
 // What the page is really being shown at. Edge's zoom is remembered per site, so it is measured, not assumed.
@@ -1409,7 +1421,12 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'livescroll': await liveScroll(c, dir, res); autoShot = true; break;
       case 'watch': await watch(c, dir, res); autoShot = false; break;
-      case 'fullpage': res.files.push(await shot(dir, 'full.jpg', { fullPage: true })); autoShot = false; break;
+      case 'fullpage': {
+        const cut = await fullPageShot(path.join(dir, 'full.jpg'));
+        if (typeof cut === 'string') res.note = cut;
+        if (pc) res.fullPageNote = 'drawn at the window\'s current width without its scrollbar; fixed and sticky bars appear once, where they are now';
+        res.files.push('full.jpg'); autoShot = false; break;
+      }
       case 'frames': {
         const count = Math.min(Number(c.count) || 6, 20);
         const vp = await viewport();

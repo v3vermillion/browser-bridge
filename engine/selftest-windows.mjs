@@ -156,6 +156,13 @@ try {
   check('watch (frame recording) works in the real window', r.ok && r.files.includes('filmstrip.jpg'), r.error);
   r = await run({ action: 'fullpage' });
   check('full-page picture', r.ok && r.files.includes('full.jpg'), r.error);
+  await show('laptop-fullpage', path.join(dirOf(seq), 'full.jpg'));
+  r = await run({ action: 'zoom', selector: 'h1' });
+  r = await run({ action: 'inspect', selector: 'h1' });
+  r = await run({ action: 'livescroll', distance: 600 });
+  check('livescroll (recorded scrolling) works in the real window', r.ok && r.files.includes('sheet.jpg'), r.error);
+  r = await run({ action: 'observe' });
+  onlyReal('after recordings and full-page pictures the window still has its scrollbar', r.scrollbarWidth >= 12, String(r.scrollbarWidth));
 
   // 6. A screen Windows can't scale that far: said, not hidden.
   r = await run({ action: 'device', name: '1366x768@150' });

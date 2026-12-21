@@ -266,6 +266,23 @@ public static class BridgeWin
     public static string Foreground() { IntPtr h = GetForegroundWindow(); return h == IntPtr.Zero ? "" : ProcName(h) + "|" + WinText(h); }
 
     // Brings the browser's window to the front (maximized if asked) so keys reach it. Returns "ok", or why not.
+    // Minimizes every other window on the desktop (on GitHub's machines: the job's console window), so that
+    // whole-screen pictures show the browser and the desktop, not the machinery behind the session.
+    public static int ClearDesktop(string keep)
+    {
+        int n = 0;
+        EnumWindows(delegate (IntPtr hwnd, IntPtr l)
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || WinText(hwnd).Length == 0) return true;
+            string p = ProcName(hwnd).ToLowerInvariant();
+            if (p == keep || p == "explorer" || p == "" || p.Contains("shellexperiencehost") || p.Contains("searchhost") || p.Contains("startmenu") || p.Contains("textinputhost")) return true;
+            ShowWindow(hwnd, 6);
+            n++;
+            return true;
+        }, IntPtr.Zero);
+        return n;
+    }
+
     public static string Focus(string process, bool maximize)
     {
         IntPtr hwnd = FindWindowOf(process);
@@ -368,7 +385,9 @@ function Bridge-prepare {
     $before = [BridgeWin]::Animations()
     if (-not $before) { [void][BridgeWin]::SetAnimations($true) }
     if ([BridgeWin]::FontSmoothing() -ne 'cleartype') { [void][BridgeWin]::SetClearType() }
-    @{ animationsBefore = $before; animations = [BridgeWin]::Animations(); fontSmoothing = [BridgeWin]::FontSmoothing() }
+    $minimized = 0
+    try { $minimized = [BridgeWin]::ClearDesktop('msedge') } catch { }
+    @{ animationsBefore = $before; animations = [BridgeWin]::Animations(); fontSmoothing = [BridgeWin]::FontSmoothing(); minimized = $minimized }
 }
 
 function Bridge-setClearType { @{ accepted = [BridgeWin]::SetClearType(); fontSmoothing = [BridgeWin]::FontSmoothing() } }

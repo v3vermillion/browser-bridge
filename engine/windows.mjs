@@ -141,7 +141,8 @@ export function chordToVks(chord) {
 const BASELINE = [
   'This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.',
   'No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.',
-  'A fresh Edge profile every time: not signed in, no extensions, no saved zoom or site data, default settings.',
+  'A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.',
+  'The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor).',
 ];
 
 // ---------------------------------------------------------------------------- the PC
@@ -181,12 +182,19 @@ export class WindowsPC {
       // Windows keeps the scale within what the resolution allows, so go back to 100% before changing resolution.
       if ((a.width !== want.width || a.height !== want.height) && a.scale !== 100 && a.scaleBy === 'windows') { await d.call('setScale', { percent: 100 }); a.scale = 100; }
       if (a.width !== want.width || a.height !== want.height) {
-        const r = await d.call('setResolution', { width: want.width, height: want.height });
+        // A size this machine's screen doesn't have: the nearest one it does have (by shape, then by size).
+        const modes = String(this.info.modes || '').split(',').map((m) => m.split('x').map(Number)).filter((m) => m[0] && m[1]);
+        let use = [want.width, want.height];
+        if (modes.length && !modes.some((m) => m[0] === want.width && m[1] === want.height)) {
+          const score = (m) => Math.abs(Math.log((m[0] / m[1]) / (want.width / want.height))) * 4 + Math.abs(Math.log((m[0] * m[1]) / (want.width * want.height)));
+          use = modes.reduce((best, m) => (score(m) < score(best) ? m : best));
+        }
+        const r = await d.call('setResolution', { width: use[0], height: use[1] });
         const [w, h] = String(r.resolution).split('x').map(Number);
         a.width = w; a.height = h;
       }
       if (a.width !== want.width || a.height !== want.height) {
-        notes.push(`This machine's screen can't be set to ${want.width}x${want.height} (it offers ${this.info.modes.split(',').join(', ')}). Shown at ${a.width}x${a.height} instead.`);
+        notes.push(`This machine's screen can't be set to ${want.width}x${want.height} (it offers ${String(this.info.modes).split(',').join(', ')}; 1920x1080 is its largest). Shown on a ${a.width}x${a.height} screen instead, the nearest it has.`);
       }
       const r = await d.call('setScale', { percent: want.scale }, 90000);
       if (r.scale === want.scale) { a.scale = want.scale; a.scaleBy = 'windows'; }
@@ -195,7 +203,7 @@ export class WindowsPC {
         // scale by itself, which gives the page the same pixel ratio and width but leaves the taskbar unscaled.
         if (r.scale !== 100) await d.call('setScale', { percent: 100 });
         a.scale = want.scale; a.scaleBy = 'edge';
-        notes.push(`Windows itself would not go to ${want.scale}% on a ${a.width}x${a.height} screen (${r.result}), which is also true on a real PC with this screen. Edge alone was started at ${want.scale}% instead: the page has the right pixel ratio and width, but the taskbar is not scaled (so the page is a little taller than it would be) and the page is told the wrong screen size (screen.width/height).`);
+        notes.push(`Windows itself would not go to ${want.scale}% on a ${a.width}x${a.height} screen: ${r.result}. (Windows only offers scales that leave a usable desktop for the screen's size.) Edge alone was started at ${want.scale}% instead: the page has the right pixel ratio and width, but Edge's own bars and the taskbar are not sized as Windows would size them (so the page's height is approximate) and the page is told the wrong screen size (screen.width/height).`);
       }
       if (a.theme !== want.theme || a.themeBy !== 'windows') {
         const t = THEMES[want.theme];
@@ -253,6 +261,13 @@ export class WindowsPC {
   async focus(maximize = false) {
     if (this.standIn) return { result: 'stand-in' };
     return this.desktop.call('focus', { maximize });
+  }
+
+  // After Edge starts, the keyboard is in the address bar (its text selected). Ctrl+F6 is Edge's own shortcut for
+  // "back to the page", which is where a person's attention is.
+  async focusPage() {
+    if (this.standIn) return;
+    try { const f = await this.focus(true); if (f.result === 'ok') await this.desktop.call('keys', { vks: [0x11, 0x75] }); } catch {}
   }
 
   // Whole-screen screenshot: Edge's window as Windows shows it, with tabs, address bar, dialogs, menus, taskbar.

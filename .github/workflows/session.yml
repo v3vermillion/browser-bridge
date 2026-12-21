@@ -1,6 +1,7 @@
 # Live browser session: one browser stays open and executes commands as they arrive.
 # Started by the client (bridge.py session start). Commands and results travel through
-# the branches bs-<id>-cmd and bs-<id>-out. See docs/sessions.md.
+# the branches bs-<id>-cmd and bs-<id>-out (public), or through the private relay, in which
+# case "config" below holds only which kind of machine to start. See docs/sessions.md, docs/relay.md.
 name: session
 run-name: ${{ inputs.id }}
 
@@ -12,7 +13,7 @@ on:
         required: true
         type: string
       config:
-        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). No secrets: inputs are visible in the Actions UI.'
+        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). Private sessions: only {"channel":"relay","browser","os","windows"}. No secrets: inputs are visible in the Actions UI.'
         required: true
         type: string
 
@@ -81,6 +82,9 @@ jobs:
           # does not start a manually run workflow that is handed the whole secrets list.)
           BRIDGE_SECRETS: ${{ secrets.BRIDGE_SECRETS }}
           BRIDGE_SECRET_SITES: ${{ vars.BRIDGE_SECRET_SITES }}
+          # The private channel (docs/relay.md): the relay's address and key. With it a session's address, commands
+          # and results never touch the repository or this log.
+          BRIDGE_RELAY: ${{ secrets.BRIDGE_RELAY }}
         run: |
           git config --global user.name "browser-bridge"
           git config --global user.email "browser-bridge@users.noreply.github.com"

@@ -3,9 +3,12 @@
 // Keeps one browser open and executes commands as they arrive, so an AI can
 // look -> decide -> act in seconds instead of starting a new run each time.
 //
-// Channel (all through git, because that's what AI sandboxes can reach):
-//   commands: the client commits cmd/NNNN.json to branch  bs-<id>-cmd
-//   results:  this runner commits out/NNNN/* + status.json to branch bs-<id>-out
+// Channel: git by default (public, works everywhere), or the private relay when the client asks for it:
+//   git    commands: the client commits cmd/NNNN.json to branch  bs-<id>-cmd
+//          results:  this runner commits out/NNNN/* + status.json to branch bs-<id>-out
+//   relay  SESSION_CONFIG holds only { channel: "relay", os, windows, browser }; everything else (the address,
+//          options, files, commands, results) passes through the relay, sealed (channel.mjs), and this run's
+//          log says only that steps happened
 //
 // Env:
 //   SESSION_ID      unique id (letters, numbers, . _ -)
@@ -14,6 +17,7 @@
 //                   "file"/"files": a web address, or files/<name> sent on the command branch; never a path here
 //   BRIDGE_SECRETS  optional: lines NAME=value a session may type (see secrets.mjs); never written to results,
 //                   and registered with GitHub's log masking as soon as this file is loaded
+//   BRIDGE_RELAY    for the private channel: "<relay address>#<key>" (a repository secret; docs/relay.md)
 //   REPO_DIR        path to a checkout of the repo with push access (default: cwd/..)
 //   OUT_WT          worktree path for the results branch (default: <temp dir>/bridge-session-out)
 //   POLL_MS         command poll interval (default 1000)
@@ -31,7 +35,8 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, emulatedDeviceStamp } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel } from './conditions.mjs';
+import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
@@ -1674,7 +1679,17 @@ async function executeBatch(c) {
   return res;
 }
 
-// ---------------------------------------------------------------------------- git channel
+// ---------------------------------------------------------------------------- channels
+// How commands reach this machine and results leave it. Two channels do the same job:
+//   git    the repository's own branches (bs-<id>-cmd, bs-<id>-out). Works everywhere, but public and slow.
+//   relay  the private relay (relay/, engine/channel.mjs): nothing about the session is written to the repository,
+//          its branches or this run's log, and a command arrives the moment it is sent.
+// The client chooses; this machine never switches on its own (a private session must not turn public by itself).
+const PRIVATE = cfg.channel === 'relay';
+setChannel(PRIVATE ? 'relay' : cfg.channel === 'git-fallback' ? 'fallback' : 'git');
+// What this run's public log may hold. On the private channel: only that a step happened, never what it was.
+const say = (line) => process.stdout.write(line + '\n');
+
 async function remoteSha(branch) {
   try {
     const { stdout } = await git(['ls-remote', 'origin', `refs/heads/${branch}`]);
@@ -1691,76 +1706,199 @@ async function publish(message, status) {
   }
 }
 
+function gitChannel() {
+  let lastSha = null;
+  return {
+    name: 'git',
+    async open() {
+      await fs.rm(OUT_WT, { recursive: true, force: true });
+      await git(['worktree', 'add', '--detach', OUT_WT]);
+      await git(['checkout', '-q', '--orphan', OUT_BRANCH], OUT_WT);
+      await git(['rm', '-rfq', '.'], OUT_WT).catch(() => {});
+      await git(['clean', '-fdxq'], OUT_WT);
+      outDirFor = (seq) => path.join(OUT_WT, 'out', String(seq).padStart(4, '0'));
+      try {
+        await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
+        const { stdout } = await git(['show', `refs/bridge/${CMD_BRANCH}:brief.md`]);
+        await fs.writeFile(path.join(OUT_WT, 'brief.md'), stdout);
+      } catch { /* no brief supplied (client used --no-brief) */ }
+    },
+    readSent: (file) => execFileP('git', ['show', `refs/bridge/${CMD_BRANCH}:${file}`], { cwd: REPO_DIR, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }).then((r) => r.stdout),
+    status: (message, status) => publish(message, status),
+    // Commands not yet carried out, oldest first (none if nothing new arrived within one poll).
+    async commands(done, idleMs) {
+      const sha = await remoteSha(CMD_BRANCH);
+      if (!sha || sha === lastSha) { await sleep(idleMs > 120000 ? POLL_MS * 2 : POLL_MS); return []; }
+      lastSha = sha;
+      await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
+      const { stdout } = await git(['ls-tree', '--name-only', `refs/bridge/${CMD_BRANCH}`, 'cmd/']).catch(() => ({ stdout: '' }));
+      const seqs = stdout.split('\n').map((f) => f.match(/cmd\/(\d+)\.json$/)).filter(Boolean).map((m) => Number(m[1])).filter((n) => !done.has(n)).sort((a, b) => a - b);
+      const out = [];
+      for (const seq of seqs) {
+        let cmd;
+        try { cmd = JSON.parse((await git(['show', `refs/bridge/${CMD_BRANCH}:cmd/${String(seq).padStart(4, '0')}.json`])).stdout); }
+        catch (e) { cmd = { action: 'invalid', parseError: String(e.message) }; }
+        out.push({ ...cmd, seq });
+      }
+      return out;
+    },
+    result: (res, status) => publish(`seq ${res.seq}: ${res.action}`, status),
+    log: (seq, res) => say(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`),
+    close: async () => {},
+  };
+}
+
+// The files a result names, as [{ name, data }] read from its folder (a batch's steps sit in numbered folders).
+async function resultFiles(res, dir, withFrames) {
+  const names = [...(res.files || []), ...(withFrames ? res.frameFiles || [] : [])];
+  for (const sub of res.results || []) {
+    const k = String(sub.seq).split('.').pop();
+    names.push(...[...(sub.files || []), ...(withFrames ? sub.frameFiles || [] : [])].map((f) => `${k}/${f}`));
+  }
+  const out = [];
+  for (const name of [...new Set(names)]) {
+    const data = await fs.readFile(path.join(dir, name)).catch(() => null);
+    if (data) out.push({ name, data });
+  }
+  return out;
+}
+
+function relayChannel() {
+  let link;
+  const dir = path.join(os.tmpdir(), `bridge-private-${process.pid}`);
+  const sent = new Map();          // seq -> the command it answered (to send a lost result again)
+  let lastStatus = null, sentFiles = new Map();
+  const sendResult = async (seq) => {
+    const { res, frames } = sent.get(seq);
+    await link.send({ t: 'result', seq, result: res, status: lastStatus }, await resultFiles(res, outDirFor(seq), frames));
+  };
+  return {
+    name: 'relay',
+    async open() {
+      if (!process.env.BRIDGE_RELAY) throw Object.assign(new Error('no relay'), { public: 'This repository has no BRIDGE_RELAY secret, so this machine cannot join a private session (docs/relay.md).' });
+      try {
+        link = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: ID, me: 'machine' });
+        await link.retrying(() => link.health());
+      } catch (e) { throw Object.assign(e, { public: `The private relay could not be used from this machine: ${e instanceof RelayError ? e.message : 'the BRIDGE_RELAY secret is not a relay address and key'}` }); }
+      await fs.rm(dir, { recursive: true, force: true });
+      await fs.mkdir(dir, { recursive: true });
+      outDirFor = (seq) => path.join(dir, String(seq).padStart(4, '0'));
+      say('connected to the private relay; waiting for the client');
+      await link.send({ t: 'hello' });
+      // The client sends what to open (address, options, files) here, not through anything public.
+      for (const until = Date.now() + 240000; Date.now() < until;) {
+        const start = (await link.receive(25)).find((m) => m.header.t === 'start');
+        if (start) {
+          const { os: _os, windows: _w, channel: _c, ...wanted } = start.header.config || {};
+          Object.assign(cfg, wanted);
+          sentFiles = new Map(start.files.map((f) => [f.name, f.data]));
+          return;
+        }
+        if (link.restarted) { link.restarted = false; await link.send({ t: 'hello' }); }
+      }
+      throw Object.assign(new Error('no client'), { public: 'No client told this machine what to open within four minutes.' });
+    },
+    readSent: async (file) => { if (!sentFiles.has(file)) throw new Error(`${file} was not sent with the session.`); return sentFiles.get(file); },
+    async status(message, status) { lastStatus = status; if (link) await link.send({ t: 'status', status }); },
+    async commands(done) {
+      const out = [];
+      for (const m of await link.receive(25)) {
+        const h = m.header;
+        if (h.t === 'cmd' && Number.isInteger(h.seq)) {
+          if (sent.has(h.seq)) await sendResult(h.seq);                 // asked again: the answer was lost on the way
+          else if (!done.has(h.seq)) out.push({ ...(h.cmd || { action: 'invalid' }), seq: h.seq, wantFrames: !!h.frames });
+        } else if (h.t === 'status?') await link.send({ t: 'status', status: lastStatus });
+        else if (h.t === 'start' && sent.has(0)) await sendResult(0);     // the client started twice: answer again
+      }
+      if (link.restarted) {
+        // The relay lost its memory: say again where things stand, and send the newest result again.
+        link.restarted = false;
+        await link.send({ t: 'status', status: lastStatus });
+        if (sent.size) await sendResult(Math.max(...sent.keys()));
+      }
+      return out.sort((a, b) => a.seq - b.seq);
+    },
+    async result(res, status, cmd) {
+      lastStatus = status;
+      sent.set(res.seq, { res, frames: !!(cmd && cmd.wantFrames) });
+      await sendResult(res.seq);
+    },
+    log: (seq, res) => say(`step ${seq} ${res.ok ? 'done' : 'did not succeed'}`),
+    async close() { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); },
+  };
+}
+
+let channel = null;
+const oneLine = (e) => String((e && e.message) || e).split('\n')[0];
+
 async function main() {
   if (!/^[A-Za-z0-9._-]{1,60}$/.test(ID)) { console.error('SESSION_ID invalid'); process.exit(1); }
+  if (PRIVATE) {
+    // Nothing but the lines above reaches the public log: not what a library prints, not an error's text.
+    for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) console[k] = () => {};
+    const stop = () => { say('the session stopped on an error (its text is not shown in a public log)'); process.exit(1); };
+    process.on('uncaughtException', stop);
+    process.on('unhandledRejection', stop);
+  }
   const started = Date.now();
-  const endsAt = new Date(started + cfg.maxMinutes * 60000).toISOString();
-  await fs.rm(OUT_WT, { recursive: true, force: true });
-  await git(['worktree', 'add', '--detach', OUT_WT]);
-  await git(['checkout', '-q', '--orphan', OUT_BRANCH], OUT_WT);
-  await git(['rm', '-rfq', '.'], OUT_WT).catch(() => {});
-  await git(['clean', '-fdxq'], OUT_WT);
-  outDirFor = (seq) => path.join(OUT_WT, 'out', String(seq).padStart(4, '0'));
-  try {
-    await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
-    const { stdout } = await git(['show', `refs/bridge/${CMD_BRANCH}:brief.md`]);
-    await fs.writeFile(path.join(OUT_WT, 'brief.md'), stdout);
-  } catch { /* no brief supplied (client used --no-brief) */ }
-  const status = { id: ID, state: 'starting', config: cfg, startedAt: new Date(started).toISOString(), endsAt, lastSeq: -1, updatedAt: nowIso() };
-  await publish('session starting', status);
+  channel = PRIVATE ? relayChannel() : gitChannel();
+  try { await channel.open(); }
+  catch (e) {
+    if (!PRIVATE) throw e;
+    say(e.public || 'The private channel could not be opened.');
+    process.exit(1);
+  }
+  const status = { id: ID, state: 'starting', channel: channel.name, config: cfg, startedAt: new Date(started).toISOString(), endsAt: new Date(started + cfg.maxMinutes * 60000).toISOString(), lastSeq: -1, updatedAt: nowIso() };
+  await channel.status('session starting', status);
 
   try {
-    await prepareConfig((file) => execFileP('git', ['show', `refs/bridge/${CMD_BRANCH}:${file}`], { cwd: REPO_DIR, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }).then((r) => r.stdout));
+    await prepareConfig(channel.readSent);
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
     if (pc) status.caveats = pc.baseline();
   } catch (e) {
-    await publish('session failed', { ...status, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() });
+    await channel.status('session failed', { ...status, state: 'failed', error: oneLine(e), updatedAt: nowIso() });
+    if (PRIVATE) say('the session could not start (the reason was sent to the client privately)');
     process.exit(1);
   }
 
   // Initial observation (seq 0) so the first look arrives with "ready".
+  const done = new Set([0]);
   const first = await execute({ seq: 0, action: 'observe', screen: true });
   Object.assign(status, { state: 'ready', lastSeq: 0, url: first.url, conditions: first.conditions, readyAfterMs: Date.now() - started, updatedAt: nowIso() });
-  await publish('ready', status);
-  console.log(`session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
+  if (PRIVATE) await channel.result(first, status);
+  await channel.status('ready', status);
+  say(PRIVATE ? 'session ready' : `session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
 
-  const done = new Set([0]);
-  let lastSha = null, lastActivity = Date.now(), reason = null;
+  let lastActivity = Date.now(), reason = null;
   while (!reason) {
     if (Date.now() - lastActivity > cfg.idleMinutes * 60000) reason = 'idle timeout';
     else if (Date.now() - started > cfg.maxMinutes * 60000) reason = 'max duration reached';
     if (reason) break;
-    const sha = await remoteSha(CMD_BRANCH);
-    if (sha && sha !== lastSha) {
-      lastSha = sha;
-      await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
-      const { stdout } = await git(['ls-tree', '--name-only', `refs/bridge/${CMD_BRANCH}`, 'cmd/']).catch(() => ({ stdout: '' }));
-      const seqs = stdout.split('\n').map((f) => f.match(/cmd\/(\d+)\.json$/)).filter(Boolean).map((m) => Number(m[1])).filter((n) => !done.has(n)).sort((a, b) => a - b);
-      for (const seq of seqs) {
-        let cmd;
-        try { cmd = JSON.parse((await git(['show', `refs/bridge/${CMD_BRANCH}:cmd/${String(seq).padStart(4, '0')}.json`])).stdout); }
-        catch (e) { cmd = { action: 'invalid', parseError: String(e.message) }; }
-        cmd.seq = seq;
-        done.add(seq);
-        lastActivity = Date.now();
-        const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
-        const last = res.results ? res.results[res.results.length - 1] || {} : res;
-        Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
-        if (last.conditions) status.conditions = last.conditions;
-        if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
-        await publish(`seq ${seq}: ${res.action}`, status);
-        console.log(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`);
-        if (reason) break;
-      }
+    let cmds;
+    try { cmds = await channel.commands(done, Date.now() - lastActivity); }
+    catch (e) { if (!PRIVATE) throw e; await sleep(2000); continue; }   // the relay is away for a moment: keep the browser, try again
+    for (const cmd of cmds) {
+      const seq = cmd.seq;
+      done.add(seq);
+      lastActivity = Date.now();
+      const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
+      const last = res.results ? res.results[res.results.length - 1] || {} : res;
+      Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
+      if (last.conditions) status.conditions = last.conditions;
+      if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
+      if (reason && PRIVATE) Object.assign(status, { state: 'ended', reason, updatedAt: nowIso() });
+      await channel.result(res, status, cmd);
+      channel.log(seq, res);
+      if (reason) break;
     }
-    await sleep(Date.now() - lastActivity > 120000 ? POLL_MS * 2 : POLL_MS);
   }
   Object.assign(status, { state: 'ended', reason, updatedAt: nowIso() });
-  await publish(`ended: ${reason}`, status);
+  await channel.status(`ended: ${reason}`, status).catch(() => {});
   await shutdown();
-  console.log(`session ${ID} ended: ${reason}`);
+  await channel.close();
+  say(PRIVATE ? `session ended: ${reason}` : `session ${ID} ended: ${reason}`);
 }
 
 async function shutdown() {
@@ -1852,11 +1990,12 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   };
 }
 
-// Run the git-channel session only when executed directly (not when imported by tests).
+// Run the session only when executed directly (not when imported by tests).
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(async (e) => {
-    console.error(e);
-    try { await publish('session crashed', { id: ID, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() }); } catch {}
+    if (PRIVATE) say('the session stopped on an error (its text is not shown in a public log)');
+    else console.error(e);
+    try { await channel.status('session crashed', { id: ID, state: 'failed', error: oneLine(e), updatedAt: nowIso() }); } catch {}
     process.exit(1);
   });
 }

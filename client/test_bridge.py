@@ -328,5 +328,90 @@ class GitFallback(unittest.TestCase):
 
 
 
+class PrivateRelay(unittest.TestCase):
+    """The private channel's sealing and its place-keeping, against a small relay kept in this process."""
+    KEY = bytes([7]) * 32
+    RELAY = ("http://x", KEY)
+    # Sealed by engine/channel.mjs with the key above for session "vector-1", machine -> client.
+    FROM_NODE = ("AXJLjoRGASKbW5kbWvvoREUR0+xgRuYiXWpIPXWqzGka/DfMRQSFvmFkXu287aB/7CNdgagTCknA6Irgh2LhWRxHcFW5UOjQjXxH14iP0zVtBLy2L4uSlADO81"
+                 "JjiSelq3fM2kJuGl0liRnqAVBC+JHH5MJNXZtWhjrxiPufKWA5tidjei7K")
+
+    def test_reads_what_the_machine_sealed(self):
+        import base64
+        link = bridge.RelayLink(self.RELAY, "vector-1")
+        header, files = bridge.open_sealed(link.read_keys, base64.b64decode(self.FROM_NODE))
+        self.assertEqual(header, {"t": "result", "seq": 3, "note": "café"})
+        self.assertEqual(files, [("a.txt", b"alpha"), ("d/b.bin", bytes([0, 1, 2, 255]))])
+        self.assertEqual(bridge.relay_token(self.KEY), "dbfdcdac4dd903a23c02ba0a0ab9df15bfb3cbb75b6fb091f8cae781f65794da")
+        self.assertEqual(link.sid, "f0dd91a74f9b7a4de40dbad8767edbe392386629")
+
+    def test_refuses_a_changed_message_and_one_for_another_session(self):
+        client, machine = bridge.RelayLink(self.RELAY, "s1"), bridge.RelayLink(self.RELAY, "s1", me="machine")
+        sealed = bridge.seal(client.send_keys, {"t": "cmd", "seq": 1, "cmd": {"action": "type", "value": "hello"}}, [("f", b"x" * 1000)])
+        self.assertNotIn(b"hello", sealed)
+        self.assertEqual(bridge.open_sealed(machine.read_keys, sealed)[0]["cmd"]["value"], "hello")
+        changed = bytearray(sealed)
+        changed[40] ^= 1
+        for keys, data in ((machine.read_keys, bytes(changed)), (client.read_keys, sealed),
+                           (bridge.RelayLink(self.RELAY, "s2", me="machine").read_keys, sealed),
+                           (bridge.RelayLink(("http://x", bytes(32)), "s1", me="machine").read_keys, sealed)):
+            with self.assertRaises(bridge.RelayError):
+                bridge.open_sealed(keys, data)
+
+    def test_relay_address_and_key(self):
+        url, key = bridge.parse_relay("https://relay.example.workers.dev/#" + "A" * 43)
+        self.assertEqual((url, len(key)), ("https://relay.example.workers.dev", 32))
+        for bad in ("https://relay.example.workers.dev", "relay#" + "A" * 43, "https://x#short"):
+            with self.assertRaises(bridge.RelayError):
+                bridge.parse_relay(bad)
+
+    def fake_relay(self):
+        """call() replaced by mailboxes in memory, numbered and confirmed as relay/core.mjs does."""
+        state = {"epoch": "e1", "boxes": {}}
+
+        def call(link, method, path, body=None, wait=0):
+            box, _, query = path.rsplit("/", 1)[1].partition("?")
+            frames = state["boxes"].setdefault(box, [])
+            if method == "POST":
+                n = (frames[-1][0] if frames else state.get("n" + box, 0)) + 1
+                state["n" + box] = n
+                frames.append((n, body))
+                return json.dumps({"n": n, "epoch": state["epoch"]}).encode(), {}
+            q = dict(p.split("=") for p in query.split("&"))
+            after = int(q["after"]) if q["epoch"] == state["epoch"] else 0
+            frames[:] = [f for f in frames if f[0] > after]
+            import struct
+            return b"".join(struct.pack(">II", n, len(b)) + b for n, b in frames), {"x-relay-epoch": state["epoch"]}
+        return state, call
+
+    def test_keeps_its_place_and_notices_a_restart(self):
+        state, call = self.fake_relay()
+        old, bridge.RelayLink.call = bridge.RelayLink.call, call
+        try:
+            st = {}
+            client, machine = bridge.RelayLink(self.RELAY, "s1", st), bridge.RelayLink(self.RELAY, "s1", me="machine")
+            big = os.urandom(bridge.RELAY_PART * 2 + 5)
+            machine.send({"t": "result", "seq": 1, "result": {"ok": True}}, [("big.bin", big)])
+            self.assertEqual(len(state["boxes"]["c"]), 3)               # a large message travels as several frames
+            got = client.receive(wait=0)
+            self.assertEqual((got[0][0]["seq"], got[0][1][0][1] == big), (1, True))
+            self.assertEqual(st["relay"], {"after": 3, "epoch": "e1"})  # the place is kept in the session's state
+            self.assertEqual(bridge.RelayLink(self.RELAY, "s1", st).receive(wait=0), [])   # a later run does not read it twice
+            state.update(epoch="e2", boxes={}, nc=0)                    # the relay restarts: memory gone, numbers start again
+            machine.send({"t": "result", "seq": 2, "result": {}})
+            later = bridge.RelayLink(self.RELAY, "s1", st)
+            self.assertEqual([h["seq"] for h, _ in later.receive(wait=0) + later.receive(wait=0)], [2])
+            self.assertTrue(later.restarted)
+        finally:
+            bridge.RelayLink.call = old
+
+    def test_a_result_cannot_write_outside_its_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = {"out": os.path.join(d, "session")}
+            saved = bridge.relay_save(st, 4, {"ok": True}, [("shot.jpg", b"1"), ("2/shot.jpg", b"2"), ("../../escape.txt", b"3"), ("/abs.txt", b"4")])
+            self.assertEqual(sorted(os.path.relpath(p, st["out"]) for p in saved), [os.path.join("0004", "2", "shot.jpg"), os.path.join("0004", "shot.jpg")])
+            self.assertFalse(os.path.exists(os.path.join(d, "escape.txt")))
+
+
 if __name__ == "__main__":
     unittest.main()

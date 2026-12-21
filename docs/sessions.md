@@ -146,6 +146,13 @@ sit on its poster image. `watch` says so when it happens. To watch videos, start
 `--browser chrome` (Google Chrome, preinstalled on GitHub's runners: same tools as Chromium, plus the codecs)
 or `--browser webkit`.
 
+## Private sessions
+
+Add `--private` to `session start` and nothing about the session is public: it travels through a relay, sealed,
+instead of through branches, and each step takes a fraction of a second. It needs the relay set up once
+(`docs/relay.md`). Without `--private` a session uses the relay when it can and the public channel otherwise;
+every result's conditions line ends with the channel it came through.
+
 ## Where GitHub's API won't write branches (AI sandboxes)
 
 The client writes a session's command branch (`bs-<id>-cmd`) through GitHub's API. Some sandboxes let the

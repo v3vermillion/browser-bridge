@@ -60,6 +60,8 @@ jobs:
           CHECK_OUT: ${{ runner.temp }}/weekly
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
           CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}
+          # Set once the private relay is deployed (docs/relay.md); without it only the local path is checked.
+          BRIDGE_RELAY: ${{ secrets.BRIDGE_RELAY }}
         run: node weekly-check.mjs
       - name: Keep the report
         if: always()

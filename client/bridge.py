@@ -51,9 +51,12 @@ import argparse
 import base64
 import datetime as dt
 import fnmatch
+import hashlib
+import hmac
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -698,6 +701,286 @@ class CommandBranch:
         raise BridgeError("The session's branches could not be deleted from here: " + " | ".join(errors))
 
 
+# --------------------------------------------------------------------------- private relay
+# The private channel (docs/relay.md): commands, results and files pass through a relay, sealed so that only this
+# client and the machine running the browser can read them. The same code, in JavaScript, is engine/channel.mjs.
+RELAY_PART = 3 * 1024 * 1024
+
+
+class RelayError(BridgeError):
+    pass
+
+
+def load_relay(args=None):
+    """(address, key) from BRIDGE_RELAY or ~/.config/browser-bridge/relay, or None when no relay is set up."""
+    text = os.environ.get("BRIDGE_RELAY", "").strip()
+    path = os.path.expanduser(getattr(args, "relay_file", None) or "~/.config/browser-bridge/relay")
+    if not text and os.path.exists(path):
+        text = open(path).read().strip()
+    return parse_relay(text) if text else None
+
+
+def parse_relay(text):
+    m = re.match(r"^(https?://[^\s#]+?)/?#([A-Za-z0-9_-]{43})=?$", text.strip())
+    if not m:
+        raise RelayError("BRIDGE_RELAY must be the relay address, then #, then its key (bridge.py relay new makes one).")
+    return m.group(1), base64.urlsafe_b64decode(m.group(2) + "=")
+
+
+def _hmac(key, text):
+    return hmac.new(key, text.encode(), hashlib.sha256).digest()
+
+
+def relay_token(key):
+    """What the relay is given to recognise its users by. It cannot be turned back into the key."""
+    return _hmac(key, "browser-bridge relay token v1").hex()
+
+
+def relay_sid(key, sid):
+    return _hmac(key, f"browser-bridge relay session v1|{sid}").hex()[:40]
+
+
+def relay_keys(key, sid, direction):
+    return {"enc": _hmac(key, f"browser-bridge enc v1|{sid}|{direction}"), "mac": _hmac(key, f"browser-bridge mac v1|{sid}|{direction}")}
+
+
+def _xor_stream(k, nonce, data):
+    stream = hashlib.shake_256(k["enc"] + nonce).digest(len(data) or 1)[:len(data)]
+    return (int.from_bytes(data, "big") ^ int.from_bytes(stream, "big")).to_bytes(len(data), "big")
+
+
+def seal(k, header, files=()):
+    """files: [(name, bytes), ...]. Returns the sealed message (see engine/channel.mjs for the layout)."""
+    head = json.dumps({**header, "files": [[n, len(d)] for n, d in files]}).encode()
+    message = struct.pack(">I", len(head)) + head + b"".join(d for _, d in files)
+    nonce = os.urandom(16)
+    body = b"\x01" + nonce + _xor_stream(k, nonce, message)
+    return body + hmac.new(k["mac"], body, hashlib.sha256).digest()
+
+
+def open_sealed(k, sealed):
+    if len(sealed) < 53 or sealed[0] != 1:
+        raise RelayError("A message from the relay was not in a form this version reads.")
+    body, tag = sealed[:-32], sealed[-32:]
+    if not hmac.compare_digest(hmac.new(k["mac"], body, hashlib.sha256).digest(), tag):
+        raise RelayError("A message from the relay was not made with this session's key (changed on the way, or meant for "
+                         "another session); it was not used.")
+    message = _xor_stream(k, body[1:17], body[17:])
+    (head_len,) = struct.unpack(">I", message[:4])
+    header = json.loads(message[4:4 + head_len])
+    files, at = [], 4 + head_len
+    for name, size in header.pop("files", []):
+        files.append((name, message[at:at + size]))
+        at += size
+    return header, files
+
+
+class RelayLink:
+    """The client's end of one session's private channel. `st` (the session's saved state) keeps the place reached."""
+
+    def __init__(self, relay, sid, st=None, me="client"):
+        self.url, key = relay
+        mine, theirs = ("c", "m") if me == "client" else ("m", "c")
+        self.inbox, self.outbox = mine, theirs
+        self.token, self.sid = relay_token(key), relay_sid(key, sid)
+        self.send_keys = relay_keys(key, sid, f"{mine}>{theirs}")
+        self.read_keys = relay_keys(key, sid, f"{theirs}>{mine}")
+        self.st = st if st is not None else {}
+        self.place = self.st.setdefault("relay", {"after": 0, "epoch": None})
+        self.restarted, self.refused = False, 0
+        self.parts, self.seen = {}, []
+
+    def call(self, method, path, body=None, wait=0):
+        req = urllib.request.Request(self.url + path, data=body, method=method)
+        req.add_header("Authorization", f"Bearer {self.token}")
+        req.add_header("User-Agent", "browser-bridge-client")
+        if body is not None:
+            req.add_header("Content-Type", "application/octet-stream")
+        try:
+            with urllib.request.urlopen(req, timeout=wait + 20) as resp:
+                return resp.read(), resp.headers
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                raise RelayError("The relay refused this key: BRIDGE_RELAY here does not match the relay's token.")
+            raise RelayError(f"The relay answered HTTP {e.code}.")
+        except (urllib.error.URLError, OSError) as e:
+            raise RelayError(f"The relay could not be reached ({getattr(e, 'reason', e)}).")
+
+    def retrying(self, run, tries=4):
+        for i in range(1, tries + 1):
+            try:
+                return run()
+            except RelayError as e:
+                if i == tries or "refused this key" in str(e):
+                    raise
+                time.sleep(0.4 * i * i)
+
+    def health(self):
+        payload, _ = self.call("GET", "/v1/health")
+        return json.loads(payload).get("ok") is True
+
+    def _note_epoch(self, epoch):
+        if self.place["epoch"] and epoch and epoch != self.place["epoch"]:
+            self.restarted = True
+            self.place["after"] = 0
+            self.parts.clear()
+        if epoch:
+            self.place["epoch"] = epoch
+
+    def send(self, header, files=()):
+        sealed = seal(self.send_keys, header, files)
+        msg_id = os.urandom(8)
+        count = max(1, -(-len(sealed) // RELAY_PART))
+        for i in range(count):
+            frame = b"\x01" + msg_id + struct.pack(">HH", i, count) + sealed[i * RELAY_PART:(i + 1) * RELAY_PART]
+            payload, _ = self.retrying(lambda: self.call("POST", f"/v1/s/{self.sid}/{self.outbox}", frame))
+            self._note_epoch(json.loads(payload).get("epoch"))
+
+    def receive(self, wait=25):
+        """Messages that have arrived, as [(header, files)], waiting up to `wait` seconds for one."""
+        payload, headers = self.call("GET", f"/v1/s/{self.sid}/{self.inbox}?after={self.place['after']}&epoch={self.place['epoch'] or ''}&wait={wait}", wait=wait)
+        self._note_epoch(headers.get("x-relay-epoch"))
+        out, at = [], 0
+        while at + 8 <= len(payload):
+            n, size = struct.unpack(">II", payload[at:at + 8])
+            frame = payload[at + 8:at + 8 + size]
+            at += 8 + size
+            self.place["after"] = max(self.place["after"], n)
+            if len(frame) < 13 or frame[0] != 1:
+                continue
+            msg_id, (i, count) = frame[1:9], struct.unpack(">HH", frame[9:13])
+            if msg_id in self.seen:
+                continue
+            got = self.parts.setdefault(msg_id, [None] * count)
+            got[i] = frame[13:]
+            if all(p is not None for p in got):
+                del self.parts[msg_id]
+                self.seen.append(msg_id)
+                try:
+                    out.append(open_sealed(self.read_keys, b"".join(got)))
+                except RelayError:
+                    self.refused += 1  # not made with this session's key: left out
+        return out
+
+    def forget(self):
+        try:
+            self.call("DELETE", f"/v1/s/{self.sid}")
+        except RelayError:
+            pass
+
+
+def relay_save(st, seq, res, files):
+    """Writes one result and its files where the git channel would have put them."""
+    local = os.path.join(st["out"], f"{seq:04d}")
+    saved = []
+    for name, data in files:
+        dest = os.path.normpath(os.path.join(local, name))
+        if not dest.startswith(os.path.normpath(local) + os.sep):
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(data)
+        saved.append(dest)
+    os.makedirs(local, exist_ok=True)
+    json.dump(res, open(os.path.join(local, "result.json"), "w"), indent=2)
+    return saved
+
+
+def relay_wait(link, st, seq, timeout_s, again, on_status=None, where=None, tick=None, poll=25):
+    """Waits for the result of step `seq`. `again()` sends the request once more (after the relay lost its memory);
+    `tick()` is called between polls and may raise (the machine stopped); `where()` words a timeout."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if tick:
+            tick()
+        try:
+            messages = link.receive(wait=max(1, min(poll, int(deadline - time.time()))))
+        except RelayError:
+            time.sleep(2)  # the relay is away for a moment; what was sent is sent again once it answers
+            continue
+        finally:
+            save_session(st)
+        if link.restarted:
+            link.restarted = False
+            again()
+        ended = None
+        for header, files in messages:
+            if header.get("t") == "status":
+                st["status"] = header.get("status") or {}
+                if on_status:
+                    on_status(st["status"])
+                if st["status"].get("state") in ("ended", "failed"):
+                    ended = st["status"]
+            elif header.get("t") == "hello" and on_status:
+                on_status({"state": "connected"})
+            elif header.get("t") == "result" and header.get("seq") == seq:
+                if header.get("status"):
+                    st["status"] = header["status"]
+                saved = relay_save(st, seq, header["result"], files)
+                save_session(st)
+                return header["result"], saved
+        if ended:
+            save_session(st)
+            raise BridgeError(f"Session is {ended['state']} ({ended.get('reason') or ended.get('error')}). Start a new one.")
+    raise BridgeError(f"No result for step {seq} within {timeout_s}s through the private relay. {where() if where else ''}")
+
+
+def where_is_run(token, repo, sid):
+    """For a private session: what GitHub says about the machine (the run holds nothing about the session itself)."""
+    run = session_run(token, repo, sid)
+    if not run:
+        return "GitHub has not started a run for this session (yet)."
+    if run["status"] == "completed":
+        if run.get("conclusion") == "action_required":
+            return f"GitHub is holding the run for approval and has not started it. Approve it here: {run['html_url']}"
+        return (f"The machine has stopped ({run.get('conclusion')}). Its log says why in one line and holds nothing "
+                f"about the session: {run['html_url']}")
+    if run["status"] in ("queued", "waiting", "pending", "requested"):
+        return "Waiting for a machine: GitHub has queued the run and not yet given it one."
+    return "The machine is running."
+
+
+def cmd_relay(args):
+    """relay new ADDRESS | relay token | relay check: set up and test the private relay (docs/relay.md)."""
+    if args.relay_cmd == "new":
+        address = args.address.rstrip("/")
+        if not re.match(r"^https?://[^\s#]+$", address):
+            raise BridgeError("Give the relay's address, e.g. https://bridge-relay.<your-name>.workers.dev")
+        text = f"{address}#{base64.urlsafe_b64encode(os.urandom(32)).decode().rstrip('=')}"
+        path = os.path.expanduser(args.relay_file or "~/.config/browser-bridge/relay")
+        if os.path.exists(path) and not args.replace:
+            raise BridgeError(f"{path} already holds a relay key. Add --replace to make a new one (the old one stops working "
+                              "once the relay and the repository secret are changed to the new one).")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(text + "\n")
+        print(f"A new relay key was written to {path} (it is not shown here).\n"
+              f"  1. Give the relay its token:   bridge.py relay token | npx wrangler secret put RELAY_TOKEN   (in relay/)\n"
+              f"  2. Put the contents of {path} in the repository secret BRIDGE_RELAY (Settings > Secrets and variables > Actions).\n"
+              "  3. bridge.py relay check")
+        return
+    relay = load_relay(args)
+    if not relay:
+        raise BridgeError("No relay is set up here: set BRIDGE_RELAY or write it to ~/.config/browser-bridge/relay (docs/relay.md).")
+    if args.relay_cmd == "token":
+        # The relay's token is derived from the key and cannot be turned back into it. It is the Worker's RELAY_TOKEN.
+        print(relay_token(relay[1]))
+        return
+    name = "check-" + os.urandom(6).hex()
+    echo, back = RelayLink(relay, name, me="machine"), RelayLink(relay, name)
+    t0 = time.time()
+    back.health()
+    ms = int((time.time() - t0) * 1000)
+    t0 = time.time()
+    echo.send({"t": "check"}, [("blob", os.urandom(200000))])
+    got = back.receive(wait=5)
+    back.forget()
+    ok = len(got) == 1 and got[0][0].get("t") == "check" and len(got[0][1][0][1]) == 200000
+    print(f"relay reachable ({ms} ms); a sealed 200 KB message went through and back in {int((time.time() - t0) * 1000)} ms: {'ok' if ok else 'FAILED'}")
+    if not ok:
+        raise BridgeError("The relay answered, but a test message did not come back intact.")
+
+
 def load_session():
     if not os.path.exists(SESSION_FILE):
         raise BridgeError("No active session here. Start one: session start --url URL")
@@ -1113,6 +1396,26 @@ def cmd_session(token, repo, args):
     if args.session_cmd == "start":
         brief = load_brief(args)  # decide before creating anything
         sid = args.id or f"s{dt.datetime.now(dt.timezone.utc).strftime('%m%d%H%M%S')}"
+        # Which way the session travels: the private relay when one is set up and answers, else the public git channel.
+        want = "relay" if args.private else args.channel
+        relay = load_relay(args) if want != "git" else None
+        private, fallback = False, None
+        if want == "relay" and not relay:
+            raise BridgeError("--private needs a relay: set BRIDGE_RELAY or write it to ~/.config/browser-bridge/relay (docs/relay.md). Nothing was started.")
+        if relay:
+            try:
+                probe = RelayLink(relay, "probe")
+                probe.retrying(probe.health, tries=2)
+                private = True
+            except RelayError as e:
+                if want == "relay":
+                    raise BridgeError(f"{e} Nothing was started (--private never uses the public channel).")
+                fallback = str(e)
+                print(f"NOTE: {e}\n      This session uses the PUBLIC git channel instead: its address, commands and results will be readable "
+                      "in the repository.\n      Use --private to refuse that, or stop now with: session end --cleanup")
+        if private:
+            # Nothing public may say what the session is for, so the public id is random; a name given with --id stays here.
+            own_name, sid = args.id, "p" + os.urandom(8).hex()
         if not re.match(r"^[A-Za-z0-9._-]{1,60}$", sid):
             raise BridgeError("Session id may only contain letters, numbers, dot, dash, underscore.")
         windows = args.os == "windows"
@@ -1136,7 +1439,7 @@ def cmd_session(token, repo, args):
         cmd_branch = f"bs-{sid}-cmd"
         st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
               "brief": "attached" if brief else f"none ({args.no_brief})"}
-        channel = CommandBranch(token, repo, sid, st)
+        channel = None if private else CommandBranch(token, repo, sid, st)
         send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
@@ -1162,10 +1465,51 @@ def cmd_session(token, repo, args):
                     raise BridgeError(f"--file {f}: not a usable file name.")
                 send[f"files/{name}"] = open(f, "rb").read()
                 sent.append(f"files/{name}")
-                print(f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
+                print(f"sent {name} to the session through the private relay" if private else
+                      f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
                       " anyone who can read the repo can read it there)")
             if sent:
                 config["file"], config["files"] = sent[0], sent[1:]
+        if private:
+            # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
+            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows") if k in config}}
+            st.update({"channel": "relay", "name": own_name})
+            link = RelayLink(relay, sid, st)
+            sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
+            link.send({"t": "start", "config": config}, sent_files)
+            st["startedAt"] = time.time()
+            request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
+                    body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(public)}})
+            save_session(st)
+            print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay; "
+                  f"its public name is {sid}; brief: {st['brief']}.")
+            seen = {"at": time.time() - 9, "said": None}
+
+            def tick():
+                if time.time() - seen["at"] < 10:
+                    return
+                seen["at"] = time.time()
+                where = where_is_run(token, repo, sid)
+                if where.startswith(("The machine has stopped", "GitHub is holding")):
+                    raise BridgeError(where)
+                if where != seen["said"] and not seen.get("joined"):
+                    seen["said"] = where
+                    print(f"  {int(time.time() - st['startedAt'])}s: {where}")
+
+            def on_status(status):
+                if status.get("state") == "connected" and not seen.get("joined"):
+                    seen["joined"] = True
+                    print(f"  {int(time.time() - st['startedAt'])}s: the machine has joined through the relay and is opening the browser")
+
+            res, saved = relay_wait(link, st, 0, args.timeout, lambda: link.send({"t": "start", "config": config}, sent_files),
+                                    on_status=on_status, where=lambda: where_is_run(token, repo, sid), tick=tick, poll=8)
+            remember_fields(st, res)
+            print_result(res, saved)
+            for c in (st.get("status") or {}).get("caveats") or []:
+                print(f"  not like a home PC: {c}")
+            return
+        if fallback:
+            config["channel"] = "git-fallback"
         channel.create(base, send)
         st["startedAt"] = time.time()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
@@ -1207,6 +1551,28 @@ def cmd_session(token, repo, args):
         return
 
     st = load_session()
+    link = None
+    if st.get("channel") == "relay":
+        relay = load_relay(args)
+        if not relay:
+            raise BridgeError("This is a private session, and no relay key is set here (BRIDGE_RELAY or ~/.config/browser-bridge/relay).")
+        link = RelayLink(relay, st["id"], st)
+    if args.session_cmd == "status" and link:
+        print(where_is_run(token, repo, st["id"]))
+        try:
+            link.send({"t": "status?"})
+            deadline = time.time() + 8
+            while time.time() < deadline:
+                got = [h for h, _ in link.receive(wait=4) if h.get("t") == "status"]
+                save_session(st)
+                if got:
+                    st["status"] = got[-1].get("status") or {}
+                    save_session(st)
+                    break
+        except RelayError as e:
+            print(f"{e} Last heard:")
+        print(json.dumps(st.get("status") or {}, indent=2))
+        return
     if args.session_cmd == "status":
         sha = ref_sha(token, repo, f"bs-{st['id']}-out")
         raw = get_raw(token, repo, "status.json", sha) if sha else None
@@ -1218,19 +1584,29 @@ def cmd_session(token, repo, args):
         args.tokens, args.json = ["end"], None
     tokens = args.tokens if args.session_cmd == "do" else ["end"]
     cmd = build_command(tokens, args) if args.session_cmd == "do" else parse_action(tokens, args)
-    refuse_public_passwords(st, cmd)
+    if not link:
+        refuse_public_passwords(st, cmd)
     st["seq"] += 1
     seq = st["seq"]
     save_session(st)
-    channel = CommandBranch(token, repo, st["id"], st)
-    channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
-    save_session(st)
     slow = {"device", "theme", "contrast", "restart", "print"} & {c.get("action") for c in cmd.get("actions", [cmd])}
-    res, saved = wait_result(token, repo, st, seq, timeout_s=max(args.timeout, 240) if slow else args.timeout, want_frames=getattr(args, "frames", False))
+    timeout = max(args.timeout, 240) if slow else args.timeout
+    if link:
+        def send():
+            link.send({"t": "cmd", "seq": seq, "cmd": cmd, "frames": bool(getattr(args, "frames", False))})
+        send()
+        res, saved = relay_wait(link, st, seq, timeout, send, where=lambda: where_is_run(token, repo, st["id"]))
+    else:
+        channel = CommandBranch(token, repo, st["id"], st)
+        channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
+        save_session(st)
+        res, saved = wait_result(token, repo, st, seq, timeout_s=timeout, want_frames=getattr(args, "frames", False))
     remember_fields(st, res)
     print_result(res, saved)
     if args.session_cmd == "end":
-        if args.cleanup:
+        if link:
+            link.forget()   # the relay drops whatever it still held for this session
+        elif args.cleanup:
             # Wait for the runner's final "ended" status push, or it would recreate the branch after we delete it.
             deadline = time.time() + 30
             while time.time() < deadline:
@@ -1285,6 +1661,7 @@ def main():
     p = argparse.ArgumentParser(description="browser-bridge client", formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     p.add_argument("--repo")
     p.add_argument("--token-file")
+    p.add_argument("--relay-file", help="file holding the private relay's address and key (default ~/.config/browser-bridge/relay)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("check")
@@ -1363,6 +1740,10 @@ def main():
     st.add_argument("--no-prescroll", action="store_true",
                     help="don't pre-scroll the page at load (keeps one-time scroll effects for the first real scroll)")
     st.add_argument("--id")
+    st.add_argument("--channel", choices=["auto", "relay", "git"], default="auto",
+                    help="auto: the private relay when one is set up and answers, else public git (said in every result); "
+                         "relay: private or not at all; git: public")
+    st.add_argument("--private", action="store_true", help="same as --channel relay: never fall back to the public channel")
     st.add_argument("--ref")
     st.add_argument("--timeout", type=int, default=300)
     st.add_argument("--out", default="bridge-sessions")
@@ -1381,6 +1762,13 @@ def main():
         p_.add_argument("--timeout", type=int, default=120)
         p_.add_argument("--frames", action="store_true", help="(livescroll, watch) also download every saved frame")
 
+    rl = sub.add_parser("relay", help="the private relay (docs/relay.md)")
+    rls = rl.add_subparsers(dest="relay_cmd", required=True)
+    rn = rls.add_parser("new", help="make a relay key and keep it in ~/.config/browser-bridge/relay")
+    rn.add_argument("address", help="the relay's address, e.g. https://bridge-relay.<name>.workers.dev")
+    rn.add_argument("--replace", action="store_true")
+    rls.add_parser("token", help="print the token the relay is given (derived from the key; not the key)")
+    rls.add_parser("check", help="send a sealed test message through the relay and back")
     pb = sub.add_parser("playbook", help="shared expert briefs")
     pbs = pb.add_subparsers(dest="pb_cmd", required=True)
     pbs.add_parser("list")
@@ -1392,6 +1780,8 @@ def main():
 
     args = p.parse_args()
     try:
+        if args.cmd == "relay":
+            return cmd_relay(args)
         token = load_token(args)
         repo = load_repo(args)
         {"check": cmd_check, "run": cmd_run, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,

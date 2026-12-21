@@ -5,10 +5,10 @@ name: selftest
 
 on:
   pull_request:
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml"]
   push:
     branches: [main]
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml"]
   workflow_dispatch:
     inputs:
       show_images:
@@ -72,6 +72,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-safety.mjs
+      - name: The private channel (client, relay and machine on this runner; nothing public holds the session)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-relay.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -101,6 +105,9 @@ jobs:
       - name: Safety rules, in real Edge
         working-directory: engine
         run: node selftest-safety.mjs
+      - name: The private channel, in real Edge
+        working-directory: engine
+        run: node selftest-relay.mjs
 
   client:
     runs-on: ubuntu-24.04

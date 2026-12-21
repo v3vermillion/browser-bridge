@@ -185,6 +185,11 @@ for proposed changes.
 - **Everything a session or run writes is readable by anyone who can read the repo** (commands, results,
   screenshots; everyone, if the repo is public). Plain text typed into a page is therefore public, and the
   tool refuses to type plain text into password fields at all.
+- **Unless the session is private.** With the private relay set up (`docs/relay.md`), `session start --private`
+  sends a session's address, commands, results and pictures through a relay on your own Cloudflare account,
+  sealed end to end: nothing about it is in the repository, its branches, the Actions tab or the run's log, and
+  a step takes a fraction of a second instead of several. Every result says which channel it came through.
+  Batch runs, the iPhone mode and `see` links are not covered yet.
 - **Signing in**, when a review needs it: the name and password are stored in one repository secret
   (`BRIDGE_SECRETS`, a line `NAME=value` each) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
   result; the field is drawn as dots in every picture; a secret is typed only on the sites listed for it; and if
@@ -237,6 +242,7 @@ playbooks/                       shared, reusable expert knowledge, written duri
 examples/                        ready-to-edit batch jobs
 client/bridge.py                 dependency-free client: check, run, fetch, session, playbook
 client/perceive.py               visual measurements and before/after composites (numpy, Pillow)
+relay/                           the private relay: a Cloudflare Worker (free plan) and the same code as a local server (docs/relay.md)
 worker/                          "see": browser-bridge behind one link, for chats with no code sandbox (Cloudflare Worker)
 engine/capture.mjs               batch capture engine (Node, Playwright, axe-core)
 engine/session.mjs               live session runner

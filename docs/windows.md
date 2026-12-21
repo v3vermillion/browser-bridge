@@ -115,18 +115,8 @@ normal job for those. Example: [`examples/windows.json`](../examples/windows.jso
 
 ### Signing in
 
-Session commands and results are public, so a password must never be typed as a command.
-
-1. Create one repository secret named `BRIDGE_SECRETS` (Settings > Secrets and variables > Actions) with a line
-   for each value: `NAME=value` (for example `SHOP_USER=ada@example.org` and `SHOP_PASS=...`).
-2. Say where it may be typed, in the repository variable `BRIDGE_SECRET_SITES`:
-   `{"NAME": ["accounts.example.org"]}` (use `"file"` for pages opened from a file).
-3. `session do type 4 secret:NAME`.
-
-The value is typed by the engine and never written out: the field is shown as dots in every picture, every
-result is scrubbed of it, and if a page shows it back as readable text the pictures of that step are
-withheld. Plain text is refused in password, one-time-code and card-number fields, by the client before
-anything is sent and again by the engine.
+Passwords are never typed as commands. `session do signin NAME` uses values kept in a repository secret; see
+[signin.md](signin.md).
 
 ## What it reproduces, and what it can't
 

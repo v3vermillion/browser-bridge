@@ -92,6 +92,10 @@ const exists = (p) => fs.stat(p).then((s) => s.size, () => 0);
   const md = (await import('./compare.mjs')).report(res, { title: 't', before: old, after: neu });
   check('the same change in two places is said once, with both marks', res.counts.changed === 3 && /In 2 places \(marks \d+, \d+\): Changed: the text “module” \(code\): text colour #0072aa → #000000/.test(md), md);
   const far = compareVersions({ snap: snap(page('A', '#000000', 'https://example.org/1.0/', 100)), png: png(200) }, { snap: snap(page('A', '#000000', 'https://elsewhere.example/', 100)), png: png(200) }, { bases: homes(old, neu) });
+  // A picture is drawn in the line like a word (display: inline), but its new size is its own.
+  const shrunk = (side) => page('A', '#000000', 'https://example.org/1.0/', 100).map((e) => ({ ...e, inline: 1, ...(e.tag === 'img' ? { r: [10, 120, side, side] } : {}) }));
+  const img = compareVersions({ snap: snap(shrunk(40)), png: png(200) }, { snap: snap(shrunk(20)), png: png(200) });
+  check('a picture that got smaller is a change, a link whose outline changed with its line is not', img.changes.length === 1 && /the image “Logo” \(img\): size 40×40 → 20×20 px/.test(img.changes[0].line), img.changes.map((c) => c.line).join(' | '));
   check('...an address that points somewhere else is one', far.changes.filter((c) => /link target|picture address/.test(c.line)).length === 2, far.changes.map((c) => c.line).join(' | '));
 }
 
@@ -196,6 +200,8 @@ if (process.platform !== 'win32') {
   check('...and so is one with a file name that is not plain', /not an ordinary file with a plain name/.test(said), said);
   said = await fetchSent('nothing-here', path.join(tmp, 'sent-none'), { repo: runner }).then(() => 'fetched', (e) => e.message);
   check('a missing branch says the files were not found', /were not found \(branch bj-nothing-here\)/.test(said), said);
+  said = await fetchSent('x:refs/heads/main', path.join(tmp, 'sent-odd'), { repo: runner }).then(() => 'fetched', (e) => e.message);
+  check('a label that is not a plain name is refused before git sees it', /not a plain name/.test(said), said);
 
   // The little server the sent files are read through.
   await fs.symlink(path.join(tmp, 'outside.txt'), path.join(dest, 'before', 'link.html'));

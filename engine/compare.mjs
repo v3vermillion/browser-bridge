@@ -462,7 +462,7 @@ function diff(sa, sb, A, B, bases) {
     // Not a change of its own: a new size that follows from what is inside (see above), from its own new words,
     // or, for the page and its body, from anything at all.
     // Nor is the new outline of a run of text (a link, an emphasis) whose line now breaks elsewhere.
-    if (resized && (inner.has(j) || (a.text || '') !== (b.text || '') || b.tag === 'html' || b.tag === 'body' || (a.inline && b.inline))) resized = false;
+    if (resized && (inner.has(j) || (a.text || '') !== (b.text || '') || b.tag === 'html' || b.tag === 'body' || (a.inline && b.inline && a.kind === 'text' && b.kind === 'text'))) resized = false;
     if (resized) {
       const dw = b.r[2] - a.r[2], dh = b.r[3] - a.r[3];
       details.push(`size ${a.r[2]}×${a.r[3]} → ${b.r[2]}×${b.r[3]} px (${[Math.abs(dw) > 1 ? `${px(dw)} ${dw > 0 ? 'wider' : 'narrower'}` : '', Math.abs(dh) > 1 ? `${px(dh)} ${dh > 0 ? 'taller' : 'shorter'}` : ''].filter(Boolean).join(', ')})`);

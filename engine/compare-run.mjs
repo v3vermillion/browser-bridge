@@ -50,6 +50,7 @@ const PART = /^(?![. ]+$)[A-Za-z0-9 ._()@+,=~-]{1,120}$/;
 // cannot name a place outside `dest`, and a link in it is not followed (blobs are read, nothing is checked out).
 export async function fetchSent(label, dest, { repo = process.env.REPO_DIR || process.env.GITHUB_WORKSPACE || path.resolve(here, '..'), remote = 'origin' } = {}) {
   const git = (args) => run('git', ['-C', repo, ...args], { maxBuffer: 64 * 1024 * 1024, encoding: 'buffer' });
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(String(label))) throw new Error('The files for this comparison were not found: the run label is not a plain name.');
   try { await git(['fetch', '-q', '--depth', '1', remote, `+refs/heads/bj-${label}:refs/bridge/job`]); }
   catch (e) { throw new Error(`The files for this comparison were not found (branch bj-${label}): ${oneLine(e.stderr?.toString() || e)}`); }
   const list = (await git(['ls-tree', '-r', '-z', 'refs/bridge/job', '--', 'before', 'after'])).stdout.toString('utf8').split('\0').filter(Boolean);

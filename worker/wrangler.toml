@@ -4,6 +4,7 @@ name = "see"
 main = "see.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
+preview_urls = false   # only the one address above; no per-version preview addresses
 
 [vars]
 REPO = "v3vermillion/browser-bridge"

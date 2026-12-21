@@ -29,7 +29,8 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { WindowsPC, resolvePc, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
+import { registerMode, resolveDevice, stamp, setting, REAL, EMULATED } from './conditions.mjs';
+import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
 
@@ -80,10 +81,39 @@ const mouse = {
   wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
 };
 
-function resolveDevice(name) {
-  if (DEVICE_PRESETS[name]) return { name, ...DEVICE_PRESETS[name] };
-  if (devices[name]) return { name: slug(name), ...devices[name] };
-  throw new Error(`Unknown device "${name}". Use desktop | laptop | tablet | mobile | android or a Playwright device name.`);
+// The Linux browsers are one mode of the shared device-and-conditions base (conditions.mjs); Windows + Edge is
+// another (windows.mjs). A later mode registers itself the same way and gets the same stamp on its results.
+registerMode('linux', {
+  label: 'Linux browsers (devices emulated)',
+  devices: DEVICE_PRESETS,
+  resolve(name) {
+    if (DEVICE_PRESETS[name]) return { name, ...DEVICE_PRESETS[name] };
+    if (devices[name]) return { name: slug(name), ...devices[name] };
+    throw new Error(`Unknown device "${name}". Use desktop | laptop | tablet | mobile | android or a Playwright device name.`);
+  },
+});
+const modeName = () => (isWindows() ? 'windows' : 'linux');
+const BROWSER_LABEL = { chromium: 'Chromium', chrome: 'Google Chrome', webkit: "WebKit (Safari's engine, not Safari itself)", firefox: 'Firefox' };
+
+// The conditions stamp for the result being finished: what it was taken under, and whether each part was real.
+function conditionsNow(m, vp) {
+  const measured = { window: [m.layoutViewport[0], m.layoutViewport[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
+  if (pc) {
+    const st = pc.conditions(measured);
+    if (zoom !== 100 && st.zoom) st.zoom.mouseScale = inputScale;
+    return st;
+  }
+  return stamp('linux', {
+    os: setting(`${os.type()} ${os.release()}`, REAL),
+    browser: setting(`${BROWSER_LABEL[cfg.browser] || cfg.browser} ${browser ? browser.version() : ''}`.trim(), REAL),
+    device: setting(cfg.device, EMULATED),
+    window: setting(`${vp.width}x${vp.height}`, EMULATED, { unit: 'CSS px the page is drawn in' }),
+    scale: setting(Math.round((m.pixelRatio || 1) * 100), EMULATED, { by: 'the browser\'s device pixel ratio' }),
+    pixelRatio: setting(m.pixelRatio, EMULATED),
+    scrollbar: setting(m.scrollbarWidth || 0, touchEnabled ? EMULATED : REAL, { unit: 'CSS px taken from the window', by: 'this browser on Linux; a Windows or Mac scrollbar differs' }),
+    contrast: setting(m.forcedColors ? 'forced colours' : 'off', EMULATED),
+    colours: setting(m.dark ? 'dark' : 'light', EMULATED),
+  });
 }
 
 async function blockWrites() {
@@ -103,7 +133,7 @@ async function openWindows(url, change = {}) {
   context = null;
   if (!pc) pc = await WindowsPC.start({ standIn: !onWindows });
   if (change.device !== undefined || pc.applied.width === null) {
-    const want = resolvePc(change.device ?? cfg.device, change.device !== undefined ? {} : { screen: cfg.screen, scale: cfg.scale });
+    const want = resolveDevice('windows', change.device ?? cfg.device, change.device !== undefined ? {} : { screen: cfg.screen, scale: cfg.scale });
     await pc.apply({ ...want, theme: resolveTheme(change.theme ?? cfg.theme ?? pc.asked.theme) });
     cfg.device = want.name;
   } else await pc.apply({ theme: resolveTheme(change.theme ?? pc.asked.theme) });
@@ -251,7 +281,7 @@ async function openContext(deviceName, url) {
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (context) await context.close().catch(() => {});
-  const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice(deviceName);
+  const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice('linux', deviceName);
   const opts = { ...dev, deviceScaleFactor: cfg.detail || 1, ignoreHTTPSErrors: true };
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
   touchEnabled = !!opts.hasTouch;
@@ -362,7 +392,7 @@ const inspectElement = (target) => {
 
 // clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
 // Windows), which is where "100vw is wider than the page" bugs come from.
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth });
+const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches });
 
 // Things on screen that reach under a scrollbar that takes up space: the classic cause is width:100vw, which is
 // the window's width including the scrollbar, so the right end of the element is hidden behind it.
@@ -1599,6 +1629,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.viewport = [vp.width, vp.height];
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
     if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
+    res.conditions = conditionsNow(res, vp);
+    for (const k of ['pixelRatio', 'forcedColors', 'dark']) delete res[k];
     if (!res.scrollbarWidth) delete res.scrollbarWidth;
   } catch (e) { res.stateError = String(e.message || e).split('\n')[0]; }
   try {
@@ -1610,8 +1642,6 @@ async function execute(c, dir = outDirFor(c.seq)) {
   }
   if (pc) {
     const env = pc.environment();
-    res.env = { pc: env.pc, screen: env.screen, scale: env.scale, theme: env.theme, browserZoom: zoom, pixelRatio: cfg.detail, window: env.window, real: env.real };
-    if (zoom !== 100) res.env.mouseScale = inputScale;
     if (env.approximations.length) res.approximations = [...env.approximations, ...(res.approximations || [])];
   }
   if (blocked.length) res.blockedWrites = blocked.length;
@@ -1677,7 +1707,7 @@ async function main() {
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
-    if (pc) Object.assign(status, { environment: { ...pc.environment(), browserZoom: zoom }, caveats: pc.baseline() });
+    if (pc) status.caveats = pc.baseline();
   } catch (e) {
     await publish('session failed', { ...status, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() });
     process.exit(1);
@@ -1685,7 +1715,7 @@ async function main() {
 
   // Initial observation (seq 0) so the first look arrives with "ready".
   const first = await execute({ seq: 0, action: 'observe', screen: true });
-  Object.assign(status, { state: 'ready', lastSeq: 0, url: first.url, updatedAt: nowIso() });
+  Object.assign(status, { state: 'ready', lastSeq: 0, url: first.url, conditions: first.conditions, readyAfterMs: Date.now() - started, updatedAt: nowIso() });
   await publish('ready', status);
   console.log(`session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
 
@@ -1711,7 +1741,7 @@ async function main() {
         const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
         const last = res.results ? res.results[res.results.length - 1] || {} : res;
         Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
-        if (pc) status.environment = { ...pc.environment(), browserZoom: zoom };
+        if (last.conditions) status.conditions = last.conditions;
         if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
         await publish(`seq ${seq}: ${res.action}`, status);
         console.log(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`);

@@ -104,7 +104,7 @@ await test('parseStart: addresses, options, query strings, collapsed slashes', (
   assert.deepEqual(buildPlan(w).map((p) => p.cmd), [{ action: 'observe', screen: true }, { action: 'print' }]);
   assert.match(parseStart('windows,mobile/https://site.com/').error, /device is a PC/);
   assert.match(parseStart('print/https://site.com/').error, /need "windows"/);
-  assert.match(windowsText({ env: { pc: 'laptop', screen: '1920x1080', scale: 125, theme: 'Windows (light)', browserZoom: 100, pixelRatio: 1.25, window: 'maximized', real: true }, scrollbarWidth: 15, clientWidth: 1513, layoutViewport: [1528, 732], approximations: ['x was emulated'] }), /125% Windows display scale[\s\S]*15px wide[\s\S]*APPROXIMATED, not real: x was emulated/);
+  assert.match(windowsText({ conditions: { line: 'Microsoft Edge 159 | scale 125% | scrollbar 15px', allReal: true }, scrollbarWidth: 15, clientWidth: 1513, layoutViewport: [1528, 732], approximations: ['x was emulated'] }), /scale 125%[\s\S]*all real[\s\S]*15px wide[\s\S]*APPROXIMATED, not real: x was emulated/);
   const h = parseStart('hover=Get%20started/https://site.com/').opts.triggers[0];
   assert.deepEqual(h, { action: 'hover', text: 'Get started' });
   assert.match(parseStart('bogus/https://site.com/').error, /Unknown option/);

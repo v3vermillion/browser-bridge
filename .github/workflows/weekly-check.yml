@@ -1,0 +1,110 @@
+# Weekly self-check: runs each mode against a public page on the machines it really uses, and tells the repo
+# owner if something broke (GitHub updates Windows and Edge on its machines; those can't be pinned).
+#
+# - Every Monday, and on demand from the Actions tab.
+# - If anything is broken it opens an issue (or adds to the open one) saying which item broke; when everything
+#   works again it closes that issue. GitHub emails the repo owner about the issue.
+# - Also runs on pull requests that change the check itself, without touching issues.
+# - No secrets, no session branches. New capabilities add an item to engine/weekly-check.mjs.
+# Note: GitHub pauses scheduled workflows in a repository with no activity for 60 days, and emails before doing so.
+name: weekly-check
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: ["engine/weekly-check.mjs", ".github/workflows/weekly-check.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2025, windows-2022]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install engine
+        working-directory: engine
+        run: npm ci --no-audit --no-fund
+      - name: Versions seen by the last check
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: weekly-last
+          key: weekly-versions-${{ matrix.image }}-${{ github.run_id }}
+          restore-keys: weekly-versions-${{ matrix.image }}-
+      - name: Run the check
+        id: run
+        working-directory: engine
+        env:
+          CHECK_OUT: ${{ runner.temp }}/weekly
+          CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
+        run: node weekly-check.mjs
+      - name: Keep the report
+        if: always()
+        run: |
+          mkdir -p weekly-last report
+          cp "$RUNNER_TEMP/weekly/versions.json" weekly-last/versions.json 2>/dev/null || true
+          cp "$RUNNER_TEMP/weekly/report.md" report/report-${{ matrix.image }}.md 2>/dev/null || echo "The check on ${{ matrix.image }} stopped before it could write a report." > report/report-${{ matrix.image }}.md
+      - name: Remember the versions
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: weekly-last
+          key: weekly-versions-${{ matrix.image }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: report-${{ matrix.image }}
+          path: report/
+
+  tell:
+    needs: check
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: reports
+          merge-multiple: true
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.check.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Weekly self-check: something broke"
+          { echo "Run: $RUN_URL"; echo; cat reports/*.md 2>/dev/null || echo "No report was produced; see the run."; } > body.md
+          OPEN=$(gh api "repos/$REPO/issues?state=open&labels=self-check&per_page=10" --jq '.[0].number // empty' || true)
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$OPEN" ]; then
+              { echo "Everything checked works again."; echo; cat body.md; } > ok.md
+              gh api -X POST "repos/$REPO/issues/$OPEN/comments" -F body=@ok.md > /dev/null
+              gh api -X PATCH "repos/$REPO/issues/$OPEN" -f state=closed > /dev/null
+            fi
+            exit 0
+          fi
+          if [ -n "$OPEN" ]; then
+            gh api -X POST "repos/$REPO/issues/$OPEN/comments" -F body=@body.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$TITLE" -F body=@body.md -f "labels[]=self-check" > /dev/null
+          fi

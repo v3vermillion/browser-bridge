@@ -50,6 +50,9 @@ try {
   const obs = await run({ action: 'observe' });
   const cta = (obs.elements || []).find((e) => /Donate now/.test(e.name));
   check('observe maps the call to action', !!cta);
+  const cnd = obs.conditions || {};
+  console.log('    STAMP ' + cnd.line);
+  check('the result is stamped with its conditions, and says the device is emulated', ['os', 'browser', 'window', 'scale', 'scrollbar', 'contrast'].every((k) => cnd[k]) && cnd.device?.how === 'emulated' && cnd.browser?.how === 'real' && cnd.allReal === false, JSON.stringify(cnd));
 
   // 1. Page load: the entrance animation is read from the browser, the load is on the filmstrip.
   let r = await run({ action: 'watch', fresh: 1, ms: 2500 });

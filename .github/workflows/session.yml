@@ -27,7 +27,7 @@ jobs:
   session:
     # "os": "windows" runs on GitHub's Windows machine (Windows Server 2025, the Windows 11 generation), where
     # Microsoft Edge is already installed; "windows": "10" picks the Windows 10 generation (Server 2022).
-    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-24.04' }}
     timeout-minutes: 70
     defaults:
       run:
@@ -36,9 +36,9 @@ jobs:
       SESSION_ID: ${{ inputs.id }}
       SESSION_CONFIG: ${{ inputs.config }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -55,7 +55,7 @@ jobs:
 
       - name: Cache browsers
         if: runner.os != 'Windows'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ steps.plan.outputs.browser }}

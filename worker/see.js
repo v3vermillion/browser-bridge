@@ -246,6 +246,7 @@ async function bootFailure(env, id, job) {
   if (age < 120000) return null;
   const runs = await ghJson(env, 'GET', `/repos/${env.REPO}/actions/workflows/session.yml/runs?event=workflow_dispatch&per_page=30`);
   const run = (runs?.workflow_runs || []).find((r) => r.display_title === id);
+  if (run && run.status === 'completed' && run.conclusion === 'action_required') return `GitHub is holding the browser run for approval and has not started it. Approve it here: ${run.html_url}`;
   if (run && run.status === 'completed' && run.conclusion !== 'success') return `The browser run ended (${run.conclusion}) before it was ready. Details: ${run.html_url}`;
   if (!run && age > 240000) return 'The browser run never started. GitHub Actions may be disabled for the repo, or the token lacks the Actions permission.';
   return null;
@@ -314,11 +315,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const secs = (t) => (t === null || t === undefined ? '?' : `${t < 0 ? '-' : '+'}${(Math.abs(t) / 1000).toFixed(2)}s`);
 const browserName = (b) => ({ chrome: 'Google Chrome', chromium: 'Chromium', webkit: 'Safari engine (WebKit)', firefox: 'Firefox', edge: 'Microsoft Edge on Windows' }[b] || b);
 
-// What a Windows + Edge result says about the PC it was shown on (measured), and anything only approximated.
+// The conditions stamp of a result (every mode has one: conditions.mjs), what a Windows scrollbar hides, and
+// anything only approximated.
 export function windowsText(res) {
   const L = [];
-  const e = res.env;
-  if (e) L.push(`Shown on (measured): ${e.pc} PC, ${e.screen} screen at ${e.scale}% Windows display scale, ${e.theme}, Edge zoom ${e.browserZoom}%, pixel ratio ${e.pixelRatio}, window ${e.window}${e.real ? '' : ' -- STAND-IN, not a Windows machine'}`);
+  const c = res.conditions;
+  if (c) L.push(`Conditions (measured): ${c.line}${c.allReal ? ' -- all real' : ' -- NOT all real: anything marked (emulated) or (approximate) is not the machine\'s own setting'}`);
   if (res.scrollbarWidth) L.push(`Scrollbar (measured): ${res.scrollbarWidth}px wide and takes up space; the page can use ${res.clientWidth}px of the window's ${res.layoutViewport?.[0]}px (100vw is the larger number)`);
   for (const u of res.underScrollbar?.elements || []) L.push(`Reaches under the scrollbar (measured): ${u.element} (${u.position}, ${u.width}px wide): its right ${u.hiddenPx}px are hidden`);
   for (const a of res.approximations || []) L.push(`APPROXIMATED, not real: ${a}`);

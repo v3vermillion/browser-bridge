@@ -11,6 +11,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+const E = (r) => { const c = (r && r.conditions) || {}; return { pc: c.device?.value, screen: c.screen?.value, scale: c.scale?.value, theme: c.colours?.theme, browserZoom: c.zoom?.value, pixelRatio: c.pixelRatio?.value, real: c.allReal, line: c.line }; };
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -64,10 +65,10 @@ const waitFor = async (what, test, seconds) => {
 try {
   const ready = await waitFor('ready', async () => { const s = await status(); return s && (s.state === 'ready' || s.state === 'failed') ? s : null; }, 240);
   check('session becomes ready over the git channel', ready?.state === 'ready', JSON.stringify(ready));
-  check('status carries the PC it runs on and how it differs from a home PC', !!ready?.environment?.browser && Array.isArray(ready?.caveats), JSON.stringify(ready?.environment));
+  check('status carries the PC it runs on and how it differs from a home PC', !!ready?.conditions?.browser?.value && !!ready?.conditions?.line && Array.isArray(ready?.caveats), JSON.stringify(ready?.conditions));
   const first = JSON.parse((await show('out/0000/result.json')) || '{}');
   check('the file sent with the session is opened from disk', first.ok && /^file:\/\/\/.*My%20app\.html$/.test(first.url || ''), first.url || first.error);
-  check('first look says 125% laptop', first.env?.scale === 125 && first.env?.pixelRatio === 1.25, JSON.stringify(first.env));
+  check('first look says 125% laptop', E(first).scale === 125 && E(first).pixelRatio === 1.25, JSON.stringify(E(first)));
   check('the brief travels to the results', ((await show('brief.md')) || '').includes('channel self-test'));
 
   await command(1, { action: 'type', selector: '#pw', secret: 'LOGIN' });

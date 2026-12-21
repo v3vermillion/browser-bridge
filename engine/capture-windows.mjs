@@ -12,7 +12,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { startLocal } from './session.mjs';
-import { resolvePc, resolveTheme } from './windows.mjs';
+import { resolveTheme } from './windows.mjs';
+import { resolveDevice } from './conditions.mjs';
 
 const slug = (s) => String(s).toLowerCase().replace(/^(https?|file):\/+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'page';
 const nowIso = () => new Date().toISOString();
@@ -31,7 +32,7 @@ export async function runWindowsJob(job, { outDir, label }) {
     if (!targets.length) throw new Error('The job needs "url", "file" or "targets".');
     for (const t of targets) if (!t.url && !t.file) throw new Error(`Target "${t.name}" needs "url" or "file".`);
     if (job.browsers && job.browsers.some((b) => b !== 'edge')) throw new Error('A Windows job runs Microsoft Edge only ("browsers": ["edge"], or leave it out).');
-    pcs = (job.devices && job.devices.length ? job.devices : ['desktop']).map((d) => resolvePc(String(d)).name);
+    pcs = (job.devices && job.devices.length ? job.devices : ['desktop']).map((d) => resolveDevice('windows', String(d)).name);
     resolveTheme(job.theme);
     if (targets.length * pcs.length > 12) throw new Error('At most 12 target x device combinations per Windows job.');
   } catch (e) {
@@ -77,11 +78,9 @@ export async function runWindowsJob(job, { outDir, label }) {
         const obs = await run({ action: 'observe', screen: true });
         if (!obs.ok) throw new Error(obs.error);
         await keep(obs);
-        v.finalUrl = obs.url; v.title = obs.title; v.env = obs.env; v.viewport = { width: obs.layoutViewport[0], height: obs.layoutViewport[1] };
-        const env = s.environment();
+        v.finalUrl = obs.url; v.title = obs.title; v.conditions = obs.conditions; v.viewport = { width: obs.layoutViewport[0], height: obs.layoutViewport[1] };
         L.push(`- URL: ${v.url}${obs.url !== v.url ? ` -> ${obs.url}` : ''}`, `- Title: ${obs.title || '(none)'}`);
-        L.push(`- Shown on: ${env.browser}, ${env.os}${env.real ? '' : ' (STAND-IN, not Windows)'}`);
-        L.push(`- PC: ${env.screen} screen at ${env.scale}% (${env.scaleSetBy}); theme: ${env.theme}; Edge zoom ${obs.env.browserZoom}%; pixel ratio ${obs.env.pixelRatio}`);
+        L.push(`- Conditions: ${obs.conditions.line}${obs.conditions.allReal ? ' - all real' : ' - NOT all real (see the marks in brackets)'}`);
         L.push(`- Page area: ${obs.layoutViewport[0]}x${obs.layoutViewport[1]} CSS px; usable width ${obs.clientWidth}px${obs.scrollbarWidth ? ` (a ${obs.scrollbarWidth}px scrollbar takes the rest)` : ''}; page height ${obs.pageHeight}px`);
         if (obs.horizontalOverflow) L.push(`- Layout issue: content is ${obs.horizontalOverflow}px wider than the usable width (sideways scrolling)`);
         for (const u of obs.underScrollbar?.elements || []) L.push(`- Reaches under the scrollbar: ${u.element} (${u.position}; ${u.hiddenPx}px of its right end hidden)`);

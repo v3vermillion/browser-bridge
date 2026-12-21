@@ -561,10 +561,7 @@ def print_watch(w):
 
 def print_windows(res):
     """What a Windows + Edge result says about the PC it was shown on, and anything only approximated."""
-    env = res.get("env")
-    if env:
-        print(f"  windows pc: {env['pc']} = {env['screen']} screen at {env['scale']}%, {env['theme']}, Edge zoom {env['browserZoom']}%, "
-              f"pixel ratio {env['pixelRatio']}, window {env['window']}" + ("" if env.get("real") else "  ** STAND-IN, not a Windows machine **"))
+    env = res if (res.get("conditions") or {}).get("mode") == "windows" else None
     if res.get("scrollbarWidth"):
         print(f"  scrollbar: {res['scrollbarWidth']}px wide and takes up space; the page can use {res.get('clientWidth')}px of the window's "
               f"{(res.get('layoutViewport') or ['?'])[0]}px (100vw is the larger number)")
@@ -606,6 +603,9 @@ def print_result(res, saved):
     if res.get("url"):
         print(f"  page: {res.get('title') or ''} | {res['url']}")
         print(f"  view: {res.get('device')} {res.get('viewport')} scrollY {res.get('scrollY')} of {res.get('pageHeight')}px")
+    cnd = res.get("conditions")
+    if cnd:
+        print(f"  conditions: {cnd['line']}" + ("  [all real]" if cnd.get("allReal") else "  [not all real: see the marks in brackets]"))
     print_windows(res)
     if res.get("horizontalOverflow"):
         print(f"  layout issue: page is {res['horizontalOverflow']}px wider than the screen (sideways scrolling on this device)")
@@ -655,6 +655,39 @@ def print_result(res, saved):
         print(f"  file: {p}")
 
 
+def session_run(token, repo, sid):
+    """The GitHub Actions run behind a session, or None."""
+    try:
+        runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/runs?event=workflow_dispatch&per_page=20")
+    except BridgeError:
+        return None
+    return next((r for r in runs.get("workflow_runs", []) if r.get("display_title") == sid), None)
+
+
+def where_is_it(token, repo, sid):
+    """In plain words: is the session waiting for a machine, starting, running, ended or failed?"""
+    sha = ref_sha(token, repo, f"bs-{sid}-out")
+    raw = get_raw(token, repo, "status.json", sha) if sha else None
+    status = json.loads(raw) if raw else {}
+    state = status.get("state")
+    if state == "ready":
+        return f"The session is running (last step done: {status.get('lastSeq')}); it closes itself at {status.get('endsAt')} or after {status.get('config', {}).get('idleMinutes')} idle minutes."
+    if state == "ended":
+        return f"The session has ended ({status.get('reason')}). Start a new one."
+    if state == "failed":
+        return f"The session failed to start: {status.get('error')}"
+    run = session_run(token, repo, sid)
+    if not run:
+        return "GitHub has not started a run for this session (yet). If this lasts more than a minute, check that Actions are enabled for the repo."
+    if run["status"] == "completed":
+        if run.get("conclusion") == "action_required":
+            return f"GitHub is holding the run for approval and has not started it. Approve it here: {run['html_url']}"
+        return f"The machine stopped ({run.get('conclusion')}) before the session was ready. Details: {run['html_url']}"
+    if run["status"] in ("queued", "waiting", "pending", "requested"):
+        return "Waiting for a machine: GitHub has queued the run and not yet given it one."
+    return "A machine has been assigned and is setting up (installing the engine, starting the browser)."
+
+
 def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
     out_branch = f"bs-{st['id']}-out"
     seq_dir = f"out/{seq:04d}"
@@ -692,7 +725,7 @@ def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
                 s = json.loads(status)
                 raise BridgeError(f"Session is {s['state']} ({s.get('reason') or s.get('error')}). Start a new one.")
         time.sleep(1.2)
-    raise BridgeError(f"No result for step {seq} within {timeout_s}s. Check: session status")
+    raise BridgeError(f"No result for step {seq} within {timeout_s}s. {where_is_it(token, repo, st['id'])}")
 
 
 ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll", "livescroll", "watch", "swipe", "zoom",
@@ -915,21 +948,20 @@ def cmd_session(token, repo, args):
               "brief": "attached" if brief else f"none ({args.no_brief})"}
         save_session(st)
         print(f"starting live session {sid} ({browser}/{args.device}{' on Windows' if windows else ''}); brief: {st['brief']}. "
-              f"{'A Windows machine takes about two minutes to start...' if windows else 'First start takes about a minute...'}")
+              f"{'A Windows machine is usually ready in under a minute...' if windows else 'Usually ready in about a minute...'}")
         out_branch = f"bs-{sid}-out"
         deadline = time.time() + args.timeout
-        last_run_check = time.time()
+        last_run_check = time.time() - 9
+        said = None
         while time.time() < deadline:
-            if time.time() - last_run_check > 15:  # surface a crashed run immediately instead of waiting out the timeout
+            if time.time() - last_run_check > 10:  # say where it is, and surface a stopped run at once instead of waiting out the timeout
                 last_run_check = time.time()
-                try:
-                    runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/runs?event=workflow_dispatch&per_page=10")
-                    run = next((r for r in runs.get("workflow_runs", []) if r.get("display_title") == sid), None)
-                    if run and run["status"] == "completed" and run["conclusion"] != "success":
-                        raise BridgeError(f"The session run ended ({run['conclusion']}) before it was ready. Details: {run['html_url']}")
-                except BridgeError as e:
-                    if "session run ended" in str(e):
-                        raise
+                where = where_is_it(token, repo, sid)
+                if where.startswith(("The machine stopped", "GitHub is holding")):
+                    raise BridgeError(where)
+                if where != said and not where.startswith("The session"):
+                    said = where
+                    print(f"  {int(time.time() - st['startedAt'])}s: {where}")
             sha = ref_sha(token, repo, out_branch)
             if sha:
                 raw = get_raw(token, repo, "status.json", sha)
@@ -940,15 +972,12 @@ def cmd_session(token, repo, args):
                     raise BridgeError(f"Session failed to start: {json.loads(raw).get('error')}")
             time.sleep(3)
         else:
-            raise BridgeError(f"Not ready after {args.timeout}s. Check the repo's Actions tab (workflow: session).")
+            raise BridgeError(f"Not ready after {args.timeout}s. {where_is_it(token, repo, sid)}")
         res, saved = wait_result(token, repo, st, 0)
         remember_fields(st, res)
         print_result(res, saved)
         if windows:
             status = json.loads(get_raw(token, repo, "status.json", ref_sha(token, repo, out_branch)) or "{}")
-            env = status.get("environment") or {}
-            if env:
-                print(f"  shown on: {env.get('browser')}, {env.get('os')}; text smoothing: {env.get('textSmoothing')}")
             for c in status.get("caveats") or []:
                 print(f"  not like a home PC: {c}")
         return
@@ -957,7 +986,9 @@ def cmd_session(token, repo, args):
     if args.session_cmd == "status":
         sha = ref_sha(token, repo, f"bs-{st['id']}-out")
         raw = get_raw(token, repo, "status.json", sha) if sha else None
-        print(json.dumps(json.loads(raw), indent=2) if raw else "No status yet (still starting?).")
+        print(where_is_it(token, repo, st["id"]))
+        if raw:
+            print(json.dumps(json.loads(raw), indent=2))
         return
     if args.session_cmd == "end":
         args.tokens, args.json = ["end"], None

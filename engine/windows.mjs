@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { registerMode, stamp, setting, REAL, EMULATED, APPROXIMATE } from './conditions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const onWindows = process.platform === 'win32';
@@ -306,6 +307,29 @@ export class WindowsPC {
     };
   }
   baseline() { return this.standIn ? [] : [...BASELINE]; }
+  // The conditions stamp every result carries (conditions.mjs). "measured" is what the page itself reports now:
+  // { window: [w, h], scrollbar, zoom, pixelRatio, forcedColors, dark }.
+  conditions(measured = {}) {
+    const a = this.applied, e = this.environment(), t = THEMES[a.theme] || THEMES.light;
+    const base = this.standIn ? EMULATED : REAL;
+    const scaleHow = a.scaleBy === 'windows' ? REAL : a.scaleBy === 'edge' ? APPROXIMATE : EMULATED;
+    const themeHow = a.themeBy === 'windows' ? REAL : EMULATED;
+    const forced = measured.forcedColors ?? !!t.contrast;
+    return stamp('windows', {
+      os: setting(e.os, REAL),
+      browser: setting(e.browser, this.standIn ? EMULATED : REAL),
+      device: setting(this.asked.name, scaleHow === REAL && base === REAL ? REAL : scaleHow === APPROXIMATE ? APPROXIMATE : base),
+      screen: setting(e.screen, base, a.width !== this.asked.width || a.height !== this.asked.height ? { asked: `${this.asked.width}x${this.asked.height}` } : {}),
+      window: setting(measured.window ? measured.window.join('x') : null, a.scaleBy === 'edge' ? APPROXIMATE : base, { state: this.window, unit: 'CSS px the page is drawn in' }),
+      scale: setting(a.scale, scaleHow, { by: e.scaleSetBy }),
+      zoom: setting(measured.zoom ?? 100, base, { by: this.standIn ? 'not applied in the stand-in' : 'Edge (Ctrl +/-)' }),
+      pixelRatio: setting(measured.pixelRatio ?? null, scaleHow),
+      scrollbar: setting(measured.scrollbar ?? 0, base, { unit: 'CSS px taken from the window' }),
+      contrast: setting(forced ? (t.contrast ? t.label : 'forced colours') : 'off', themeHow, { by: e.themeSetBy }),
+      colours: setting((measured.dark ?? !!t.dark) ? 'dark' : 'light', themeHow, { theme: t.label }),
+      textSmoothing: setting(e.textSmoothing || null, REAL),
+    });
+  }
 
   async stop() {
     if (!this.desktop) return;
@@ -321,3 +345,6 @@ export function localFolder(name = 'browser-bridge') {
   const safe = String(name).replace(/[^A-Za-z0-9 ._()-]/g, '').trim() || 'browser-bridge';
   return onWindows ? path.join(process.env.USERPROFILE || os.homedir(), 'Documents', safe) : path.join(os.tmpdir(), 'bridge-files', safe);
 }
+
+// Windows + Edge is one mode of the shared device-and-conditions base.
+registerMode('windows', { label: 'Windows + Microsoft Edge', devices: PC_PRESETS, resolve: resolvePc });

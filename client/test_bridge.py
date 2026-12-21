@@ -1,5 +1,6 @@
 """Unit tests for the client's command parsing (no network). Run: python3 -m unittest client/test_bridge.py"""
 import argparse
+import json
 import os
 import sys
 import unittest
@@ -161,6 +162,31 @@ class WindowsParsing(unittest.TestCase):
         with self.assertRaises(bridge.BridgeError):   # Windows-only options without --os windows
             bridge.build_job(argparse.Namespace(os="linux", job=None, url="https://example.org", file=None, devices=None, browsers=None,
                                                 print=True, theme=None, zoom=None, windows="11", preset=None))
+
+
+
+class WhereIsIt(unittest.TestCase):
+    """A session that is waiting for a machine or failed to start says so in plain words."""
+
+    def where(self, status=None, run=None):
+        saved = (bridge.ref_sha, bridge.get_raw, bridge.session_run)
+        bridge.ref_sha = lambda *a: "sha" if status else None
+        bridge.get_raw = lambda *a: json.dumps(status).encode() if status else None
+        bridge.session_run = lambda *a: run
+        try:
+            return bridge.where_is_it("t", "o/r", "s1")
+        finally:
+            bridge.ref_sha, bridge.get_raw, bridge.session_run = saved
+
+    def test_states(self):
+        self.assertIn("not started a run", self.where())
+        self.assertIn("Waiting for a machine", self.where(run={"status": "queued"}))
+        self.assertIn("setting up", self.where(run={"status": "in_progress"}))
+        self.assertIn("holding the run for approval", self.where(run={"status": "completed", "conclusion": "action_required", "html_url": "u"}))
+        self.assertIn("machine stopped (failure)", self.where(run={"status": "completed", "conclusion": "failure", "html_url": "u"}))
+        self.assertIn("failed to start: no Edge", self.where(status={"state": "failed", "error": "no Edge"}))
+        self.assertIn("ended (idle timeout)", self.where(status={"state": "ended", "reason": "idle timeout"}))
+        self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
 
 
 if __name__ == "__main__":

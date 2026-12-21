@@ -13,7 +13,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+const E = (r) => { const c = (r && r.conditions) || {}; return { pc: c.device?.value, screen: c.screen?.value, scale: c.scale?.value, theme: c.colours?.theme, browserZoom: c.zoom?.value, pixelRatio: c.pixelRatio?.value, real: c.allReal, line: c.line }; };
 import { startLocal } from './session.mjs';
+import { missing } from './conditions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const real = process.platform === 'win32';
@@ -47,9 +49,12 @@ const s = await startLocal({
   outDir: out, os: 'windows', device: 'desktop', file: path.join(here, 'test-pages', 'windows.html'), folder: 'Bridge self-test',
   secrets: { values: { LOGIN: SECRET, ELSEWHERE: 'only-for-another-site' }, sites: { LOGIN: ['file', '127.0.0.1'], ELSEWHERE: ['example.org'] } },
 });
+const unstamped = [];
 const run = async (c) => {
   const r = await s.execute({ ...c, seq: ++seq });
   if (!r.ok) console.log(`      ${c.action} error: ${r.error}`);
+  const gaps = missing(r.conditions);
+  if (r.ok && gaps.length) unstamped.push(`${c.action}: ${gaps.join(',')}`);
   return r;
 };
 const value = async (script) => (await run({ action: 'evaluate', script, shot: false })).value;
@@ -64,9 +69,14 @@ try {
   let obs = await run({ action: 'observe', screen: true });
   check('observe works', obs.ok && (obs.elements || []).length > 4, JSON.stringify(obs.error));
   check('page opened from a file in the Documents folder', /^file:\/\/\/.*Bridge%20self-test\/windows\.html$/.test(obs.url), obs.url);
-  check('result says what PC this is', obs.env && obs.env.pc === 'desktop' && obs.env.scale === 100 && obs.env.browserZoom === 100, JSON.stringify(obs.env));
-  onlyReal('real machine: 1920x1080 screen, pixel ratio 1', obs.env.screen === '1920x1080' && obs.env.pixelRatio === 1, JSON.stringify(obs.env));
+  check('result says what PC this is', E(obs) && E(obs).pc === 'desktop' && E(obs).scale === 100 && E(obs).browserZoom === 100, JSON.stringify(E(obs)));
+  onlyReal('real machine: 1920x1080 screen, pixel ratio 1', E(obs).screen === '1920x1080' && E(obs).pixelRatio === 1, JSON.stringify(E(obs)));
   onlyReal('real Edge, set by Windows, nothing approximated', env.real && /Microsoft Edge \d+/.test(env.browser) && !obs.approximations, JSON.stringify([env.browser, obs.approximations]));
+  console.log('    STAMP ' + obs.conditions?.line);
+  const cnd = obs.conditions || {};
+  check('the stamp names Windows, Edge, window, scale, scrollbar and contrast', missing(cnd).length === 0 && /\d+x\d+/.test(cnd.window.value) && cnd.scale.value === 100 && cnd.contrast.value === 'off', JSON.stringify(cnd));
+  onlyReal('the stamp says every condition was real', cnd.allReal === true && cnd.scrollbar.how === 'real' && cnd.scrollbar.value >= 12 && /Edge \d+/.test(cnd.browser.value) && /build \d+/.test(cnd.os.value), cnd.line);
+  if (!real) check('a stand-in says its conditions are emulated', cnd.allReal === false && cnd.scale.how === 'emulated' && cnd.browser.how === 'emulated', cnd.line);
   onlyReal('Windows scrollbar takes up space (about 15px)', obs.scrollbarWidth >= 12 && obs.scrollbarWidth <= 20, String(obs.scrollbarWidth));
   onlyReal('the 100vw bar is reported as reaching under the scrollbar', (obs.underScrollbar?.elements || []).some((e) => /bar/.test(e.element)), JSON.stringify(obs.underScrollbar));
   onlyReal('whole-screen picture taken', await exists(path.join(dirOf(seq), 'screen.jpg')));
@@ -122,17 +132,17 @@ try {
 
   // 4. Edge's own zoom, and clicking while zoomed.
   r = await run({ action: 'browserzoom', percent: 125 });
-  check('browser zoom 125%', r.ok && r.env.browserZoom === (real ? 125 : 100) || (!real && r.ok), JSON.stringify([r.error, r.env]));
-  onlyReal('zoom 125%: the page sees a 1.25 pixel ratio and a narrower window', r.env.pixelRatio === 1.25 && r.layoutViewport[0] < 1600, JSON.stringify([r.env, r.layoutViewport]));
+  check('browser zoom 125%', r.ok && E(r).browserZoom === (real ? 125 : 100) || (!real && r.ok), JSON.stringify([r.error, E(r)]));
+  onlyReal('zoom 125%: the page sees a 1.25 pixel ratio and a narrower window', E(r).pixelRatio === 1.25 && r.layoutViewport[0] < 1600, JSON.stringify([E(r), r.layoutViewport]));
   await show('zoom125', path.join(dirOf(seq), 'shot.jpg'));
   obs = await run({ action: 'observe' });
   const agree = ref(obs, (e) => e.type === 'checkbox');
   r = await run({ action: 'click', ref: agree });
-  check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, r.env]));
+  check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, E(r)]));
   const box = (obs.elements || []).find((e) => e.ref === agree)?.box;
   if (box) {
     r = await run({ action: 'click', x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
-    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, r.env]));
+    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, E(r)]));
   }
   r = await run({ action: 'hover', selector: '#name' });
   check('hovering while zoomed', r.ok, r.error);
@@ -142,11 +152,11 @@ try {
   r = await run({ action: 'scroll', dy: 400 });
   check('wheel scrolling while zoomed', r.ok && r.scrollY > 100, String(r.scrollY));
   r = await run({ action: 'browserzoom', percent: 100 });
-  check('browser zoom back to 100%', r.ok && r.env.browserZoom === 100, JSON.stringify(r.env));
+  check('browser zoom back to 100%', r.ok && E(r).browserZoom === 100, JSON.stringify(E(r)));
 
   // 5. A laptop: Windows' own display scale at 125%.
   r = await run({ action: 'device', name: 'laptop' });
-  check('device laptop: 125% scale', r.ok && r.env.scale === 125 && r.env.pixelRatio === 1.25, JSON.stringify([r.error, r.env, r.approximations]));
+  check('device laptop: 125% scale', r.ok && E(r).scale === 125 && E(r).pixelRatio === 1.25, JSON.stringify([r.error, E(r), r.approximations]));
   onlyReal('125% set in Windows itself, page is 1528px wide', !r.approximations && r.layoutViewport[0] >= 1500 && r.layoutViewport[0] <= 1540, JSON.stringify([r.approximations, r.layoutViewport]));
   onlyReal('the page is told the scaled screen size (1536x864)', (await value('screen.width + "x" + screen.height')) === '1536x864');
   r = await run({ action: 'screen' });
@@ -169,7 +179,9 @@ try {
 
   // 6. A screen Windows can't scale that far: said, not hidden.
   r = await run({ action: 'device', name: '1366x768@150' });
-  check('1366x768 at 150%: the page gets the pixel ratio', r.ok && r.env.pixelRatio === 1.5, JSON.stringify([r.error, r.env]));
+  check('1366x768 at 150%: the page gets the pixel ratio', r.ok && E(r).pixelRatio === 1.5, JSON.stringify([r.error, E(r)]));
+  console.log('    STAMP ' + r.conditions?.line);
+  onlyReal('1366x768 at 150%: the stamp labels the scale as approximate, not real', r.conditions.scale.how === 'approximate' && r.conditions.allReal === false, r.conditions.line);
   onlyReal('...and the result says Windows itself refused, and what was done instead', (r.approximations || []).some((a) => /would not go to 150%/.test(a)), JSON.stringify(r.approximations));
   if (!real) check('stand-in says it is a stand-in', (r.approximations || []).some((a) => /standing in/.test(a)), JSON.stringify(r.approximations));
   await show('hd150', path.join(dirOf(seq), 'shot.jpg'));
@@ -178,7 +190,9 @@ try {
   r = await run({ action: 'device', name: 'desktop' });
   r = await run({ action: 'theme', name: 'aquatic' });
   check('contrast theme: the page sees forced colours', r.ok && (await value(`matchMedia('(forced-colors: active)').matches`)) === true, r.error);
-  onlyReal('contrast theme set in Windows itself', !r.approximations && /Aquatic/.test(r.env.theme), JSON.stringify([r.approximations, r.env]));
+  onlyReal('contrast theme set in Windows itself', !r.approximations && /Aquatic/.test(E(r).theme), JSON.stringify([r.approximations, E(r)]));
+  console.log('    STAMP ' + r.conditions?.line);
+  onlyReal('the stamp says contrast is on and real', /Aquatic/.test(r.conditions.contrast.value) && r.conditions.contrast.how === 'real', r.conditions.line);
   r = await run({ action: 'screen' });
   await show('aquatic-screen', path.join(dirOf(seq), 'screen.jpg'));
   r = await run({ action: 'theme', name: 'dark' });
@@ -225,5 +239,6 @@ try {
   await s.close().catch(() => {});
   server.close();
 }
+check('every result carries a complete conditions stamp', unstamped.length === 0, unstamped.join('; '));
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

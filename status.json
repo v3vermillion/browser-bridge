@@ -1,6 +1,6 @@
 {
   "id": "probe-named1",
-  "state": "ready",
+  "state": "ended",
   "config": {
     "device": "desktop",
     "browser": "chromium",
@@ -15,6 +15,7 @@
   "startedAt": "2026-12-21T17:51:29.796Z",
   "endsAt": "2026-12-21T17:56:29.796Z",
   "lastSeq": 0,
-  "updatedAt": "2026-12-21T17:51:35.822Z",
-  "url": "https://example.org/"
+  "updatedAt": "2026-12-21T17:52:37.985Z",
+  "url": "https://example.org/",
+  "reason": "idle timeout"
 }

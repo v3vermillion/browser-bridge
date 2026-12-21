@@ -24,8 +24,12 @@ concurrency:
 
 jobs:
   capture:
-    runs-on: ubuntu-latest
+    # A job with "os": "windows" runs real Microsoft Edge on GitHub's Windows machine (docs/windows.md).
+    runs-on: ${{ fromJSON(inputs.job).os == 'windows' && (fromJSON(inputs.job).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-latest' }}
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
       JOB_JSON: ${{ inputs.job }}
       RUN_LABEL: ${{ inputs.label }}
@@ -43,16 +47,19 @@ jobs:
 
       - name: Plan browsers
         id: plan
+        if: runner.os != 'Windows'
         working-directory: engine
         run: node plan.mjs
 
       - name: Cache browsers
+        if: runner.os != 'Windows'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ steps.plan.outputs.browsers }}
 
       - name: Install browsers
+        if: runner.os != 'Windows'
         working-directory: engine
         run: npx playwright install --with-deps ${{ steps.plan.outputs.browsers }}
 

@@ -1,0 +1,923 @@
+[
+  {
+    "seq": 4,
+    "action": "click",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 829
+  },
+  {
+    "seq": 5,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 200
+  },
+  {
+    "seq": 6,
+    "action": "press",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 345
+  },
+  {
+    "seq": 7,
+    "action": "device",
+    "ok": true,
+    "restarted": "Edge was closed and started again on the new screen settings (same profile)",
+    "device": "laptop",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2588,
+    "pageWidth": 1513,
+    "layoutViewport": [
+      1528,
+      732
+    ],
+    "clientWidth": 1513,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1528,
+      732
+    ],
+    "env": {
+      "pc": "laptop",
+      "screen": "1920x1080",
+      "scale": 125,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.25,
+      "window": "maximized",
+      "real": true
+    },
+    "ms": 7173
+  },
+  {
+    "seq": 8,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2588,
+    "pageWidth": 1513,
+    "layoutViewport": [
+      1528,
+      732
+    ],
+    "clientWidth": 1513,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1528,
+      732
+    ],
+    "env": {
+      "pc": "laptop",
+      "screen": "1920x1080",
+      "scale": 125,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.25,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "laptop",
+    "ms": 201
+  },
+  {
+    "seq": 9,
+    "action": "device",
+    "ok": true,
+    "restarted": "Edge was closed and started again on the new screen settings (same profile)",
+    "device": "laptop-150",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 1257,
+    "layoutViewport": [
+      1272,
+      588
+    ],
+    "clientWidth": 1257,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1272,
+      588
+    ],
+    "env": {
+      "pc": "laptop-150",
+      "screen": "1920x1080",
+      "scale": 150,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true
+    },
+    "ms": 6420
+  },
+  {
+    "seq": 10,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 1257,
+    "layoutViewport": [
+      1272,
+      588
+    ],
+    "clientWidth": 1257,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1272,
+      588
+    ],
+    "env": {
+      "pc": "laptop-150",
+      "screen": "1920x1080",
+      "scale": 150,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "laptop-150",
+    "ms": 214
+  },
+  {
+    "seq": 11,
+    "action": "device",
+    "ok": true,
+    "restarted": "Edge was closed and started again on the new screen settings (same profile)",
+    "device": "desktop",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "ms": 4807
+  },
+  {
+    "seq": 12,
+    "action": "browserzoom",
+    "ok": true,
+    "browserZoom": {
+      "zoom": 150,
+      "by": "Edge (Ctrl +/-)"
+    },
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 1265,
+    "layoutViewport": [
+      1275,
+      632
+    ],
+    "clientWidth": 1265,
+    "scrollbarWidth": 10,
+    "viewport": [
+      1275,
+      632
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 150,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true,
+      "mouseScale": 1
+    },
+    "device": "desktop",
+    "ms": 2389
+  },
+  {
+    "seq": 13,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 1265,
+    "layoutViewport": [
+      1275,
+      632
+    ],
+    "clientWidth": 1265,
+    "scrollbarWidth": 10,
+    "viewport": [
+      1275,
+      632
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 150,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true,
+      "mouseScale": 1
+    },
+    "device": "desktop",
+    "ms": 199
+  },
+  {
+    "seq": 14,
+    "action": "browserzoom",
+    "ok": true,
+    "browserZoom": {
+      "zoom": 100,
+      "by": "Edge (Ctrl +/-)"
+    },
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 746
+  },
+  {
+    "seq": 15,
+    "action": "contrast",
+    "ok": true,
+    "theme": "Aquatic contrast theme",
+    "restarted": "Edge was closed and started again with the new Windows theme (same profile)",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Aquatic contrast theme",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 5968
+  },
+  {
+    "seq": 16,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Aquatic contrast theme",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 201
+  },
+  {
+    "seq": 17,
+    "action": "theme",
+    "ok": true,
+    "theme": "Windows (dark)",
+    "restarted": "Edge was closed and started again with the new Windows theme (same profile)",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (dark)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 5686
+  },
+  {
+    "seq": 18,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (dark)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 202
+  },
+  {
+    "seq": 19,
+    "action": "theme",
+    "ok": true,
+    "theme": "Windows (light)",
+    "restarted": "Edge was closed and started again with the new Windows theme (same profile)",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 5732
+  },
+  {
+    "seq": 20,
+    "action": "window",
+    "ok": true,
+    "window": "half the screen (960x1032)",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 921,
+    "layoutViewport": [
+      936,
+      940
+    ],
+    "clientWidth": 921,
+    "scrollbarWidth": 15,
+    "viewport": [
+      936,
+      940
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "half the screen (960x1032)",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 659
+  },
+  {
+    "seq": 21,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 921,
+    "layoutViewport": [
+      936,
+      940
+    ],
+    "clientWidth": 921,
+    "scrollbarWidth": 15,
+    "viewport": [
+      936,
+      940
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "half the screen (960x1032)",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 196
+  },
+  {
+    "seq": 22,
+    "action": "window",
+    "ok": true,
+    "window": "maximized",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 648
+  },
+  {
+    "seq": 23,
+    "action": "keys",
+    "ok": true,
+    "sentTo": "Windows, as real key presses to the Edge window",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 5150
+  },
+  {
+    "seq": 24,
+    "action": "keys",
+    "ok": true,
+    "sentTo": "Windows, as real key presses to the Edge window",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 1390
+  },
+  {
+    "seq": 25,
+    "action": "print",
+    "ok": true,
+    "print": {
+      "by": "Microsoft Edge's own print engine (the one behind its print preview and \"Save as PDF\")",
+      "settings": {
+        "paper": "letter",
+        "orientation": "portrait",
+        "margins": "default",
+        "scale": 100,
+        "headersAndFooters": true,
+        "backgroundGraphics": false,
+        "pages": "all"
+      },
+      "bytes": 257050,
+      "pages": 5,
+      "sheet": "US Letter, portrait",
+      "shown": 5,
+      "text": [
+        "What a Windows PC shows This line exists only on paper. window 1912x948 CSS px, pixel ratio 1, scrollbar takes 15px, forced colours off Segoe UI: Hamburgefonsti",
+        "Controls Edge draws Name Your name Password Colour Green A checkbox Date mm/dd/yyyy A link 12/21/26, 5:40 PM Windows fixture file:///C:/Users/runneradmin/Docume",
+        "Enough text to scroll Paragraph 1. The quick brown fox jumps over the lazy dog while the page grows tall enough to need a scrollbar. Paragraph 2. The quick brow",
+        "Paragraph 14. The quick brown fox jumps over the lazy dog while the page grows tall enough to need a scrollbar. Paragraph 15. The quick brown fox jumps over the",
+        "Paragraph 28. The quick brown fox jumps over the lazy dog while the page grows tall enough to need a scrollbar. Paragraph 29. The quick brown fox jumps over the"
+      ],
+      "notes": [
+        "page images are drawn from the PDF with pdf.js; the PDF itself is exactly what the browser produced"
+      ]
+    },
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "desktop",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "device": "desktop",
+    "ms": 1604
+  },
+  {
+    "seq": 26,
+    "action": "device",
+    "ok": true,
+    "restarted": "Edge was closed and started again on the new screen settings (same profile)",
+    "device": "1366x768@150",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 884,
+    "layoutViewport": [
+      899,
+      392
+    ],
+    "clientWidth": 884,
+    "scrollbarWidth": 15,
+    "viewport": [
+      899,
+      392
+    ],
+    "env": {
+      "pc": "1366x768@150",
+      "screen": "1366x768",
+      "scale": 150,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true
+    },
+    "approximations": [
+      "Windows itself would not go to 150% on a 1366x768 screen: Windows does not offer 150% at this screen resolution (it stayed at 125%). (Windows only offers scales that leave a usable desktop for the screen's size.) Edge alone was started at 150% instead: the page has the right pixel ratio and width, but Edge's own bars and the taskbar are not sized as Windows would size them (so the page's height is approximate) and the page is told the wrong screen size (screen.width/height)."
+    ],
+    "ms": 12027
+  },
+  {
+    "seq": 27,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2590,
+    "pageWidth": 884,
+    "layoutViewport": [
+      899,
+      392
+    ],
+    "clientWidth": 884,
+    "scrollbarWidth": 15,
+    "viewport": [
+      899,
+      392
+    ],
+    "env": {
+      "pc": "1366x768@150",
+      "screen": "1366x768",
+      "scale": 150,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1.5,
+      "window": "maximized",
+      "real": true
+    },
+    "approximations": [
+      "Windows itself would not go to 150% on a 1366x768 screen: Windows does not offer 150% at this screen resolution (it stayed at 125%). (Windows only offers scales that leave a usable desktop for the screen's size.) Edge alone was started at 150% instead: the page has the right pixel ratio and width, but Edge's own bars and the taskbar are not sized as Windows would size them (so the page's height is approximate) and the page is told the wrong screen size (screen.width/height)."
+    ],
+    "device": "1366x768@150",
+    "ms": 199
+  },
+  {
+    "seq": 28,
+    "action": "device",
+    "ok": true,
+    "restarted": "Edge was closed and started again on the new screen settings (same profile)",
+    "device": "2560x1440@100",
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "2560x1440@100",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "approximations": [
+      "This machine's screen can't be set to 2560x1440 (it offers 640x480, 800x600, 1024x768, 1152x864, 1280x720, 1280x800, 1280x1024, 1366x768, 1440x900, 1600x900, 1600x1200, 1680x1050, 1920x1080; 1920x1080 is its largest). Shown on a 1920x1080 screen instead, the nearest it has."
+    ],
+    "ms": 4432
+  },
+  {
+    "seq": 29,
+    "action": "screen",
+    "ok": true,
+    "url": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+    "title": "Windows fixture",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 2592,
+    "pageWidth": 1897,
+    "layoutViewport": [
+      1912,
+      948
+    ],
+    "clientWidth": 1897,
+    "scrollbarWidth": 15,
+    "viewport": [
+      1912,
+      948
+    ],
+    "env": {
+      "pc": "2560x1440@100",
+      "screen": "1920x1080",
+      "scale": 100,
+      "theme": "Windows (light)",
+      "browserZoom": 100,
+      "pixelRatio": 1,
+      "window": "maximized",
+      "real": true
+    },
+    "approximations": [
+      "This machine's screen can't be set to 2560x1440 (it offers 640x480, 800x600, 1024x768, 1152x864, 1280x720, 1280x800, 1280x1024, 1366x768, 1440x900, 1600x900, 1600x1200, 1680x1050, 1920x1080; 1920x1080 is its largest). Shown on a 1920x1080 screen instead, the nearest it has."
+    ],
+    "device": "2560x1440@100",
+    "ms": 200
+  }
+]

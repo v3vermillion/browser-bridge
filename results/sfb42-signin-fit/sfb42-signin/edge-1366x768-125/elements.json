@@ -1,0 +1,62 @@
+[
+  {
+    "ref": 1,
+    "tag": "input",
+    "role": null,
+    "type": "text",
+    "name": "",
+    "href": null,
+    "box": [
+      276,
+      133,
+      518,
+      55
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "input",
+    "role": null,
+    "type": "password",
+    "name": "",
+    "href": null,
+    "box": [
+      276,
+      225,
+      518,
+      55
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Show password",
+    "href": null,
+    "box": [
+      743,
+      229,
+      46,
+      46
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "button",
+    "role": null,
+    "type": "submit",
+    "name": "Sign in",
+    "href": null,
+    "box": [
+      276,
+      337,
+      518,
+      56
+    ],
+    "covered": false
+  }
+]

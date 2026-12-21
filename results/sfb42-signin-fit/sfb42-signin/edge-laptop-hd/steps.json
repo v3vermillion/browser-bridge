@@ -1,0 +1,249 @@
+[
+  {
+    "seq": 20,
+    "action": "screen",
+    "ok": true,
+    "url": "https://sfb-value.forgetraining.workers.dev/",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 636,
+    "pageWidth": 1358,
+    "layoutViewport": [
+      1358,
+      636
+    ],
+    "clientWidth": 1358,
+    "viewport": [
+      1358,
+      636
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "laptop-hd",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1358x636",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 100,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "laptop-hd",
+    "ms": 198
+  },
+  {
+    "seq": 21,
+    "action": "type",
+    "ok": true,
+    "url": "https://sfb-value.forgetraining.workers.dev/",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 636,
+    "pageWidth": 1358,
+    "layoutViewport": [
+      1358,
+      636
+    ],
+    "clientWidth": 1358,
+    "viewport": [
+      1358,
+      636
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "laptop-hd",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1358x636",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 100,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "laptop-hd",
+    "ms": 428
+  },
+  {
+    "seq": 22,
+    "action": "type",
+    "ok": false,
+    "error": "This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Store the value as a repository secret named BRIDGE_SECRET_<NAME> and use: type <field> secret:<NAME> (see docs/windows.md, \"Signing in\").",
+    "url": "https://sfb-value.forgetraining.workers.dev/",
+    "title": "SEFB Donation Inventory",
+    "scrollY": 0,
+    "scrollX": 0,
+    "pageHeight": 636,
+    "pageWidth": 1358,
+    "layoutViewport": [
+      1358,
+      636
+    ],
+    "clientWidth": 1358,
+    "viewport": [
+      1358,
+      636
+    ],
+    "conditions": {
+      "mode": "windows",
+      "os": {
+        "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+        "how": "real"
+      },
+      "browser": {
+        "value": "Microsoft Edge 159.0.4402.55",
+        "how": "real"
+      },
+      "device": {
+        "value": "laptop-hd",
+        "how": "real"
+      },
+      "screen": {
+        "value": "1366x768",
+        "how": "real"
+      },
+      "window": {
+        "value": "1358x636",
+        "how": "real",
+        "state": "maximized",
+        "unit": "CSS px the page is drawn in"
+      },
+      "scale": {
+        "value": 100,
+        "how": "real",
+        "by": "Windows display settings"
+      },
+      "zoom": {
+        "value": 100,
+        "how": "real",
+        "by": "Edge (Ctrl +/-)"
+      },
+      "pixelRatio": {
+        "value": 1,
+        "how": "real"
+      },
+      "scrollbar": {
+        "value": 0,
+        "how": "real",
+        "unit": "CSS px taken from the window"
+      },
+      "contrast": {
+        "value": "off",
+        "how": "real",
+        "by": "Windows"
+      },
+      "colours": {
+        "value": "light",
+        "how": "real",
+        "theme": "Windows (light)"
+      },
+      "textSmoothing": {
+        "value": "cleartype",
+        "how": "real"
+      },
+      "allReal": true,
+      "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+    },
+    "device": "laptop-hd",
+    "ms": 15
+  }
+]

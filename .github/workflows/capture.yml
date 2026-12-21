@@ -18,9 +18,9 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: browser-bridge-results
-  cancel-in-progress: false
+# Runs do not wait on each other: any number can be queued and run at once. (A shared "concurrency" group
+# here would let GitHub drop a queued run without a word whenever a third one arrives.) Only the last step,
+# which adds this run's folder to the results branch, takes turns: see engine/publish.mjs.
 
 jobs:
   capture:
@@ -71,39 +71,7 @@ jobs:
           OUT_DIR="$GITHUB_WORKSPACE/out" node capture.mjs 2>&1 | tee "$GITHUB_WORKSPACE/out/run.log"
 
       - name: Publish results
+        # Adds results/<label>/ to the results branch. Other runs may be doing the same at this moment; the
+        # script takes turns by trying again, and fails this step if the results could not be published.
         if: always()
-        run: |
-          set -e
-          if ! printf '%s' "$RUN_LABEL" | grep -Eq '^[A-Za-z0-9._-]{1,80}$'; then
-            echo "Invalid label; refusing to publish."; exit 1
-          fi
-          if [ ! -f out/manifest.json ]; then
-            mkdir -p out
-            printf '{"label":"%s","status":"crashed","createdAt":"%s","note":"Engine exited before writing a manifest; see run.log"}\n' "$RUN_LABEL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > out/manifest.json
-            printf '# Run %s\n\nThe engine crashed before writing results. See run.log in this folder.\n' "$RUN_LABEL" > out/summary.md
-          fi
-          cp engine/prune.mjs /tmp/prune.mjs
-          rm -rf /tmp/bridge-out && mv out /tmp/bridge-out
-          git config user.name "browser-bridge"
-          git config user.email "browser-bridge@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin results >/dev/null 2>&1; then
-            git fetch --depth 1 origin results
-            git checkout -B results FETCH_HEAD
-          else
-            git checkout --orphan results
-            git rm -rf --quiet . || true
-            git clean -fdxq
-            printf '# results\n\nCapture output written by the capture workflow. One folder per run label.\n' > README.md
-            git add README.md
-          fi
-          mkdir -p results
-          rm -rf "results/$RUN_LABEL"
-          cp -r /tmp/bridge-out "results/$RUN_LABEL"
-          node /tmp/prune.mjs results
-          git add -A results
-          git commit -q -m "results: $RUN_LABEL" || echo "nothing to commit"
-          for i in 1 2 3; do
-            git push origin HEAD:results && break
-            git pull --rebase origin results || true
-            sleep 3
-          done
+        run: node engine/publish.mjs out

@@ -5,10 +5,10 @@ name: selftest
 
 on:
   pull_request:
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   push:
     branches: [main]
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       show_images:
@@ -68,6 +68,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Many runs publishing their results at the same moment (throwaway local repository)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-publish.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -94,6 +98,9 @@ jobs:
       - name: A whole session over its git channel (throwaway local repository), in real Edge
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Many runs publishing their results at the same moment, with Windows' git
+        working-directory: engine
+        run: node selftest-publish.mjs
 
   client:
     runs-on: ubuntu-24.04
@@ -105,7 +112,7 @@ jobs:
           node-version: 22
       - name: Client tests
         run: |
-          python3 -m py_compile client/bridge.py client/perceive.py
+          python3 -m py_compile client/bridge.py client/perceive.py client/check_runs.py
           python3 -m unittest client/test_bridge.py -v
       - name: iOS engine offline tests (images and report; the simulator itself runs in the ios workflow)
         run: |

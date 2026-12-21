@@ -79,7 +79,7 @@ and addresses the fourth with a working method (the expert brief) built into how
 | | |
 |---|---|
 | **Quick look** | One screenshot plus page text and metadata. Measured: ~75 seconds end to end. |
-| **Batch capture** | Many pages × desktop/tablet/phone × Chromium/WebKit (Safari engine)/Firefox in one run: full pages, readable tiles, and measurements (headings, SEO tags, structured data, links, image sharpness and alt text, rendered fonts/colors/sizes, form label wiring, axe-core accessibility scan, accessibility tree, optional link checks and Lighthouse). |
+| **Batch capture** | Many pages × desktop/tablet/phone × Chromium/WebKit (Safari engine)/Firefox in one run: full pages, readable tiles, and measurements (headings, SEO tags, structured data, links, image sharpness and alt text, rendered fonts/colors/sizes, form label wiring, axe-core accessibility scan, accessibility tree, optional link checks and Lighthouse). Any number of runs can be dispatched at once: they run side by side (GitHub starts up to 20 at a time on the free plan and queues the rest), each adds its own folder to the results branch, and a run GitHub cancels is said so in plain words (and queued again if it never started). |
 | **Live session** | A browser stays open and the AI acts in it: tap, swipe (real touch events in Chromium), scroll, type, hover, zoom, inspect an element's exact typography/contrast/tap-target size, watch motion (page loads, hover effects, menus opening, carousels: a filmstrip of the frames that changed, plus each animation's real settings read from the browser, with optional slow motion and reduced-motion emulation), record a live scroll (frames plus motion metrics: dropped frames, elements jumping, scroll snapping back) to catch bugs that only exist in motion, and inject CSS or HTML to preview proposed changes on the real page. Each response includes a screenshot and a numbered map of what's tappable on screen. Measured: ~70 s to start, ~5-6 s per round trip; several actions can share one round trip. |
 | **Perception** | `perceive.py` measures on the pixels what people describe in words ("bland," "doesn't blend," "cluttered"): palette, hue relationships, colorfulness (Hasler & Süsstrunk 2003 scale), tonal range, abrupt section seams vs smooth fades, visual density. Also builds before/after composites. |
 | **Expert brief** | Before critiquing, the AI captures the user's direction, profiles the site's genre, assembles the expert panel that genre calls for, gathers current standards, research, and live exemplars, and writes criteria. Every finding must cite a criterion, a source, and what was seen; anything else is labeled opinion. Every run requires `--brief FILE` or an explicit `--no-brief "reason"`. |
@@ -239,7 +239,9 @@ worker/                          "see": browser-bridge behind one link, for chat
 engine/capture.mjs               batch capture engine (Node, Playwright, axe-core)
 engine/session.mjs               live session runner
 engine/selftest.mjs              engine self-test against local pages with known motion (engine/test-pages/)
-engine/plan.mjs, prune.mjs       browser install planning, result pruning
+engine/plan.mjs                  browser install planning
+engine/publish.mjs               adds a run's folder to the `results` branch (many runs at once take turns), prunes old ones
+client/check_runs.py             dispatches several runs at once and confirms each finishes with its results
 .github/workflows/capture.yml    batch runs -> `results` branch
 .github/workflows/session.yml    live sessions -> `bs-<id>-cmd` / `bs-<id>-out` branches
 .github/workflows/ios.yml        iPhone Simulator runs

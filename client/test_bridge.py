@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 import sys
 import unittest
 
@@ -187,6 +188,166 @@ class WhereIsIt(unittest.TestCase):
         self.assertIn("failed to start: no Edge", self.where(status={"state": "failed", "error": "no Edge"}))
         self.assertIn("ended (idle timeout)", self.where(status={"state": "ended", "reason": "idle timeout"}))
         self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
+
+
+class FakeGitHub:
+    """Stands in for bridge.request: capture runs that end as a script says, and a results branch."""
+
+    def __init__(self, endings, results=()):
+        self.endings = list(endings)      # per dispatch: "success" | "dropped" (cancelled, never got a machine) | "stopped" (cancelled while working)
+        self.results = set(results)       # labels with a folder on the results branch
+        self.runs, self.dispatched, self.reruns = [], [], []
+
+    def __call__(self, token, method, path, body=None, accept=None, raw=False):
+        if method == "POST" and path.endswith("/dispatches"):
+            label = body["inputs"]["label"]
+            how = self.endings.pop(0) if self.endings else "success"
+            run = {"id": 100 + len(self.runs), "display_title": label, "status": "completed", "how": how, "run_attempt": 1,
+                   "conclusion": "success" if how == "success" else "cancelled", "html_url": f"https://github.test/runs/{100 + len(self.runs)}",
+                   "created_at": "2099-01-01T00:00:00Z"}
+            self.runs.insert(0, run)      # newest first, as GitHub lists them
+            self.dispatched.append(label)
+            if how == "success":
+                self.results.add(label)
+            return {}
+        if method == "POST" and path.endswith("/rerun"):
+            run = self.run(path.split("/")[-2])
+            self.reruns.append(run["id"])
+            run.update(status="queued", conclusion=None, run_attempt=run["run_attempt"] + 1)
+            return {}
+        if path.endswith("/jobs?per_page=50"):
+            how = self.run(path.split("/")[-2].split("?")[0])["how"]
+            return {"jobs": [] if how == "dropped" else [{"runner_id": 7, "steps": [{"name": "Capture"}]}]}
+        if "/actions/workflows/" in path and "/runs?" in path:
+            return {"workflow_runs": self.runs if "capture.yml" in path else []}
+        if "/actions/runs/" in path:
+            return self.run(path.rsplit("/", 1)[1])
+        if "/git/trees/" in path:
+            return {"tree": [{"type": "blob", "path": f"results/{l}/summary.md", "size": 20} for l in self.results]}
+        if "/contents/results/" in path:
+            return b"# summary\n"
+        raise AssertionError(f"unexpected request: {method} {path}")
+
+    def run(self, run_id):
+        return next(r for r in self.runs if str(r["id"]) == str(run_id))
+
+
+class CancelledRuns(unittest.TestCase):
+    """No run is lost quietly: a run GitHub cancels is said so in plain words, and queued again if it never started."""
+
+    def go(self, fn, endings=(), results=(), **kw):
+        import contextlib
+        import io
+        import tempfile
+        fake = FakeGitHub(endings, results)
+        saved = (bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S)
+        bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S = fake, 0, 0
+        ns = argparse.Namespace(no_wait=False, timeout=30, requeue=bridge.REQUEUE, include=None, all=False, no_requeue=False,
+                                out=tempfile.mkdtemp(), label="L1")
+        ns.__dict__.update(kw)
+        out, err = io.StringIO(), None
+        try:
+            with contextlib.redirect_stdout(out):
+                try:
+                    fn(fake, ns)
+                except bridge.BridgeError as e:
+                    err = str(e)
+        finally:
+            bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S = saved
+            shutil.rmtree(ns.out, ignore_errors=True)
+        return fake, out.getvalue(), err
+
+    def follow(self, fake, ns):
+        run = bridge.dispatch_and_follow("t", "o/r", bridge.WORKFLOW, "main", ns.label, "{}", ns, f"dispatched: {ns.label}")
+        if run is not None:
+            bridge.fetch_and_report("t", "o/r", ns.label, ns, run=run)
+            bridge.cancelled_is_an_error(run)
+
+    def test_a_run_dropped_from_the_queue_is_said_so_and_queued_again(self):
+        fake, out, err = self.go(self.follow, ["dropped", "success"])
+        self.assertIsNone(err)
+        self.assertEqual(fake.dispatched, ["L1", "L1"])
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("queued again: L1 (try 2 of 3)", out)
+        self.assertIn("finished: success", out)
+        self.assertIn("# summary", out)                         # the second run's results were fetched
+        self.assertIn("runs/101", out)                          # ...and it followed the new run, not the cancelled one again
+        self.assertEqual(out.count("runs/100"), 2)              # the cancelled run: once when followed, once when said
+
+    def test_dropped_every_time_ends_as_an_error_that_says_it_has_not_run(self):
+        fake, out, err = self.go(self.follow, ["dropped"] * 5)
+        self.assertEqual(len(fake.dispatched), 3)               # the first try and two more
+        self.assertIn("3 time(s) in a row", err)
+        self.assertIn("NOT run", err)
+        self.assertEqual(out.count("CANCELLED by GitHub before it started"), 3)
+
+    def test_requeue_0_only_reports(self):
+        fake, out, err = self.go(self.follow, ["dropped", "success"], requeue=0)
+        self.assertEqual(len(fake.dispatched), 1)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("NOT run", err)
+
+    def test_a_run_stopped_while_working_is_said_so_and_not_queued_again(self):
+        fake, out, err = self.go(self.follow, ["stopped"], results=["L1"])
+        self.assertEqual(len(fake.dispatched), 1)
+        self.assertIn("CANCELLED while it was working", out)
+        self.assertIn("Not queued again", out)
+        self.assertIn("CANCELLED", err)                         # and the command ends as an error, even with partial results
+
+    def test_no_wait_dispatches_once_and_does_not_look(self):
+        fake, out, err = self.go(self.follow, ["dropped"], no_wait=True)
+        self.assertEqual((len(fake.dispatched), err), (1, None))
+        self.assertNotIn("CANCELLED", out)
+
+    def status(self, fake, ns):
+        fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+        fake.dispatched.clear()
+        bridge.cmd_status("t", "o/r", ns)
+
+    def test_status_says_a_dropped_run_was_cancelled_and_queues_it_again(self):
+        fake, out, err = self.go(self.status, ["dropped"])
+        self.assertIn("L1: CANCELLED by GitHub before it started", out)
+        self.assertIn("produced nothing", out)
+        self.assertIn("Queued it again with the same settings", out)
+        self.assertEqual(fake.reruns, [100])
+        self.assertEqual(fake.dispatched, [])
+
+    def test_status_no_requeue_only_reports(self):
+        fake, out, err = self.go(self.status, ["dropped"], no_requeue=True)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("NOT been queued again", out)
+        self.assertEqual(fake.reruns, [])
+
+    def test_status_stops_queueing_again_after_two_reruns(self):
+        def thrice(fake, ns):
+            fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+            fake.runs[0]["run_attempt"] = 3
+            bridge.cmd_status("t", "o/r", ns)
+        fake, out, err = self.go(thrice, ["dropped"])
+        self.assertIn("NOT been queued again", out)
+        self.assertEqual(fake.reruns, [])
+
+    def test_status_of_other_states(self):
+        fake, out, err = self.go(self.status, ["success"])
+        self.assertIn("L1: finished (success)", out)
+        fake, out, err = self.go(self.status, ["stopped"])
+        self.assertIn("CANCELLED while it was working", out)
+        self.assertEqual(fake.reruns, [])
+        fake, out, err = self.go(lambda f, ns: bridge.cmd_status("t", "o/r", ns))
+        self.assertIn("No run titled 'L1' found", out)
+
+    def test_fetch_with_nothing_to_fetch_says_what_became_of_the_run(self):
+        def fetch(fake, ns):
+            fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+            bridge.cmd_fetch("t", "o/r", ns)
+        fake, out, err = self.go(fetch, ["dropped"])
+        self.assertIn("No result files for this label", out)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("Queued it again", out)
+        self.assertIn("No results for 'L1'", err)
+        fake, out, err = self.go(fetch, ["success"])
+        self.assertIsNone(err)
+        self.assertIn("# summary", out)
 
 
 if __name__ == "__main__":

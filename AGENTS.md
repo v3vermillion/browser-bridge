@@ -93,7 +93,9 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 
 ## Reading results efficiently
 
-- Batch runs: read `summary.md` first; download only what you need with `fetch LABEL --include GLOB`
+- Batch runs can be dispatched several at once (`run ... --no-wait`, then `status LABEL` / `fetch LABEL`);
+  each has its own folder. `status` says in plain words whether a run is waiting, running, finished or
+  cancelled. Read `summary.md` first; download only what you need with `fetch LABEL --include GLOB`
   (`'*/tiles/*'` for readable detail, `'*/forms.json'`, `'*/a11y.json'`, `'*/styles.json'`, ...).
 - Sessions: each action returns a screenshot (and `observe` returns a numbered element map). Look at
   the images before making visual claims.
@@ -140,6 +142,9 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | `HTTP 422` on run/session | Actions disabled, or the workflow isn't on the branch used. |
 | Session never becomes ready | The client reports a failed session run with its link within ~15 s; otherwise check the repo's Actions tab (workflow "session") for a slow browser install or an unreachable URL. Unused sessions close themselves after the idle timeout. |
 | "Element N is not in the current map" | The page changed; `observe` again and use the new numbers. |
+| `CANCELLED by GitHub before it started` | GitHub dropped the run from a queue: it got no machine and produced nothing. `run` and `ios` say so and queue it again by themselves (up to twice; `--requeue N`); so do `status LABEL` and `fetch LABEL` for runs started with `--no-wait` (`--no-requeue` to only report). Batch runs don't wait on each other, so dispatch as many at once as you need. |
+| `CANCELLED while it was working` | Someone pressed Cancel in the Actions tab, or GitHub stopped the machine. Results may be missing or incomplete; it is not queued again. Run the same command again if still wanted. |
+| "Publish results" step failed: `Results for LABEL were NOT published` | The run worked but its folder could not be added to the results branch after 20 tries (the reason is in that line). Usually a permission: repo Settings -> Actions -> General -> Workflow permissions -> "Read and write". Run it again. |
 | Variant `status: error` in a batch run | Read `summary.md`; `error-state.jpg` shows what the browser saw. |
 | Page looks half-empty | Content appears on scroll or after a delay: `scroll`/`frames` in a session, or raise `waitMs`. |
 | Need to see an animation (on load, hover, menu, carousel) | `session do watch load`, `watch hover N`, `watch tap N`, or `watch 5s`; look at `filmstrip.jpg` and read the animation list. Screenshots from other actions finish animations instantly, so they never show one in progress. See docs/sessions.md "Motion". |

@@ -14,7 +14,8 @@ Commands:
   check                         verify token, repo access, and workflow
   run JOB|--url URL [...]       dispatch a capture, wait, download summary
                                 (needs --brief FILE or --no-brief "reason")
-  status LABEL                  show the run's state
+  status LABEL                  show the run's state; a run GitHub cancelled before it started is said so
+                                and queued again (run and ios do the same while they wait)
   fetch LABEL [--include GLOB]  download result files (default: summaries only)
   list                          list result labels on the results branch
   ios [--url URL] [--steps F]   real iPhone Safari (iOS Simulator): real keyboard, address bar, notch,
@@ -61,6 +62,9 @@ API = os.environ.get("BRIDGE_API", "https://api.github.com").rstrip("/")
 WORKFLOW = os.environ.get("BRIDGE_WORKFLOW", "capture.yml")
 IOS_WORKFLOW = os.environ.get("BRIDGE_IOS_WORKFLOW", "ios.yml")
 RESULTS_BRANCH = "results"
+REQUEUE = 2          # how many times a run that GitHub cancelled before it started is queued again
+FIND_EVERY_S = 5     # how often to look for a run that was just dispatched
+WAIT_EVERY_S = 8     # how often to look at a run that is in progress
 LABEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 
 
@@ -137,15 +141,15 @@ def default_branch(token, repo):
     return request(token, "GET", f"/repos/{repo}").get("default_branch", "main")
 
 
-def find_run(token, repo, label, since, wait_s=120, workflow=None):
+def find_run(token, repo, label, since, wait_s=120, workflow=None, skip=()):
     deadline = time.time() + wait_s
     while time.time() < deadline:
         runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{workflow or WORKFLOW}/runs?event=workflow_dispatch&per_page=30")
         for r in runs.get("workflow_runs", []):
             created = dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
-            if r.get("display_title") == label and created >= since - dt.timedelta(minutes=2):
+            if r.get("display_title") == label and r["id"] not in skip and created >= since - dt.timedelta(minutes=2):
                 return r
-        time.sleep(5)
+        time.sleep(FIND_EVERY_S)
     raise BridgeError(f"Dispatched, but no run titled '{label}' appeared within {wait_s}s. Check the repo's Actions tab.")
 
 
@@ -174,7 +178,84 @@ def wait_for(token, repo, run, timeout_s):
             last_note = elapsed
         if elapsed > timeout_s:
             raise BridgeError(f"Still running after {timeout_s}s. Check later with: status {run['display_title']}  ({run['html_url']})")
-        time.sleep(8)
+        time.sleep(WAIT_EVERY_S)
+
+
+# ----- runs that GitHub cancelled
+# GitHub can end a run as "cancelled" without it ever getting a machine: it was dropped from a queue. Such a
+# run did no work and left no results, so it is always safe to queue again. A run cancelled while it was
+# working is different: someone pressed Cancel in the Actions tab, or GitHub stopped the machine.
+def never_started(token, repo, run):
+    """True when the run was cancelled before any machine picked it up."""
+    try:
+        jobs = request(token, "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=50").get("jobs", [])
+    except BridgeError:
+        return False
+    return not any(j.get("runner_id") or j.get("runner_name") or j.get("steps") for j in jobs)
+
+
+def dispatch_and_follow(token, repo, workflow, ref, label, job_json, args, said):
+    """Start a run and wait for it to end; returns the finished run (None with --no-wait).
+
+    No run is lost quietly: one that GitHub cancelled before it started is said so and queued again, up to
+    --requeue times. One cancelled while it was working is said so too and left for the caller to report."""
+    seen = set()
+    again = max(0, getattr(args, "requeue", REQUEUE))
+    for attempt in range(again + 1):
+        since = dt.datetime.now(dt.timezone.utc)
+        resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches",
+                       body={"ref": ref, "inputs": {"label": label, "job": job_json}})
+        print(said if attempt == 0 else f"queued again: {label} (try {attempt + 1} of {again + 1})", flush=True)
+        run = None
+        if isinstance(resp, dict) and resp.get("workflow_run_id"):
+            run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
+        if args.no_wait:
+            return None
+        run = run or find_run(token, repo, label, since, workflow=workflow, skip=seen)
+        print(f"run: {run['html_url']}")
+        run = wait_for(token, repo, run, args.timeout)
+        if run["conclusion"] != "cancelled":
+            print(f"finished: {run['conclusion']}")
+            return run
+        seen.add(run["id"])
+        if not never_started(token, repo, run):
+            print(f"CANCELLED while it was working: someone pressed Cancel in the Actions tab, or GitHub stopped the "
+                  f"machine. Results may be missing or incomplete. Not queued again: run the same command again if "
+                  f"you still want it.  {run['html_url']}")
+            return run
+        print(f"CANCELLED by GitHub before it started: it got no machine and produced nothing.  {run['html_url']}")
+    raise BridgeError(f"GitHub cancelled '{label}' before it started, {again + 1} time(s) in a row. It has NOT run and "
+                      f"there are no results. Run the same command again in a few minutes.")
+
+
+def rerun(token, repo, run):
+    """Queue a finished run again with the settings it had. Returns True if GitHub accepted."""
+    try:
+        request(token, "POST", f"/repos/{repo}/actions/runs/{run['id']}/rerun")
+        return True
+    except BridgeError:
+        return False
+
+
+def what_became_of(token, repo, label, requeue=True):
+    """Plain words on the latest run with this label, or None if there is none. A run GitHub cancelled before
+    it started is queued again (unless requeue is False, or it has already been queued again twice)."""
+    run = latest_run_for_label(token, repo, label)
+    if not run:
+        return None
+    url = run.get("html_url", "")
+    if run["status"] != "completed":
+        waiting = run["status"] in ("queued", "waiting", "pending", "requested")
+        return f"{label}: {'waiting for a machine' if waiting else 'running'} ({run['status']})  {url}"
+    if run["conclusion"] != "cancelled":
+        return f"{label}: finished ({run['conclusion']})  {url}"
+    if not never_started(token, repo, run):
+        return (f"{label}: CANCELLED while it was working (someone pressed Cancel in the Actions tab, or GitHub stopped "
+                f"the machine). Results may be missing or incomplete. Run the same command again if you still want it.  {url}")
+    said = f"{label}: CANCELLED by GitHub before it started. It got no machine and produced nothing."
+    if requeue and run.get("run_attempt", 1) <= REQUEUE and rerun(token, repo, run):
+        return f"{said} Queued it again with the same settings; check with: status {label}  {url}"
+    return f"{said} It has NOT been queued again: run the same command again.  {url}"
 
 
 def result_files(token, repo, label):
@@ -317,33 +398,37 @@ def cmd_run(token, repo, args):
     if len(job_json) > 60000:
         raise BridgeError("Job JSON is too large for a workflow input; split it into smaller jobs.")
     ref = args.ref or default_branch(token, repo)
-    since = dt.datetime.now(dt.timezone.utc)
-    resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{WORKFLOW}/dispatches",
-                   body={"ref": ref, "inputs": {"label": label, "job": job_json}})
-    print(f"dispatched: {label}")
-    run = None
-    if isinstance(resp, dict) and resp.get("workflow_run_id"):
-        run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
-    if args.no_wait:
+    run = dispatch_and_follow(token, repo, WORKFLOW, ref, label, job_json, args, f"dispatched: {label}")
+    if run is None:
         print(f"not waiting. Later: python3 bridge.py status {label}  /  fetch {label}")
         return
-    run = run or find_run(token, repo, label, since)
-    print(f"run: {run['html_url']}")
-    run = wait_for(token, repo, run, args.timeout)
-    print(f"finished: {run['conclusion']}")
-    fetch_and_report(token, repo, label, args)
+    fetch_and_report(token, repo, label, args, run=run)
+    cancelled_is_an_error(run)
 
 
-def fetch_and_report(token, repo, label, args):
+def cancelled_is_an_error(run):
+    if run.get("conclusion") == "cancelled":
+        raise BridgeError("This run was CANCELLED while it was working (see above); what was fetched may be incomplete.")
+
+
+def fetch_and_report(token, repo, label, args, run=None):
+    """Download and print a run's results. `run` is the finished run when the caller has just waited for it;
+    without it (the fetch command) the latest run with this label is looked up when there is nothing to fetch."""
     out_dir = os.path.join(args.out, label)
     try:
         files = result_files(token, repo, label)
     except BridgeError as e:
+        files = None
         print(f"no results to fetch: {e}")
-        return
     if not files:
-        print("No result files for this label (the run may have failed before publishing). Check the run page.")
-        return
+        if files is not None:
+            print("No result files for this label.")
+        if run is None:
+            said = what_became_of(token, repo, label, requeue=not getattr(args, "no_requeue", False))
+            print(said or f"No run titled '{label}' was found either.")
+        elif run.get("conclusion") != "cancelled":
+            print(f"The run finished ({run.get('conclusion')}) without publishing: see its \"Publish results\" step.  {run.get('html_url', '')}")
+        raise BridgeError(f"No results for '{label}'.")
     chosen = select(files, args.include, args.all)
     saved = download(token, repo, label, chosen, out_dir)
     summary = os.path.join(out_dir, "summary.md")
@@ -401,26 +486,18 @@ def cmd_ios(token, repo, args):
     if len(job_json) > 60000:
         raise BridgeError("Job JSON is too large for a workflow input.")
     ref = args.ref or default_branch(token, repo)
-    since = dt.datetime.now(dt.timezone.utc)
-    resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{IOS_WORKFLOW}/dispatches",
-                   body={"ref": ref, "inputs": {"label": label, "job": job_json}})
-    print(f"dispatched iOS run: {label} (a macOS runner boots an iPhone Simulator: expect ~4-8 minutes)")
-    run = None
-    if isinstance(resp, dict) and resp.get("workflow_run_id"):
-        run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
-    if args.no_wait:
+    run = dispatch_and_follow(token, repo, IOS_WORKFLOW, ref, label, job_json, args,
+                              f"dispatched iOS run: {label} (a macOS runner boots an iPhone Simulator: expect ~4-8 minutes)")
+    if run is None:
         print(f"not waiting. Later: python3 bridge.py status {label}  /  fetch {label} --include 'shots/*'")
         return
-    run = run or find_run(token, repo, label, since, workflow=IOS_WORKFLOW)
-    print(f"run: {run['html_url']}")
-    run = wait_for(token, repo, run, args.timeout)
-    print(f"finished: {run['conclusion']}")
     if not args.include and not args.all:
         args.include = ["summary.md", "manifest.json", "shots/*", "*/filmstrip.jpg"]
-    fetch_and_report(token, repo, label, args)
+    fetch_and_report(token, repo, label, args, run=run)
     summary = os.path.join(args.out, label, "summary.md")
     if os.path.exists(summary):
         print("\n" + open(summary).read())
+    cancelled_is_an_error(run)
 
 
 def cmd_fetch(token, repo, args):
@@ -428,11 +505,8 @@ def cmd_fetch(token, repo, args):
 
 
 def cmd_status(token, repo, args):
-    run = latest_run_for_label(token, repo, args.label)
-    if not run:
-        print(f"No run titled '{args.label}' found.")
-        return
-    print(f"{args.label}: {run['status']} / {run['conclusion']}  {run['html_url']}")
+    said = what_became_of(token, repo, args.label, requeue=not args.no_requeue)
+    print(said or f"No run titled '{args.label}' found.")
 
 
 def cmd_list(token, repo, args):
@@ -1078,6 +1152,8 @@ def main():
     r.add_argument("--label")
     r.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     r.add_argument("--no-wait", action="store_true")
+    r.add_argument("--requeue", type=int, default=REQUEUE, metavar="N",
+                   help=f"queue the run again up to N times if GitHub cancels it before it starts (default {REQUEUE}; 0 = never)")
     r.add_argument("--timeout", type=int, default=1200, help="seconds to wait (default 1200)")
     r.add_argument("--include", action="append", help="glob of result files to download after the run")
     r.add_argument("--all", action="store_true")
@@ -1086,11 +1162,13 @@ def main():
     r.add_argument("--no-brief", metavar="REASON", help='run without a brief, stating why (e.g. "quick look at wording")')
     s = sub.add_parser("status")
     s.add_argument("label")
+    s.add_argument("--no-requeue", action="store_true", help="only report; do not queue again a run GitHub cancelled before it started")
     f = sub.add_parser("fetch")
     f.add_argument("label")
     f.add_argument("--include", action="append", help="glob relative to the run folder; repeatable")
     f.add_argument("--all", action="store_true")
     f.add_argument("--out", default="bridge-results")
+    f.add_argument("--no-requeue", action="store_true", help="do not queue again a run GitHub cancelled before it started")
     sub.add_parser("list")
     io = sub.add_parser("ios", help="real iPhone Safari in the iOS Simulator (docs/ios.md)")
     io.add_argument("--url", help="page to open (omit to run the keyboard probe on the built-in test page)")
@@ -1103,6 +1181,8 @@ def main():
     io.add_argument("--label")
     io.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     io.add_argument("--no-wait", action="store_true")
+    io.add_argument("--requeue", type=int, default=REQUEUE, metavar="N",
+                    help="queue the run again up to N times if GitHub cancels it before it starts (0 = never)")
     io.add_argument("--timeout", type=int, default=1800)
     io.add_argument("--include", action="append")
     io.add_argument("--all", action="store_true")

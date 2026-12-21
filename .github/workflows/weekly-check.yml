@@ -6,6 +6,8 @@
 #   works again it closes that issue. GitHub emails the repo owner about the issue.
 # - Also runs on pull requests that change the check itself, without touching issues.
 # - No secrets, no session branches. New capabilities add an item to engine/weekly-check.mjs.
+# - It also dispatches several capture runs at the same moment (Linux and Windows) and confirms each one
+#   finishes with its results: client/check_runs.py. Their small result folders are cleaned up like any other.
 # Note: GitHub pauses scheduled workflows in a repository with no activity for 60 days, and emails before doing so.
 name: weekly-check
 
@@ -14,7 +16,7 @@ on:
     - cron: "23 5 * * 1"
   workflow_dispatch:
   pull_request:
-    paths: ["engine/weekly-check.mjs", ".github/workflows/weekly-check.yml"]
+    paths: ["engine/weekly-check.mjs", ".github/workflows/weekly-check.yml", ".github/workflows/capture.yml", "engine/publish.mjs", "client/check_runs.py"]
 
 permissions:
   contents: read
@@ -73,8 +75,31 @@ jobs:
           name: report-${{ matrix.image }}
           path: report/
 
+  # Runs dispatched at the same moment must each finish with their results (none dropped from a queue, none
+  # failing to publish). The runs use this branch's workflow, so a pull request tests its own changes.
+  runs-at-once:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      actions: write     # to dispatch the capture runs and read how they ended
+      contents: read     # to read the results branch
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Dispatch two Linux and two Windows runs at once and wait for all four
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRIDGE_REPO: ${{ github.repository }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: python3 client/check_runs.py --ref "$REF" --linux 2 --windows 2 --report report/report-runs-at-once.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: report-runs-at-once
+          path: report/
+
   tell:
-    needs: check
+    needs: [check, runs-at-once]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -89,7 +114,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RESULT: ${{ needs.check.result }}
+          RESULT: ${{ needs.check.result == 'success' && needs.runs-at-once.result == 'success' && 'success' || 'failure' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           TITLE="Weekly self-check: something broke"

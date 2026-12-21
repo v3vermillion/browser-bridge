@@ -84,38 +84,6 @@ jobs:
       - name: Publish results
         # Same results branch and layout as the capture workflow, so `bridge.py fetch LABEL` works.
         if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
-        run: |
-          set -e
-          if ! printf '%s' "$RUN_LABEL" | grep -Eq '^[A-Za-z0-9._-]{1,80}$'; then
-            echo "Invalid label; refusing to publish."; exit 1
-          fi
-          if [ ! -f out/manifest.json ]; then
-            mkdir -p out
-            printf '{"label":"%s","kind":"ios","status":"crashed","createdAt":"%s","note":"Engine exited before writing a manifest; see run.log"}\n' "$RUN_LABEL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > out/manifest.json
-            printf '# iOS run %s\n\nThe engine crashed before writing results. See run.log in this folder.\n' "$RUN_LABEL" > out/summary.md
-          fi
-          cp engine/prune.mjs "$RUNNER_TEMP/prune.mjs"
-          rm -rf "$RUNNER_TEMP/bridge-out" && mv out "$RUNNER_TEMP/bridge-out"
-          git config user.name "browser-bridge"
-          git config user.email "browser-bridge@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin results >/dev/null 2>&1; then
-            git fetch --depth 1 origin results
-            git checkout -B results FETCH_HEAD
-          else
-            git checkout --orphan results
-            git rm -rf --quiet . || true
-            git clean -fdxq
-            printf '# results\n\nCapture output written by the capture and ios workflows. One folder per run label.\n' > README.md
-            git add README.md
-          fi
-          mkdir -p results
-          rm -rf "results/$RUN_LABEL"
-          cp -r "$RUNNER_TEMP/bridge-out" "results/$RUN_LABEL"
-          node "$RUNNER_TEMP/prune.mjs" results
-          git add -A results
-          git commit -q -m "results: $RUN_LABEL" || echo "nothing to commit"
-          for i in 1 2 3; do
-            git push origin HEAD:results && break
-            git pull --rebase origin results || true
-            sleep 3
-          done
+        env:
+          PUBLISH_KIND: ios
+        run: node engine/publish.mjs out

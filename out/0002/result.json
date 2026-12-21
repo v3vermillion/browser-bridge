@@ -1,0 +1,106 @@
+{
+  "seq": 2,
+  "action": "type",
+  "ok": true,
+  "files": [
+    "changed.jpg"
+  ],
+  "screen": {
+    "changed": "part",
+    "box": [
+      424,
+      0,
+      488,
+      752
+    ],
+    "of": [
+      1912,
+      948
+    ],
+    "since": 1,
+    "note": "changed.jpg is the part of the window that changed since step 1 (x, y, width, height in picture pixels: 424, 0, 488, 752); \"observe\" gives the whole window"
+  },
+  "url": "https://en.wikipedia.org/wiki/Web_browser",
+  "title": "Web browser - Wikipedia",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 6362,
+  "pageWidth": 1897,
+  "layoutViewport": [
+    1912,
+    948
+  ],
+  "clientWidth": 1897,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1912,
+    948
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "desktop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1912x948",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 100,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 2,
+  "device": "desktop",
+  "ms": 1091
+}

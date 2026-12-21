@@ -1,6 +1,6 @@
 {
   "id": "wintime-b1",
-  "state": "ready",
+  "state": "ended",
   "config": {
     "device": "laptop",
     "browser": "edge",
@@ -17,7 +17,7 @@
   "startedAt": "2026-12-21T18:00:01.967Z",
   "endsAt": "2026-12-21T18:10:01.967Z",
   "lastSeq": 0,
-  "updatedAt": "2026-12-21T18:00:18.629Z",
+  "updatedAt": "2026-12-21T18:01:21.326Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
@@ -85,5 +85,6 @@
     "allReal": true,
     "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype"
   },
-  "readyAfterMs": 16662
+  "readyAfterMs": 16662,
+  "reason": "idle timeout"
 }

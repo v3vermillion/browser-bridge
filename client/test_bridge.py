@@ -220,6 +220,7 @@ class GitFallback(unittest.TestCase):
         os.environ["TMPDIR"] = self.tmp.name
         tempfile.tempdir = None
         self.calls = []
+        self.wait, bridge.PUSH_AGAIN_S = bridge.PUSH_AGAIN_S, 0
 
         def fake(token, method, path, body=None, **kw):
             self.calls.append((method, path))
@@ -237,6 +238,7 @@ class GitFallback(unittest.TestCase):
 
     def tearDown(self):
         bridge.request = self.old[0]
+        bridge.PUSH_AGAIN_S = self.wait
         os.chdir(self.old[1])
         os.environ.clear()
         os.environ.update(self.old[2])
@@ -245,6 +247,31 @@ class GitFallback(unittest.TestCase):
 
     def origin_git(self, *a):
         return subprocess.run(["git", "--git-dir", self.origin, *a], capture_output=True, text=True)
+
+    def refuse_pushes(self, times):
+        """GitHub (the throwaway repository) refuses the next pushes, as a busy proxy or a dropped connection would."""
+        hook = os.path.join(self.origin, "hooks", "pre-receive")
+        left = os.path.join(self.tmp.name, "refusals-left")
+        with open(left, "w") as fh:
+            fh.write(str(times))
+        with open(hook, "w") as fh:
+            fh.write(f'#!/bin/sh\nn=$(cat "{left}")\nif [ "$n" -gt 0 ]; then echo $((n-1)) > "{left}"; echo "busy, try again" >&2; exit 1; fi\n')
+        os.chmod(hook, 0o755)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in for a refusing server is a shell hook")
+    def test_a_push_that_is_refused_or_lost_is_sent_again(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t5", st)
+        ch.create("0" * 40, {"brief.md": b"# brief"})
+        self.refuse_pushes(2)
+        ch.add("cmd/0001.json", b'{"action":"observe"}', "cmd 1: observe")
+        self.assertEqual(self.origin_git("show", "bs-t5-cmd:cmd/0001.json").stdout, '{"action":"observe"}')
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t5-cmd").stdout.strip(), "2")   # sent once, not twice
+        self.refuse_pushes(99)
+        with self.assertRaises(bridge.BridgeError) as e:
+            ch.add("cmd/0002.json", b'{"action":"end"}', "cmd 2: end")
+        self.assertIn("busy, try again", str(e.exception))                                          # the reason, not just "failed"
+        self.assertNotEqual(self.origin_git("show", "bs-t5-cmd:cmd/0002.json").returncode, 0)
 
     def test_branch_and_commands_travel_by_git_when_the_api_refuses(self):
         st = {}

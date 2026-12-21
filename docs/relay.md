@@ -10,7 +10,8 @@ passes through it sealed, so:
 
 - **nothing public holds the session**: not the repository, its branches, the Actions tab or the run's log;
 - **the relay cannot read it either**: it passes frames it has no key for, and keeps them only in memory;
-- **a step takes a fraction of a second** instead of several, because nothing is committed, pushed or polled.
+- **a step takes about one to three seconds** instead of four to ten, because nothing is committed, pushed or
+  polled (measured below).
 
 The repository stays public, so runs stay free on every system.
 
@@ -39,8 +40,8 @@ still works and still keeps the value out of results).
 
 ## A machine kept warm
 
-Most of the wait for a session is GitHub finding a machine and setting it up (about 40 s on Linux, 55 s on
-Windows). `session warm` does that ahead of need:
+Most of the wait for a session is GitHub finding a machine and setting it up (about 40 s on Linux, 45 to 50 s
+on Windows). Measured with a warm machine: 8.6 s on Linux and 16.5 s on Windows instead. `session warm` does that ahead of need:
 
 ```
 python3 bridge.py session warm                  # or: --os windows, --browser firefox, --minutes 15
@@ -53,6 +54,51 @@ itself. Publicly it is a run with a random name and its kind; which session clai
 If no machine is waiting, or the waiting one does not answer within 20 s, a fresh one is started as usual. Warm
 it when a session is likely (for example while the brief is being written), not routinely: an unclaimed machine
 is a few minutes of GitHub's free runner time spent on nothing.
+
+## Measured
+
+On GitHub's machines, through the deployed relay, with the client in an AI chat's sandbox (so every request
+also crosses that sandbox's proxy). December 2026; the same page (a Wikipedia article) and the same steps on
+each; one session per column, so treat the figures as indicative. Seconds, from giving the command to having
+the result and its pictures on disk.
+
+| | Linux, public git | Linux, relay | Windows + Edge, public git | Windows + Edge, relay |
+|---|---|---|---|---|
+| Start (command to first screen and element map) | 45-49 | 36-38 | 51 | 45 |
+| Start, taking a machine warmed ahead (`session warm`) | - | 8.6 | - | 16.5 |
+| `observe` (whole window + numbered map) | 4.8-6.6 | 0.8 | 3.8 | 0.7 |
+| Type into a field | 6.1 | 1.0 | 6.4 | 1.5 |
+| Scroll | 6.2-7.2 | 1.8 | 5.5 | 1.4 |
+| Two actions in one command (scroll, observe) | 6.4-7.7 | 2.1 | 7.6 | 1.6 |
+| Open another page | 7.7-10.6 | 2.9 | 9.1 | 2.8 |
+| End | 4.3 | 0.5 | 4.7 | 0.7 |
+
+What the figures say:
+
+- A step is about four times faster, and what is left is mostly the action itself (loading, drawing, taking
+  the picture) plus one trip through the relay. With client, relay and machine on one computer the same steps
+  take 0.15 to 0.9 s, so the rest is distance.
+- That is still not how a hand feels. Anything where timing matters (typing rhythm, a menu that opens on
+  hover, a drag) is done on the machine at a person's pace in one step: `human ...` (docs/sessions.md).
+- Starting is only a little faster by itself: nearly all of it is GitHub finding and preparing a machine.
+  A machine warmed ahead removes most of that wait.
+
+**Nothing public held the session.** A private session opened a Wikipedia article chosen because nothing in
+the repository mentions it, typed a made-up phrase into its search box, scrolled, opened a second article and
+ended (7 steps, 19 files returned). Afterwards everything public was searched for the two addresses, the
+articles' distinctive words, the typed phrase and the returned files:
+
+| Searched | Found |
+|---|---|
+| GitHub's code search over the repository | 0 |
+| The files of all 29 branches (none was created for the session; no commit was made anywhere while it ran) | 0 |
+| The 19 returned files (pictures, element maps, text) against every object in the repository | 0 |
+| The run's records in the Actions tab (run, job, step names; no artifacts) | 0 |
+| The run's complete log (465 lines; also searched for picture data) | 0 |
+
+What the public can see of that session is its random name, `{"channel": "relay", "browser": "chromium"}`,
+when it ran, and these log lines: `connected to the private relay; waiting for the client`, `session ready`,
+`step 1 done` ... `step 7 done`, `session ended: ended by client`.
 
 ## What is still visible, and to whom
 

@@ -73,6 +73,7 @@ RESULTS_BRANCH = "results"
 REQUEUE = 2          # how many times a run that GitHub cancelled before it started is queued again
 FIND_EVERY_S = 5     # how often to look for a run that was just dispatched
 WAIT_EVERY_S = 8     # how often to look at a run that is in progress
+PUSH_AGAIN_S = 1.5   # wait before sending a refused or lost git push again (longer each time)
 LABEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 
 
@@ -656,7 +657,8 @@ class GitPusher:
         """Adds files ({path: bytes}) to the branch in one commit and pushes it. Returns the new commit."""
         if parent and not self._have(parent):
             parent = self._tip(branch)
-        for attempt in range(2):
+        why = ""
+        for attempt in range(4):
             fd, index = tempfile.mkstemp(prefix="bridge-index-")
             os.close(fd)
             os.remove(index)
@@ -674,12 +676,17 @@ class GitPusher:
             r = self._remote(["push", "-q", self.remote, f"{sha}:refs/heads/{branch}"])
             if r.returncode == 0:
                 return sha
-            # someone else moved the branch (or it already existed): build on what is there, once
-            tip = self._tip(branch) if attempt == 0 else None
-            if not tip or tip == parent:
-                raise BridgeError(f"git push to {branch} failed: {_one_line(r.stderr.decode(errors='replace'))}")
-            parent = tip
-        raise BridgeError(f"git push to {branch} failed.")
+            why = " | ".join(l.strip() for l in r.stderr.decode(errors="replace").splitlines() if l.strip())[-300:]
+            if attempt == 3:
+                break
+            time.sleep(PUSH_AGAIN_S * (attempt + 1))
+            tip = self._tip(branch)
+            if tip == sha:
+                return sha           # the push arrived although git reported an error (a connection cut off after it)
+            if tip and tip != parent:
+                parent = tip         # someone else moved the branch (or it already existed): build on what is there
+            # otherwise the push did not arrive (a busy proxy, a dropped connection): send the same commit again
+        raise BridgeError(f"git push to {branch} failed: {why}")
 
     def delete(self, branches):
         r = self._remote(["push", "-q", self.remote] + [f":refs/heads/{b}" for b in branches])

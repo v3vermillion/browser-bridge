@@ -238,7 +238,10 @@ async function main() {
   const bad = [];
   for (const name of await fs.readdir(wfDir)) {
     const text = await fs.readFile(path.join(wfDir, name), 'utf8');
-    const usesSecrets = /\$\{\{\s*secrets\.(?!GITHUB_TOKEN)|toJSON\(secrets\)|bridge-signin/i.test(text.replace(/^\s*#.*$/gm, ''));
+    // A secret anywhere in an expression counts, unless that expression hands it over only when the run was
+    // not started by a pull request (github.event_name != 'pull_request' && secrets.NAME).
+    const code = text.replace(/^\s*#.*$/gm, '').replace(/github\.event_name != 'pull_request' && secrets\.\w+/g, 'guarded');
+    const usesSecrets = /\bsecrets\.(?!GITHUB_TOKEN)\w|toJSON\(secrets\)|bridge-signin/i.test(code);
     const outsiders = /^\s*(pull_request|pull_request_target|issue_comment|issues|fork|workflow_run|discussion\w*)\s*:/m.test(text) || /^on:\s*\[?[^\n]*(pull_request|issue_comment)/m.test(text);
     if (usesSecrets && outsiders) bad.push(name);
     if (/pull_request_target/.test(text)) bad.push(`${name} (pull_request_target)`);

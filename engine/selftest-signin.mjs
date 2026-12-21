@@ -44,6 +44,7 @@ function site(set) {
       return;
     }
     // The account page shows the name back, as sites do: as text, and in a field.
+    if (u.pathname === '/links') return send(200, pageHtml('Links', `<h1>Links</h1><p><a id="tok" href="/share/${set.token}-readable">Your share link</a></p>`));
     if (u.pathname === '/account') return signedIn ? send(200, pageHtml('Your account', `<h1>Your account</h1><p id="hello">Signed in as ${set.user}</p><label>Contact email <input id="email" value="${set.user}"></label><p>Orders: 3</p><script>localStorage.setItem('seen','yes')</script>`)) : send(303, '', { Location: '/login' });
     // Name first, password on the next screen.
     if (u.pathname === '/step1') return send(200, pageHtml('Sign in', `<h1>Sign in</h1><form method="get" action="/step2"><label>Email <input id="user" name="who" type="email"></label><button>Next</button></form>`));
@@ -92,9 +93,16 @@ async function child() {
     facts.fieldIsDots = (await value(`getComputedStyle(document.querySelector('#email')).webkitTextSecurity`)) === 'disc';
     r = await run({ action: 'zoom', selector: '#hello' });
     facts.greetingPicture = path.join(out, String(seq).padStart(4, '0'), 'zoom.jpg');
-    r = await run({ action: 'evaluate', script: `[document.querySelector('#email').value, document.querySelector('#hello').textContent, document.cookie, location.href]` });
-    facts.evaluateScrubbed = r.ok && JSON.stringify(r.value).includes('[secret SITE_USER]');
-    facts.cookieScrubbed = r.ok && JSON.stringify(r.value).includes('[sign-in data]');
+    // A script could hand the value back in a form nothing recognises (here: backwards), so once a session has
+    // signed in it runs no script from a command.
+    r = await run({ action: 'evaluate', script: `[[...document.querySelector('#email').value].reverse().join(''), document.cookie]` });
+    facts.evaluateRefused = !r.ok && /secret has been typed/.test(r.error || '') && !('value' in r);
+    r = await run({ action: 'inject', css: '[data-bridge-secret]{-webkit-text-security:none !important}' });
+    facts.cssRefused = !r.ok && /secret has been typed/.test(r.error || '');
+    // Text results name the value and the sign-in cookie only by their labels.
+    r = await run({ action: 'analyze', what: ['meta', 'links'] });
+    const told = JSON.stringify([await s.pageText(), (await run({ action: 'observe' })).elements]);
+    facts.textScrubbed = told.includes('[secret SITE_USER]') && !told.includes(set.user);
     await run({ action: 'inspect', selector: '#hello' });
     await run({ action: 'watch', ms: 500 });
     r = await run({ action: 'fullpage' });
@@ -102,6 +110,14 @@ async function child() {
     r = await run({ action: 'print', headers: 0 });
     if (r.ok) { facts.printPdf = path.join(out, String(seq).padStart(4, '0'), 'print.pdf'); facts.printPicture = path.join(out, String(seq).padStart(4, '0'), 'print', 'page-01.jpg'); }
     if (onWindows) { r = await run({ action: 'screen' }); facts.screenOk = r.ok && r.files.includes('screen.jpg'); }
+    // A page whose link carries the sign-in cookie in its address: text results name it only by a label, and
+    // the PDF (which keeps the address behind every link) is not published.
+    await run({ action: 'goto', url: base + '/links' });
+    const links = JSON.stringify((await run({ action: 'observe' })).elements);
+    facts.cookieScrubbed = links.includes('[sign-in data]') && !links.includes(set.token);
+    r = await run({ action: 'print', headers: 0 });
+    facts.linkPdfWithheld = r.ok && /not published/.test(r.pdfWithheld || '') && !r.files.some((f) => /\.pdf$/.test(f)) && r.files.some((f) => /page-01\.jpg$/.test(f)) && !(await fs.stat(path.join(out, String(seq).padStart(4, '0'), 'print.pdf')).then(() => true, () => false));
+    await run({ action: 'goto', url: base + '/account' });
     r = await run({ action: 'save-signin', name: 'SITE' });
     facts.saved = r.ok && r.signin?.saved === true;
     // The name asked first, the password on the next screen.
@@ -157,8 +173,10 @@ async function main() {
   check('where the page shows the name back as text, it is drawn as dots', f.greetingIsDots === true);
   check('where the page shows it in another field, that field is drawn as dots', f.fieldIsDots === true);
   check('...so the picture of the signed-in page is published, not withheld', f.accountPublished === true);
-  check('reading the field by script returns [secret NAME], not the value', f.evaluateScrubbed === true);
-  check('a script that reads the cookies gets [sign-in data], not a value someone could sign in with', f.cookieScrubbed === true);
+  check('after signing in, a script from a command is refused (it could return the value in a form nothing recognises)', f.evaluateRefused === true && f.cssRefused === true);
+  check('text results say [secret NAME], not the value', f.textScrubbed === true);
+  check('...and [sign-in data] where a link carries the sign-in cookie, not a value someone could sign in with', f.cookieScrubbed === true);
+  check('a PDF of that page (it would keep the link\'s address) is not published; the pictures of its pages are', f.linkPdfWithheld === true);
   check('a sign-in that asks for the name first and the password next works', f.twoStep === true);
   check('a secret that ends up in the address: pictures withheld', f.addressWithheld === true);
   if (process.platform === 'win32') check('whole-screen picture taken while signed in', f.screenOk === true);

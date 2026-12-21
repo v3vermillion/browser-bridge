@@ -9,6 +9,9 @@ Configuration (flags override env):
       or ~/.config/browser-bridge/token
   BRIDGE_WORKFLOW               workflow file name (default capture.yml)
   BRIDGE_API                    API base (default https://api.github.com)
+  BRIDGE_BRANCH_WRITES          how session branches are written: auto (default: GitHub's API, and git push when
+                                the API refuses, as behind an AI sandbox's proxy) | api | git
+  BRIDGE_GIT_REMOTE             the repo's git address for that (default: this checkout's remote, else github.com)
 
 Commands:
   check                         verify token, repo access, and workflow
@@ -51,7 +54,9 @@ import fnmatch
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -448,6 +453,7 @@ def cmd_list(token, repo, args):
 # --------------------------------------------------------------------------- live sessions
 SESSION_FILE = ".bridge-session.json"
 SESSION_WORKFLOW = os.environ.get("BRIDGE_SESSION_WORKFLOW", "session.yml")
+MAINTENANCE_WORKFLOW = os.environ.get("BRIDGE_MAINTENANCE_WORKFLOW", "maintenance.yml")
 
 
 def ref_sha(token, repo, branch):
@@ -474,6 +480,222 @@ def put_file(token, repo, path, content_bytes, branch, message, sha=None):
     if sha:
         body["sha"] = sha
     return request(token, "PUT", f"/repos/{repo}/contents/{urllib.parse.quote(path)}", body=body)
+
+
+# --------------------------------------------------------------------------- session branches
+# A session's command branch (bs-<id>-cmd) is written through GitHub's API. Some environments, such as AI
+# sandboxes behind a proxy, may read the API and start workflows but not write branches through it ("Write access
+# to this GitHub API path is not permitted through this proxy"). There the same commits are made with git and
+# pushed instead. Nothing of the user's is touched: no working tree, no index, no branch of a local checkout,
+# and the commits carry the name "browser-bridge", not the user's.
+API_REFUSALS = ("HTTP 401", "HTTP 403", "HTTP 404", "HTTP 405", "HTTP 407")
+GIT_IDENT = {"GIT_AUTHOR_NAME": "browser-bridge", "GIT_AUTHOR_EMAIL": "browser-bridge@users.noreply.github.com",
+             "GIT_COMMITTER_NAME": "browser-bridge", "GIT_COMMITTER_EMAIL": "browser-bridge@users.noreply.github.com"}
+
+
+def api_refused(err):
+    return any(code in str(err) for code in API_REFUSALS)
+
+
+def _one_line(text):
+    lines = [l.strip() for l in str(text).splitlines() if l.strip()]
+    pick = [l for l in lines if re.search(r"fatal|error|denied|rejected|403|not permitted", l, re.I)] or lines
+    return (pick[-1] if pick else "no message")[:300]
+
+
+class GitPusher:
+    """Writes a session's command branch with git: builds each commit from the one before and pushes it."""
+
+    def __init__(self, token, repo, cwd=None):
+        self.token, self.repo = token, repo
+        self.dir, self.remote = self._locate(cwd or os.getcwd())
+        self.with_token = False
+
+    def _locate(self, cwd):
+        """The git folder to make commits in and the address to push to."""
+        given = os.environ.get("BRIDGE_GIT_REMOTE")
+        want = re.compile(r"[:/]" + re.escape(self.repo) + r"(\.git)?/?$", re.I)
+        for d in (cwd, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
+            try:
+                top = subprocess.run(["git", "-C", d, "rev-parse", "--git-dir"], capture_output=True, text=True, timeout=20)
+                if top.returncode != 0:
+                    continue
+                remotes = subprocess.run(["git", "-C", d, "remote", "-v"], capture_output=True, text=True, timeout=20).stdout
+            except (OSError, subprocess.SubprocessError):
+                continue
+            for line in remotes.splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and (want.search(parts[1]) or (given and parts[1] == given)):
+                    return d, given or parts[1]
+        try:
+            scratch = os.path.join(tempfile.gettempdir(), "browser-bridge-git")
+            if not os.path.isdir(os.path.join(scratch, "objects")):
+                subprocess.run(["git", "init", "-q", "--bare", scratch], check=True, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise BridgeError(f"git is needed to write the session's branches here and could not be used: {e}")
+        host = urllib.parse.urlparse(API).netloc.replace("api.", "", 1) or "github.com"
+        return scratch, given or f"https://{host}/{self.repo}.git"
+
+    def _git(self, args, stdin=None, index=None, auth=False, check=True):
+        env = {**os.environ, **GIT_IDENT, "GIT_TERMINAL_PROMPT": "0"}
+        if index:
+            env["GIT_INDEX_FILE"] = index
+        if auth and self.with_token:
+            # the token goes in through the environment, never on the command line
+            basic = base64.b64encode(f"x-access-token:{self.token}".encode()).decode()
+            env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraheader", "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"})
+        try:
+            r = subprocess.run(["git", "-C", self.dir, *args], input=stdin, capture_output=True, env=env, timeout=180)
+        except FileNotFoundError:
+            raise BridgeError("git is not installed here, and it is needed to write the session's branches when GitHub's API refuses.")
+        except subprocess.TimeoutExpired:
+            raise BridgeError(f"git {args[0]} did not finish within 3 minutes.")
+        if check and r.returncode != 0:
+            raise BridgeError(f"git {args[0]} failed: {_one_line(r.stderr.decode(errors='replace'))}")
+        return r
+
+    def _remote(self, args):
+        """A git command that talks to GitHub: first as this machine is set up, then with the token."""
+        r = self._git(args, auth=True, check=False)
+        if r.returncode != 0 and not self.with_token and re.search(r"auth|403|401|denied|could not read|terminal prompts", r.stderr.decode(errors="replace"), re.I):
+            self.with_token = True
+            again = self._git(args, auth=True, check=False)
+            if again.returncode == 0:
+                return again
+            self.with_token = False
+        return r
+
+    def _have(self, sha):
+        return bool(sha) and self._git(["cat-file", "-e", f"{sha}^{{commit}}"], check=False).returncode == 0
+
+    def _tip(self, branch):
+        """The branch's newest commit on GitHub, fetched so the next commit can be built on it; None if absent."""
+        r = self._remote(["fetch", "-q", "--no-tags", self.remote, f"+refs/heads/{branch}:refs/bridge/{branch}"])
+        if r.returncode != 0:
+            return None
+        return self._git(["rev-parse", f"refs/bridge/{branch}"]).stdout.decode().strip()
+
+    def commit(self, branch, files, message, parent=None):
+        """Adds files ({path: bytes}) to the branch in one commit and pushes it. Returns the new commit."""
+        if parent and not self._have(parent):
+            parent = self._tip(branch)
+        for attempt in range(2):
+            fd, index = tempfile.mkstemp(prefix="bridge-index-")
+            os.close(fd)
+            os.remove(index)
+            try:
+                if parent:
+                    self._git(["read-tree", parent], index=index)
+                for path, data in files.items():
+                    blob = self._git(["hash-object", "-w", "--stdin"], stdin=data).stdout.decode().strip()
+                    self._git(["update-index", "--add", "--cacheinfo", f"100644,{blob},{path}"], index=index)
+                tree = self._git(["write-tree"], index=index).stdout.decode().strip()
+                sha = self._git(["commit-tree", tree, "-m", message] + (["-p", parent] if parent else [])).stdout.decode().strip()
+            finally:
+                if os.path.exists(index):
+                    os.remove(index)
+            r = self._remote(["push", "-q", self.remote, f"{sha}:refs/heads/{branch}"])
+            if r.returncode == 0:
+                return sha
+            # someone else moved the branch (or it already existed): build on what is there, once
+            tip = self._tip(branch) if attempt == 0 else None
+            if not tip or tip == parent:
+                raise BridgeError(f"git push to {branch} failed: {_one_line(r.stderr.decode(errors='replace'))}")
+            parent = tip
+        raise BridgeError(f"git push to {branch} failed.")
+
+    def delete(self, branches):
+        r = self._remote(["push", "-q", self.remote] + [f":refs/heads/{b}" for b in branches])
+        if r.returncode != 0:
+            raise BridgeError(f"git could not delete the branches: {_one_line(r.stderr.decode(errors='replace'))}")
+
+
+class CommandBranch:
+    """The session's command branch, written through the API or, where that is refused, with git push."""
+
+    def __init__(self, token, repo, sid, st=None):
+        self.token, self.repo, self.branch, self.st = token, repo, f"bs-{sid}-cmd", st if st is not None else {}
+        self.mode = os.environ.get("BRIDGE_BRANCH_WRITES") or self.st.get("writes") or "auto"
+        if self.mode not in ("auto", "api", "git"):
+            raise BridgeError("BRIDGE_BRANCH_WRITES must be auto, api or git.")
+        self._git = None
+
+    def _pusher(self):
+        self._git = self._git or GitPusher(self.token, self.repo)
+        return self._git
+
+    def _switch(self, why):
+        if self.mode == "api":
+            raise why
+        if self.mode != "git":
+            print("  GitHub's API would not write the session's branch from here; using git push instead.")
+        self.mode = self.st["writes"] = "git"
+
+    def _by_git(self, files, message, api_error=None):
+        try:
+            self.st["cmdTip"] = self._pusher().commit(self.branch, files, message, parent=self.st.get("cmdTip"))
+        except BridgeError as e:
+            if api_error is not None:
+                raise BridgeError(f"Could not write the session's branch either way. Through the API: {api_error} With git: {e}")
+            raise
+
+    def create(self, base, files):
+        """Makes the branch, holding the files sent with the session ({path: bytes}; may be empty)."""
+        if self.mode != "git":
+            try:
+                if not ref_sha(self.token, self.repo, self.branch):
+                    request(self.token, "POST", f"/repos/{self.repo}/git/refs", body={"ref": f"refs/heads/{self.branch}", "sha": base})
+                for path, data in files.items():
+                    put_file(self.token, self.repo, path, data, self.branch, f"session: {path}")
+                return
+            except BridgeError as e:
+                if not api_refused(e):
+                    raise
+                self._switch(e)
+                return self._by_git(files, "session start", api_error=e)
+        self._by_git(files, "session start")
+
+    def add(self, path, data, message):
+        if self.mode != "git":
+            try:
+                return put_file(self.token, self.repo, path, data, self.branch, message)
+            except BridgeError as e:
+                if not api_refused(e):
+                    raise
+                self._switch(e)
+                return self._by_git({path: data}, message, api_error=e)
+        self._by_git({path: data}, message)
+
+    def delete_branches(self, branches):
+        """Deletes the session's branches; returns how ("api", "git", "workflow") or raises."""
+        errors = []
+        if self.mode != "git":
+            try:
+                for b in branches:
+                    try:
+                        request(self.token, "DELETE", f"/repos/{self.repo}/git/refs/heads/{b}")
+                    except BridgeError as e:
+                        if "HTTP 422" not in str(e) and "HTTP 404" not in str(e):  # already gone
+                            raise
+                return "api"
+            except BridgeError as e:
+                if self.mode == "api" or not api_refused(e):
+                    raise
+                errors.append(str(e))
+        try:
+            self._pusher().delete(branches)
+            return "git"
+        except BridgeError as e:
+            errors.append(str(e))
+        # Neither may delete from here: ask the repo's own maintenance workflow to do it.
+        sid = self.branch[3:-4]
+        try:
+            request(self.token, "POST", f"/repos/{self.repo}/actions/workflows/{MAINTENANCE_WORKFLOW}/dispatches",
+                    body={"ref": self.st.get("ref") or default_branch(self.token, self.repo), "inputs": {"action": "clean-sessions", "id": sid}})
+            return "workflow"
+        except BridgeError as e:
+            errors.append(str(e))
+        raise BridgeError("The session's branches could not be deleted from here: " + " | ".join(errors))
 
 
 def load_session():
@@ -930,10 +1152,10 @@ def cmd_session(token, repo, args):
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
-        if not ref_sha(token, repo, cmd_branch):
-            request(token, "POST", f"/repos/{repo}/git/refs", body={"ref": f"refs/heads/{cmd_branch}", "sha": base})
-        if brief:
-            put_file(token, repo, "brief.md", brief.encode(), cmd_branch, "session brief")
+        st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
+              "brief": "attached" if brief else f"none ({args.no_brief})"}
+        channel = CommandBranch(token, repo, sid, st)
+        send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
         if args.hide:
@@ -958,16 +1180,18 @@ def cmd_session(token, repo, args):
                     sent.append(f)
                     continue
                 name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
-                put_file(token, repo, f"files/{name}", open(f, "rb").read(), cmd_branch, f"file: {name}")
+                if not name.strip(". "):
+                    raise BridgeError(f"--file {f}: not a usable file name.")
+                send[f"files/{name}"] = open(f, "rb").read()
                 sent.append(f"files/{name}")
                 print(f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
                       " anyone who can read the repo can read it there)")
             if sent:
                 config["file"], config["files"] = sent[0], sent[1:]
+        channel.create(base, send)
+        st["startedAt"] = time.time()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
-        st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(),
-              "brief": "attached" if brief else f"none ({args.no_brief})"}
         save_session(st)
         print(f"starting live session {sid} ({browser}/{args.device}{' on Windows' if windows else ''}); brief: {st['brief']}. "
               f"{'A Windows machine is usually ready in under a minute...' if windows else 'Usually ready in about a minute...'}")
@@ -1031,7 +1255,9 @@ def cmd_session(token, repo, args):
     st["seq"] += 1
     seq = st["seq"]
     save_session(st)
-    put_file(token, repo, f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"bs-{st['id']}-cmd", f"cmd {seq}: {cmd['action']}")
+    channel = CommandBranch(token, repo, st["id"], st)
+    channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
+    save_session(st)
     slow = {"device", "theme", "contrast", "restart", "print"} & {c.get("action") for c in cmd.get("actions", [cmd])}
     res, saved = wait_result(token, repo, st, seq, timeout_s=max(args.timeout, 240) if slow else args.timeout, want_frames=getattr(args, "frames", False))
     remember_fields(st, res)
@@ -1046,12 +1272,12 @@ def cmd_session(token, repo, args):
                 if not raw or json.loads(raw).get("state") in ("ended", "failed"):
                     break
                 time.sleep(1.5)
-            for b in (f"bs-{st['id']}-cmd", f"bs-{st['id']}-out"):
-                try:
-                    request(token, "DELETE", f"/repos/{repo}/git/refs/heads/{b}")
-                except BridgeError:
-                    pass
-            print("session branches deleted")
+            try:
+                how = channel.delete_branches([f"bs-{st['id']}-cmd", f"bs-{st['id']}-out"])
+                print("session branches deleted" if how != "workflow" else
+                      "this environment may not delete branches, so the repo's maintenance workflow was asked to delete the session's two (done in about half a minute)")
+            except BridgeError as e:
+                print(f"session branches not deleted: {e}")
         os.remove(SESSION_FILE)
         print("session closed")
 

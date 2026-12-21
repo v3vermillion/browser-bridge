@@ -6,3 +6,4 @@ bridge-results/
 __pycache__/
 bridge-signin/
 bridge-sessions/
+.bridge-session.json

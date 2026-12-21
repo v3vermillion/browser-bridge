@@ -90,10 +90,10 @@ try {
   let hits = 0;
   for (const rev of revs) hits += await inOrigin(['grep', '-c', '-F', '-e', SECRET, rev]).then((r) => r.stdout.trim().split('\n').filter(Boolean).length, () => 0);
   check(`the secret is in none of the ${revs.length} published commits`, hits === 0, String(hits));
-  // On GitHub the engine first tells the runner to mask each value ("::add-mask::..."); the runner consumes those
-  // lines, they never reach the log. Everything else it prints is searched.
-  const shownLog = log.split('\n').filter((l) => !l.startsWith('::add-mask::')).join('\n');
+  // On a GitHub machine the engine registers the value with the run log's masking; those lines name it on purpose.
+  const shownLog = log.split(/\r?\n/).filter((l) => !l.startsWith('::add-mask::')).join('\n');
   check('...nor in the session log', !shownLog.includes(SECRET));
+  check('on a GitHub machine the value is registered for log masking first', process.env.GITHUB_ACTIONS !== 'true' || log.trimStart().startsWith('::add-mask::'), log.slice(0, 80));
   await Promise.race([exited, sleep(20000)]);
 } catch (e) {
   failures++;

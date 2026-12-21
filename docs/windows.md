@@ -37,7 +37,8 @@ https://<your-see-link>/windows,laptop,print/https://example.org/
 | `--contrast [aquatic\|desert\|dusk\|night-sky]` | a Windows contrast theme (high contrast) |
 | `--dark` | Windows dark mode |
 | `--zoom 125` | Edge's own zoom, as Ctrl + would set it |
-| `--file app.html` | open a local HTML file (or one downloaded from a web address) from the Documents folder, the way a desktop shortcut would; repeat for files that belong with it |
+| `--file app.html` | open a local HTML file (or one downloaded from a web address) from the Documents folder, the way a desktop shortcut would; repeat for files that belong with it. The client sends the file with the session; the Windows machine never opens a path of its own, only a web address or a file sent this way |
+| `--folder NAME` | the folder under Documents the file is put in (default `browser-bridge`). It is emptied first, so it is always a folder of its own inside Documents: names like `..` are refused |
 | `--windows 10` | the Windows 10 generation (Server 2022) instead of the Windows 11 generation (Server 2025) |
 
 Inside a session the usual actions work (`observe`, `click`, `type`, `press`, `scroll`, `text`, `inspect`,
@@ -118,6 +119,18 @@ normal job for those. Example: [`examples/windows.json`](../examples/windows.jso
 Passwords are never typed as commands. `session do signin NAME` uses values kept in a repository secret; see
 [signin.md](signin.md).
 
+Two more rules keep a value out of what is published:
+
+- **A session either types secrets or runs its own script, never both.** Once a secret has been typed,
+  `evaluate`, `render` and `inject` with `css` or `html` are refused for the rest of the session; and a
+  session that has already run one of those will not type a secret. Removing a value from results only
+  catches the forms it can recognise: a script could return it backwards or encoded, CSS can undo the dots
+  a field is drawn with, and a script planted earlier could wait for the typing. `inject` that only hides,
+  removes or sets text is unaffected. Use one session to sign in and look, another to experiment.
+- **Every value is hidden in the run log from the first moment.** GitHub itself only hides the stored lines
+  (`NAME=value`) in the Actions log, so the engine registers each value on its own with GitHub's log masking
+  as soon as it starts. Values shorter than 4 characters are dropped unread: they can't be kept out reliably.
+
 ## What it reproduces, and what it can't
 
 ### Real - the same as a Windows PC
@@ -188,11 +201,14 @@ branch; 3 minutes 20 seconds from start to results for both PCs).
   by their own idle limit.
 - The weekly check ran on both Windows generations and passed.
 
-**Not checked end to end**, because the sandbox this was built in is not allowed to create branches on GitHub:
-sending commands to a live session from the client (including `--file` uploading a local file), typing a value
-that comes from the real `BRIDGE_SECRETS` repository secret, the phone link (the Worker has to be redeployed
-first), and the weekly check's issue step (it only runs from the main branch). The engine side of each is
-covered by the tests above; the first real session is worth watching.
+**Checked end to end since**, from an AI sandbox whose proxy refuses branch writes through GitHub's API (the
+client now falls back to `git push`, see [sessions.md](sessions.md)): starting a live Windows session with
+`--file` sending a local file (ready in 54 seconds, opened from `Documents\My test app`), sending it commands
+(about 6 seconds each; printing 10), ending it and having its branches deleted; and a session asked to open
+`.git/config`, which failed to start saying why.
+
+**Still not checked end to end**: typing a value that comes from the real `BRIDGE_SECRETS` repository secret
+(this sandbox may not create secrets), and the phone link (the Worker has to be redeployed first).
 
 ## Differences from the proposal
 

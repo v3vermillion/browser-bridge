@@ -49,9 +49,11 @@ stays blocked.
 | The field it is typed into | Drawn as dots from then on, in every picture: screenshots, whole-screen pictures, recordings, full-page pictures, printed pages. "Show password" buttons can't undo it. |
 | Text the page shows back ("Logged in as ada@...") and other fields holding it | That text is drawn as dots before any picture is taken. |
 | Places that can't be drawn as dots: the address bar, the page title | The pictures of that step are withheld and the result says why. |
-| Text results (element lists, scripts that read the field, page text, printed text) | Searched for every value, also URL-encoded, JSON-escaped and base64, and replaced by `[secret NAME]`. |
+| Text results (element lists, page text, printed text) | Searched for every value, also URL-encoded, JSON-escaped and base64, and replaced by `[secret NAME]`. |
+| Script, CSS or HTML sent in a command | Refused. A session that has signed in (or started from a saved sign-in) runs no `evaluate`, `render`, or `inject` with `css`/`html`, and a session that already ran one will not sign in: a script could hand a value back in a form nothing recognises, and CSS could undo the dots. Use a second session without sign-in for those. |
+| A printed PDF | A PDF keeps the address behind every link. If a link on the page carries a secret or sign-in data in its address, the PDF is not published; the pictures of its pages are. |
 | What the sign-in leaves behind (cookie values, stored tokens) | Replaced by `[sign-in data]` in text results, so nobody can copy a session out of them. |
-| The Actions log | GitHub is told to mask each value, and the engine searches every line it prints as well. |
+| The Actions log | GitHub is told to mask each value the moment it is read (GitHub itself only hides the stored `NAME=value` lines), and the engine searches every line it prints as well. |
 | Commands | Only names are accepted. Plain text is refused in password, one-time-code and card fields - by the client before anything is sent, and again by the engine. |
 
 A saved sign-in (cookies and site storage) is encrypted with `BRIDGE_STATE_KEY` (AES-256-GCM) before it is

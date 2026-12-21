@@ -11,7 +11,9 @@
 //   SESSION_ID      unique id (letters, numbers, . _ -)
 //   SESSION_CONFIG  JSON: { url, device, browser, detail, idleMinutes, maxMinutes, hide, blockWrites }
 //                   Windows + Edge (docs/windows.md): { os: "windows", device: <pc>, screen, scale, theme, zoom, file, folder }
-//   BRIDGE_SECRETS  optional JSON of secrets a session may type (see secrets.mjs); never written to results
+//                   "file"/"files": a web address, or files/<name> sent on the command branch; never a path here
+//   BRIDGE_SECRETS  optional: lines NAME=value a session may type (see secrets.mjs); never written to results,
+//                   and registered with GitHub's log masking as soon as this file is loaded
 //   REPO_DIR        path to a checkout of the repo with push access (default: cwd/..)
 //   OUT_WT          worktree path for the results branch (default: <temp dir>/bridge-session-out)
 //   POLL_MS         command poll interval (default 1000)
@@ -51,20 +53,30 @@ cfg.idleMinutes = Math.min(Number(cfg.idleMinutes) || 10, cfg.maxMinutes);
 const git = (args, cwd = REPO_DIR) => execFileP('git', args, { cwd, maxBuffer: 32 * 1024 * 1024 });
 const nowIso = () => new Date().toISOString();
 
-// Secrets are read once and removed from the environment before any browser starts. Everything written to the
-// (public) results goes through scrub().
+// Secrets are read once and removed from the environment before any browser starts; on a GitHub machine each
+// value is registered with the run log's masking at the same moment. Everything written to the (public) results
+// goes through scrub().
 let secrets = Secrets.fromEnv();
 // Saved sign-ins (see secrets.mjs): the key that seals them, and the folder outside every git checkout they live in.
 let stateKey = process.env.BRIDGE_STATE_KEY || '';
 delete process.env.BRIDGE_STATE_KEY;
 const SIGNIN_DIR = process.env.BRIDGE_SIGNIN_DIR || path.join(os.tmpdir(), 'bridge-signin');
-// Nothing the engine logs may contain a secret either: GitHub is told to mask each value, and every line is
-// searched for them before it is printed.
-if (process.env.GITHUB_ACTIONS) for (const n of secrets.names()) for (const f of secrets.forms(secrets.values.get(n))) process.stdout.write(`::add-mask::${f}\n`);
+// Nothing the engine logs may contain a secret either: GitHub was told to mask each value when it was read
+// (secrets.mjs), and every line is searched for them before it is printed.
 for (const k of ['log', 'error', 'warn', 'info']) {
   const real = console[k].bind(console);
   console[k] = (...a) => real(...a.map((x) => secrets.scrub(typeof x === 'string' ? x : x instanceof Error ? String(x.stack || x.message) : JSON.stringify(x) ?? String(x))));
 }
+// A session either types secrets or runs script, CSS or HTML supplied in a command; never both, in either order.
+// scrub() only recognises a value's exact forms: a script could return it encoded, CSS can undo the dots a typed
+// field is drawn with or send its characters elsewhere, and a script planted earlier could wait for the typing.
+let secretTyped = false, ownScript = null;
+const carriesScript = (c) => {
+  if (c.action === 'evaluate') return 'evaluate';
+  if (c.action === 'render') return 'render';
+  if (c.action === 'inject' && (c.css || (Array.isArray(c.html) ? c.html.length : c.html))) return c.css ? 'inject with css' : 'inject with html';
+  return null;
+};
 const writeJson = async (file, data) => {
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, secrets.scrub(JSON.stringify(data, null, 2)));
@@ -1360,7 +1372,9 @@ async function typeInto(c, res) {
     await loc.fill(String(c.value ?? c.textValue ?? ''), { timeout: 8000 });
     return loc;
   }
+  if (ownScript) throw new Error(`Secret ${name} was not typed: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session (and run such commands in a session that types no secrets).`);
   const value = secrets.valueFor(name, page.url());
+  secretTyped = true;
   // Dots first, text second: the field never shows the value, in any picture.
   const masked = await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
   const hidden = await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc');
@@ -1391,7 +1405,9 @@ async function signIn(c, res) {
   const userField = () => page.locator('input:visible:is([autocomplete~=username],[autocomplete~=email],[type=email],[name*=user i],[name*=email i],[name*=login i],[id*=user i],[id*=email i],[id*=login i],[type=text],:not([type]))').first();
   const steps = [];
   const typeSecret = async (loc, key) => {
+    if (ownScript) throw new Error(`Not signed in: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session.`);
     const value = secrets.valueFor(key, page.url());
+    secretTyped = true;
     await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
     if (!(await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc'))) { secrets.used.delete(key); throw new Error(`This browser can't draw this field as dots, so secret ${key} was not typed.`); }
     await loc.fill(value, { timeout: 8000 });
@@ -1451,6 +1467,7 @@ async function restoreSignin() {
     try { for (const { name: k, value } of mine.localStorage || []) if (localStorage.getItem(k) === null) localStorage.setItem(k, value); sessionStorage.setItem('__bridge_signin', '1'); } catch {}
   }, origins);
   for (const k of cookies) writeHosts.add(k.domain.replace(/^\./, '').toLowerCase());
+  secretTyped = true;   // a restored sign-in is as private as a typed one: no script from a command in this session
   restoredSignin = { name, restored: true, savedAt: saved.savedAt, cookies: cookies.length };
 }
 
@@ -1490,6 +1507,17 @@ async function doPrint(c, dir, res) {
   const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
   res.print = out.summary;
   res.files.push(...out.files);
+  // A PDF keeps the address behind every link. Where one of them holds a secret or sign-in data, the PDF is not
+  // published (the pictures of its pages, which show no addresses, are).
+  const links = await page.evaluate(() => [...document.querySelectorAll('a[href],area[href]')].map((a) => a.href).join('\n')).catch(() => '');
+  if (secrets.scrub(links) !== links) await dropPdfs(dir, res, 'a link on the page holds a secret or sign-in data, and a PDF keeps the address behind every link');
+}
+async function dropPdfs(dir, res, why, only = null) {
+  const pdfs = (res.files || []).filter((f) => /\.pdf$/i.test(f) && (!only || only.includes(f)));
+  if (!pdfs.length) return;
+  for (const f of pdfs) await fs.rm(path.join(dir, f), { force: true });
+  res.files = res.files.filter((f) => !pdfs.includes(f));
+  res.pdfWithheld = `The PDF was not published: ${why}. The pictures of its pages are.`;
 }
 
 async function execute(c, dir = outDirFor(c.seq)) {
@@ -1500,6 +1528,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
   let exposed = [];
   try {
     await assertRef(c);
+    const own = carriesScript(c);
+    if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
+    if (own) ownScript = own;
     // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action)) exposed = await secretsOnShow().catch(() => []);
@@ -1521,7 +1552,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         autoShot = false;
         break;
       }
-      case 'goto': await page.goto(c.url, { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
+      case 'goto': if (!/^(https?|file|about|data):/i.test(String(c.url || '').trim())) throw new Error('goto needs a web address (http://, https://), not script or another kind of address.'); await page.goto(String(c.url).trim(), { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
       case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
@@ -1746,8 +1777,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
     } catch {}
   }
   if (restoredSignin && !restoredSignin.told) { res.savedSignin = { ...restoredSignin }; restoredSignin.told = true; }
-  // Last net: every text file of this step is searched for secret values before it can be published.
-  if (secrets.values.size || secrets.session.size) await scrubTextFiles(dir).catch(() => {});
+  // Last net: every text file of this step is searched for secret values before it can be published, and a PDF
+  // that holds one in readable form is not published at all.
+  if (secrets.values.size || secrets.session.size) {
+    await scrubTextFiles(dir).catch(() => {});
+    const tainted = [];
+    for (const f of (res.files || []).filter((x) => /\.pdf$/i.test(x))) {
+      const raw = await fs.readFile(path.join(dir, f), 'latin1').catch(() => '');
+      if (secrets.scrub(raw) !== raw) tainted.push(f);
+    }
+    if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
+  }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
   await writeJson(path.join(dir, 'result.json'), res);
@@ -1881,6 +1921,7 @@ async function shutdown() {
 // Settles what the session opens. For Windows: defaults (Edge, a desktop PC), and a page that lives in a file:
 // it is put in the user's Documents folder and opened from there with a file:/// address, as a desktop shortcut
 // to it would. `file` is a web address to download, or the name of a file the client put on the command branch.
+const SENT_FILE = /^files\/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$/;
 async function prepareConfig(readSent) {
   if (!isWindows()) {
     if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
@@ -1902,13 +1943,19 @@ async function prepareConfig(readSent) {
         const r = await fetch(f, { redirect: 'follow' });
         if (!r.ok) throw new Error(`Could not download ${f}: HTTP ${r.status}`);
         data = Buffer.from(await r.arrayBuffer());
-        name = decodeURIComponent(new URL(r.url).pathname.split('/').pop() || '') || 'index.html';
-      } else if (String(f).startsWith('files/') && readSent) { data = await readSent(f); name = f.slice(6); }
-      else { data = await fs.readFile(f); name = path.basename(f); }
+        const last = new URL(r.url).pathname.split('/').pop() || '';
+        try { name = decodeURIComponent(last); } catch { name = last; }
+        name ||= 'index.html';
+      } else if (SENT_FILE.test(String(f)) && readSent) { data = await readSent(f); name = f.slice(6); }
+      // Never a path on this machine: its files are not the session's to publish (the checkout's .git/config
+      // holds the job's token, for one).
+      else throw new Error(`"file" must be a web address (http:// or https://) or a file sent with the session (files/<name>), not a path on the machine that runs the browser: ${String(f).slice(0, 80)}`);
       name = name.replace(/[<>:"|?*\\/]/g, '_');
       if (!/\.[A-Za-z0-9]{1,6}$/.test(name)) name += '.html';
-      await fs.writeFile(path.join(folder, name), data);
-      first ??= path.join(folder, name);
+      const target = path.join(folder, name);
+      if (path.dirname(target) !== folder) throw new Error(`"${name}" is not a file name.`);
+      await fs.writeFile(target, data);
+      first ??= target;
     }
     cfg.openedFile = first;
     cfg.url = pathToFileURL(first).href;
@@ -1929,17 +1976,26 @@ async function launchBrowser() {
 
 // Local driver for tests and development: the same engine without the git channel.
 // Results go to <outDir>/<seq>/ exactly as they would on the session's results branch.
-export async function startLocal({ url, outDir, secrets: testSecrets, ...overrides }) {
+// `filesDir` stands in for the command branch's files/ folder: "file": "files/<name>" is read from it. It is
+// named by the code that calls this, never by a job or a command.
+export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, ...overrides }) {
   Object.assign(cfg, overrides, { url });
-  if (testSecrets) secrets = new Secrets(testSecrets.values, testSecrets.sites);
+  if (testSecrets) {
+    secrets = new Secrets(testSecrets.values, testSecrets.sites);
+    if (process.env.GITHUB_ACTIONS === 'true') secrets.maskInLogs();
+  }
+  secretTyped = false; ownScript = null;
   if (overrides.stateKey) { stateKey = overrides.stateKey; delete cfg.stateKey; }
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
-  await prepareConfig(null);
+  await prepareConfig(filesDir ? (f) => fs.readFile(path.join(filesDir, f.slice(6))) : null);
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
   return {
     execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => page, close: shutdown,
+    // The page's visible text, for the engine's own use (a batch run's text.md); not a command, so it does not
+    // count as script supplied by one.
+    pageText: async () => secrets.scrub(await page.evaluate(() => (document.body ? document.body.innerText : ''))),
     environment: () => (pc ? { ...pc.environment(), browserZoom: zoom, caveats: pc.baseline() } : null), config: () => ({ ...cfg }),
   };
 }

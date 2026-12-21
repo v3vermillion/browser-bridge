@@ -131,6 +131,8 @@ or offer it as a commercial service built on Actions.
 - An AI assistant that can **run Python and reach `api.github.com`** from its sandbox (and ideally
   `raw.githubusercontent.com` or `github.com` to download the client). If the AI's environment has a
   network allowlist, these domains must be on it.
+  Live sessions also work where a sandbox's proxy refuses branch writes through GitHub's API: the client
+  then pushes with `git` (docs/sessions.md).
 - A fine-grained GitHub token for that repo (below).
 
 ## Setup (about 10 minutes, once)

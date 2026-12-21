@@ -89,8 +89,8 @@ export async function runWindowsJob(job, { outDir, label }) {
         v.approximations = obs.approximations || [];
         await write(path.join(dir, 'elements.json'), JSON.stringify(obs.elements || [], null, 2));
         v.files.push({ path: `${dirRel}/elements.json`, bytes: 0 });
-        const text = await run({ action: 'evaluate', script: 'document.body ? document.body.innerText : ""', shot: false });
-        if (text.ok) { await write(path.join(dir, 'text.md'), `<!-- visible text of ${obs.url} (edge, ${pcName}) -->\n\n${text.value}\n`); v.files.push({ path: `${dirRel}/text.md`, bytes: String(text.value).length }); }
+        const text = await s.pageText().catch(() => null);
+        if (text !== null) { await write(path.join(dir, 'text.md'), `<!-- visible text of ${obs.url} (edge, ${pcName}) -->\n\n${text}\n`); v.files.push({ path: `${dirRel}/text.md`, bytes: String(text).length }); }
         if (job.fullpage !== false) { const r = await run({ action: 'fullpage' }); if (r.ok) await keep(r); else L.push(`- Full-page picture failed: ${r.error}`); }
         if (job.print) {
           const r = await run({ action: 'print', ...(typeof job.print === 'object' ? job.print : {}) });

@@ -1,0 +1,1356 @@
+{
+  "before": "https://docs.python.org/3.12/library/secrets.html",
+  "after": "https://docs.python.org/3.13/library/secrets.html",
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "desktop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1912x948",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 100,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "same": false,
+  "counts": {
+    "changed": 26,
+    "removed": 7,
+    "added": 13,
+    "moved": 19
+  },
+  "pageNote": "The page title changed: “secrets — Generate secure random numbers for managing secrets — Python 3.12.16 documentation” → “secrets — Generate secure random numbers for managing secrets — Python 3.13.18 documentation”. The page is 125 px taller (3271 → 3396 px).",
+  "changes": [
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “3.13.18 Documentation” (a)",
+      "before": [
+        478,
+        19,
+        148,
+        20
+      ],
+      "after": [
+        478,
+        19,
+        148,
+        20
+      ],
+      "details": [
+        "text “3.12.16 Documentation” → “3.13.18 Documentation”"
+      ],
+      "line": "Changed: the link “3.13.18 Documentation” (a): text “3.12.16 Documentation” → “3.13.18 Documentation”.",
+      "n": 1
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “The Python standard library” (a)",
+      "before": [
+        641,
+        19,
+        180,
+        20
+      ],
+      "after": [
+        641,
+        19,
+        175,
+        20
+      ],
+      "details": [
+        "text “The Python Standard Library” → “The Python standard library”"
+      ],
+      "line": "Changed: the link “The Python standard library” (a): text “The Python Standard Library” → “The Python standard library”.",
+      "n": 2
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the drop-down “Python version” (select.version-select)",
+      "before": [
+        386,
+        21,
+        83,
+        19
+      ],
+      "after": [
+        386,
+        21,
+        83,
+        19
+      ],
+      "details": [
+        "value 3.12 → 3.13"
+      ],
+      "line": "Changed: the drop-down “Python version” (select.version-select): value 3.12 → 3.13.",
+      "n": 3
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “Lib/secrets.py” (a.extlink-source)",
+      "before": [
+        485,
+        266,
+        96,
+        21
+      ],
+      "after": [
+        485,
+        266,
+        96,
+        21
+      ],
+      "details": [
+        "link target https://github.com/python/cpython/tree/3.12/Lib/secrets.py → https://github.com/python/cpython/tree/3.13/Lib/secrets.py",
+        "no difference to see in the picture"
+      ],
+      "line": "Changed: the link “Lib/secrets.py” (a.extlink-source): link target https://github.com/python/cpython/tree/3.12/Lib/secrets.py → https://github.com/python/cpython/tree/3.13/Lib/secrets.py; no difference to see in the picture.",
+      "n": 4
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        416,
+        327,
+        59,
+        18
+      ],
+      "after": [
+        416,
+        327,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 5
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        478,
+        395,
+        59,
+        18
+      ],
+      "after": [
+        478,
+        395,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 6
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the heading “This page” (h3)",
+      "before": [
+        26,
+        466,
+        323,
+        17
+      ],
+      "after": [
+        26,
+        466,
+        323,
+        17
+      ],
+      "details": [
+        "text “This Page” → “This page”"
+      ],
+      "line": "Changed: the heading “This page” (h3): text “This Page” → “This page”.",
+      "n": 7
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “Report a bug” (a)",
+      "before": [
+        36,
+        493,
+        76,
+        17
+      ],
+      "after": [
+        36,
+        493,
+        77,
+        17
+      ],
+      "details": [
+        "text “Report a Bug” → “Report a bug”"
+      ],
+      "line": "Changed: the link “Report a bug” (a): text “Report a Bug” → “Report a bug”.",
+      "n": 8
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “Show source” (a)",
+      "before": [
+        36,
+        511,
+        76,
+        17
+      ],
+      "after": [
+        36,
+        511,
+        75,
+        17
+      ],
+      "details": [
+        "text “Show Source” → “Show source”",
+        "link target https://github.com/python/cpython/blob/main/Doc/library/secrets.rst → https://github.com/python/cpython/blob/3.13/Doc/library/secrets.rst?plain=1"
+      ],
+      "line": "Changed: the link “Show source” (a): text “Show Source” → “Show source”; link target https://github.com/python/cpython/blob/main/Doc/library/secrets.rst → https://github.com/python/cpython/blob/3.13/Doc/library/secrets.rst?plain=1.",
+      "n": 9
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        416,
+        582,
+        59,
+        18
+      ],
+      "after": [
+        416,
+        582,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 10
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        416,
+        1008,
+        59,
+        18
+      ],
+      "after": [
+        416,
+        1008,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 11
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “[” (span.optional)",
+      "before": [
+        573,
+        1072,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “[” (span.optional), 11×24 px.",
+      "n": 12
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “]” (span.optional)",
+      "before": [
+        681,
+        1072,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “]” (span.optional), 11×24 px.",
+      "n": 13
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “nbytes” (span.pre)",
+      "before": [
+        584,
+        1076,
+        97,
+        19
+      ],
+      "after": [
+        573,
+        1075,
+        53,
+        19
+      ],
+      "details": [
+        "text “nbytes=None” → “nbytes”"
+      ],
+      "line": "Changed: the text “nbytes” (span.pre): text “nbytes=None” → “nbytes”.",
+      "n": 14
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “=” (span.pre)",
+      "before": null,
+      "after": [
+        625,
+        1075,
+        9,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “=” (span.pre), 9×19 px.",
+      "n": 15
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “None” (span.pre)",
+      "before": null,
+      "after": [
+        634,
+        1075,
+        35,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “None” (span.pre), 35×19 px.",
+      "n": 16
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Return a random byte string containing nbytes number of byt…” (p)",
+      "before": [
+        415,
+        1099,
+        770,
+        52
+      ],
+      "after": [
+        415,
+        1098,
+        770,
+        26
+      ],
+      "details": [
+        "text “Return a random byte string containing nbytes number of bytes. If nbytes is None or not supplied, a reasonable default is used.” → “Return a random byte string containing nbytes number of bytes.”"
+      ],
+      "line": "Changed: the paragraph “Return a random byte string containing nbytes number of byt…” (p): text “Return a random byte string containing nbytes number of bytes. If nbytes is None or not supplied, a reasonable default is used.” → “Return a random byte string containing nbytes number of bytes.”.",
+      "n": 17
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p)",
+      "before": null,
+      "after": [
+        415,
+        1139,
+        770,
+        27
+      ],
+      "details": [],
+      "line": "Added: the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p), 770×27 px, with 1 more element inside.",
+      "n": 18
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “[” (span.optional)",
+      "before": [
+        553,
+        1232,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “[” (span.optional), 11×24 px.",
+      "n": 19
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “]” (span.optional)",
+      "before": [
+        661,
+        1232,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “]” (span.optional), 11×24 px.",
+      "n": 20
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “nbytes” (span.pre)",
+      "before": [
+        565,
+        1236,
+        97,
+        19
+      ],
+      "after": [
+        553,
+        1250,
+        53,
+        19
+      ],
+      "details": [
+        "text “nbytes=None” → “nbytes”"
+      ],
+      "line": "Changed: the text “nbytes” (span.pre): text “nbytes=None” → “nbytes”.",
+      "n": 21
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “=” (span.pre)",
+      "before": null,
+      "after": [
+        606,
+        1250,
+        9,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “=” (span.pre), 9×19 px.",
+      "n": 22
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “None” (span.pre)",
+      "before": null,
+      "after": [
+        615,
+        1250,
+        35,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “None” (span.pre), 35×19 px.",
+      "n": 23
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Return a random text string, in hexadecimal. The string has…” (p)",
+      "before": [
+        415,
+        1259,
+        770,
+        52
+      ],
+      "after": [
+        415,
+        1273,
+        770,
+        51
+      ],
+      "details": [
+        "text “…byte converted to two hex digits. If nbytes is None or not supplied, a reasonable default is used.” → “…byte converted to two hex digits.”"
+      ],
+      "line": "Changed: the paragraph “Return a random text string, in hexadecimal. The string has…” (p): text “…byte converted to two hex digits. If nbytes is None or not supplied, a reasonable default is used.” → “…byte converted to two hex digits.”.",
+      "n": 24
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p)",
+      "before": null,
+      "after": [
+        415,
+        1340,
+        770,
+        27
+      ],
+      "details": [],
+      "line": "Added: the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p), 770×27 px, with 1 more element inside.",
+      "n": 25
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “[” (span.optional)",
+      "before": [
+        592,
+        1392,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “[” (span.optional), 11×24 px.",
+      "n": 26
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the text “]” (span.optional)",
+      "before": [
+        700,
+        1392,
+        11,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the text “]” (span.optional), 11×24 px.",
+      "n": 27
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “nbytes” (span.pre)",
+      "before": [
+        603,
+        1396,
+        97,
+        19
+      ],
+      "after": [
+        592,
+        1451,
+        53,
+        19
+      ],
+      "details": [
+        "text “nbytes=None” → “nbytes”"
+      ],
+      "line": "Changed: the text “nbytes” (span.pre): text “nbytes=None” → “nbytes”.",
+      "n": 28
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “=” (span.pre)",
+      "before": null,
+      "after": [
+        645,
+        1451,
+        9,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “=” (span.pre), 9×19 px.",
+      "n": 29
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “None” (span.pre)",
+      "before": null,
+      "after": [
+        654,
+        1451,
+        35,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “None” (span.pre), 35×19 px.",
+      "n": 30
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Return a random URL-safe text string, containing nbytes ran…” (p)",
+      "before": [
+        415,
+        1419,
+        770,
+        78
+      ],
+      "after": [
+        415,
+        1474,
+        770,
+        51
+      ],
+      "details": [
+        "text “…in approximately 1.3 characters. If nbytes is None or not supplied, a reasonable default is used.” → “…in approximately 1.3 characters.”"
+      ],
+      "line": "Changed: the paragraph “Return a random URL-safe text string, containing nbytes ran…” (p): text “…in approximately 1.3 characters. If nbytes is None or not supplied, a reasonable default is used.” → “…in approximately 1.3 characters.”.",
+      "n": 31
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p)",
+      "before": null,
+      "after": [
+        415,
+        1541,
+        770,
+        27
+      ],
+      "details": [],
+      "line": "Added: the paragraph “If nbytes is not specified or None, DEFAULT_ENTROPY is used…” (p), 770×27 px, with 1 more element inside.",
+      "n": 32
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        541,
+        1719,
+        59,
+        18
+      ],
+      "after": [
+        541,
+        1789,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 33
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the box holding “Note” (div.admonition)",
+      "before": [
+        385,
+        1918,
+        800,
+        42
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the box holding “Note” (div.admonition), 800×42 px, with 1 more element inside.",
+      "n": 34
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Otherwise, if no argument is provided, or if the argument i…” (p)",
+      "before": [
+        385,
+        1850,
+        800,
+        52
+      ],
+      "after": [
+        385,
+        1921,
+        800,
+        52
+      ],
+      "details": [
+        "text “Otherwise, if no argument is provided, or if the argument is None, the token_* functions will use a reasonable default instead.” → “Otherwise, if no argument is provided, or if the argument is None, the token_* functions use DEFAULT_ENTROPY instead.”"
+      ],
+      "line": "Changed: the paragraph “Otherwise, if no argument is provided, or if the argument i…” (p): text “Otherwise, if no argument is provided, or if the argument is None, the token_* functions will use a reasonable default instead.” → “Otherwise, if no argument is provided, or if the argument is None, the token_* functions use DEFAULT_ENTROPY instead.”.",
+      "n": 35
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “DEFAULT_ENTROPY” (span.pre)",
+      "before": null,
+      "after": [
+        1043,
+        1926,
+        127,
+        18
+      ],
+      "details": [],
+      "line": "Added: the text “DEFAULT_ENTROPY” (span.pre), 127×18 px.",
+      "n": 36
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “DEFAULT_ENTROPY” (span.pre)",
+      "before": null,
+      "after": [
+        456,
+        1989,
+        145,
+        20
+      ],
+      "details": [],
+      "line": "Added: the text “DEFAULT_ENTROPY” (span.pre), 145×20 px.",
+      "n": 37
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the text “secrets.” (span.pre)",
+      "before": null,
+      "after": [
+        385,
+        1990,
+        70,
+        19
+      ],
+      "details": [],
+      "line": "Added: the text “secrets.” (span.pre), 70×19 px.",
+      "n": 38
+    },
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the paragraph “Default number of bytes of randomness used by the token_* f…” (p)",
+      "before": null,
+      "after": [
+        415,
+        2012,
+        770,
+        27
+      ],
+      "details": [],
+      "line": "Added: the paragraph “Default number of bytes of randomness used by the token_* f…” (p), 770×27 px, with 2 more elements inside.",
+      "n": 39
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “The exact value is subject to change at any time, including…” (p)",
+      "before": [
+        449,
+        1928,
+        595,
+        21
+      ],
+      "after": [
+        415,
+        2055,
+        770,
+        26
+      ],
+      "details": [
+        "text “That default is subject to change at any time, including during maintenance releases.” → “The exact value is subject to change at any time, including during maintenance releases.”"
+      ],
+      "line": "Changed: the paragraph “The exact value is subject to change at any time, including…” (p): text “That default is subject to change at any time, including during maintenance releases.” → “The exact value is subject to change at any time, including during maintenance releases.”.",
+      "n": 40
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “timing attacks” (a.reference)",
+      "before": [
+        634,
+        2090,
+        99,
+        21
+      ],
+      "after": [
+        634,
+        2215,
+        99,
+        21
+      ],
+      "details": [
+        "link target https://codahale.com/a-lesson-in-timing-attacks/ → https://web.archive.org/web/20250815071532/https://codahale.com/a-lesson-in-timing-attacks/",
+        "no difference to see in the picture"
+      ],
+      "line": "Changed: the link “timing attacks” (a.reference): link target https://codahale.com/a-lesson-in-timing-attacks/ → https://web.archive.org/web/20250815071532/https://codahale.com/a-lesson-in-timing-attacks/; no difference to see in the picture.",
+      "n": 41
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “secrets” (span.pre)",
+      "before": [
+        774,
+        2200,
+        59,
+        18
+      ],
+      "after": [
+        774,
+        2325,
+        59,
+        18
+      ],
+      "details": [
+        "text colour #0072aa → #000000"
+      ],
+      "line": "Changed: the text “secrets” (span.pre): text colour #0072aa → #000000.",
+      "n": 42
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “3.13.18 Documentation” (a)",
+      "before": [
+        478,
+        3034,
+        148,
+        20
+      ],
+      "after": [
+        478,
+        3160,
+        148,
+        20
+      ],
+      "details": [
+        "text “3.12.16 Documentation” → “3.13.18 Documentation”"
+      ],
+      "line": "Changed: the link “3.13.18 Documentation” (a): text “3.12.16 Documentation” → “3.13.18 Documentation”.",
+      "n": 43
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “The Python standard library” (a)",
+      "before": [
+        641,
+        3034,
+        180,
+        20
+      ],
+      "after": [
+        641,
+        3160,
+        175,
+        20
+      ],
+      "details": [
+        "text “The Python Standard Library” → “The Python standard library”"
+      ],
+      "line": "Changed: the link “The Python standard library” (a): text “The Python Standard Library” → “The Python standard library”.",
+      "n": 44
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the drop-down “Python version” (select.version-select)",
+      "before": [
+        386,
+        3036,
+        83,
+        19
+      ],
+      "after": [
+        386,
+        3162,
+        83,
+        19
+      ],
+      "details": [
+        "value 3.12 → 3.13"
+      ],
+      "line": "Changed: the drop-down “Python version” (select.version-select): value 3.12 → 3.13.",
+      "n": 45
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the text “© Copyright 2001-2026, Python Software Foundation. This pag…” (div.footer)",
+      "before": [
+        16,
+        3091,
+        1855,
+        180
+      ],
+      "after": [
+        16,
+        3216,
+        1855,
+        180
+      ],
+      "details": [
+        "text “…Please donate. Last updated on Dec 09, 2026 (14:32 UTC). Found a bug? Created using…” → “…Please donate. Last updated on Dec 10, 2026 (16:13 UTC). Found a bug? Created using…”"
+      ],
+      "line": "Changed: the text “© Copyright 2001-2026, Python Software Foundation. This pag…” (div.footer): text “…Please donate. Last updated on Dec 09, 2026 (14:32 UTC). Found a bug? Created using…” → “…Please donate. Last updated on Dec 10, 2026 (16:13 UTC). Found a bug? Created using…”.",
+      "n": 46
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the list item “Cryptographic Services »” (li.nav-item)",
+      "before": [
+        835,
+        19,
+        156,
+        20
+      ],
+      "after": [
+        831,
+        19,
+        156,
+        20
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 4 px left, from the list item “Cryptographic Services »” (li.nav-item) on.",
+      "n": 47
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the link “secrets — Generate secure random numbers for managing secre…” (a)",
+      "before": [
+        996,
+        19,
+        431,
+        20
+      ],
+      "after": [
+        991,
+        19,
+        431,
+        20
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 5 px left, from the link “secrets — Generate secure random numbers for managing secre…” (a) on.",
+      "n": 48
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “)” (span.sig-paren)",
+      "before": [
+        692,
+        1073,
+        11,
+        23
+      ],
+      "after": [
+        669,
+        1072,
+        11,
+        23
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “)” (span.sig-paren), 23 px left.",
+      "n": 49
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “nbytes” (em)",
+      "before": [
+        884,
+        1101,
+        45,
+        21
+      ],
+      "after": [
+        429,
+        1141,
+        45,
+        21
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “nbytes” (em), 455 px left and 40 px down.",
+      "n": 50
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “None” (code.docutils)",
+      "before": [
+        948,
+        1104,
+        36,
+        18
+      ],
+      "after": [
+        607,
+        1144,
+        36,
+        18
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 341 px left and 40 px down, from the box holding “None” (code.docutils) on.",
+      "n": 51
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “>>>” (div.highlight)",
+      "before": [
+        415,
+        1167,
+        770,
+        49
+      ],
+      "after": [
+        415,
+        1182,
+        770,
+        49
+      ],
+      "details": [],
+      "count": 8,
+      "line": "Pushed along: 8 elements 15 px down, from the box holding “>>>” (div.highlight) on.",
+      "n": 52
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “)” (span.sig-paren)",
+      "before": [
+        673,
+        1233,
+        11,
+        23
+      ],
+      "after": [
+        650,
+        1247,
+        11,
+        23
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “)” (span.sig-paren), 23 px left and 14 px down.",
+      "n": 53
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “secrets.” (span.pre)",
+      "before": [
+        385,
+        1236,
+        70,
+        19
+      ],
+      "after": [
+        385,
+        1250,
+        70,
+        19
+      ],
+      "details": [],
+      "count": 4,
+      "line": "Pushed along: 4 elements 14 px down, from the text “secrets.” (span.pre) on.",
+      "n": 54
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “nbytes” (em)",
+      "before": [
+        505,
+        1287,
+        45,
+        21
+      ],
+      "after": [
+        429,
+        1342,
+        45,
+        21
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “nbytes” (em), 76 px left and 55 px down.",
+      "n": 55
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “None” (code.docutils)",
+      "before": [
+        569,
+        1290,
+        36,
+        18
+      ],
+      "after": [
+        607,
+        1345,
+        36,
+        18
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 38 px right and 55 px down, from the box holding “None” (code.docutils) on.",
+      "n": 56
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “>>>” (div.highlight)",
+      "before": [
+        415,
+        1327,
+        770,
+        49
+      ],
+      "after": [
+        415,
+        1383,
+        770,
+        49
+      ],
+      "details": [],
+      "count": 8,
+      "line": "Pushed along: 8 elements 56 px down, from the box holding “>>>” (div.highlight) on.",
+      "n": 57
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “)” (span.sig-paren)",
+      "before": [
+        712,
+        1393,
+        11,
+        23
+      ],
+      "after": [
+        689,
+        1448,
+        11,
+        23
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “)” (span.sig-paren), 23 px left and 55 px down.",
+      "n": 58
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “secrets.” (span.pre)",
+      "before": [
+        385,
+        1396,
+        70,
+        19
+      ],
+      "after": [
+        385,
+        1451,
+        70,
+        19
+      ],
+      "details": [],
+      "count": 4,
+      "line": "Pushed along: 4 elements 55 px down, from the text “secrets.” (span.pre) on.",
+      "n": 59
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “nbytes” (em)",
+      "before": [
+        839,
+        1447,
+        45,
+        21
+      ],
+      "after": [
+        429,
+        1543,
+        45,
+        21
+      ],
+      "details": [],
+      "count": 1,
+      "line": "Moved: the text “nbytes” (em), 410 px left and 96 px down.",
+      "n": 60
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “None” (code.docutils)",
+      "before": [
+        903,
+        1450,
+        36,
+        18
+      ],
+      "after": [
+        607,
+        1546,
+        36,
+        18
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 296 px left and 96 px down, from the box holding “None” (code.docutils) on.",
+      "n": 61
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the box holding “>>>” (div.highlight)",
+      "before": [
+        415,
+        1513,
+        770,
+        49
+      ],
+      "after": [
+        415,
+        1584,
+        770,
+        49
+      ],
+      "details": [],
+      "count": 17,
+      "line": "Pushed along: 17 elements 71 px down, from the box holding “>>>” (div.highlight) on.",
+      "n": 62
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the paragraph “To be secure against brute-force attacks, tokens need to ha…” (p)",
+      "before": [
+        385,
+        1637,
+        800,
+        103
+      ],
+      "after": [
+        385,
+        1707,
+        800,
+        103
+      ],
+      "details": [],
+      "count": 2,
+      "line": "Pushed along: 2 elements 70 px down, from the paragraph “To be secure against brute-force attacks, tokens need to ha…” (p) on.",
+      "n": 63
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the heading “Other functions” (h2)",
+      "before": [
+        385,
+        1970,
+        800,
+        49
+      ],
+      "after": [
+        385,
+        2095,
+        800,
+        49
+      ],
+      "details": [],
+      "count": 106,
+      "line": "Pushed along: 106 elements 125 px down, from the heading “Other functions” (h2) on.",
+      "n": 64
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the text “secrets.compare_digest(a, b)” (dt#secrets.compare_digest)",
+      "before": [
+        385,
+        2035,
+        800,
+        23
+      ],
+      "after": [
+        385,
+        2161,
+        800,
+        23
+      ],
+      "details": [],
+      "count": 120,
+      "line": "Pushed along: 120 elements 126 px down, from the text “secrets.compare_digest(a, b)” (dt#secrets.compare_digest) on.",
+      "n": 65
+    }
+  ],
+  "notCounted": [],
+  "limits": [
+    "compared at the window's width with its scrollbar out of the way, as Edge draws a whole-page picture"
+  ]
+}

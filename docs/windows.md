@@ -70,7 +70,8 @@ normal job for those. Example: [`examples/windows.json`](../examples/windows.jso
 
 Session commands and results are public, so a password must never be typed as a command.
 
-1. Store it as a repository secret named `BRIDGE_SECRET_<NAME>` (Settings > Secrets and variables > Actions).
+1. Create one repository secret named `BRIDGE_SECRETS` (Settings > Secrets and variables > Actions) with a line
+   for each value: `NAME=value` (for example `SHOP_USER=ada@example.org` and `SHOP_PASS=...`).
 2. Say where it may be typed, in the repository variable `BRIDGE_SECRET_SITES`:
    `{"NAME": ["accounts.example.org"]}` (use `"file"` for pages opened from a file).
 3. `session do type 4 secret:NAME`.

@@ -83,7 +83,7 @@ try {
   r = await run({ action: 'type', selector: '#pw', secret: 'ELSEWHERE' });
   check('a secret is refused on a site it is not listed for', !r.ok && /may only be typed on/.test(r.error || ''), r.error);
   r = await run({ action: 'type', selector: '#pw', secret: 'NOPE' });
-  check('an unknown secret says how to add it', !r.ok && /BRIDGE_SECRET_NOPE/.test(r.error || ''), r.error);
+  check('an unknown secret says how to add it', !r.ok && /NOPE=.*BRIDGE_SECRETS/.test(r.error || ''), r.error);
 
   r = await run({ action: 'type', selector: '#pw', secret: 'LOGIN' });
   const pwDir = dirOf(seq);

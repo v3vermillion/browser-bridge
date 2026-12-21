@@ -112,7 +112,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - Write requests are blocked by default: forms can be filled and "submitted" without sending anything.
   Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner.
 - No credentials in jobs or commands, ever: they are readable by anyone who can read the repo. If a review needs a
-  sign-in, the user stores it as a repository secret (`BRIDGE_SECRET_<NAME>`) and you type it by name:
+  sign-in, the user stores it as a line `NAME=value` in the repository secret `BRIDGE_SECRETS` and you type it by name:
   `session do type 4 secret:NAME` (docs/windows.md, "Signing in"). Never ask the user to paste a password into the chat.
   Plain text is refused in password fields; if a result says pictures were withheld, the page was showing a secret.
 - Be a considerate visitor: no tight loops, no load testing. Close sessions when done (`session end`).
@@ -148,7 +148,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | Problem only on a real iPhone (keyboard covers a field or bar, layout jumps when the address bar collapses, picker looks wrong) | Phone emulation can't show iOS itself. Use `ios` (docs/ios.md) and look at the whole-device screenshots and keyboard filmstrip. |
 | Problem only on a Windows PC (something cut off at the right edge, a layout that breaks at 125% or 150%, fonts, high contrast, a print layout) | Linux browsers draw an overlay scrollbar and other fonts. Use `--os windows` (docs/windows.md): `observe` reports the scrollbar's width and anything reaching under it; `device laptop` is 125%; `contrast` and `print` do what they say. |
 | A Windows result says `APPROXIMATED` | That setting could not be made for real on the machine (e.g. 150% on a 1366x768 screen); the note says what was done instead. Report it with the finding. |
-| `type` refused: "password field" | Plain text would be public. Ask the user to add a repository secret `BRIDGE_SECRET_<NAME>` and list its site in the variable `BRIDGE_SECRET_SITES`; then `type N secret:NAME`. |
+| `type` refused: "password field" | Plain text would be public. Ask the user to add a line `NAME=value` to the repository secret `BRIDGE_SECRETS` and list its site in the variable `BRIDGE_SECRET_SITES`; then `type N secret:NAME`. |
 | Bot protection / CAPTCHA | Datacenter IPs are sometimes blocked. Report it; don't try to evade it. |
 
 ## Reference

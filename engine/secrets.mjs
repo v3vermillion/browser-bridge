@@ -24,14 +24,22 @@ export class Secrets {
     this.used = new Set();
   }
 
-  // Reads BRIDGE_SECRETS (all of the repo's secrets as JSON, as the workflow passes them; only BRIDGE_SECRET_* are
-  // kept), any BRIDGE_SECRET_<NAME> variables, and BRIDGE_SECRET_SITES. Removes them from the environment so the
-  // browser and other child processes never inherit them.
+  // Reads BRIDGE_SECRETS (one repository secret holding a line per value, NAME=value, or a JSON object), any
+  // BRIDGE_SECRET_<NAME> variables (local use), and BRIDGE_SECRET_SITES. Removes them from the environment so the
+  // browser and other child processes never inherit them. (GitHub will not run a manually started workflow
+  // that is handed every repository secret at once, so the workflow names this one secret.)
   static fromEnv(env = process.env) {
     const values = {};
-    try {
-      for (const [k, v] of Object.entries(JSON.parse(env.BRIDGE_SECRETS || '{}'))) if (k.toUpperCase().startsWith(PREFIX) && k.toUpperCase() !== 'BRIDGE_SECRET_SITES') values[k.toUpperCase().slice(PREFIX.length)] = v;
-    } catch { /* not JSON: no secrets */ }
+    const put = (k, v) => {
+      let key = String(k).trim().toUpperCase();
+      if (key.startsWith(PREFIX)) key = key.slice(PREFIX.length);
+      if (/^[A-Z0-9_]{1,60}$/.test(key) && key !== 'SITES' && typeof v === 'string' && v.length) values[key] = v;
+    };
+    const raw = String(env.BRIDGE_SECRETS || '').trim();
+    let parsed = null;
+    if (raw.startsWith('{')) { try { parsed = JSON.parse(raw); } catch { parsed = null; } }
+    if (parsed && typeof parsed === 'object') for (const [k, v] of Object.entries(parsed)) put(k, v);
+    else for (const line of raw.split(/\r?\n/)) { const i = line.indexOf('='); if (i > 0) put(line.slice(0, i), line.slice(i + 1).replace(/\r$/, '')); }
     for (const k of Object.keys(env)) {
       if (!k.toUpperCase().startsWith(PREFIX) || k.toUpperCase() === 'BRIDGE_SECRET_SITES') continue;
       values[k.toUpperCase().slice(PREFIX.length)] = env[k];
@@ -51,7 +59,7 @@ export class Secrets {
     const key = String(name || '').toUpperCase().replace(/^SECRET:/, '');
     if (!/^[A-Z0-9_]{1,60}$/.test(key)) throw new Error('A secret name may only contain letters, numbers and underscores.');
     const value = this.values.get(key);
-    if (value === undefined) throw new Error(`No secret named ${key}. Add a repository secret called ${PREFIX}${key} (repo Settings > Secrets and variables > Actions), then start a new session.`);
+    if (value === undefined) throw new Error(`No secret named ${key}. Add the line ${key}=your-value to the repository secret BRIDGE_SECRETS (repo Settings > Secrets and variables > Actions), then start a new session.`);
     if (value.length < 4) throw new Error(`Secret ${key} is shorter than 4 characters, too short to keep out of results reliably; not typed.`);
     let host = '';
     try { const u = new URL(pageUrl); host = u.protocol === 'file:' ? 'file' : u.hostname.toLowerCase(); } catch {}

@@ -75,9 +75,10 @@ jobs:
         working-directory: engine
         env:
           # Text a session may type without it ever appearing in commands or results (sign-in names, passwords):
-          # repository secrets named BRIDGE_SECRET_<NAME>, used as "type <field> secret:<NAME>". The engine keeps
-          # only those, and only types one on the sites listed for it in the variable BRIDGE_SECRET_SITES,
-          # e.g. {"LOGIN": ["app.example.org"]}. See engine/secrets.mjs.
+          # one repository secret, BRIDGE_SECRETS, with a line NAME=value for each, used as "type <field> secret:<NAME>".
+          # A value is only typed on the sites listed for it in the variable BRIDGE_SECRET_SITES, e.g.
+          # {"LOGIN": ["app.example.org"]}. See engine/secrets.mjs. (Naming one secret, not passing them all: GitHub
+          # does not start a manually run workflow that is handed the whole secrets list.)
           BRIDGE_SECRETS: ${{ secrets.BRIDGE_SECRETS }}
           BRIDGE_SECRET_SITES: ${{ vars.BRIDGE_SECRET_SITES }}
         run: |

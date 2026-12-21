@@ -183,8 +183,8 @@ for proposed changes.
 - **Everything a session or run writes is readable by anyone who can read the repo** (commands, results,
   screenshots; everyone, if the repo is public). Plain text typed into a page is therefore public, and the
   tool refuses to type plain text into password fields at all.
-- **Signing in**, when a review needs it: the name and password are stored as repository secrets
-  (`BRIDGE_SECRET_<NAME>`) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
+- **Signing in**, when a review needs it: the name and password are stored in one repository secret
+  (`BRIDGE_SECRETS`, a line `NAME=value` each) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
   result; the field is drawn as dots in every picture; a secret is typed only on the sites listed for it; and if
   a page shows it back as readable text, the pictures of that step are withheld. See `docs/windows.md`, "Signing in".
 - Be a considerate visitor: reviews, not load testing or mass scraping.

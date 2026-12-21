@@ -718,7 +718,7 @@ def refuse_public_passwords(st, cmd):
     for c in cmd.get("actions", [cmd]):
         if c.get("action") in ("type", "fill") and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
             raise BridgeError(f"Element {c['ref']} is a password field. Nothing was sent: session commands and results are public, so a "
-                              "password can't be typed as plain text. Store it as a repository secret named BRIDGE_SECRET_<NAME> "
+                              "password can't be typed as plain text. Add a line NAME=the-password to the repository secret BRIDGE_SECRETS "
                               f"and use: session do type {c['ref']} secret:<NAME>   (docs/windows.md, \"Signing in\")")
 WATCH_TRIGGERS = {"hover", "tap", "click", "press", "focus", "swipe", "scroll"}
 

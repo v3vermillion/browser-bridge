@@ -45,7 +45,7 @@ const config = { os: 'windows', device: 'laptop', file: 'files/My app.html', idl
 const child = spawn(process.execPath, [path.join(here, 'session.mjs')], {
   cwd: here, stdio: ['ignore', 'pipe', 'pipe'],
   env: { ...process.env, ...who, SESSION_ID: ID, SESSION_CONFIG: JSON.stringify(config), REPO_DIR: work, OUT_WT: path.join(tmp, 'out-wt'), POLL_MS: '400',
-    BRIDGE_SECRETS: JSON.stringify({ BRIDGE_SECRET_LOGIN: SECRET, github_token: 'not-a-bridge-secret' }), BRIDGE_SECRET_SITES: JSON.stringify({ LOGIN: ['file'] }) },
+    BRIDGE_SECRETS: `# sign-ins\nLOGIN=${SECRET}\nbad name=x`, BRIDGE_SECRET_SITES: JSON.stringify({ LOGIN: ['file'] }) },
 });
 let log = '';
 child.stdout.on('data', (b) => { log += b; });

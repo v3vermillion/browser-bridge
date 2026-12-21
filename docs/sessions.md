@@ -48,7 +48,7 @@ Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.
 Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
 `window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).
 
-`type N secret:NAME` types a repository secret (`BRIDGE_SECRET_NAME`) without it appearing in the command or any
+`type N secret:NAME` types a value stored in the repository secret `BRIDGE_SECRETS` (a line `NAME=value`) without it appearing in the command or any
 result. Plain text is refused in password fields: commands and results are readable by anyone who can read the repo.
 
 Full control: `session do --json '{"action":"swipe","direction":"left","ref":4,"distance":300}'`.

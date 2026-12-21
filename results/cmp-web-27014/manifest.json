@@ -1,0 +1,406 @@
+{
+  "label": "cmp-web-27014",
+  "createdAt": "2026-12-21T23:45:04.806Z",
+  "kind": "compare",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "page",
+      "page": "",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "page/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:45:04.807Z",
+      "files": [
+        {
+          "path": "page/chromium-desktop/changes.md",
+          "bytes": 6469
+        },
+        {
+          "path": "page/chromium-desktop/changes.json",
+          "bytes": 32469
+        },
+        {
+          "path": "page/chromium-desktop/before.jpg",
+          "bytes": 768358
+        },
+        {
+          "path": "page/chromium-desktop/after.jpg",
+          "bytes": 780162
+        },
+        {
+          "path": "page/chromium-desktop/before-marked.jpg",
+          "bytes": 845640
+        },
+        {
+          "path": "page/chromium-desktop/after-marked.jpg",
+          "bytes": 926255
+        },
+        {
+          "path": "page/chromium-desktop/changes/01.jpg",
+          "bytes": 9509
+        },
+        {
+          "path": "page/chromium-desktop/changes/02.jpg",
+          "bytes": 11113
+        },
+        {
+          "path": "page/chromium-desktop/changes/03.jpg",
+          "bytes": 12608
+        },
+        {
+          "path": "page/chromium-desktop/changes/04.jpg",
+          "bytes": 17610
+        },
+        {
+          "path": "page/chromium-desktop/changes/05.jpg",
+          "bytes": 18556
+        },
+        {
+          "path": "page/chromium-desktop/changes/06.jpg",
+          "bytes": 22924
+        },
+        {
+          "path": "page/chromium-desktop/changes/07.jpg",
+          "bytes": 20539
+        },
+        {
+          "path": "page/chromium-desktop/changes/08.jpg",
+          "bytes": 9512
+        },
+        {
+          "path": "page/chromium-desktop/changes/09.jpg",
+          "bytes": 9012
+        },
+        {
+          "path": "page/chromium-desktop/changes/10.jpg",
+          "bytes": 17178
+        },
+        {
+          "path": "page/chromium-desktop/changes/11.jpg",
+          "bytes": 20446
+        },
+        {
+          "path": "page/chromium-desktop/changes/12.jpg",
+          "bytes": 8440
+        },
+        {
+          "path": "page/chromium-desktop/changes/13.jpg",
+          "bytes": 6311
+        },
+        {
+          "path": "page/chromium-desktop/changes/14.jpg",
+          "bytes": 23085
+        },
+        {
+          "path": "page/chromium-desktop/changes/15.jpg",
+          "bytes": 8036
+        },
+        {
+          "path": "page/chromium-desktop/changes/16.jpg",
+          "bytes": 8249
+        },
+        {
+          "path": "page/chromium-desktop/changes/17.jpg",
+          "bytes": 65356
+        },
+        {
+          "path": "page/chromium-desktop/changes/18.jpg",
+          "bytes": 31314
+        },
+        {
+          "path": "page/chromium-desktop/changes/19.jpg",
+          "bytes": 10241
+        },
+        {
+          "path": "page/chromium-desktop/changes/20.jpg",
+          "bytes": 8903
+        },
+        {
+          "path": "page/chromium-desktop/changes/21.jpg",
+          "bytes": 24448
+        },
+        {
+          "path": "page/chromium-desktop/changes/22.jpg",
+          "bytes": 7188
+        },
+        {
+          "path": "page/chromium-desktop/changes/23.jpg",
+          "bytes": 7988
+        },
+        {
+          "path": "page/chromium-desktop/changes/24.jpg",
+          "bytes": 81974
+        }
+      ],
+      "same": false,
+      "changes": 65,
+      "counts": {
+        "changed": 26,
+        "removed": 7,
+        "added": 13,
+        "moved": 19
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:45:14.267Z"
+    },
+    {
+      "target": "page",
+      "page": "",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "page/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:45:14.267Z",
+      "files": [
+        {
+          "path": "page/chromium-mobile/changes.md",
+          "bytes": 6422
+        },
+        {
+          "path": "page/chromium-mobile/changes.json",
+          "bytes": 30488
+        },
+        {
+          "path": "page/chromium-mobile/before.jpg",
+          "bytes": 506766
+        },
+        {
+          "path": "page/chromium-mobile/after.jpg",
+          "bytes": 529239
+        },
+        {
+          "path": "page/chromium-mobile/before-marked.jpg",
+          "bytes": 554411
+        },
+        {
+          "path": "page/chromium-mobile/after-marked.jpg",
+          "bytes": 613475
+        },
+        {
+          "path": "page/chromium-mobile/changes/01.jpg",
+          "bytes": 25945
+        },
+        {
+          "path": "page/chromium-mobile/changes/02.jpg",
+          "bytes": 31404
+        },
+        {
+          "path": "page/chromium-mobile/changes/03.jpg",
+          "bytes": 28772
+        },
+        {
+          "path": "page/chromium-mobile/changes/04.jpg",
+          "bytes": 17742
+        },
+        {
+          "path": "page/chromium-mobile/changes/05.jpg",
+          "bytes": 20808
+        },
+        {
+          "path": "page/chromium-mobile/changes/06.jpg",
+          "bytes": 25351
+        },
+        {
+          "path": "page/chromium-mobile/changes/07.jpg",
+          "bytes": 29755
+        },
+        {
+          "path": "page/chromium-mobile/changes/08.jpg",
+          "bytes": 21720
+        },
+        {
+          "path": "page/chromium-mobile/changes/09.jpg",
+          "bytes": 22897
+        },
+        {
+          "path": "page/chromium-mobile/changes/10.jpg",
+          "bytes": 18008
+        },
+        {
+          "path": "page/chromium-mobile/changes/11.jpg",
+          "bytes": 23027
+        },
+        {
+          "path": "page/chromium-mobile/changes/12.jpg",
+          "bytes": 11098
+        },
+        {
+          "path": "page/chromium-mobile/changes/13.jpg",
+          "bytes": 8831
+        },
+        {
+          "path": "page/chromium-mobile/changes/14.jpg",
+          "bytes": 26271
+        },
+        {
+          "path": "page/chromium-mobile/changes/15.jpg",
+          "bytes": 7635
+        },
+        {
+          "path": "page/chromium-mobile/changes/16.jpg",
+          "bytes": 8485
+        },
+        {
+          "path": "page/chromium-mobile/changes/17.jpg",
+          "bytes": 59089
+        },
+        {
+          "path": "page/chromium-mobile/changes/18.jpg",
+          "bytes": 25322
+        },
+        {
+          "path": "page/chromium-mobile/changes/19.jpg",
+          "bytes": 10385
+        },
+        {
+          "path": "page/chromium-mobile/changes/20.jpg",
+          "bytes": 8822
+        },
+        {
+          "path": "page/chromium-mobile/changes/21.jpg",
+          "bytes": 27002
+        },
+        {
+          "path": "page/chromium-mobile/changes/22.jpg",
+          "bytes": 8639
+        },
+        {
+          "path": "page/chromium-mobile/changes/23.jpg",
+          "bytes": 10101
+        },
+        {
+          "path": "page/chromium-mobile/changes/24.jpg",
+          "bytes": 64919
+        }
+      ],
+      "same": false,
+      "changes": 61,
+      "counts": {
+        "changed": 25,
+        "removed": 7,
+        "added": 13,
+        "moved": 16
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:45:24.003Z"
+    }
+  ],
+  "job": {
+    "compare": {
+      "before": "https://docs.python.org/3.12/library/secrets.html",
+      "after": "https://docs.python.org/3.13/library/secrets.html"
+    },
+    "devices": [
+      "desktop",
+      "mobile"
+    ],
+    "notes": "No brief: proof run",
+    "brief": null
+  },
+  "compare": {
+    "before": "https://docs.python.org/3.12/library/secrets.html",
+    "after": "https://docs.python.org/3.13/library/secrets.html",
+    "changes": 126
+  },
+  "finishedAt": "2026-12-21T23:45:24.023Z"
+}

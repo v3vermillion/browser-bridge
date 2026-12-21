@@ -186,7 +186,7 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   check('status is asked of the machine itself', status.code === 0 && /"state": "ready"/.test(status.out) && /"lastSeq": 5/.test(status.out), status.out.slice(-300));
 
   const end = await bridge(['session', 'end']);
-  await Promise.race([machine.done, sleep(15000)]);
+  await Promise.race([machine.done, sleep(WIN ? 120000 : 20000)]);   // a Windows machine first puts its display settings back
   check('the session ends, the machine stops, and the relay forgets it', end.code === 0 && machine.code === 0 && relay.sessions.size <= 1, `${end.out.slice(-200)} code=${machine.code} sessions=${relay.sessions.size}`);
 
   // ---- nothing about the session anywhere public

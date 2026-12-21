@@ -1913,7 +1913,8 @@ let channel = null;
 const oneLine = (e) => String((e && e.message) || e).split('\n')[0];
 
 async function main() {
-  if (!/^[A-Za-z0-9._-]{1,60}$/.test(ID)) { console.error('SESSION_ID invalid'); process.exit(1); }
+  // Said on the same stream as the masking lines, so it can never overtake them.
+  if (!/^[A-Za-z0-9._-]{1,60}$/.test(ID)) { say('SESSION_ID invalid'); process.exitCode = 1; return; }
   if (PRIVATE) {
     // Nothing but the lines above reaches the public log: not what a library prints, not an error's text.
     for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) console[k] = () => {};

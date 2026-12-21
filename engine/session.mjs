@@ -150,9 +150,8 @@ async function measure() {
     await page.evaluate(() => { window.__bridgeMouse = null; addEventListener('mousemove', (e) => { window.__bridgeMouse = e.clientX; }, { once: true, capture: true }); });
     await page.mouse.move(240, 2);
     const x = await page.evaluate(() => window.__bridgeMouse);
-    if (x > 0) inputScale = Math.round((240 / x) * 1000) / 1000;
+    if (x > 0) inputScale = Math.round((240 / x) * 100) / 100;
   } catch {}
-  if (inputScale === 1) inputScale = zoom / 100;
 }
 
 // Sets Edge's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
@@ -1553,6 +1552,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
   if (pc) {
     const env = pc.environment();
     res.env = { pc: env.pc, screen: env.screen, scale: env.scale, theme: env.theme, browserZoom: zoom, pixelRatio: cfg.detail, window: env.window, real: env.real };
+    if (zoom !== 100) res.env.mouseScale = inputScale;
     if (env.approximations.length) res.approximations = env.approximations;
   }
   if (blocked.length) res.blockedWrites = blocked.length;

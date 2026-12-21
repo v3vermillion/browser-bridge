@@ -128,7 +128,14 @@ try {
   obs = await run({ action: 'observe' });
   const agree = ref(obs, (e) => e.type === 'checkbox');
   r = await run({ action: 'click', ref: agree });
-  check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error]));
+  check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, r.env]));
+  const box = (obs.elements || []).find((e) => e.ref === agree)?.box;
+  if (box) {
+    r = await run({ action: 'click', x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
+    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, r.env]));
+  }
+  r = await run({ action: 'hover', selector: '#name' });
+  check('hovering while zoomed', r.ok, r.error);
   r = await run({ action: 'zoom', selector: '#name' });
   check('element close-up while zoomed', r.ok && (await exists(path.join(dirOf(seq), 'zoom.jpg'))), r.error);
   await show('zoom125-element', path.join(dirOf(seq), 'zoom.jpg'));

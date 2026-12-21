@@ -1,0 +1,138 @@
+// Batch captures on Windows + Edge: `bridge.py run --os windows ...` (a job with "os": "windows").
+//
+// One real Edge window on a Windows machine, driven by the same engine as live sessions (session.mjs), so a batch
+// and a session show the same thing. For each target and each PC (screen + Windows display scale): the page as
+// Edge draws it, the whole screen, the full page, the visible text, optionally the printed pages, and any steps.
+//
+// Job (see docs/windows.md):
+//   { "os": "windows", "url": "...", | "targets": [{ "name", "url" | "file" }],
+//     "devices": ["desktop", "laptop", "1366x768@100"], "theme": "light", "zoom": 100,
+//     "print": true | { "paper": "a4", ... }, "steps": [ <session actions> ], "hide": [], "brief": "...", "notes": "..." }
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { startLocal } from './session.mjs';
+import { resolvePc, resolveTheme } from './windows.mjs';
+
+const slug = (s) => String(s).toLowerCase().replace(/^(https?|file):\/+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'page';
+const nowIso = () => new Date().toISOString();
+
+export async function runWindowsJob(job, { outDir, label }) {
+  const manifest = { label, createdAt: nowIso(), os: 'windows', status: 'running', variants: [] };
+  const write = (file, text) => fs.mkdir(path.dirname(file), { recursive: true }).then(() => fs.writeFile(file, text));
+  const finish = async (lines) => {
+    manifest.finishedAt = nowIso();
+    await write(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+    await write(path.join(outDir, 'summary.md'), lines.join('\n') + '\n');
+  };
+  let targets, pcs;
+  try {
+    targets = (job.targets || (job.url || job.file ? [{ url: job.url, file: job.file }] : [])).map((t) => (typeof t === 'string' ? { url: t } : t)).map((t) => ({ ...t, name: t.name || slug(t.url || t.file) }));
+    if (!targets.length) throw new Error('The job needs "url", "file" or "targets".');
+    for (const t of targets) if (!t.url && !t.file) throw new Error(`Target "${t.name}" needs "url" or "file".`);
+    if (job.browsers && job.browsers.some((b) => b !== 'edge')) throw new Error('A Windows job runs Microsoft Edge only ("browsers": ["edge"], or leave it out).');
+    pcs = (job.devices && job.devices.length ? job.devices : ['desktop']).map((d) => resolvePc(String(d)).name);
+    resolveTheme(job.theme);
+    if (targets.length * pcs.length > 12) throw new Error('At most 12 target x device combinations per Windows job.');
+  } catch (e) {
+    manifest.status = 'invalid-job'; manifest.error = String(e.message || e);
+    await finish([`# ${label}`, '', `Job rejected: ${manifest.error}`]);
+    console.error(manifest.error);
+    return 1;
+  }
+  manifest.job = { ...job, brief: job.brief ? '(saved as brief.md)' : null };
+  if (job.brief) await write(path.join(outDir, 'brief.md'), job.brief);
+
+  const work = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-winjob-'));
+  let s = null, seq = 0, caveats = [];
+  const run = async (c) => s.execute({ ...c, seq: ++seq });
+  const sections = [];
+  for (const t of targets) {
+    for (const pcName of pcs) {
+      const dirRel = `${slug(t.name)}/edge-${slug(pcName)}`;
+      const dir = path.join(outDir, dirRel);
+      const v = { target: t.name, url: t.url || t.file, browser: 'edge', device: pcName, dir: dirRel, status: 'ok', startedAt: nowIso(), files: [] };
+      const L = [`## ${t.name} - edge / ${pcName}`];
+      console.log(`capturing ${v.url} [edge / ${pcName}]`);
+      try {
+        await fs.mkdir(dir, { recursive: true });
+        const keep = async (r, map = {}) => {
+          const from = path.join(work, String(r.seq).padStart(4, '0'));
+          for (const f of r.files || []) {
+            const to = map[f] || f;
+            await fs.mkdir(path.dirname(path.join(dir, to)), { recursive: true });
+            await fs.copyFile(path.join(from, f), path.join(dir, to));
+            v.files.push({ path: `${dirRel}/${to}`, bytes: (await fs.stat(path.join(dir, to))).size });
+          }
+        };
+        if (!s) {
+          s = await startLocal({ outDir: work, os: 'windows', device: pcName, url: t.file ? undefined : t.url, file: t.file, theme: job.theme, zoom: job.zoom, hide: job.hide || [], blockWrites: job.blockWrites !== false });
+          caveats = s.environment().caveats || [];
+        } else {
+          let r = await run({ action: 'device', name: pcName, shot: false });
+          if (!r.ok) throw new Error(r.error);
+          if (t.url) { r = await run({ action: 'goto', url: t.url, shot: false }); if (!r.ok) throw new Error(r.error); }
+          if (job.zoom && Number(job.zoom) !== 100) await run({ action: 'browserzoom', percent: job.zoom, shot: false });
+        }
+        const obs = await run({ action: 'observe', screen: true });
+        if (!obs.ok) throw new Error(obs.error);
+        await keep(obs);
+        v.finalUrl = obs.url; v.title = obs.title; v.env = obs.env; v.viewport = { width: obs.layoutViewport[0], height: obs.layoutViewport[1] };
+        const env = s.environment();
+        L.push(`- URL: ${v.url}${obs.url !== v.url ? ` -> ${obs.url}` : ''}`, `- Title: ${obs.title || '(none)'}`);
+        L.push(`- Shown on: ${env.browser}, ${env.os}${env.real ? '' : ' (STAND-IN, not Windows)'}`);
+        L.push(`- PC: ${env.screen} screen at ${env.scale}% (${env.scaleSetBy}); theme: ${env.theme}; Edge zoom ${obs.env.browserZoom}%; pixel ratio ${obs.env.pixelRatio}`);
+        L.push(`- Page area: ${obs.layoutViewport[0]}x${obs.layoutViewport[1]} CSS px; usable width ${obs.clientWidth}px${obs.scrollbarWidth ? ` (a ${obs.scrollbarWidth}px scrollbar takes the rest)` : ''}; page height ${obs.pageHeight}px`);
+        if (obs.horizontalOverflow) L.push(`- Layout issue: content is ${obs.horizontalOverflow}px wider than the usable width (sideways scrolling)`);
+        for (const u of obs.underScrollbar?.elements || []) L.push(`- Reaches under the scrollbar: ${u.element} (${u.position}; ${u.hiddenPx}px of its right end hidden)`);
+        for (const a of obs.approximations || []) L.push(`- Approximated: ${a}`);
+        if (obs.withheld) L.push(`- ${obs.withheld}`);
+        v.approximations = obs.approximations || [];
+        await write(path.join(dir, 'elements.json'), JSON.stringify(obs.elements || [], null, 2));
+        v.files.push({ path: `${dirRel}/elements.json`, bytes: 0 });
+        const text = await run({ action: 'evaluate', script: 'document.body ? document.body.innerText : ""', shot: false });
+        if (text.ok) { await write(path.join(dir, 'text.md'), `<!-- visible text of ${obs.url} (edge, ${pcName}) -->\n\n${text.value}\n`); v.files.push({ path: `${dirRel}/text.md`, bytes: String(text.value).length }); }
+        if (job.fullpage !== false) { const r = await run({ action: 'fullpage' }); if (r.ok) await keep(r); else L.push(`- Full-page picture failed: ${r.error}`); }
+        if (job.print) {
+          const r = await run({ action: 'print', ...(typeof job.print === 'object' ? job.print : {}) });
+          if (r.ok) { await keep(r); const p = r.print; L.push(`- Printed: ${p.pages} page(s) on ${p.sheet}; ${p.settings.margins} margins, headers/footers ${p.settings.headersAndFooters ? 'on' : 'off'}, background graphics ${p.settings.backgroundGraphics ? 'on' : 'off'} (print.pdf, print/page-NN.jpg, print.txt)`); }
+          else L.push(`- Print failed: ${r.error}`);
+        }
+        const steps = t.steps || job.steps || [];
+        const log = [];
+        for (const [i, st] of steps.entries()) {
+          const r = await run(st);
+          const n = String(i + 1).padStart(2, '0');
+          await keep(r, Object.fromEntries((r.files || []).map((f) => [f, `steps/${n}-${f.replace(/\//g, '-')}`])));
+          const { elements: _e, files: _f, ...lean } = r;
+          log.push(lean);
+          if (!r.ok && !job.continueOnError) break;
+        }
+        if (steps.length) {
+          await write(path.join(dir, 'steps.json'), JSON.stringify(log, null, 2));
+          v.files.push({ path: `${dirRel}/steps.json`, bytes: 0 });
+          L.push(`- Steps: ${log.length} of ${steps.length} run, ${log.filter((x) => !x.ok).length} failed${log.some((x) => !x.ok) ? ` (${log.find((x) => !x.ok).error})` : ''}`);
+        }
+        L.push(`- Files: ${v.files.map((f) => f.path.split('/').slice(2).join('/')).join(', ')}`);
+      } catch (e) {
+        v.status = 'error'; v.error = String(e.message || e).split('\n')[0];
+        L.push(`- Status: error (${v.error})`);
+      }
+      await write(path.join(dir, 'summary.md'), L.join('\n') + '\n');
+      v.files.push({ path: `${dirRel}/summary.md`, bytes: 0 });
+      manifest.variants.push(v);
+      sections.push(L.join('\n'), '');
+    }
+  }
+  if (s) await s.close().catch(() => {});
+  await fs.rm(work, { recursive: true, force: true }).catch(() => {});
+  const ok = manifest.variants.filter((x) => x.status === 'ok').length;
+  manifest.status = ok === manifest.variants.length ? 'ok' : ok ? 'partial' : 'failed';
+  manifest.caveats = caveats;
+  const head = [`# Run ${label}`, '', `Status: ${manifest.status} (${ok}/${manifest.variants.length} variants ok). Windows + Microsoft Edge (docs/windows.md). Created ${manifest.createdAt}.`, ''];
+  if (job.notes) head.push(`Notes: ${job.notes}`, '');
+  if (caveats.length) head.push('How this differs from a person\'s own Windows PC:', ...caveats.map((c) => `- ${c}`), '');
+  await finish([...head, ...sections]);
+  console.log(`done: ${manifest.status}`);
+  return manifest.status === 'failed' ? 1 : 0;
+}

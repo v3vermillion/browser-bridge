@@ -716,7 +716,13 @@ async function main() {
   let job;
   try {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(label)) throw new Error('RUN_LABEL may only contain letters, numbers, dot, dash, underscore (max 80).');
-    job = normalizeJob(JSON.parse(process.env.JOB_JSON || '{}'));
+    const raw = JSON.parse(process.env.JOB_JSON || '{}');
+    if (raw && raw.os === 'windows') {
+      // Real Microsoft Edge on a Windows machine: its own runner, same results layout (capture-windows.mjs).
+      const { runWindowsJob } = await import('./capture-windows.mjs');
+      process.exit(await runWindowsJob(raw, { outDir, label }));
+    }
+    job = normalizeJob(raw);
   } catch (e) {
     manifest.status = 'invalid-job'; manifest.error = String(e.message || e);
     await writeJson(path.join(outDir, 'manifest.json'), manifest);

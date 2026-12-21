@@ -57,8 +57,12 @@ jobs:
         run: node selftest.mjs
 
   windows-probe:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2025, windows-2022]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,13 +75,8 @@ jobs:
         working-directory: engine
         env:
           OUT_DIR: ${{ github.workspace }}/probe-out
+          PROBE_QUICK: ${{ matrix.image == 'windows-2022' && '1' || '' }}
         run: node windows-probe.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: windows-probe
-          path: probe-out
-          retention-days: 7
 
   client:
     runs-on: ubuntu-latest

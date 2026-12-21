@@ -126,20 +126,33 @@ public static class BridgeWin
     }
     public static int SystemScale() { return (int)Math.Round(GetDpiForSystem() * 100.0 / 96.0); }
 
-    // Windows stores the scale as steps away from the one it recommends for the screen. Returns "ok" or why not.
+    // Windows stores the scale as steps away from the one it recommends for the screen, and doesn't reliably say
+    // which one that is. So: apply a first guess, see what scale came out, and correct from there.
+    // Returns "ok", or why the screen is not at this scale.
     public static string SetScale(int percent)
     {
         int target = Array.IndexOf(Scales, percent);
         if (target < 0) return "unsupported scale";
+        if (MonitorScale() == percent) return "ok";
         int rel = 0;
-        if (!SpiInt(0x009E, 0, ref rel, 0)) return "could not read the current scale (error " + Marshal.GetLastWin32Error() + ")";
+        SpiInt(0x009E, 0, ref rel, 1);
         int cur = Array.IndexOf(Scales, MonitorScale());
         if (cur < 0) return "current scale is not a standard step";
-        int recommended = cur - rel;
-        if (!SpiPtr(0x009F, unchecked((uint)(target - recommended)), IntPtr.Zero, 1)) return "Windows refused the change (error " + Marshal.GetLastWin32Error() + ")";
-        return "ok";
+        int step = target - (cur - rel);
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            if (!SpiPtr(0x009F, unchecked((uint)step), IntPtr.Zero, 1)) return "Windows refused the change (error " + Marshal.GetLastWin32Error() + ")";
+            System.Threading.Thread.Sleep(1200);
+            int got = Array.IndexOf(Scales, MonitorScale());
+            if (got == target) return "ok";
+            if (got < 0) break;
+            int next = step + (target - got);
+            if (next == step) break;
+            step = next;
+        }
+        return "Windows does not offer " + percent + "% at this screen resolution (it stayed at " + MonitorScale() + "%)";
     }
-    public static int ScaleOverride() { int rel = -999; SpiInt(0x009E, 0, ref rel, 0); return rel; }
+    public static int ScaleOverride() { int rel = -999; SpiInt(0x009E, 0, ref rel, 1); return rel; }
 
     // ---- contrast themes
     public static string HighContrast()
@@ -313,7 +326,7 @@ function Bridge-setResolution($a) {
 function Bridge-setScale($a) {
     $before = [BridgeWin]::MonitorScale()
     $r = [BridgeWin]::SetScale([int]$a.percent)
-    Start-Sleep -Milliseconds 1500
+    Start-Sleep -Milliseconds 500
     @{ result = $r; before = $before; scale = [BridgeWin]::MonitorScale(); systemScale = [BridgeWin]::SystemScale(); override = [BridgeWin]::ScaleOverride() }
 }
 

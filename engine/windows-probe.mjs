@@ -16,116 +16,85 @@ const step = async (name, fn) => {
   try { const v = await fn(); log(name, { ms: Date.now() - t, ...(v && typeof v === 'object' && !Array.isArray(v) ? v : { value: v }) }); return v; }
   catch (e) { log(name, { ms: Date.now() - t, ERROR: String(e.message || e).split('\n').slice(0, 3).join(' | ') }); return null; }
 };
+const img = async (name, file) => { try { const b = (await fs.readFile(file)).toString('base64'); for (let i = 0; i < b.length; i += 6000) console.log(`IMG ${name} ${b.slice(i, i + 6000)}`); console.log(`IMGEND ${name}`); } catch (e) { log(`img-${name}`, { ERROR: String(e.message) }); } };
 const fixture = pathToFileURL(path.join(here, 'test-pages', 'windows.html')).href;
 const metrics = () => ({
   inner: [innerWidth, innerHeight], outer: [outerWidth, outerHeight], client: document.documentElement.clientWidth, dpr: devicePixelRatio,
   scrollbar: innerWidth - document.documentElement.clientWidth, screen: [screen.width, screen.height, screen.availWidth, screen.availHeight],
   forced: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches,
-  contrastMore: matchMedia('(prefers-contrast: more)').matches,
+  contrastMore: matchMedia('(prefers-contrast: more)').matches, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   canvas: getComputedStyle(document.querySelector('.swatch')).backgroundColor, canvasText: getComputedStyle(document.querySelector('.swatch')).color,
-  vv: [visualViewport.width, visualViewport.height, visualViewport.scale], ua: navigator.userAgent,
+  bar: getComputedStyle(document.getElementById('bar')).backgroundColor, link: getComputedStyle(document.querySelector('a')).color,
   endRight: Math.round(document.getElementById('end').getBoundingClientRect().right),
-  fonts: ['Segoe UI', 'Calibri', 'Arial', 'Times New Roman', 'Consolas', 'Segoe UI Emoji', 'Segoe UI Variable', 'Cambria', 'Verdana', 'Tahoma', 'Georgia', 'Courier New', 'Aptos', 'Bahnschrift'].filter((f) => {
-    const c = document.createElement('canvas').getContext('2d'); c.font = '72px monospace'; const a = c.measureText('mmmmmmmmmmlli').width; c.font = `72px "${f}", monospace`; return c.measureText('mmmmmmmmmmlli').width !== a;
-  }),
 });
+const quick = process.env.PROBE_QUICK === '1';
 
-const d = await step('helper-start', async () => Desktop.start());
+const d = await step('helper-start', async () => { const x = await Desktop.start(); return x; });
 if (!d) process.exit(1);
-await step('info', () => d.call('info'));
-await step('fonts', async () => { const f = await d.call('fonts'); await fs.writeFile(path.join(out, 'fonts.json'), JSON.stringify(f, null, 1)); return { count: f.length, sample: f.slice(0, 400) }; });
-await step('themes', () => d.call('themes'));
-await step('windows-at-start', () => d.call('windows'));
-await step('capture-desktop-start', () => d.call('capture', { file: path.join(out, '00-desktop-start.jpg') }));
-for (const [w, h] of [[1366, 768], [1536, 864], [2560, 1440], [1280, 720], [1920, 1080]]) await step(`resolution-${w}x${h}`, () => d.call('setResolution', { width: w, height: h }));
-await step('cleartype', () => d.call('setClearType'));
+const info = await d.call('info');
+log('info', { os: info.os, build: info.build, edge: info.edge, resolution: info.resolution, modes: info.modes, scale: info.scale, smoothing: info.fontSmoothing });
+await d.call('capture', { file: path.join(out, 'desktop-start.jpg'), quality: 55 }); await img('desktop-start', path.join(out, 'desktop-start.jpg'));
+await step('resolution-1920x1080', () => d.call('setResolution', { width: 1920, height: 1080 }));
 
 let n = 0;
-async function withEdge(name, launch, body) {
+async function withEdge(name, launch, body, shots = true) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-edge-'));
   let ctx;
-  await step(`${name}:launch`, async () => { ctx = await chromium.launchPersistentContext(dir, edgeLaunchOptions(launch)); return { browserNull: ctx.browser() === null, pages: ctx.pages().length }; });
+  await step(`${name}:launch`, async () => { ctx = await chromium.launchPersistentContext(dir, edgeLaunchOptions(launch)); return {}; });
   if (!ctx) return;
   try {
     const page = ctx.pages()[0] || await ctx.newPage();
-    await step(`${name}:goto`, async () => { await page.goto(fixture, { waitUntil: 'load' }); await sleep(800); return { viewportSize: page.viewportSize() }; });
+    await page.goto(fixture, { waitUntil: 'load' }); await sleep(800);
     await step(`${name}:metrics`, () => page.evaluate(metrics));
-    const tag = `${String(++n).padStart(2, '0')}-${name}`;
-    await step(`${name}:page-shot`, async () => { await page.screenshot({ path: path.join(out, `${tag}-page.png`), scale: 'device' }); return {}; });
-    await step(`${name}:focus`, () => d.call('focus', { maximize: true }));
-    await sleep(500);
-    await step(`${name}:screen`, () => d.call('capture', { file: path.join(out, `${tag}-screen.png`) }));
-    if (body) await body(page, ctx, tag);
-  } finally { await step(`${name}:close`, async () => { await ctx.close(); return {}; }); await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); }
+    await d.call('focus', { maximize: true }); await sleep(500);
+    if (shots) {
+      const f = path.join(out, `${name}-screen.jpg`), g = path.join(out, `${name}-page.jpg`);
+      await d.call('capture', { file: f, quality: 60 }); await img(`${name}-screen`, f);
+      await page.screenshot({ path: g, type: 'jpeg', quality: 60, scale: 'device' }); await img(`${name}-page`, g);
+    }
+    if (body) await body(page, ctx);
+  } finally { await ctx.close().catch(() => {}); await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); }
 }
+const screenTo = async (name, q = 60) => { const f = path.join(out, `${name}.jpg`); await d.call('capture', { file: f, quality: q }); await img(name, f); };
 
-await withEdge('plain', {}, async (page, ctx, tag) => {
-  await step('windows-with-edge', () => d.call('windows'));
-  const cdp = await step('cdp', async () => ctx.newCDPSession(page));
-  await step('print-cdp', async () => {
-    const r = await cdp.send('Page.printToPDF', { displayHeaderFooter: true, printBackground: false, preferCSSPageSize: true });
-    await fs.writeFile(path.join(out, 'print.pdf'), Buffer.from(r.data, 'base64'));
-    return { bytes: Buffer.from(r.data, 'base64').length };
-  });
-  await step('screencast', async () => {
-    let frames = 0;
-    cdp.on('Page.screencastFrame', ({ sessionId }) => { frames++; cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); });
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, everyNthFrame: 1 });
-    await page.mouse.wheel(0, 600); await sleep(1000);
-    await cdp.send('Page.stopScreencast');
-    return { frames };
-  });
-  await step('fullpage-shot', async () => { await page.screenshot({ path: path.join(out, `${tag}-full.jpg`), fullPage: true, type: 'jpeg', quality: 70 }); return {}; });
-  await step('element-shot', async () => { await page.locator('#colour').screenshot({ path: path.join(out, `${tag}-select.png`) }); return {}; });
-  await page.evaluate(() => scrollTo(0, 0));
-  // Real browser zoom through the keyboard
-  await step('zoom-in-keys', async () => { await d.call('focus', {}); await d.call('keys', { vks: chordToVks('ctrl+plus') }); await d.call('keys', { vks: chordToVks('ctrl+plus') }); await sleep(700); return page.evaluate(metrics); });
-  await step('zoom-screen', () => d.call('capture', { file: path.join(out, `${tag}-zoom125-screen.png`) }));
-  await step('zoom-page-shot', async () => { await page.screenshot({ path: path.join(out, `${tag}-zoom125-page.png`), scale: 'device' }); return {}; });
-  await step('zoom-reset-keys', async () => { await d.call('keys', { vks: chordToVks('ctrl+0') }); await sleep(500); return page.evaluate(metrics); });
-  // A native dropdown, as Edge draws it
-  await step('select-open', async () => { await page.locator('#colour').click(); await sleep(600); await d.call('capture', { file: path.join(out, `${tag}-select-open-screen.png`) }); await page.screenshot({ path: path.join(out, `${tag}-select-open-page.png`) }); await page.keyboard.press('Escape'); return {}; });
-  // The real print preview
-  await step('print-preview-keys', async () => { await d.call('focus', {}); await d.call('keys', { vks: chordToVks('ctrl+p') }); await sleep(4000); const r = await d.call('capture', { file: path.join(out, `${tag}-print-preview-screen.png`) }); const w = await d.call('windows'); await d.call('keys', { vks: chordToVks('escape') }); await sleep(800); return { ...r, windows: w.map((x) => x.title) }; });
-  await step('after-preview', async () => { await d.call('capture', { file: path.join(out, `${tag}-after-preview-screen.png`) }); return page.evaluate(() => document.title); });
-  // Emulated forced colours (the fallback if the real theme can't be applied)
-  await step('forced-emulated', async () => { await page.emulateMedia({ forcedColors: 'active' }); await sleep(300); const m = await page.evaluate(metrics); await page.screenshot({ path: path.join(out, `${tag}-forced-emulated-page.png`) }); await page.emulateMedia({ forcedColors: null }); return m; });
-  // A second, headless Edge alongside (for the engine's own rendering jobs)
-  await step('tool-browser', async () => { const b = await chromium.launch({ channel: 'msedge', headless: true }); const p = await b.newPage(); await p.setContent('<h1>tool</h1>'); const t = await p.title(); const v = b.version(); await b.close(); return { version: v, t }; });
-  // window.print() from the page: does it block?
-  await step('window-print-hook', async () => {
-    await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
-    await page.locator('#print').click(); return { printed: await page.evaluate(() => window.__printed) };
-  });
-  // Typing and the password field
-  await step('typing', async () => { await page.locator('#name').fill('Ada'); await page.locator('#pw').fill('not-a-real-secret'); await page.locator('#pw').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(out, `${tag}-typed-page.png`) }); return { echo: await page.locator('#echo').textContent() }; });
+await withEdge('plain', {}, async (page) => {
+  if (quick) return;
+  await step('zoom-in-keys', async () => { await d.call('keys', { vks: chordToVks('ctrl+plus') }); await d.call('keys', { vks: chordToVks('ctrl+plus') }); await sleep(700); return page.evaluate(metrics); });
+  await screenTo('zoom125-screen');
+  await d.call('keys', { vks: chordToVks('ctrl+0') }); await sleep(500);
+  await step('select-open', async () => { await page.locator('#colour').click(); await sleep(700); await screenTo('select-open-screen'); const g = path.join(out, 'select-open-page.jpg'); await page.screenshot({ path: g, type: 'jpeg', quality: 60 }); await img('select-open-page', g); await page.keyboard.press('Escape'); return {}; });
+  await step('print-preview-keys', async () => { await page.evaluate(() => scrollTo(0, 0)); await d.call('focus', {}); await d.call('keys', { vks: chordToVks('ctrl+p') }); await sleep(5000); await screenTo('print-preview-screen'); await d.call('keys', { vks: chordToVks('escape') }); await sleep(800); return {}; });
+  await step('typing', async () => { await page.locator('#name').fill('Ada'); await page.locator('#pw').fill('not-a-real-secret'); await page.locator('#pw').scrollIntoViewIfNeeded(); await sleep(300); await screenTo('typed-screen'); return {}; });
+  await step('text-security', async () => { await page.addStyleTag({ content: '#name{-webkit-text-security:disc !important}' }); await sleep(200); const g = path.join(out, 'masked.jpg'); await page.locator('#name').screenshot({ path: g, type: 'jpeg', quality: 80 }); await img('masked', g); return {}; });
+  await step('date-picker', async () => { await page.locator('#date').focus(); await page.keyboard.press('F4'); await sleep(800); await screenTo('date-open-screen'); await page.keyboard.press('Escape'); return {}; });
 });
 
-// Windows' own scale setting
-await step('scale-125-os', () => d.call('setScale', { percent: 125 }));
-await step('info-after-scale', async () => { const i = await d.call('info'); return { scale: i.scale, systemScale: i.systemScale, override: i.scaleOverride, resolution: i.resolution }; });
-await withEdge('os125', {});
-await step('scale-150-os', () => d.call('setScale', { percent: 150 }));
-await withEdge('os150', {});
-await step('scale-100-os', () => d.call('setScale', { percent: 100 }));
-// Edge's own scale switch (the fallback)
-await withEdge('flag125', { scaleFlag: 1.25 });
-await withEdge('flag150', { scaleFlag: 1.5 });
-
-// Contrast themes
-const themes = (await d.call('themes').catch(() => [])) || [];
-const hc = themes.find((t) => /hcblack/i.test(t.file)) || themes.find((t) => /Ease of Access/i.test(t.file));
-await step('hc-spi-on', () => d.call('setHighContrast', { on: true, scheme: '' }));
-await withEdge('hc-spi', {});
-await step('hc-spi-off', () => d.call('setHighContrast', { on: false, scheme: '' }));
-if (hc) {
-  await step('hc-theme-on', () => d.call('applyTheme', { file: hc.file, highContrast: true }, 60000));
-  await withEdge('hc-theme', {});
-  const normal = themes.find((t) => /\\Themes\\aero\.theme$/i.test(t.file)) || themes.find((t) => /\\Themes\\/i.test(t.file));
-  if (normal) await step('hc-theme-off', () => d.call('applyTheme', { file: normal.file, highContrast: false }, 60000));
-  await step('info-after-hc', async () => { const i = await d.call('info'); return { highContrast: i.highContrast, sysColors: i.sysColors }; });
+if (!quick) {
+  for (const pct of [125, 150, 175, 200]) {
+    const r = await step(`scale-${pct}-os`, () => d.call('setScale', { percent: pct }, 60000));
+    if (r && r.result === 'ok') await withEdge(`os${pct}`, {}, null, pct === 125 || pct === 150);
+  }
+  await step('scale-100-os', () => d.call('setScale', { percent: 100 }, 60000));
+  await step('resolution-1366x768', () => d.call('setResolution', { width: 1366, height: 768 }));
+  await withEdge('hd', {}, null, true);
+  for (const pct of [125, 150]) { const r = await step(`hd-scale-${pct}`, () => d.call('setScale', { percent: pct }, 60000)); if (r && r.result === 'ok') await withEdge(`hd${pct}`, {}, null, false); }
+  await step('scale-100-os', () => d.call('setScale', { percent: 100 }, 60000));
+  await step('resolution-1920x1080', () => d.call('setResolution', { width: 1920, height: 1080 }));
 }
-await step('capture-desktop-end', () => d.call('capture', { file: path.join(out, '99-desktop-end.jpg') }));
+
+const themes = (await d.call('themes').catch(() => [])) || [];
+for (const t of themes.filter((x) => /Ease of Access/i.test(x.file)).slice(0, quick ? 1 : 4)) {
+  const nm = path.basename(t.file, '.theme');
+  await step(`theme-${nm}`, () => d.call('applyTheme', { file: t.file, highContrast: true }, 60000));
+  await withEdge(`theme-${nm}`, {}, null, nm === 'hcblack' || nm === 'hcwhite');
+}
+const find = (re) => themes.find((t) => re.test(t.file));
+if (!quick && find(/\\Themes\\dark\.theme$/i)) { await step('theme-dark', () => d.call('applyTheme', { file: find(/\\Themes\\dark\.theme$/i).file, highContrast: false }, 60000)); await withEdge('theme-dark', {}, null, true); }
+if (find(/\\Themes\\aero\.theme$/i)) await step('theme-normal', () => d.call('applyTheme', { file: find(/\\Themes\\aero\.theme$/i).file, highContrast: false }, 60000));
+await step('hc-spi-on', () => d.call('setHighContrast', { on: true, scheme: '' }));
+await withEdge('hc-spi', {}, null, false);
+await step('hc-spi-off', () => d.call('setHighContrast', { on: false, scheme: '' }));
+await withEdge('after-hc', {}, null, false);
 await d.stop();
 console.log('PROBE done');
 process.exit(0);

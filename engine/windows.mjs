@@ -70,6 +70,8 @@ export function chordToVks(chord) {
 export function edgeLaunchOptions({ scaleFlag = null, args = [] } = {}) {
   return {
     channel: 'msedge', headless: false, viewport: null, chromiumSandbox: true, ignoreHTTPSErrors: true,
+    // Playwright otherwise pretends "light theme, no forced colours, motion allowed"; null lets Windows' own settings through.
+    colorScheme: null, forcedColors: null, reducedMotion: null, contrast: null,
     ignoreDefaultArgs: ['--enable-automation'],
     args: ['--start-maximized', ...(scaleFlag ? [`--force-device-scale-factor=${scaleFlag}`] : []), ...args],
   };

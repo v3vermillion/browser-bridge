@@ -1,0 +1,542 @@
+{
+  "label": "pr8-review-sfb-signin-1",
+  "createdAt": "2026-12-21T18:39:27.824Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "sfb-signin",
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "sfb-signin/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:39:27.829Z",
+      "files": [
+        {
+          "path": "sfb-signin/edge-laptop-hd/shot.jpg",
+          "bytes": 41715
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/screen.jpg",
+          "bytes": 82062
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/marks.jpg",
+          "bytes": 47120
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/full.jpg",
+          "bytes": 39540
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/print.pdf",
+          "bytes": 142075
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/print/page-01.jpg",
+          "bytes": 51714
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/print.txt",
+          "bytes": 215
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/steps/01-screen.jpg",
+          "bytes": 81251
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 636
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb-signin",
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "sfb-signin/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:39:43.137Z",
+      "files": [
+        {
+          "path": "sfb-signin/edge-laptop/shot.jpg",
+          "bytes": 62557
+        },
+        {
+          "path": "sfb-signin/edge-laptop/screen.jpg",
+          "bytes": 122640
+        },
+        {
+          "path": "sfb-signin/edge-laptop/marks.jpg",
+          "bytes": 67740
+        },
+        {
+          "path": "sfb-signin/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb-signin/edge-laptop/full.jpg",
+          "bytes": 58913
+        },
+        {
+          "path": "sfb-signin/edge-laptop/print.pdf",
+          "bytes": 142075
+        },
+        {
+          "path": "sfb-signin/edge-laptop/print/page-01.jpg",
+          "bytes": 51714
+        },
+        {
+          "path": "sfb-signin/edge-laptop/print.txt",
+          "bytes": 215
+        },
+        {
+          "path": "sfb-signin/edge-laptop/steps/01-screen.jpg",
+          "bytes": 122626
+        },
+        {
+          "path": "sfb-signin/edge-laptop/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb-signin",
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "browser": "edge",
+      "device": "laptop-150",
+      "dir": "sfb-signin/edge-laptop-150",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:39:53.677Z",
+      "files": [
+        {
+          "path": "sfb-signin/edge-laptop-150/shot.jpg",
+          "bytes": 66230
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/screen.jpg",
+          "bytes": 133021
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/marks.jpg",
+          "bytes": 71391
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/full.jpg",
+          "bytes": 64186
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/print.pdf",
+          "bytes": 141931
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/print/page-01.jpg",
+          "bytes": 51708
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/print.txt",
+          "bytes": 215
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/steps/01-screen.jpg",
+          "bytes": 132703
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-laptop-150/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-150",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1272x588",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 150,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.5,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-150 | screen 1920x1080 | window 1272x588 maximized | scale 150% | zoom 100% | pixel ratio 1.5 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1272,
+        "height": 588
+      },
+      "approximations": []
+    },
+    {
+      "target": "sfb-signin",
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "browser": "edge",
+      "device": "1280x720@100",
+      "dir": "sfb-signin/edge-1280x720-100",
+      "status": "ok",
+      "startedAt": "2026-12-21T18:40:02.649Z",
+      "files": [
+        {
+          "path": "sfb-signin/edge-1280x720-100/shot.jpg",
+          "bytes": 36967
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/screen.jpg",
+          "bytes": 75287
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/marks.jpg",
+          "bytes": 40354
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/text.md",
+          "bytes": 106
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/full.jpg",
+          "bytes": 36157
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/print.pdf",
+          "bytes": 141931
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/print/page-01.jpg",
+          "bytes": 51708
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/print.txt",
+          "bytes": 215
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/steps/01-screen.jpg",
+          "bytes": 75736
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "sfb-signin/edge-1280x720-100/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "1280x720@100",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1280x720",
+          "how": "real"
+        },
+        "window": {
+          "value": "1272x588",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1280x720@100 | screen 1280x720 | window 1272x588 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype"
+      },
+      "viewport": {
+        "width": 1272,
+        "height": 588
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "notes": "PR 8 review: real Edge on Windows, SEFB Donation Inventory sign-in screen (no sign-in)",
+    "targets": [
+      {
+        "name": "sfb-signin",
+        "url": "https://sfb-value.forgetraining.workers.dev/"
+      }
+    ],
+    "devices": [
+      "laptop-hd",
+      "laptop",
+      "laptop-150",
+      "1280x720@100"
+    ],
+    "print": true,
+    "steps": [
+      {
+        "action": "screen"
+      }
+    ],
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-21T18:40:12.332Z"
+}

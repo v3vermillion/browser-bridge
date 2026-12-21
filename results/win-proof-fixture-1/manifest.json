@@ -1,0 +1,322 @@
+{
+  "label": "win-proof-fixture-1",
+  "createdAt": "2026-12-21T17:16:02.459Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "fixture",
+      "url": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/claude/sweet-brown-qckume/engine/test-pages/windows.html",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "fixture/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T17:16:02.465Z",
+      "files": [
+        {
+          "path": "fixture/edge-desktop/shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/screen.jpg",
+          "bytes": 145110
+        },
+        {
+          "path": "fixture/edge-desktop/marks.jpg",
+          "bytes": 91989
+        },
+        {
+          "path": "fixture/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "fixture/edge-desktop/text.md",
+          "bytes": 5013
+        },
+        {
+          "path": "fixture/edge-desktop/full.jpg",
+          "bytes": 502115
+        },
+        {
+          "path": "fixture/edge-desktop/steps/01-shot.jpg",
+          "bytes": 86273
+        },
+        {
+          "path": "fixture/edge-desktop/steps/02-screen.jpg",
+          "bytes": 144291
+        },
+        {
+          "path": "fixture/edge-desktop/steps/03-shot.jpg",
+          "bytes": 86220
+        },
+        {
+          "path": "fixture/edge-desktop/steps/04-shot.jpg",
+          "bytes": 102375
+        },
+        {
+          "path": "fixture/edge-desktop/steps/05-screen.jpg",
+          "bytes": 175247
+        },
+        {
+          "path": "fixture/edge-desktop/steps/06-shot.jpg",
+          "bytes": 110565
+        },
+        {
+          "path": "fixture/edge-desktop/steps/07-screen.jpg",
+          "bytes": 190027
+        },
+        {
+          "path": "fixture/edge-desktop/steps/08-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/09-shot.jpg",
+          "bytes": 81204
+        },
+        {
+          "path": "fixture/edge-desktop/steps/10-screen.jpg",
+          "bytes": 175463
+        },
+        {
+          "path": "fixture/edge-desktop/steps/11-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/12-shot.jpg",
+          "bytes": 87272
+        },
+        {
+          "path": "fixture/edge-desktop/steps/13-screen.jpg",
+          "bytes": 150224
+        },
+        {
+          "path": "fixture/edge-desktop/steps/14-shot.jpg",
+          "bytes": 88622
+        },
+        {
+          "path": "fixture/edge-desktop/steps/15-screen.jpg",
+          "bytes": 143440
+        },
+        {
+          "path": "fixture/edge-desktop/steps/16-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/17-shot.jpg",
+          "bytes": 78332
+        },
+        {
+          "path": "fixture/edge-desktop/steps/18-screen.jpg",
+          "bytes": 246333
+        },
+        {
+          "path": "fixture/edge-desktop/steps/19-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/20-screen.jpg",
+          "bytes": 151204
+        },
+        {
+          "path": "fixture/edge-desktop/steps/20-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/21-screen.jpg",
+          "bytes": 141313
+        },
+        {
+          "path": "fixture/edge-desktop/steps/21-shot.jpg",
+          "bytes": 87733
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print.pdf",
+          "bytes": 257054
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print-page-01.jpg",
+          "bytes": 74296
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print-page-02.jpg",
+          "bytes": 31515
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print-page-03.jpg",
+          "bytes": 161711
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print-page-04.jpg",
+          "bytes": 168481
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print-page-05.jpg",
+          "bytes": 158798
+        },
+        {
+          "path": "fixture/edge-desktop/steps/22-print.txt",
+          "bytes": 5609
+        },
+        {
+          "path": "fixture/edge-desktop/steps/23-shot.jpg",
+          "bytes": 77249
+        },
+        {
+          "path": "fixture/edge-desktop/steps/24-screen.jpg",
+          "bytes": 144443
+        },
+        {
+          "path": "fixture/edge-desktop/steps/25-shot.jpg",
+          "bytes": 67013
+        },
+        {
+          "path": "fixture/edge-desktop/steps/26-screen.jpg",
+          "bytes": 110054
+        },
+        {
+          "path": "fixture/edge-desktop/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "fixture/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "file:///C:/Users/runneradmin/Documents/browser-bridge/windows.html",
+      "title": "Windows fixture",
+      "env": {
+        "pc": "desktop",
+        "screen": "1920x1080",
+        "scale": 100,
+        "theme": "Windows (light)",
+        "browserZoom": 100,
+        "pixelRatio": 1,
+        "window": "maximized",
+        "real": true
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "targets": [
+      {
+        "name": "fixture",
+        "file": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/claude/sweet-brown-qckume/engine/test-pages/windows.html"
+      }
+    ],
+    "devices": [
+      "desktop"
+    ],
+    "continueOnError": true,
+    "notes": "Proof screenshots for docs/windows.md, taken on the repo's own test page opened from a file. | No brief: proof screenshots for the write-up",
+    "steps": [
+      {
+        "action": "click",
+        "selector": "#colour"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "press",
+        "key": "Escape"
+      },
+      {
+        "action": "device",
+        "name": "laptop"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "device",
+        "name": "laptop-150"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "device",
+        "name": "desktop"
+      },
+      {
+        "action": "browserzoom",
+        "percent": 150
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "browserzoom",
+        "percent": 100
+      },
+      {
+        "action": "contrast",
+        "name": "aquatic"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "theme",
+        "name": "dark"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "theme",
+        "name": "light"
+      },
+      {
+        "action": "window",
+        "size": "half"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "window",
+        "size": "maximized"
+      },
+      {
+        "action": "keys",
+        "keys": "ctrl+p",
+        "waitMs": 3500
+      },
+      {
+        "action": "keys",
+        "keys": "escape"
+      },
+      {
+        "action": "print"
+      },
+      {
+        "action": "device",
+        "name": "1366x768@150"
+      },
+      {
+        "action": "screen"
+      },
+      {
+        "action": "device",
+        "name": "2560x1440"
+      },
+      {
+        "action": "screen"
+      }
+    ],
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile every time: not signed in, no extensions, no saved zoom or site data, default settings."
+  ],
+  "finishedAt": "2026-12-21T17:17:27.522Z"
+}

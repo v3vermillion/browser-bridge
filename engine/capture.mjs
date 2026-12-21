@@ -340,7 +340,9 @@ const extractForms = () => {
 async function preparePage(page, cap) {
   try { await page.waitForLoadState('networkidle', { timeout: 10000 }); } catch { /* busy pages never go idle; fine */ }
   try { await page.evaluate(() => document.fonts.ready); } catch {}
-  if (cap.hide?.length) await page.addStyleTag({ content: `${cap.hide.join(',')} { visibility: hidden !important; }` });
+  // Selectors only: one with a brace in it could close the rule and add styles of its own.
+  const hide = (cap.hide || []).map(String).filter((h) => h.trim() && !/[{}]/.test(h));
+  if (hide.length) await page.addStyleTag({ content: `${hide.join(',')} { visibility: hidden !important; }` });
   if (cap.revealLazyContent) {
     await page.evaluate(async () => {
       const step = Math.max(200, Math.floor(window.innerHeight * 0.8));

@@ -2,7 +2,9 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -187,6 +189,143 @@ class WhereIsIt(unittest.TestCase):
         self.assertIn("failed to start: no Edge", self.where(status={"state": "failed", "error": "no Edge"}))
         self.assertIn("ended (idle timeout)", self.where(status={"state": "ended", "reason": "idle timeout"}))
         self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
+
+
+class GitFallback(unittest.TestCase):
+    """Session branches written with git push when the API refuses (as behind an AI sandbox's proxy).
+    GitHub is a throwaway repository on this machine; the API is replaced by a stand-in that refuses writes."""
+    REFUSAL = "HTTP 403 on POST /repos/o/r/git/refs. Forbidden. GitHub said: Write access to this GitHub API path is not permitted through this proxy"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.origin = os.path.join(self.tmp.name, "origin.git")
+        subprocess.run(["git", "init", "-q", "--bare", self.origin], check=True)
+        self.old = (bridge.request, os.getcwd(), dict(os.environ))
+        os.chdir(self.tmp.name)  # not a checkout: the client uses a scratch repository of its own
+        os.environ["BRIDGE_GIT_REMOTE"] = self.origin
+        os.environ.pop("BRIDGE_BRANCH_WRITES", None)
+        os.environ["TMPDIR"] = self.tmp.name
+        tempfile.tempdir = None
+        self.calls = []
+
+        def fake(token, method, path, body=None, **kw):
+            self.calls.append((method, path))
+            if method == "GET" and "/git/ref/heads/" in path:
+                raise bridge.BridgeError("HTTP 404 on GET. Not found.")
+            if method in ("POST", "PUT", "DELETE") and ("/git/refs" in path or "/contents/" in path):
+                raise bridge.BridgeError(self.REFUSAL)
+            if method == "POST" and path.endswith("/dispatches"):
+                self.dispatched = body
+                return {}
+            if method == "GET" and path.endswith("/repos/o/r"):
+                return {"default_branch": "main"}
+            raise AssertionError(f"unexpected call {method} {path}")
+        bridge.request = fake
+
+    def tearDown(self):
+        bridge.request = self.old[0]
+        os.chdir(self.old[1])
+        os.environ.clear()
+        os.environ.update(self.old[2])
+        tempfile.tempdir = None
+        self.tmp.cleanup()
+
+    def origin_git(self, *a):
+        return subprocess.run(["git", "--git-dir", self.origin, *a], capture_output=True, text=True)
+
+    def test_branch_and_commands_travel_by_git_when_the_api_refuses(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t1", st)
+        ch.create("0" * 40, {"brief.md": b"# brief", "files/My app.html": b"<p>hi</p>"})
+        self.assertEqual(st["writes"], "git")
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:brief.md").stdout, "# brief")
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:files/My app.html").stdout, "<p>hi</p>")
+        before = len(self.calls)
+        # a later command, from a new process: straight to git, no further API attempt, built on the first commit
+        ch2 = bridge.CommandBranch("tok", "o/r", "t1", st)
+        ch2.add("cmd/0001.json", b'{"action":"observe"}', "cmd 1: observe")
+        ch2.add("cmd/0002.json", b'{"action":"end"}', "cmd 2: end")
+        self.assertEqual(len(self.calls), before)
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:cmd/0001.json").stdout, '{"action":"observe"}')
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:cmd/0002.json").stdout, '{"action":"end"}')
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:brief.md").stdout, "# brief")
+        log = self.origin_git("log", "--format=%an <%ae> %s", "bs-t1-cmd").stdout.strip().splitlines()
+        self.assertEqual(len(log), 3)
+        self.assertTrue(all(l.startswith("browser-bridge <browser-bridge@users.noreply.github.com>") for l in log), log)
+
+    def test_empty_branch_and_lost_local_copy(self):
+        st = {}
+        bridge.CommandBranch("tok", "o/r", "t2", st).create("0" * 40, {})
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t2-cmd").stdout.strip(), "1")
+        # the client's own copy of the commits is gone (another machine, a cleared temp folder): it fetches and carries on
+        import shutil
+        shutil.rmtree(os.path.join(self.tmp.name, "browser-bridge-git"))
+        bridge.CommandBranch("tok", "o/r", "t2", st).add("cmd/0001.json", b"{}", "cmd 1")
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t2-cmd").stdout.strip(), "2")
+
+    def test_someone_else_moved_the_branch(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t3", st)
+        ch.create("0" * 40, {"brief.md": b"x"})
+        other = {"writes": "git", "cmdTip": st["cmdTip"]}
+        bridge.CommandBranch("tok", "o/r", "t3", other).add("cmd/0001.json", b"1", "cmd 1")
+        ch.add("cmd/0002.json", b"2", "cmd 2")  # st still points at the first commit
+        self.assertEqual(self.origin_git("show", "bs-t3-cmd:cmd/0001.json").stdout, "1")
+        self.assertEqual(self.origin_git("show", "bs-t3-cmd:cmd/0002.json").stdout, "2")
+
+    def test_api_only_mode_does_not_fall_back(self):
+        os.environ["BRIDGE_BRANCH_WRITES"] = "api"
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t4", {}).create("0" * 40, {})
+        self.assertIn("not permitted through this proxy", str(e.exception))
+        self.assertNotEqual(self.origin_git("rev-parse", "bs-t4-cmd").returncode, 0)
+
+    def test_other_api_errors_are_not_hidden_by_a_fallback(self):
+        def conflict(token, method, path, body=None, **kw):
+            if method == "GET":
+                raise bridge.BridgeError("HTTP 404 on GET. Not found.")
+            raise bridge.BridgeError("HTTP 422 on POST /repos/o/r/git/refs. GitHub said: Reference already exists")
+        bridge.request = conflict
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t5", {}).create("0" * 40, {})
+        self.assertIn("HTTP 422", str(e.exception))
+
+    def test_both_ways_refused_says_both(self):
+        os.environ["BRIDGE_GIT_REMOTE"] = os.path.join(self.tmp.name, "no-such-repo.git")
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t6", {}).create("0" * 40, {"brief.md": b"x"})
+        self.assertIn("Through the API", str(e.exception))
+        self.assertIn("With git", str(e.exception))
+
+    def test_cleanup_by_git_then_by_workflow(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t7", st)
+        ch.create("0" * 40, {})
+        self.assertEqual(ch.delete_branches(["bs-t7-cmd"]), "git")
+        self.assertNotEqual(self.origin_git("rev-parse", "--verify", "-q", "bs-t7-cmd").returncode, 0)
+        # where git may not delete either (an AI sandbox's proxy), the repo's maintenance workflow is asked to
+        ch = bridge.CommandBranch("tok", "o/r", "t8", {"ref": "some-branch"})
+        ch.create("0" * 40, {})
+        os.environ["BRIDGE_GIT_REMOTE"] = os.path.join(self.tmp.name, "no-such-repo.git")
+        ch2 = bridge.CommandBranch("tok", "o/r", "t8", {"writes": "git", "ref": "some-branch"})
+        self.assertEqual(ch2.delete_branches(["bs-t8-cmd", "bs-t8-out"]), "workflow")
+        self.assertEqual(self.dispatched, {"ref": "some-branch", "inputs": {"action": "clean-sessions", "id": "t8"}})
+
+    def test_token_never_on_a_command_line(self):
+        seen = []
+        real = subprocess.run
+
+        def spy(cmd, *a, **kw):
+            seen.append(" ".join(map(str, cmd)))
+            return real(cmd, *a, **kw)
+        subprocess.run = spy
+        try:
+            bridge.CommandBranch("s3cr3t-token-value", "o/r", "t9", {}).create("0" * 40, {"brief.md": b"x"})
+        finally:
+            subprocess.run = real
+        self.assertTrue(seen)
+        self.assertFalse(any("s3cr3t-token-value" in c for c in seen))
+
 
 
 if __name__ == "__main__":

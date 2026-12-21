@@ -68,6 +68,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Safety rules (log masking, secrets and script never in one session, file sources, the emptied folder)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-safety.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -94,6 +98,9 @@ jobs:
       - name: A whole session over its git channel (throwaway local repository), in real Edge
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Safety rules, in real Edge
+        working-directory: engine
+        run: node selftest-safety.mjs
 
   client:
     runs-on: ubuntu-24.04

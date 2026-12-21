@@ -46,7 +46,7 @@ const show = async (label, file) => {
 
 // The page is opened from a file, the way a desktop shortcut to a single-file app opens it.
 const s = await startLocal({
-  outDir: out, os: 'windows', device: 'desktop', file: path.join(here, 'test-pages', 'windows.html'), folder: 'Bridge self-test',
+  outDir: out, os: 'windows', device: 'desktop', file: 'files/windows.html', filesDir: path.join(here, 'test-pages'), folder: 'Bridge self-test',
   secrets: { values: { LOGIN: SECRET, ELSEWHERE: 'only-for-another-site' }, sites: { LOGIN: ['file', '127.0.0.1'], ELSEWHERE: ['example.org'] } },
 });
 const unstamped = [];
@@ -57,7 +57,8 @@ const run = async (c) => {
   if (r.ok && gaps.length) unstamped.push(`${c.action}: ${gaps.join(',')}`);
   return r;
 };
-const value = async (script) => (await run({ action: 'evaluate', script, shot: false })).value;
+// The test's own look into the page. Not a command: a session that types secrets refuses "evaluate" (below).
+const value = async (script) => s.page().evaluate(script);
 const ref = (obs, test) => (obs.elements || []).find(test)?.ref;
 
 try {
@@ -100,8 +101,17 @@ try {
   check('a secret is typed into the password field', r.ok && r.typed === '[secret LOGIN]' && (await value(`document.querySelector('#pw').value.length`)) === SECRET.length, JSON.stringify([r.error, r.typed]));
   check('pictures are still published (the field shows dots)', r.files.includes('shot.jpg') && !r.withheld);
   await show('secret-dots', path.join(pwDir, 'shot.jpg'));
-  r = await run({ action: 'evaluate', script: `document.querySelector('#pw').value` });
-  check('the value is replaced in text results', !JSON.stringify(r).includes(SECRET) && (await fs.readFile(path.join(dirOf(seq), 'result.json'), 'utf8')).includes('[secret LOGIN]'));
+  // Once a secret has been typed, nothing a command supplies runs in the page: a script could return the value
+  // in a form that can't be recognised (here: backwards).
+  r = await run({ action: 'evaluate', script: `[...document.querySelector('#pw').value].reverse().join('')` });
+  check('after a secret, evaluate is refused', !r.ok && /secret has been typed/.test(r.error || '') && r.value === undefined && !JSON.stringify(r).includes([...SECRET].reverse().join('')), JSON.stringify([r.error, r.value]));
+  r = await run({ action: 'inject', css: '[data-bridge-secret]{-webkit-text-security:none !important}' });
+  check('...and so is inject with css (it could undo the dots)', !r.ok && /secret has been typed/.test(r.error || ''), r.error);
+  r = await run({ action: 'inject', html: [{ selector: '#echo', html: '<img src=x onerror="document.title=document.querySelector(\'#pw\').value">' }] });
+  check('...and inject with html, and render', !r.ok && !(await run({ action: 'render', html: '<p>x</p>' })).ok, r.error);
+  check('...the field is still drawn as dots and the title untouched', (await value(`getComputedStyle(document.querySelector('#pw')).webkitTextSecurity === 'disc' || document.querySelector('#pw').type === 'password'`)) && !(await value('document.title')).includes(SECRET));
+  r = await run({ action: 'inject', hide: ['#nothing-here'], text: [{ selector: '#nothing-here', text: 'x' }] });
+  check('inject that only hides or sets text still works', r.ok, r.error);
   obs = await run({ action: 'observe' });
   check('observe after a secret: published, value absent', obs.ok && obs.files.includes('shot.jpg') && !(await fs.readFile(path.join(dirOf(seq), 'result.json'), 'utf8')).includes(SECRET));
 
@@ -109,6 +119,7 @@ try {
   r = await run({ action: 'type', selector: '#name', secret: 'LOGIN' });
   const shown = dirOf(seq);
   check('a secret the page shows as text: pictures withheld', r.ok && !!r.withheld && !r.files.some((f) => /\.(jpg|png|pdf)$/.test(f)) && !(await exists(path.join(shown, 'shot.jpg'))), JSON.stringify([r.withheld, r.files]));
+  check('...and the value is replaced in the text results', !(await fs.readFile(path.join(shown, 'result.json'), 'utf8')).includes(SECRET) && JSON.stringify((await run({ action: 'observe' })).elements || []).includes('[secret LOGIN]') && !(await fs.readFile(path.join(dirOf(seq), 'result.json'), 'utf8')).includes(SECRET));
   r = await run({ action: 'print' });
   check('...printing is withheld too', !!r.withheld && !(await exists(path.join(dirOf(seq), 'print.pdf'))), JSON.stringify(r.files));
   r = await run({ action: 'type', selector: '#name', value: 'Ada' });

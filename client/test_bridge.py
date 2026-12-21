@@ -273,6 +273,26 @@ class GitFallback(unittest.TestCase):
         self.assertIn("busy, try again", str(e.exception))                                          # the reason, not just "failed"
         self.assertNotEqual(self.origin_git("show", "bs-t5-cmd:cmd/0002.json").returncode, 0)
 
+    def test_a_second_session_with_the_same_name_is_refused(self):
+        bridge.CommandBranch("tok", "o/r", "twin", {}).create("0" * 40, {"brief.md": b"first"})
+        saved = bridge.ref_sha
+        bridge.ref_sha = lambda token, repo, branch: self.origin_git("rev-parse", "-q", "--verify", f"refs/heads/{branch}").stdout.strip() or None
+        try:
+            with self.assertRaises(bridge.BridgeError) as e:
+                bridge.CommandBranch("tok", "o/r", "twin", {}).create("0" * 40, {"brief.md": b"second"})
+        finally:
+            bridge.ref_sha = saved
+        self.assertIn("already exists", str(e.exception))
+        self.assertEqual(self.origin_git("show", "bs-twin-cmd:brief.md").stdout, "first")      # the first session's branch is untouched
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-twin-cmd").stdout.strip(), "1")
+
+    def test_names_given_by_default_differ_even_in_the_same_second(self):
+        names = {bridge.default_name("s", "%m%d%H%M%S") for _ in range(200)}
+        self.assertGreater(len(names), 190)
+        for n in names:
+            self.assertRegex(n, r"^s\d{10}-[0-9a-f]{4}$")
+        self.assertTrue(bridge.LABEL_RE.match(bridge.default_name("run-", "%Y%m%d-%H%M%S")))
+
     def test_branch_and_commands_travel_by_git_when_the_api_refuses(self):
         st = {}
         ch = bridge.CommandBranch("tok", "o/r", "t1", st)

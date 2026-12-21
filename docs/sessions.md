@@ -208,7 +208,7 @@ differ strongly, or the whole cell differs on average (`engine/imagediff.mjs`).
 ## Private sessions
 
 Add `--private` to `session start` and nothing about the session is public: it travels through a relay, sealed,
-instead of through branches, and each step takes one to three seconds instead of four to ten. It needs the relay set up once
+instead of through branches, and each step takes one to three seconds instead of five to eight. It needs the relay set up once
 (`docs/relay.md`). Without `--private` a session uses the relay when it can and the public channel otherwise;
 every result's conditions line ends with the channel it came through.
 

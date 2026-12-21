@@ -1093,6 +1093,12 @@ def print_windows(res):
         print(f"  under the scrollbar: {under['note']}")
         for e in under["elements"]:
             print(f"    {e['element']} ({e['position']}, {e['width']}px wide): right {e['hiddenPx']}px hidden")
+    si = res.get("signin")
+    if si:
+        print(f"  sign-in {si.get('name')}: {'; '.join(si.get('steps') or [])}{' - ' if si.get('steps') else ''}{si.get('note') or ''}")
+    sv = res.get("savedSignin")
+    if sv:
+        print(f"  saved sign-in {sv.get('name')}: " + (f"restored (saved {sv.get('savedAt')}, {sv.get('cookies')} cookies)" if sv.get("restored") else f"NOT restored: {sv.get('why')}"))
     for key, label in (("restarted", "restarted"), ("typed", "typed"), ("sentTo", "keys sent to"), ("window", "window"), ("withheld", "WITHHELD"),
                        ("printRequested", "print"), ("printError", "print error")):
         if res.get(key) and not (key == "window" and env is None):
@@ -1273,7 +1279,9 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # every browser that can (Chromium family): the page as its print engine lays it out
            "print",
            # Windows + Edge sessions (docs/windows.md)
-           "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart"}
+           "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart",
+           # signing in with values kept in repository secrets (docs/signin.md)
+           "signin", "save-signin"}
 
 
 def remember_fields(st, res):
@@ -1384,6 +1392,16 @@ def parse_action(tokens, args):
         cmd["percent"] = int(rest[0].rstrip("%"))
     elif a == "window" and rest:
         cmd["size"] = rest[0]
+    elif a in ("signin", "save-signin"):
+        for tok in rest:
+            if tok in ("submit=0", "nosubmit"):
+                cmd["submit"] = 0
+            elif re.fullmatch(r"[A-Za-z0-9_]{1,50}", tok):
+                cmd["name"] = tok.upper()     # only ever a name: the values live in the repository secret BRIDGE_SECRETS
+            else:
+                raise BridgeError(f"{a} takes a name (letters, numbers, underscores), e.g. '{a} SHOP'. Never a password.")
+        if a == "signin" and "name" not in cmd:
+            raise BridgeError("signin needs a name: 'signin SHOP' types the secrets SHOP_USER and SHOP_PASS (docs/signin.md).")
     elif a == "restart":
         for tok in rest:
             if tok in ("here", "new"):
@@ -1542,6 +1560,10 @@ def cmd_session(token, repo, args):
             config["changes"] = True   # a step is answered with the part of the window that changed (observe: the whole)
         if args.hide:
             config["hide"] = args.hide
+        if args.signin:
+            if not re.fullmatch(r"[A-Za-z0-9_]{1,50}", args.signin):
+                raise BridgeError("--signin takes the name of a saved sign-in (letters, numbers, underscores).")
+            config["signin"] = args.signin.upper()
         if windows:
             config.pop("detail")  # a real screen has the pixel ratio Windows gives it
             config["os"] = "windows"
@@ -1658,6 +1680,17 @@ def cmd_session(token, repo, args):
             status = json.loads(get_raw(token, repo, "status.json", ref_sha(token, repo, out_branch)) or "{}")
             for c in status.get("caveats") or []:
                 print(f"  not like a home PC: {c}")
+        return
+
+    if args.session_cmd == "forget-signin":
+        inputs = {"action": "forget-signins"}
+        if args.name:
+            if not re.fullmatch(r"[A-Za-z0-9_]{1,50}", args.name):
+                raise BridgeError("forget-signin takes the name of a saved sign-in, or nothing for all of them.")
+            inputs["name"] = args.name.upper()
+        request(token, "POST", f"/repos/{repo}/actions/workflows/maintenance.yml/dispatches", body={"ref": default_branch(token, repo), "inputs": inputs})
+        print(f"asked GitHub to delete {'the saved sign-in ' + inputs['name'] if args.name else 'every saved sign-in'}; "
+              "it is gone within a minute (Actions tab, workflow: maintenance, shows the result).")
         return
 
     st = load_session()
@@ -1859,6 +1892,8 @@ def main():
     st.add_argument("--ref")
     st.add_argument("--timeout", type=int, default=300)
     st.add_argument("--out", default="bridge-sessions")
+    st.add_argument("--signin", metavar="NAME", help="start signed in from a saved sign-in of this name, if one exists (docs/signin.md); "
+                                                      "'session do save-signin' saves one")
     st.add_argument("--brief", help="expert brief markdown file; kept with the session's evidence")
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
     sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
@@ -1867,6 +1902,8 @@ def main():
     sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])
     sw.add_argument("--minutes", type=int, default=10, help="how long it waits to be claimed (1 to 20)")
     sw.add_argument("--ref")
+    fs_ = ss.add_parser("forget-signin", help="delete saved sign-ins (one by name, or all)")
+    fs_.add_argument("name", nargs="?")
     sd = ss.add_parser("do")
     sd.add_argument("tokens", nargs="*")
     for p_ in (sd, ss.add_parser("end"), ss.add_parser("status")):

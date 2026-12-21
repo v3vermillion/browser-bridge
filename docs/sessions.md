@@ -54,6 +54,8 @@ Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dar
 
 `type N secret:NAME` types a value stored in the repository secret `BRIDGE_SECRETS` (a line `NAME=value`) without it appearing in the command or any
 result. Plain text is refused in password fields: commands and results are readable by anyone who can read the repo.
+`signin NAME` types `NAME_USER` and `NAME_PASS` into the page's sign-in form and sends it; `save-signin` keeps the
+sign-in (encrypted) for later sessions started with `--signin NAME`. See [signin.md](signin.md).
 
 Full control: `session do --json '{"action":"swipe","direction":"left","ref":4,"distance":300}'`.
 

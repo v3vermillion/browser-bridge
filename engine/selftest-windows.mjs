@@ -118,10 +118,15 @@ try {
   // The fixture echoes the name field into the page as readable text: a secret typed there is on show.
   r = await run({ action: 'type', selector: '#name', secret: 'LOGIN' });
   const shown = dirOf(seq);
-  check('a secret the page shows as text: pictures withheld', r.ok && !!r.withheld && !r.files.some((f) => /\.(jpg|png|pdf)$/.test(f)) && !(await exists(path.join(shown, 'shot.jpg'))), JSON.stringify([r.withheld, r.files]));
+  check('a secret the page shows as text is drawn as dots there, and the picture is published', r.ok && !r.withheld && (await exists(path.join(shown, 'shot.jpg'))) && (await value(`[...document.querySelectorAll('span[data-bridge-secret]')].filter((e) => getComputedStyle(e).webkitTextSecurity === 'disc').length`)) > 0, JSON.stringify([r.withheld, r.files]));
   check('...and the value is replaced in the text results', !(await fs.readFile(path.join(shown, 'result.json'), 'utf8')).includes(SECRET) && JSON.stringify((await run({ action: 'observe' })).elements || []).includes('[secret LOGIN]') && !(await fs.readFile(path.join(dirOf(seq), 'result.json'), 'utf8')).includes(SECRET));
   r = await run({ action: 'print' });
-  check('...printing is withheld too', !!r.withheld && !(await exists(path.join(dirOf(seq), 'print.pdf'))), JSON.stringify(r.files));
+  check('...and the printed pages do not contain it', r.ok && !JSON.stringify(r.print).includes(SECRET) && !(await fs.readFile(path.join(dirOf(seq), 'print.txt'), 'utf8')).includes(SECRET), JSON.stringify(r.files));
+  // Where it can't be drawn as dots (the page title, the address), pictures are withheld instead.
+  await value(`document.title = document.querySelector('#name').value`);   // as a page's own script might
+  r = await run({ action: 'observe' });
+  check('a secret in the page title: pictures withheld', r.ok && !!r.withheld && !r.files.some((f) => /\.(jpg|png|pdf)$/.test(f)) && !(await exists(path.join(dirOf(seq), 'shot.jpg'))), JSON.stringify([r.withheld, r.files]));
+  await value(`document.title = 'Windows fixture'`);
   r = await run({ action: 'type', selector: '#name', value: 'Ada' });
   check('once it is gone from the page, pictures come back', r.ok && !r.withheld && r.files.includes('shot.jpg'), JSON.stringify(r.withheld));
   let leaked = [];

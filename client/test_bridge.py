@@ -191,6 +191,18 @@ class WhereIsIt(unittest.TestCase):
         self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
 
 
+
+class SignIn(unittest.TestCase):
+    def test_signin_takes_only_a_name(self):
+        self.assertEqual(build("signin", "shop"), {"action": "signin", "name": "SHOP"})
+        self.assertEqual(build("signin", "shop", "submit=0"), {"action": "signin", "name": "SHOP", "submit": 0})
+        self.assertEqual(build("save-signin"), {"action": "save-signin"})
+        with self.assertRaises(bridge.BridgeError):
+            build("signin", "hunter2!")          # looks like a value, not a name
+        with self.assertRaises(bridge.BridgeError):
+            build("signin")
+
+
 class GitFallback(unittest.TestCase):
     """Session branches written with git push when the API refuses (as behind an AI sandbox's proxy).
     GitHub is a throwaway repository on this machine; the API is replaced by a stand-in that refuses writes."""

@@ -192,10 +192,10 @@ for proposed changes.
   sealed end to end: nothing about it is in the repository, its branches, the Actions tab or the run's log, and
   a step takes a fraction of a second instead of several. Every result says which channel it came through.
   Batch runs, the iPhone mode and `see` links are not covered yet.
-- **Signing in**, when a review needs it: the name and password are stored in one repository secret
-  (`BRIDGE_SECRETS`, a line `NAME=value` each) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
-  result; the field is drawn as dots in every picture; a secret is typed only on the sites listed for it; and if
-  a page shows it back as readable text, the pictures of that step are withheld. See `docs/windows.md`, "Signing in".
+- **Signing in**, for sites behind a password: the name and password are stored in a repository secret and a
+  session signs in by name (`session do signin SHOP`). The values never appear in commands, results, logs,
+  screenshots or recordings; a sign-in can be kept between sessions, encrypted, and deleted on request. How it
+  works and how it was proved: `docs/signin.md`.
 - Be a considerate visitor: reviews, not load testing or mass scraping.
 
 ## Costs
@@ -234,6 +234,7 @@ docs/expert-brief.md             the expert layer: panel, references, rubric, ev
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
 docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
+docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
 docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
 engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
 .github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke

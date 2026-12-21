@@ -74,6 +74,12 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing (two sessions with different made-up values; see docs/signin.md)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
       - name: Safety rules (log masking, secrets and script never in one session, file sources, the emptied folder)
         if: matrix.browser == 'chromium'
         working-directory: engine
@@ -108,6 +114,11 @@ jobs:
       - name: A whole session over its git channel (throwaway local repository), in real Edge
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing, in real Edge
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
       - name: Safety rules, in real Edge
         working-directory: engine
         run: node selftest-safety.mjs

@@ -113,7 +113,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
   Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner.
 - No credentials in jobs or commands, ever: they are readable by anyone who can read the repo. If a review needs a
   sign-in, the user stores it as a line `NAME=value` in the repository secret `BRIDGE_SECRETS` and you type it by name:
-  `session do type 4 secret:NAME` (docs/windows.md, "Signing in"). Never ask the user to paste a password into the chat.
+  `session do signin NAME`, or `session do type 4 secret:NAME` for one field (docs/signin.md). Never ask the user to paste a password into the chat.
   Plain text is refused in password fields; if a result says pictures were withheld, the page was showing a secret.
 - Be a considerate visitor: no tight loops, no load testing. Close sessions when done (`session end`).
 - GitHub's terms allow Actions for developing and testing your own applications; that's this tool's
@@ -164,6 +164,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/job-spec.md` - batch job options and outputs
 - `docs/ios.md` - real iPhone Safari in the iOS Simulator (keyboard, address bar, notch, pickers)
 - Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
+- `docs/signin.md` - signing in by name from repository secrets; saved sign-ins
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

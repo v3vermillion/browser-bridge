@@ -41,7 +41,7 @@ import { Hand, appearedProbe } from './human.mjs';
 import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
-import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
+import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -64,6 +64,16 @@ const nowIso = () => new Date().toISOString();
 // value is registered with the run log's masking at the same moment. Everything written to the (public) results
 // goes through scrub().
 let secrets = Secrets.fromEnv();
+// Saved sign-ins (see secrets.mjs): the key that seals them, and the folder outside every git checkout they live in.
+let stateKey = process.env.BRIDGE_STATE_KEY || '';
+delete process.env.BRIDGE_STATE_KEY;
+const SIGNIN_DIR = process.env.BRIDGE_SIGNIN_DIR || path.join(os.tmpdir(), 'bridge-signin');
+// Nothing the engine logs may contain a secret either: GitHub was told to mask each value when it was read
+// (secrets.mjs), and every line is searched for them before it is printed.
+for (const k of ['log', 'error', 'warn', 'info']) {
+  const real = console[k].bind(console);
+  console[k] = (...a) => real(...a.map((x) => secrets.scrub(typeof x === 'string' ? x : x instanceof Error ? String(x.stack || x.message) : JSON.stringify(x) ?? String(x))));
+}
 // A session either types secrets or runs script, CSS or HTML supplied in a command; never both, in either order.
 // scrub() only recognises a value's exact forms: a script could return it encoded, CSS can undo the dots a typed
 // field is drawn with or send its characters elsewhere, and a script planted earlier could wait for the typing.
@@ -83,6 +93,7 @@ const writeJson = async (file, data) => {
 let browser, context, page, cdp = null;
 let touchEnabled = false;
 const blocked = [];
+const writeHosts = new Set();   // sites a typed secret belongs to: forms may be sent there (see blockWrites)
 // Windows + Edge: the PC (screen, scale, theme, the real window), Edge's own zoom, and how far mouse positions
 // must be stretched to land where the page thinks they are when Edge is zoomed.
 let pc = null, toolBrowser = null, profileDir = null;
@@ -132,6 +143,8 @@ async function blockWrites() {
   await context.route('**/*', (route) => {
     const r = route.request();
     if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return route.continue();
+    // Signing in means sending the form: once a secret has been typed, its own sites may be written to.
+    try { const h = new URL(r.url()).hostname.toLowerCase(); if ([...writeHosts].some((w) => h === w || h.endsWith('.' + w))) return route.continue(); } catch {}
     if (blocked.length < 200) blocked.push({ method: r.method(), url: r.url().slice(0, 300) });
     return route.abort();
   });
@@ -155,6 +168,7 @@ async function openWindows(url, change = {}) {
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
   touchEnabled = false;
   await blockWrites();
+  await restoreSignin();
   // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
   // there. Note the request instead; the pages are then made with the same print engine (see print.mjs).
   await context.addInitScript(() => {
@@ -299,6 +313,7 @@ async function openContext(deviceName, url) {
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
   await blockWrites();
+  await restoreSignin();
   page = await context.newPage();
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
   cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
@@ -1465,7 +1480,7 @@ async function typeInto(c, res, typist = null) {
   const name = c.secret ? String(c.secret).replace(/^secret:/i, '').toUpperCase() : null;
   if (!name) {
     const priv = await loc.evaluate(isPrivateField, null, { timeout: 8000 }).catch(() => false);
-    if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Store the value as a repository secret named BRIDGE_SECRET_<NAME> and use: type <field> secret:<NAME> (see docs/windows.md, "Signing in").');
+    if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Add a line NAME=value to the repository secret BRIDGE_SECRETS and use: type <field> secret:<NAME> (see docs/signin.md).');
     await put(loc, String(c.value ?? c.textValue ?? ''));
     return loc;
   }
@@ -1478,8 +1493,94 @@ async function typeInto(c, res, typist = null) {
   if (!hidden) { secrets.used.delete(name); throw new Error(`This browser can't draw this field as dots, so secret ${name} was not typed (it would show in screenshots). Use a Chromium-family browser or a password field.`); }
   void masked;
   await put(loc, value);
+  for (const h of secrets.hostsFor(name)) if (h !== 'file') writeHosts.add(h);
   res.typed = `[secret ${name}]`;
   return loc;
+}
+
+// Where the page shows a typed secret as text, that text is drawn as dots before any picture is taken.
+async function hideShownSecrets() {
+  if (!secrets.used.size) return;
+  const forms = secrets.usedForms();
+  for (const f of page.frames()) await f.evaluate(hideShown, { forms, css: SECRET_CSS }).catch(() => {});
+}
+
+// Sign in by name: "signin SHOP" types the secrets SHOP_USER and SHOP_PASS into the page's sign-in form and sends
+// it. Works for forms that ask for both at once and for those that ask for the name first.
+async function signIn(c, res) {
+  const name = String(c.name || c.secret || '').replace(/^secret:/i, '').toUpperCase();
+  if (!/^[A-Z0-9_]{1,50}$/.test(name)) throw new Error('signin needs a name: "signin SHOP" uses the secrets SHOP_USER and SHOP_PASS.');
+  const userKey = ['USER', 'USERNAME', 'EMAIL', 'LOGIN'].map((k) => `${name}_${k}`).find((k) => secrets.has(k));
+  const passKey = ['PASS', 'PASSWORD'].map((k) => `${name}_${k}`).find((k) => secrets.has(k));
+  if (!passKey) throw new Error(`No secret named ${name}_PASS. Add the lines ${name}_USER=... and ${name}_PASS=... to the repository secret BRIDGE_SECRETS, and {"${name}": ["the.site.org"]} to the variable BRIDGE_SECRET_SITES, then start a new session.`);
+  const pw = page.locator('input[type=password]:visible').first();
+  const userField = () => page.locator('input:visible:is([autocomplete~=username],[autocomplete~=email],[type=email],[name*=user i],[name*=email i],[name*=login i],[id*=user i],[id*=email i],[id*=login i],[type=text],:not([type]))').first();
+  const steps = [];
+  const typeSecret = async (loc, key) => {
+    if (ownScript) throw new Error(`Not signed in: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session.`);
+    const value = secrets.valueFor(key, page.url());
+    secretTyped = true;
+    await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
+    if (!(await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc'))) { secrets.used.delete(key); throw new Error(`This browser can't draw this field as dots, so secret ${key} was not typed.`); }
+    await loc.fill(value, { timeout: 8000 });
+    for (const h of secrets.hostsFor(key)) if (h !== 'file') writeHosts.add(h);
+    steps.push(`typed [secret ${key}]`);
+  };
+  const hasPw = async () => (await pw.count()) > 0;
+  if (userKey && (await userField().count()) > 0) {
+    const u = userField();
+    await typeSecret(u, userKey);
+    if (!(await hasPw())) {   // name first, password on the next screen
+      await u.press('Enter'); steps.push('sent the name');
+      await pw.waitFor({ state: 'visible', timeout: Number(c.waitMs) || 10000 }).catch(() => {});
+    }
+  }
+  if (!(await hasPw())) throw new Error(`No password field is on screen${steps.length ? ` (after: ${steps.join(', ')})` : ''}. Go to the sign-in page first.`);
+  await typeSecret(pw, passKey);
+  if (c.submit !== false && c.submit !== 0 && c.submit !== '0') {
+    await Promise.all([page.waitForLoadState('load', { timeout: 15000 }).catch(() => {}), pw.press('Enter')]);
+    await sleep(Number(c.settleMs) || 1500);
+    steps.push('sent the form');
+    const still = await page.locator('input[type=password]:visible').count().catch(() => 0);
+    res.signin = { name, steps, passwordFieldStillShown: still > 0, note: still > 0 ? 'A password field is still on screen: the sign-in probably did not succeed (look at the picture for the site\'s message).' : 'The sign-in form is gone; check the picture to confirm you are signed in.' };
+  } else res.signin = { name, steps, note: 'Typed, not sent (submit=0).' };
+}
+
+// A saved sign-in: the browser's cookies and site storage, sealed with BRIDGE_STATE_KEY. Never written to results.
+const signinName = (n) => { const s = String(n || cfg.signin || '').toUpperCase(); if (!/^[A-Z0-9_]{1,50}$/.test(s)) throw new Error('A saved sign-in needs a name (letters, numbers, underscores): start the session with --signin NAME or give one here.'); return s; };
+async function saveSignin(c, res) {
+  const name = signinName(c.name);
+  // One saved sign-in per session: it is stored under this session's name for it.
+  const fixed = savedSigninName || (cfg.signin ? signinName(cfg.signin) : null);
+  if (fixed && fixed !== name) throw new Error(`This session's saved sign-in is called ${fixed}; a session keeps one. Use "save-signin" without a name, or start another session for ${name}.`);
+  if (!stateKey) throw new Error('Saving a sign-in needs the repository secret BRIDGE_STATE_KEY (any long random text, 16 characters or more). It is used to encrypt the saved sign-in.');
+  const state = await context.storageState();
+  await fs.mkdir(SIGNIN_DIR, { recursive: true });
+  await fs.writeFile(path.join(SIGNIN_DIR, `${name}.sealed`), sealState({ savedAt: nowIso(), state }, stateKey));
+  savedSigninName = name;
+  if (process.env.GITHUB_ENV) await fs.appendFile(process.env.GITHUB_ENV, `BRIDGE_SIGNIN_SAVED=1\nBRIDGE_SIGNIN_NAME=${name}\n`);
+  res.signin = { name, saved: true, cookies: state.cookies.length, sites: [...new Set(state.cookies.map((k) => k.domain.replace(/^\./, '')))].slice(0, 20), note: 'Encrypted and kept in the repository\'s private Actions cache when this session ends; never in a branch. "session forget-signin" deletes it. GitHub also deletes it after 7 days without use.' };
+}
+// Called once per browser context: brings a saved sign-in back, if this session asked for one and it exists.
+let restoredSignin = null, savedSigninName = null;
+async function restoreSignin() {
+  if (!cfg.signin) return;
+  const name = signinName(cfg.signin);
+  let sealed;
+  try { sealed = await fs.readFile(path.join(SIGNIN_DIR, `${name}.sealed`)); } catch { restoredSignin = { name, restored: false, why: 'nothing is saved under this name (yet)' }; return; }
+  if (!stateKey) { restoredSignin = { name, restored: false, why: 'the repository secret BRIDGE_STATE_KEY is missing' }; return; }
+  let saved;
+  try { saved = openState(sealed, stateKey); } catch { restoredSignin = { name, restored: false, why: 'it could not be decrypted (was BRIDGE_STATE_KEY changed?)' }; return; }
+  const { cookies = [], origins = [] } = saved.state || {};
+  if (cookies.length) await context.addCookies(cookies);
+  if (origins.length) await context.addInitScript((list) => {
+    const mine = list.find((o) => o.origin === location.origin);
+    if (!mine || sessionStorage.getItem('__bridge_signin')) return;
+    try { for (const { name: k, value } of mine.localStorage || []) if (localStorage.getItem(k) === null) localStorage.setItem(k, value); sessionStorage.setItem('__bridge_signin', '1'); } catch {}
+  }, origins);
+  for (const k of cookies) writeHosts.add(k.domain.replace(/^\./, '').toLowerCase());
+  secretTyped = true;   // a restored sign-in is as private as a typed one: no script from a command in this session
+  restoredSignin = { name, restored: true, savedAt: saved.savedAt, cookies: cookies.length };
 }
 
 // Does the page show a typed secret as readable text (outside the field it was typed into)? Then pictures of it
@@ -1519,6 +1620,17 @@ async function doPrint(c, dir, res) {
   const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
   res.print = out.summary;
   res.files.push(...out.files);
+  // A PDF keeps the address behind every link. Where one of them holds a secret or sign-in data, the PDF is not
+  // published (the pictures of its pages, which show no addresses, are).
+  const links = await page.evaluate(() => [...document.querySelectorAll('a[href],area[href]')].map((a) => a.href).join('\n')).catch(() => '');
+  if (secrets.scrub(links) !== links) await dropPdfs(dir, res, 'a link on the page holds a secret or sign-in data, and a PDF keeps the address behind every link');
+}
+async function dropPdfs(dir, res, why, only = null) {
+  const pdfs = (res.files || []).filter((f) => /\.pdf$/i.test(f) && (!only || only.includes(f)));
+  if (!pdfs.length) return;
+  for (const f of pdfs) await fs.rm(path.join(dir, f), { force: true });
+  res.files = res.files.filter((f) => !pdfs.includes(f));
+  res.pdfWithheld = `The PDF was not published: ${why}. The pictures of its pages are.`;
 }
 
 async function execute(c, dir = outDirFor(c.seq)) {
@@ -1533,6 +1645,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
     if (own) ownScript = own;
     // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
+    await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
     if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
     switch (c.action) {
@@ -1734,6 +1847,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'print': await doPrint(c, dir, res); autoShot = false; break;
       case 'wait': if (c.selector) await page.waitForSelector(c.selector, { timeout: Number(c.ms) || 10000 }); else await sleep(Number(c.ms) || 1000); break;
       case 'evaluate': res.value = await page.evaluate(c.script); break;
+      case 'signin': await signIn(c, res); break;
+      case 'save-signin': await saveSignin(c, res); autoShot = false; break;
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': autoShot = false; break;
       default: throw new Error(`Unknown action "${c.action}"`);
@@ -1751,7 +1866,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
-    if (autoShot) await autoPicture(dir, res, c);
+    if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     await measure();
     Object.assign(res, await page.evaluate(pageState));
     const vp = await viewport();
@@ -1774,10 +1889,42 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (env.approximations.length) res.approximations = [...env.approximations, ...(res.approximations || [])];
   }
   if (blocked.length) res.blockedWrites = blocked.length;
+  // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
+  // them may appear in a text result (a script reading document.cookie, a listed request header...).
+  if (secrets.used.size || restoredSignin?.restored) {
+    try {
+      const st = await context.storageState();
+      for (const k of st.cookies) if (k.value && k.value.length >= 8) secrets.session.add(k.value);
+      for (const o of st.origins) for (const kv of o.localStorage || []) if (typeof kv.value === 'string' && kv.value.length >= 20 && kv.value.length < 5000) secrets.session.add(kv.value);
+    } catch {}
+  }
+  if (restoredSignin && !restoredSignin.told) { res.savedSignin = { ...restoredSignin }; restoredSignin.told = true; }
+  // Last net: every text file of this step is searched for secret values before it can be published, and a PDF
+  // that holds one in readable form is not published at all.
+  if (secrets.values.size || secrets.session.size) {
+    await scrubTextFiles(dir).catch(() => {});
+    const tainted = [];
+    for (const f of (res.files || []).filter((x) => /\.pdf$/i.test(x))) {
+      const raw = await fs.readFile(path.join(dir, f), 'latin1').catch(() => '');
+      if (secrets.scrub(raw) !== raw) tainted.push(f);
+    }
+    if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
+  }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
   await writeJson(path.join(dir, 'result.json'), res);
-  return secrets.used.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
+  return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
+}
+
+async function scrubTextFiles(d) {
+  for (const e of await fs.readdir(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { await scrubTextFiles(p); continue; }
+    if (!/\.(json|md|txt|html?|csv|svg|xml|log)$/i.test(e.name)) continue;
+    const text = await fs.readFile(p, 'utf8');
+    const clean = secrets.scrub(text);
+    if (clean !== text) await fs.writeFile(p, clean);
+  }
 }
 
 // A batch is several actions sent in one command: one round trip instead of several.
@@ -2114,6 +2261,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
     if (process.env.GITHUB_ACTIONS === 'true') secrets.maskInLogs();
   }
   secretTyped = false; ownScript = null;
+  if (overrides.stateKey) { stateKey = overrides.stateKey; delete cfg.stateKey; }
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   await prepareConfig(filesDir ? (f) => fs.readFile(path.join(filesDir, f.slice(6))) : null);
   browser = await launchBrowser();

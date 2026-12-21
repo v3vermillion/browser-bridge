@@ -5,17 +5,22 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "reset-results = delete the results branch (next capture recreates it). clean-sessions = delete live-session branches (bs-*): all of them, or one session's if its id is given."
+        description: "reset-results = delete the results branch (next capture recreates it). clean-sessions = delete live-session branches (bs-*): all of them, or one session's if its id is given. forget-signins = delete saved sign-ins (all, or the one named below)."
         required: true
         type: choice
-        options: [reset-results, clean-sessions]
+        options: [reset-results, clean-sessions, forget-signins]
       id:
         description: "clean-sessions only: a session id, to delete just that session's two branches (the client asks for this when it may not delete branches itself)"
+        required: false
+        type: string
+      name:
+        description: "forget-signins: the saved sign-in to delete (empty = all of them)"
         required: false
         type: string
 
 permissions:
   contents: write
+  actions: write   # forget-signins deletes entries of the Actions cache
 
 jobs:
   maintain:
@@ -40,3 +45,18 @@ jobs:
           for b in $(git ls-remote --heads origin 'bs-*' | awk '{print $2}' | sed 's#refs/heads/##'); do
             git push origin --delete "$b" || true
           done
+      - name: Delete saved sign-ins
+        if: inputs.action == 'forget-signins'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ inputs.name }}
+        run: |
+          # Saved sign-ins live (encrypted) in the Actions cache under keys bridge-signin-<NAME>-<run>.
+          case "$NAME" in *[!A-Za-z0-9_]*) echo "Not a sign-in name."; exit 1;; esac
+          PREFIX="bridge-signin-$(echo "$NAME" | tr a-z A-Z)"
+          [ -n "$NAME" ] && PREFIX="$PREFIX-"
+          N=0
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100&key=$PREFIX" --jq '.actions_caches[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" > /dev/null && N=$((N+1))
+          done
+          echo "Deleted $N saved sign-in(s)${NAME:+ named $NAME}." | tee -a "$GITHUB_STEP_SUMMARY"

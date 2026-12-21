@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import worker, { parseStart, buildPlan, describeAnimation } from './see.js';
+import worker, { parseStart, buildPlan, describeAnimation, windowsText } from './see.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixture = (name, seq) => ({ ...JSON.parse(fs.readFileSync(path.join(here, 'test-fixtures', name), 'utf8')), seq });
@@ -98,6 +98,13 @@ await test('parseStart: addresses, options, query strings, collapsed slashes', (
   const o = parseStart('mobile,4g,reduced,safari/https://site.com/').opts;
   assert.deepEqual([o.device, o.network, o.reduced, o.browser], ['mobile', '4g', true, 'webkit']);
   assert.equal(parseStart('mobile/site.com').target, 'https://site.com/');
+  // Windows + Edge: its own devices (PCs) and options; they need "windows" to be asked for.
+  const w = parseStart('windows,laptop,contrast,print,zoom=125/https://site.com/').opts;
+  assert.deepEqual([w.os, w.browser, w.device, w.theme, w.print, w.zoom, w.steps], ['windows', 'edge', 'laptop', 'aquatic', true, 125, ['look']]);
+  assert.deepEqual(buildPlan(w).map((p) => p.cmd), [{ action: 'observe', screen: true }, { action: 'print' }]);
+  assert.match(parseStart('windows,mobile/https://site.com/').error, /device is a PC/);
+  assert.match(parseStart('print/https://site.com/').error, /need "windows"/);
+  assert.match(windowsText({ conditions: { line: 'Microsoft Edge 159 | scale 125% | scrollbar 15px', allReal: true }, scrollbarWidth: 15, clientWidth: 1513, layoutViewport: [1528, 732], approximations: ['x was emulated'] }), /scale 125%[\s\S]*all real[\s\S]*15px wide[\s\S]*APPROXIMATED, not real: x was emulated/);
   const h = parseStart('hover=Get%20started/https://site.com/').opts.triggers[0];
   assert.deepEqual(h, { action: 'hover', text: 'Get started' });
   assert.match(parseStart('bogus/https://site.com/').error, /Unknown option/);

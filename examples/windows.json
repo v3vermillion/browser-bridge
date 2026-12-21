@@ -1,0 +1,11 @@
+{
+  "os": "windows",
+  "notes": "Real Microsoft Edge on Windows: a desktop at 100% and a laptop at 125%, with the printed pages. See docs/windows.md.",
+  "targets": [{ "name": "example", "url": "https://example.org/" }],
+  "devices": ["desktop", "laptop"],
+  "print": true,
+  "steps": [
+    { "action": "browserzoom", "percent": 125 },
+    { "action": "screen" }
+  ]
+}

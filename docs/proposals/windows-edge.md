@@ -1,5 +1,8 @@
 # Proposal: Windows + Microsoft Edge mode
 
+> **Status: built.** This was the proposal; the mode as it exists, with what it can and can't reproduce, is
+> described in [../windows.md](../windows.md). Differences from the proposal are listed at the end of that page.
+
 Status: planned. Owner approval needed before building.
 
 ## Why

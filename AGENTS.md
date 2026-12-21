@@ -9,7 +9,7 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 
 ## What you get
 
-**Four ways to look** (pick the lightest that answers the question):
+**Five ways to look** (pick the lightest that answers the question):
 
 | Mode | Use it for | Speed |
 |---|---|---|
@@ -17,6 +17,7 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 | Batch capture: `run job.json --brief brief.md` | Broad coverage: many pages x devices x browsers, plus measurements | a few minutes, more with WebKit/Firefox/Lighthouse |
 | Live session: `session start --brief brief.md` / `session do ...` | Exploring and interacting like a person: swipe, tap, open menus, zoom, inspect exact styles, watch animations (on load, on hover, on tap) and live scrolling, try design changes live | ~70 s to start, ~5-6 s per round trip (measured); batch several actions into one round trip |
 | Real iPhone Safari: `ios --url URL --keyboard SELECTOR` / `ios --url URL --steps steps.json` | What only real iOS shows: the on-screen keyboard (and what it hides), the collapsing address bar, notch/safe areas, native pickers. Whole-device screenshots + keyboard video. See docs/ios.md | a few minutes (macOS runner + simulator boot) |
+| Real Microsoft Edge on Windows: add `--os windows` to `session start` or `run` (`--device desktop\|laptop\|laptop-150\|laptop-hd`, `--contrast`, `--dark`, `--zoom 125`, `--file app.html`) | What only a Windows PC shows: the scrollbar that takes up space (and what hides behind it), Windows fonts, 125%/150% display scale, contrast themes, Edge's zoom, a page opened from a file, Edge's print output (`session do print`). Whole-screen pictures (`session do screen`) show Edge's own parts. Every result says which PC it was and lists anything approximated. See docs/windows.md | ~2 min to start, ~10 s per round trip; changing PC or theme restarts Edge (~15 s) |
 
 **Measurements**, as much as the request needs (quick looks include text and page metadata; `standard`
 and `deep` batch presets add the rest): headings, SEO/meta, structured data, links and where they go,
@@ -110,7 +111,10 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 
 - Write requests are blocked by default: forms can be filled and "submitted" without sending anything.
   Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner.
-- Public pages only; no credentials in jobs or commands.
+- No credentials in jobs or commands, ever: they are readable by anyone who can read the repo. If a review needs a
+  sign-in, the user stores it as a line `NAME=value` in the repository secret `BRIDGE_SECRETS` and you type it by name:
+  `session do type 4 secret:NAME` (docs/windows.md, "Signing in"). Never ask the user to paste a password into the chat.
+  Plain text is refused in password fields; if a result says pictures were withheld, the page was showing a secret.
 - Be a considerate visitor: no tight loops, no load testing. Close sessions when done (`session end`).
 - GitHub's terms allow Actions for developing and testing your own applications; that's this tool's
   natural use (the user's site, its references, its redesign). Don't turn it into a bulk scraping service.
@@ -122,6 +126,8 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - If a capture failed or a section didn't render, report it; don't fill gaps from assumptions.
 - Automated checks (axe, Lighthouse, perceive.py) are partial evidence, not verdicts.
 - If you shortened or skipped the brief, say so in one line.
+- Windows results carry `approximations` (printed as `APPROXIMATED:`) and, at session start, how the machine
+  differs from a home PC. Pass these on with any finding they touch; don't present an approximated setting as real.
 
 ## Troubleshooting
 
@@ -140,6 +146,9 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | A video shows only its poster / doesn't play | Playwright's Chromium lacks H.264/MP4 codecs. Start the session with `--browser chrome` (or `webkit`). |
 | Suspected motion bug while scrolling (flicker, jumping, snap-back) | `session do livescroll bottom fresh=1 --frames`, then `perceive.py motion <folder>`; view flagged frames beside their predecessors. |
 | Problem only on a real iPhone (keyboard covers a field or bar, layout jumps when the address bar collapses, picker looks wrong) | Phone emulation can't show iOS itself. Use `ios` (docs/ios.md) and look at the whole-device screenshots and keyboard filmstrip. |
+| Problem only on a Windows PC (something cut off at the right edge, a layout that breaks at 125% or 150%, fonts, high contrast, a print layout) | Linux browsers draw an overlay scrollbar and other fonts. Use `--os windows` (docs/windows.md): `observe` reports the scrollbar's width and anything reaching under it; `device laptop` is 125%; `contrast` and `print` do what they say. |
+| A Windows result says `APPROXIMATED` | That setting could not be made for real on the machine (e.g. 150% on a 1366x768 screen); the note says what was done instead. Report it with the finding. |
+| `type` refused: "password field" | Plain text would be public. Ask the user to add a line `NAME=value` to the repository secret `BRIDGE_SECRETS` and list its site in the variable `BRIDGE_SECRET_SITES`; then `type N secret:NAME`. |
 | Bot protection / CAPTCHA | Datacenter IPs are sometimes blocked. Report it; don't try to evade it. |
 
 ## Reference
@@ -148,5 +157,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/sessions.md` - live session actions
 - `docs/job-spec.md` - batch job options and outputs
 - `docs/ios.md` - real iPhone Safari in the iOS Simulator (keyboard, address bar, notch, pickers)
+- Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
+- `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

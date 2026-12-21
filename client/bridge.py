@@ -24,6 +24,8 @@ Commands:
                                 several at once: session do "tap 4" "swipe left" "zoom 7"
                                 motion: session do watch load | watch hover 7 | watch 3s
   session end                   close the live browser
+  --os windows                  (run, session start) real Microsoft Edge on a real Windows desktop: Windows
+                                scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md)
   playbook list|get|put         shared expert briefs (see docs/expert-brief.md)
 
 Examples:
@@ -37,6 +39,10 @@ Examples:
   python3 bridge.py session do tap 7
   python3 bridge.py session do watch hover 7 slowmo=0.25
   python3 bridge.py ios --url https://example.org --keyboard "input[type=email]" --no-brief "keyboard check"
+  python3 bridge.py session start --os windows --device laptop --url https://example.org --no-brief "125% check"
+  python3 bridge.py session start --os windows --file app.html --no-brief "single-file app"
+  python3 bridge.py session do print paper=a4
+  python3 bridge.py run --os windows --url https://example.org --devices desktop,laptop --print --no-brief "print check"
 """
 import argparse
 import base64
@@ -222,7 +228,55 @@ def cmd_check(token, repo, args):
     print("OK - ready to run captures.")
 
 
+WINDOWS_PCS = ("desktop", "laptop", "laptop-150", "laptop-hd")
+WINDOWS_THEMES = ("light", "dark", "aquatic", "desert", "dusk", "night-sky")
+
+
+def windows_device(name):
+    if name in WINDOWS_PCS or re.fullmatch(r"\d{3,4}x\d{3,4}(@\d{2,3})?", name):
+        return name
+    raise BridgeError(f'On Windows --device is a PC: {" | ".join(WINDOWS_PCS)} (desktop = 1920x1080 at 100%, laptop = 1920x1080 at 125%, '
+                      f'laptop-150 = 150%, laptop-hd = 1366x768), or a screen such as 1600x900 or 1920x1080@150. Got "{name}".')
+
+
+def build_windows_job(args):
+    if args.job:
+        text = sys.stdin.read() if args.job == "-" else (args.job if args.job.strip().startswith("{") else open(args.job).read())
+        job = json.loads(text)
+    elif args.url or args.file:
+        job = {}
+    else:
+        raise BridgeError("Give a job file/JSON, --url, or --file URL.")
+    job["os"] = "windows"
+    if args.url:
+        job["url"] = args.url
+    if args.file:
+        if not re.match(r"https?://", args.file):
+            raise BridgeError("In a batch run --file must be a web address the Windows machine can download. To open a file from "
+                              "this computer, use a session: session start --os windows --file PATH")
+        job["file"] = args.file
+    if args.devices:
+        job["devices"] = args.devices.split(",")
+    for d in job.get("devices", []):
+        windows_device(d)
+    if args.browsers and args.browsers != "edge":
+        raise BridgeError("A Windows run uses Microsoft Edge; leave --browsers out.")
+    if args.print:
+        job["print"] = True
+    if args.theme:
+        job["theme"] = args.theme
+    if args.zoom:
+        job["zoom"] = args.zoom
+    if args.windows == "10":
+        job["windows"] = "10"
+    return job
+
+
 def build_job(args):
+    if getattr(args, "os", None) == "windows":
+        return build_windows_job(args)
+    if getattr(args, "file", None) or getattr(args, "print", None) or getattr(args, "theme", None):
+        raise BridgeError("--file, --print and --theme belong to Windows runs: add --os windows.")
     if args.url:
         job = {"url": args.url, "preset": args.preset or "standard"}
         if args.devices:
@@ -505,6 +559,39 @@ def print_watch(w):
         print(f"  note: {n}")
 
 
+def print_windows(res):
+    """What a Windows + Edge result says about the PC it was shown on, and anything only approximated."""
+    env = res if (res.get("conditions") or {}).get("mode") == "windows" else None
+    if res.get("scrollbarWidth"):
+        print(f"  scrollbar: {res['scrollbarWidth']}px wide and takes up space; the page can use {res.get('clientWidth')}px of the window's "
+              f"{(res.get('layoutViewport') or ['?'])[0]}px (100vw is the larger number)")
+    for a in res.get("approximations") or []:
+        print(f"  APPROXIMATED: {a}")
+    under = res.get("underScrollbar")
+    if under:
+        print(f"  under the scrollbar: {under['note']}")
+        for e in under["elements"]:
+            print(f"    {e['element']} ({e['position']}, {e['width']}px wide): right {e['hiddenPx']}px hidden")
+    for key, label in (("restarted", "restarted"), ("typed", "typed"), ("sentTo", "keys sent to"), ("window", "window"), ("withheld", "WITHHELD"),
+                       ("printRequested", "print"), ("printError", "print error")):
+        if res.get(key) and not (key == "window" and env is None):
+            print(f"  {label}: {res[key]}")
+    if res.get("browserZoom"):
+        print(f"  Edge zoom now {res['browserZoom']['zoom']}%, set by {res['browserZoom']['by']}")
+    pr = res.get("print")
+    if pr:
+        st_ = pr["settings"]
+        print(f"  printed by {pr['by']}: {pr.get('pages')} page(s) on {pr.get('sheet')}; margins {st_['margins']}, scale {st_['scale']}%, "
+              f"headers and footers {'on' if st_['headersAndFooters'] else 'off'}, background graphics {'on' if st_['backgroundGraphics'] else 'off'}")
+        for i, t in enumerate(pr.get("text") or []):
+            print(f"    page {i + 1}: {t[:110]!r}")
+        for n in pr.get("notes") or []:
+            print(f"  note: {n}")
+        print("  look at print/page-NN.jpg (the pages as images); print.pdf is the file itself; print.txt the text per page")
+    if res.get("error") and "password" in str(res["error"]) and "public" in str(res["error"]):
+        print("  IMPORTANT: the text you sent is in the session's command branch. If it was a real password, change that password.")
+
+
 def print_result(res, saved):
     if res.get("action") == "batch":
         print(f"[{res['seq']}] batch: {res['steps']} of {res['of']} steps run, {'all ok' if res['ok'] else 'stopped at a failure'}")
@@ -516,6 +603,10 @@ def print_result(res, saved):
     if res.get("url"):
         print(f"  page: {res.get('title') or ''} | {res['url']}")
         print(f"  view: {res.get('device')} {res.get('viewport')} scrollY {res.get('scrollY')} of {res.get('pageHeight')}px")
+    cnd = res.get("conditions")
+    if cnd:
+        print(f"  conditions: {cnd['line']}" + ("  [all real]" if cnd.get("allReal") else "  [not all real: see the marks in brackets]"))
+    print_windows(res)
     if res.get("horizontalOverflow"):
         print(f"  layout issue: page is {res['horizontalOverflow']}px wider than the screen (sideways scrolling on this device)")
     if res.get("method") == "wheel-fallback":
@@ -564,6 +655,39 @@ def print_result(res, saved):
         print(f"  file: {p}")
 
 
+def session_run(token, repo, sid):
+    """The GitHub Actions run behind a session, or None."""
+    try:
+        runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/runs?event=workflow_dispatch&per_page=20")
+    except BridgeError:
+        return None
+    return next((r for r in runs.get("workflow_runs", []) if r.get("display_title") == sid), None)
+
+
+def where_is_it(token, repo, sid):
+    """In plain words: is the session waiting for a machine, starting, running, ended or failed?"""
+    sha = ref_sha(token, repo, f"bs-{sid}-out")
+    raw = get_raw(token, repo, "status.json", sha) if sha else None
+    status = json.loads(raw) if raw else {}
+    state = status.get("state")
+    if state == "ready":
+        return f"The session is running (last step done: {status.get('lastSeq')}); it closes itself at {status.get('endsAt')} or after {status.get('config', {}).get('idleMinutes')} idle minutes."
+    if state == "ended":
+        return f"The session has ended ({status.get('reason')}). Start a new one."
+    if state == "failed":
+        return f"The session failed to start: {status.get('error')}"
+    run = session_run(token, repo, sid)
+    if not run:
+        return "GitHub has not started a run for this session (yet). If this lasts more than a minute, check that Actions are enabled for the repo."
+    if run["status"] == "completed":
+        if run.get("conclusion") == "action_required":
+            return f"GitHub is holding the run for approval and has not started it. Approve it here: {run['html_url']}"
+        return f"The machine stopped ({run.get('conclusion')}) before the session was ready. Details: {run['html_url']}"
+    if run["status"] in ("queued", "waiting", "pending", "requested"):
+        return "Waiting for a machine: GitHub has queued the run and not yet given it one."
+    return "A machine has been assigned and is setting up (installing the engine, starting the browser)."
+
+
 def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
     out_branch = f"bs-{st['id']}-out"
     seq_dir = f"out/{seq:04d}"
@@ -601,12 +725,34 @@ def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
                 s = json.loads(status)
                 raise BridgeError(f"Session is {s['state']} ({s.get('reason') or s.get('error')}). Start a new one.")
         time.sleep(1.2)
-    raise BridgeError(f"No result for step {seq} within {timeout_s}s. Check: session status")
+    raise BridgeError(f"No result for step {seq} within {timeout_s}s. {where_is_it(token, repo, st['id'])}")
 
 
 ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll", "livescroll", "watch", "swipe", "zoom",
            "inspect", "fullpage", "frames", "inject", "render", "reset", "analyze", "device", "goto", "back", "wait",
-           "evaluate", "end"}
+           "evaluate", "end",
+           # every browser that can (Chromium family): the page as its print engine lays it out
+           "print",
+           # Windows + Edge sessions (docs/windows.md)
+           "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart"}
+
+
+def remember_fields(st, res):
+    """Keeps which numbered elements are password fields, so plain text for them is stopped before it is sent."""
+    results = res.get("results") or [res]
+    for r in results:
+        if r.get("elements") is not None:
+            st["passwordRefs"] = [e["ref"] for e in r["elements"] if e.get("type") == "password"]
+            save_session(st)
+
+
+def refuse_public_passwords(st, cmd):
+    """Commands travel through a branch anyone with repo access can read. A password must never be in one."""
+    for c in cmd.get("actions", [cmd]):
+        if c.get("action") in ("type", "fill") and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
+            raise BridgeError(f"Element {c['ref']} is a password field. Nothing was sent: session commands and results are public, so a "
+                              "password can't be typed as plain text. Add a line NAME=the-password to the repository secret BRIDGE_SECRETS "
+                              f"and use: session do type {c['ref']} secret:<NAME>   (docs/windows.md, \"Signing in\")")
 WATCH_TRIGGERS = {"hover", "tap", "click", "press", "focus", "swipe", "scroll"}
 
 
@@ -627,7 +773,10 @@ def parse_action(tokens, args):
         if len(rest) < 2:
             raise BridgeError("type needs a target and text: type 4 hello@example.org")
         cmd.update(target(rest[0]))
-        cmd["value"] = " ".join(rest[1:])
+        if len(rest) == 2 and re.fullmatch(r"secret:[A-Za-z0-9_]+", rest[1]):
+            cmd["secret"] = rest[1].split(":", 1)[1].upper()   # the value lives in a repository secret, never here
+        else:
+            cmd["value"] = " ".join(rest[1:])
         cmd["submit"] = bool(args.submit)
     elif a == "scroll" and rest:
         if rest[0] == "to" and len(rest) > 1:      # scroll to 1316 | scroll to top
@@ -648,6 +797,18 @@ def parse_action(tokens, args):
         cmd["key"] = rest[0]
     elif a == "device" and rest:
         cmd["name"] = " ".join(rest)
+    elif a in ("theme", "contrast") and rest:
+        cmd["name"] = rest[0]
+    elif a == "keys" and rest:
+        cmd["keys"] = "+".join(t for t in rest if "=" not in t)
+    elif a == "browserzoom" and rest:
+        cmd["percent"] = int(rest[0].rstrip("%"))
+    elif a == "window" and rest:
+        cmd["size"] = rest[0]
+    elif a == "restart":
+        for tok in rest:
+            if tok in ("here", "new"):
+                cmd[tok] = 1
     elif a == "frames" and rest:
         cmd["count"] = int(rest[0])
     elif a == "wait" and rest:
@@ -732,6 +893,22 @@ def cmd_session(token, repo, args):
         sid = args.id or f"s{dt.datetime.now(dt.timezone.utc).strftime('%m%d%H%M%S')}"
         if not re.match(r"^[A-Za-z0-9._-]{1,60}$", sid):
             raise BridgeError("Session id may only contain letters, numbers, dot, dash, underscore.")
+        windows = args.os == "windows"
+        files = args.file or []
+        if not windows and (files or args.screen or args.scale or args.contrast or args.dark or args.zoom or args.browser == "edge"):
+            raise BridgeError("--file, --screen, --scale, --contrast, --dark, --zoom and Edge belong to Windows sessions: add --os windows.")
+        if not args.url and not files:
+            raise BridgeError("Give --url URL" + (" or --file PATH" if windows else "") + ".")
+        if windows:
+            if args.browser not in (None, "edge"):
+                raise BridgeError("A Windows session runs Microsoft Edge; leave --browser out.")
+            windows_device(args.device)
+            if args.contrast and args.dark:
+                raise BridgeError("Choose --contrast or --dark, not both (a contrast theme replaces light/dark).")
+            for f in files:
+                if not re.match(r"https?://", f) and not os.path.isfile(f):
+                    raise BridgeError(f"--file {f}: no such file.")
+        browser = "edge" if windows else (args.browser or "chromium")
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
@@ -739,30 +916,52 @@ def cmd_session(token, repo, args):
             request(token, "POST", f"/repos/{repo}/git/refs", body={"ref": f"refs/heads/{cmd_branch}", "sha": base})
         if brief:
             put_file(token, repo, "brief.md", brief.encode(), cmd_branch, "session brief")
-        config = {"url": args.url, "device": args.device, "browser": args.browser, "detail": args.detail,
+        config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
         if args.hide:
             config["hide"] = args.hide
+        if windows:
+            config.pop("detail")  # a real screen has the pixel ratio Windows gives it
+            config["os"] = "windows"
+            if args.windows == "10":
+                config["windows"] = "10"
+            for key, val in (("screen", args.screen), ("scale", args.scale), ("zoom", args.zoom), ("folder", args.folder)):
+                if val:
+                    config[key] = val
+            if args.contrast or args.dark:
+                config["theme"] = args.contrast or "dark"
+            sent = []
+            for f in files:
+                if re.match(r"https?://", f):
+                    sent.append(f)
+                    continue
+                name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
+                put_file(token, repo, f"files/{name}", open(f, "rb").read(), cmd_branch, f"file: {name}")
+                sent.append(f"files/{name}")
+                print(f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
+                      " anyone who can read the repo can read it there)")
+            if sent:
+                config["file"], config["files"] = sent[0], sent[1:]
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
         st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(),
               "brief": "attached" if brief else f"none ({args.no_brief})"}
         save_session(st)
-        print(f"starting live session {sid} ({args.browser}/{args.device}); brief: {st['brief']}. First start takes about a minute...")
+        print(f"starting live session {sid} ({browser}/{args.device}{' on Windows' if windows else ''}); brief: {st['brief']}. "
+              f"{'A Windows machine is usually ready in under a minute...' if windows else 'Usually ready in about a minute...'}")
         out_branch = f"bs-{sid}-out"
         deadline = time.time() + args.timeout
-        last_run_check = time.time()
+        last_run_check = time.time() - 9
+        said = None
         while time.time() < deadline:
-            if time.time() - last_run_check > 15:  # surface a crashed run immediately instead of waiting out the timeout
+            if time.time() - last_run_check > 10:  # say where it is, and surface a stopped run at once instead of waiting out the timeout
                 last_run_check = time.time()
-                try:
-                    runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/runs?event=workflow_dispatch&per_page=10")
-                    run = next((r for r in runs.get("workflow_runs", []) if r.get("display_title") == sid), None)
-                    if run and run["status"] == "completed" and run["conclusion"] != "success":
-                        raise BridgeError(f"The session run ended ({run['conclusion']}) before it was ready. Details: {run['html_url']}")
-                except BridgeError as e:
-                    if "session run ended" in str(e):
-                        raise
+                where = where_is_it(token, repo, sid)
+                if where.startswith(("The machine stopped", "GitHub is holding")):
+                    raise BridgeError(where)
+                if where != said and not where.startswith("The session"):
+                    said = where
+                    print(f"  {int(time.time() - st['startedAt'])}s: {where}")
             sha = ref_sha(token, repo, out_branch)
             if sha:
                 raw = get_raw(token, repo, "status.json", sha)
@@ -773,26 +972,36 @@ def cmd_session(token, repo, args):
                     raise BridgeError(f"Session failed to start: {json.loads(raw).get('error')}")
             time.sleep(3)
         else:
-            raise BridgeError(f"Not ready after {args.timeout}s. Check the repo's Actions tab (workflow: session).")
+            raise BridgeError(f"Not ready after {args.timeout}s. {where_is_it(token, repo, sid)}")
         res, saved = wait_result(token, repo, st, 0)
+        remember_fields(st, res)
         print_result(res, saved)
+        if windows:
+            status = json.loads(get_raw(token, repo, "status.json", ref_sha(token, repo, out_branch)) or "{}")
+            for c in status.get("caveats") or []:
+                print(f"  not like a home PC: {c}")
         return
 
     st = load_session()
     if args.session_cmd == "status":
         sha = ref_sha(token, repo, f"bs-{st['id']}-out")
         raw = get_raw(token, repo, "status.json", sha) if sha else None
-        print(json.dumps(json.loads(raw), indent=2) if raw else "No status yet (still starting?).")
+        print(where_is_it(token, repo, st["id"]))
+        if raw:
+            print(json.dumps(json.loads(raw), indent=2))
         return
     if args.session_cmd == "end":
         args.tokens, args.json = ["end"], None
     tokens = args.tokens if args.session_cmd == "do" else ["end"]
     cmd = build_command(tokens, args) if args.session_cmd == "do" else parse_action(tokens, args)
+    refuse_public_passwords(st, cmd)
     st["seq"] += 1
     seq = st["seq"]
     save_session(st)
     put_file(token, repo, f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"bs-{st['id']}-cmd", f"cmd {seq}: {cmd['action']}")
-    res, saved = wait_result(token, repo, st, seq, timeout_s=args.timeout, want_frames=getattr(args, "frames", False))
+    slow = {"device", "theme", "contrast", "restart", "print"} & {c.get("action") for c in cmd.get("actions", [cmd])}
+    res, saved = wait_result(token, repo, st, seq, timeout_s=max(args.timeout, 240) if slow else args.timeout, want_frames=getattr(args, "frames", False))
+    remember_fields(st, res)
     print_result(res, saved)
     if args.session_cmd == "end":
         if args.cleanup:
@@ -859,6 +1068,13 @@ def main():
     r.add_argument("--preset", choices=["glance", "standard", "deep"])
     r.add_argument("--devices", help="comma list, e.g. desktop,mobile (with --url)")
     r.add_argument("--browsers", help="comma list, e.g. chromium,webkit (with --url)")
+    r.add_argument("--os", choices=["linux", "windows"], default="linux",
+                   help="windows = real Microsoft Edge on a Windows machine (docs/windows.md); --devices are then PCs: desktop,laptop,...")
+    r.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
+    r.add_argument("--file", help="(--os windows) web address of an HTML file to download and open from disk, like a desktop shortcut")
+    r.add_argument("--print", action="store_true", help="(--os windows) also print each page to PDF through Edge and return the pages")
+    r.add_argument("--theme", choices=list(WINDOWS_THEMES), help="(--os windows) Windows theme: light, dark, or a contrast theme")
+    r.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent, e.g. 125")
     r.add_argument("--label")
     r.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     r.add_argument("--no-wait", action="store_true")
@@ -897,10 +1113,23 @@ def main():
     se = sub.add_parser("session", help="live browser session")
     ss = se.add_subparsers(dest="session_cmd", required=True)
     st = ss.add_parser("start")
-    st.add_argument("--url", required=True)
-    st.add_argument("--device", default="desktop", help="desktop | laptop | tablet | mobile | android | Playwright device name")
-    st.add_argument("--browser", default="chromium", choices=["chromium", "chrome", "webkit", "firefox"],
-                    help="chrome = Google Chrome: plays H.264/MP4 video, which Playwright's chromium can't")
+    st.add_argument("--url")
+    st.add_argument("--device", default="desktop", help="desktop | laptop | tablet | mobile | android | Playwright device name. "
+                    "With --os windows, a PC: desktop (1920x1080, 100%%) | laptop (125%%) | laptop-150 | laptop-hd (1366x768) | WxH[@scale]")
+    st.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox", "edge"],
+                    help="chrome = Google Chrome: plays H.264/MP4 video, which Playwright's chromium can't. Default chromium; edge with --os windows")
+    st.add_argument("--os", choices=["linux", "windows"], default="linux",
+                    help="windows = real Microsoft Edge in a real window on a Windows machine (docs/windows.md)")
+    st.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
+    st.add_argument("--screen", help="(--os windows) screen resolution, e.g. 1600x900 (overrides the device's)")
+    st.add_argument("--scale", type=int, help="(--os windows) Windows display scale in percent: 100, 125, 150, 175...")
+    st.add_argument("--contrast", nargs="?", const="aquatic", choices=["aquatic", "desert", "dusk", "night-sky"],
+                    help="(--os windows) a Windows contrast theme (high contrast); default aquatic")
+    st.add_argument("--dark", action="store_true", help="(--os windows) Windows dark mode")
+    st.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent (Ctrl +/-), e.g. 125")
+    st.add_argument("--file", action="append", help="(--os windows) an HTML file (path, or web address to download) to open from the "
+                    "Documents folder, as a desktop shortcut would; repeat for files that belong with it (the first is opened)")
+    st.add_argument("--folder", help="(--os windows) name of the folder under Documents the file is put in")
     st.add_argument("--detail", type=int, default=2, help="pixel ratio for zoom crops (default 2)")
     st.add_argument("--minutes", type=int, default=30, help="max session length (cap 60)")
     st.add_argument("--idle", type=int, default=10, help="auto-close after this many idle minutes")

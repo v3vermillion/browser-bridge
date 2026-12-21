@@ -20,6 +20,9 @@ const KEEP_MS = 6 * 60 * 60 * 1000; // job branches older than this are deleted 
 const IDLE_MINUTES = 5;             // the live browser closes after this long without a new action
 const DEVICES = ['desktop', 'laptop', 'tablet', 'mobile', 'iphone', 'android'];
 const BROWSERS = { chrome: 'chrome', chromium: 'chromium', webkit: 'webkit', safari: 'webkit', firefox: 'firefox' };
+// "windows": real Microsoft Edge on a Windows machine (docs/windows.md). Its devices are PCs: a screen and a scale.
+const WINDOWS_PCS = ['desktop', 'laptop', 'laptop-150', 'laptop-hd'];
+const WINDOWS_ONLY = ['laptop-150', 'laptop-hd', 'contrast', 'dark', 'print', 'zoom'];
 
 export default {
   async fetch(request, env, ctx) {
@@ -72,14 +75,26 @@ export function parseStart(rest) {
   for (const raw of decodeURIComponent(opts).split(/[,+]/).map((s) => s.trim()).filter(Boolean)) {
     const [k, ...v] = raw.split('=');
     const name = k.toLowerCase(), val = v.join('=');
-    if (DEVICES.includes(name)) o.device = name;
+    if (name === 'windows' || name === 'edge') { o.os = 'windows'; o.browser = 'edge'; }
+    else if (DEVICES.includes(name) || WINDOWS_PCS.includes(name)) o.device = name;
+    else if (name === 'contrast') o.theme = ['aquatic', 'desert', 'dusk', 'night-sky'].includes(val) ? val : 'aquatic';
+    else if (name === 'dark') o.theme = 'dark';
+    else if (name === 'print') o.print = true;
+    else if (name === 'zoom' && /^\d{2,3}$/.test(val)) o.zoom = Number(val);
     else if (BROWSERS[name]) o.browser = BROWSERS[name];
     else if (name === '4g' || name === '3g') o.network = name;
     else if (name === 'reduced') o.reduced = true;
     else if (name === 'new') o.fresh = true;
     else if (['load', 'still', 'scroll'].includes(name)) o.steps.push(name);
     else if (['hover', 'tap', 'click'].includes(name) && val) o.triggers.push({ action: name, text: val.slice(0, 80) });
-    else return { error: `Unknown option "${raw}". Options: ${[...DEVICES, ...Object.keys(BROWSERS), '4g', '3g', 'reduced', 'new', 'load', 'still', 'scroll', 'hover=Text', 'tap=Text', 'click=Text'].join(', ')}.` };
+    else return { error: `Unknown option "${raw}". Options: ${[...DEVICES, ...Object.keys(BROWSERS), '4g', '3g', 'reduced', 'new', 'load', 'still', 'scroll', 'hover=Text', 'tap=Text', 'click=Text', 'windows (with laptop, laptop-150, laptop-hd, contrast, dark, zoom=125, print)'].join(', ')}.` };
+  }
+  if (o.os === 'windows') {
+    if (!WINDOWS_PCS.includes(o.device)) return { error: `With "windows" the device is a PC: ${WINDOWS_PCS.join(', ')} (desktop = 1920x1080 at 100%, laptop = 125%, laptop-150 = 150%, laptop-hd = 1366x768).` };
+    if (o.browser !== 'edge') return { error: 'With "windows" the browser is Microsoft Edge; leave the browser out.' };
+    if (!o.steps.length) o.steps = ['look'];   // by default just show the page as a Windows user sees it
+  } else if (WINDOWS_ONLY.some((k) => k === o.device || (k === 'print' && o.print) || (k === 'zoom' && o.zoom) || ((k === 'contrast' || k === 'dark') && o.theme))) {
+    return { error: 'laptop-150, laptop-hd, contrast, dark, zoom and print need "windows" among the options (real Edge on Windows).' };
   }
   if (!o.steps.length) o.steps = ['load', 'still', 'scroll'];
   return { target: u.href, opts: o };
@@ -91,7 +106,8 @@ export function buildPlan(o) {
   const add = (label, cmd) => plan.push({ seq: plan.length + 1, label, cmd });
   if (o.steps.includes('load')) add(`Page load, first visit${o.network ? ` on ${o.network}` : ''}`, { action: 'watch', fresh: 1, ms: 6000, ...(o.network ? { network: o.network } : {}) });
   if (o.reduced) add('Page load with reduced motion', { action: 'watch', fresh: 1, ms: 6000, reduced: 1 });
-  add('What is on screen (numbered)', { action: 'observe' });
+  add(o.os === 'windows' ? 'What a Windows user sees in Edge (numbered; screen.jpg is the whole screen)' : 'What is on screen (numbered)', { action: 'observe', ...(o.os === 'windows' ? { screen: true } : {}) });
+  if (o.print) add('The page printed through Edge', { action: 'print' });
   if (o.steps.includes('still')) add('Holding still for 4 seconds', { action: 'watch', ms: 4000 });
   for (const t of o.triggers) add(`${t.action} "${t.text}"`, { action: 'watch', ms: 2000, after: { action: t.action, text: t.text } });
   if (o.steps.includes('scroll')) add('Scrolling from top to bottom', { action: 'livescroll', to: 'bottom', maxFrames: 24 });
@@ -156,6 +172,7 @@ async function startJob(env, ctx, base, { target, opts }) {
   else if (!created.ok) throw new GitHubError(created.status, await created.text());
   if (!reused) {
     const config = { url: target, device: opts.device, browser: opts.browser, detail: 2, idleMinutes: IDLE_MINUTES, maxMinutes: 20, prescroll: false };
+    if (opts.os === 'windows') Object.assign(config, { os: 'windows', ...(opts.theme ? { theme: opts.theme } : {}), ...(opts.zoom ? { zoom: opts.zoom } : {}) });
     const r = await gh(env, 'POST', `/repos/${env.REPO}/actions/workflows/session.yml/dispatches`, { ref: env.REF || 'main', inputs: { id, config: JSON.stringify(config) } });
     if (!r.ok) throw new GitHubError(r.status, await r.text());
     if (ctx && ctx.waitUntil) ctx.waitUntil(cleanup(env, now).catch(() => {}));
@@ -229,6 +246,7 @@ async function bootFailure(env, id, job) {
   if (age < 120000) return null;
   const runs = await ghJson(env, 'GET', `/repos/${env.REPO}/actions/workflows/session.yml/runs?event=workflow_dispatch&per_page=30`);
   const run = (runs?.workflow_runs || []).find((r) => r.display_title === id);
+  if (run && run.status === 'completed' && run.conclusion === 'action_required') return `GitHub is holding the browser run for approval and has not started it. Approve it here: ${run.html_url}`;
   if (run && run.status === 'completed' && run.conclusion !== 'success') return `The browser run ended (${run.conclusion}) before it was ready. Details: ${run.html_url}`;
   if (!run && age > 240000) return 'The browser run never started. GitHub Actions may be disabled for the repo, or the token lacks the Actions permission.';
   return null;
@@ -280,13 +298,13 @@ async function actionPage(env, base, id, [seqStr, verb, arg]) {
 
 // ------------------------------------------------------------------------------------------------ files
 async function fileProxy(env, id, path) {
-  if (!/^out\/[\w./-]+\.(jpg|png|json)$/.test(path) || path.includes('..')) return new Response('Not found', { status: 404 });
+  if (!/^out\/[\w./-]+\.(jpg|png|json|pdf)$/.test(path) || path.includes('..')) return new Response('Not found', { status: 404 });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request(`https://see.cache/${id}/${path}`);
   if (cache) { const hit = await cache.match(cacheKey); if (hit) return hit; }
   const raw = await ghRaw(env, path, outBranch(id));
   if (!raw) return new Response('Not found (yet?)', { status: 404 });
-  const type = path.endsWith('.json') ? 'application/json' : path.endsWith('.png') ? 'image/png' : 'image/jpeg';
+  const type = path.endsWith('.json') ? 'application/json' : path.endsWith('.pdf') ? 'application/pdf' : path.endsWith('.png') ? 'image/png' : 'image/jpeg';
   const res = new Response(raw.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' } });
   if (cache) await cache.put(cacheKey, res.clone());
   return res;
@@ -295,7 +313,26 @@ async function fileProxy(env, id, path) {
 // ------------------------------------------------------------------------------------------------ rendering
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const secs = (t) => (t === null || t === undefined ? '?' : `${t < 0 ? '-' : '+'}${(Math.abs(t) / 1000).toFixed(2)}s`);
-const browserName = (b) => ({ chrome: 'Google Chrome', chromium: 'Chromium', webkit: 'Safari engine (WebKit)', firefox: 'Firefox' }[b] || b);
+const browserName = (b) => ({ chrome: 'Google Chrome', chromium: 'Chromium', webkit: 'Safari engine (WebKit)', firefox: 'Firefox', edge: 'Microsoft Edge on Windows' }[b] || b);
+
+// The conditions stamp of a result (every mode has one: conditions.mjs), what a Windows scrollbar hides, and
+// anything only approximated.
+export function windowsText(res) {
+  const L = [];
+  const c = res.conditions;
+  if (c) L.push(`Conditions (measured): ${c.line}${c.allReal ? ' -- all real' : ' -- NOT all real: anything marked (emulated) or (approximate) is not the machine\'s own setting'}`);
+  if (res.scrollbarWidth) L.push(`Scrollbar (measured): ${res.scrollbarWidth}px wide and takes up space; the page can use ${res.clientWidth}px of the window's ${res.layoutViewport?.[0]}px (100vw is the larger number)`);
+  for (const u of res.underScrollbar?.elements || []) L.push(`Reaches under the scrollbar (measured): ${u.element} (${u.position}, ${u.width}px wide): its right ${u.hiddenPx}px are hidden`);
+  for (const a of res.approximations || []) L.push(`APPROXIMATED, not real: ${a}`);
+  if (res.withheld) L.push(res.withheld);
+  const p = res.print;
+  if (p) {
+    L.push(`Printed by ${p.by}: ${p.pages} page(s) on ${p.sheet}; margins ${p.settings.margins}, headers and footers ${p.settings.headersAndFooters ? 'on' : 'off'}, background graphics ${p.settings.backgroundGraphics ? 'on' : 'off'}`);
+    (p.text || []).forEach((t, i) => L.push(`  page ${i + 1} starts: ${t.slice(0, 110)}`));
+    for (const n of p.notes || []) L.push(`  note: ${n}`);
+  }
+  return L.join('\n');
+}
 
 function page(title, body, status = 200) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -319,7 +356,10 @@ function helpHtml(base) {
 <ul><li>Device: ${DEVICES.join(', ')} (default desktop)</li><li>Browser: chrome (default, plays videos), chromium, safari, firefox</li>
 <li>Connection for the page load: 4g or 3g</li><li>reduced: also record the load with reduced motion</li>
 <li>Steps (default all): load, still, scroll</li><li>hover=Text, tap=Text, click=Text: record what that does</li>
-<li>new: start a fresh run instead of reusing one from the last 10 minutes</li></ul>${aboutHtml()}`;
+<li>new: start a fresh run instead of reusing one from the last 10 minutes</li>
+<li>windows: real Microsoft Edge on a real Windows desktop (Windows scrollbars and fonts). With it: laptop (125% display scale),
+laptop-150, laptop-hd (1366x768), contrast or dark (Windows themes), zoom=125 (Edge's zoom), print (the pages Edge would print).
+Example: <code>${esc(base)}/windows,laptop,print/https://example.org/</code></li></ul>${aboutHtml()}`;
 }
 
 export function describeAnimation(a) {
@@ -402,7 +442,8 @@ function renderJob({ base, id, job, st, results, n, note, failure }) {
   const where = `${browserName(job.opts.browser)}, ${job.opts.device} view`;
   H.push(`<p>Site: <a href="${esc(job.target)}">${esc(job.target)}</a> | browser: ${esc(where)} | status: <strong>${esc(state)}</strong>${s?.error ? ` (${esc(s.error)})` : ''}</p>`);
   if (failure) H.push(`<p>${esc(failure)}</p>`);
-  if (!s && !failure) H.push('<p>The browser is still starting on GitHub Actions (usually 40-80 seconds). Nothing to show yet.</p>');
+  if (!s && !failure) H.push(`<p>The browser is still starting on GitHub Actions (usually ${job.opts.os === 'windows' ? 'about two minutes for a Windows machine' : '40-80 seconds'}). Nothing to show yet.</p>`);
+  for (const c of s?.caveats || []) H.push(`<p>Not like a person's own PC: ${esc(c)}</p>`);
 
   let lastMap = null;
   for (const res of results) {
@@ -411,9 +452,12 @@ function renderJob({ base, id, job, st, results, n, note, failure }) {
     if (res.watch) parts.push(`<pre>${esc(watchText(res.watch))}</pre>`);
     if (res.action === 'livescroll' && res.motion) parts.push(`<pre>${esc(scrollText(res))}</pre>`);
     if (res.inspect) parts.push(`<pre>${esc(inspectText(res.inspect))}</pre>`);
+    const win = windowsText(res);
+    if (win) parts.push(`<pre>${esc(win)}</pre>`);
     if (res.horizontalOverflow) parts.push(`<p>Layout issue: the page is ${res.horizontalOverflow}px wider than the screen.</p>`);
+    if (res.files?.includes('print.pdf')) parts.push(`<p>The printed PDF: <a href="${f('print.pdf', res.seq)}">${f('print.pdf', res.seq)}</a></p>`);
     const imgs = (res.files || []).filter((x) => /\.(jpg|png)$/.test(x));
-    const label = { 'filmstrip.jpg': 'filmstrip: the frames where the picture changed, with times', 'sheet.jpg': 'contact sheet of the scroll', 'shot.jpg': 'screenshot', 'marks.jpg': 'screenshot with element numbers', 'zoom.jpg': 'sharp close-up', 'element.jpg': 'the element at the same moment', 'full.jpg': 'whole page' };
+    const label = { 'filmstrip.jpg': 'filmstrip: the frames where the picture changed, with times', 'sheet.jpg': 'contact sheet of the scroll', 'shot.jpg': 'screenshot', 'marks.jpg': 'screenshot with element numbers', 'zoom.jpg': 'sharp close-up', 'element.jpg': 'the element at the same moment', 'full.jpg': 'whole page', 'screen.jpg': 'the whole Windows screen: Edge with its tabs, address bar and scrollbar, and the taskbar' };
     if (imgs.length) parts.push(`<p>Images (open to see them):</p><ul>${imgs.map((x) => `<li>${esc(label[x] || x)}: <a href="${f(x, res.seq)}">${f(x, res.seq)}</a></li>`).join('')}</ul>`);
     if (res.files?.includes('watch.json')) parts.push(`<p>All measured data: <a href="${f('watch.json', res.seq)}">${f('watch.json', res.seq)}</a></p>`);
     // Element numbers are only valid until the page reloads or navigates.

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows fixture</title>
+<!-- Fixture for the Windows + Edge mode (selftest-windows.mjs). Everything here has a known answer:
+     - the green bar is 100vw wide, so with a classic (space-taking) scrollbar its right end sits under the
+       scrollbar and the "END" marker is cut off; with no scrollbar, or an overlay one, it is fully visible;
+     - each font sample names the font it asks for;
+     - the print version hides the bar, adds a line that exists only on paper, and breaks into 3 pages. -->
+<style>
+  html { scrollbar-gutter: auto; }
+  body { margin: 0; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: #1b1b1b; background: #fff; }
+  #bar { position: fixed; top: 0; left: 0; width: 100vw; height: 56px; box-sizing: border-box; padding: 0 0 0 16px;
+         background: #1e7d32; color: #fff; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+  #bar b { font-size: 18px; }
+  #end { background: #fff; color: #1e7d32; font-weight: 700; padding: 4px 0; width: 60px; text-align: center; }
+  main { padding: 80px 24px 40px; max-width: 900px; }
+  section { margin: 0 0 28px; }
+  .font { font-size: 20px; margin: 4px 0; }
+  .swatch { display: inline-block; width: 120px; padding: 8px; margin: 2px; border: 1px solid; }
+  label { display: block; margin: 8px 0; }
+  input, select, button { font: inherit; padding: 6px 8px; }
+  .filler p { margin: 0 0 16px; }
+  .paper-only { display: none; }
+  @media print {
+    #bar, .screen-only { display: none; }
+    .paper-only { display: block; font-weight: 700; }
+    main { padding: 0; max-width: none; }
+    .page { break-after: page; }
+    @page { margin: 20mm; }
+  }
+</style>
+</head>
+<body>
+<div id="bar"><b>Windows fixture</b><span id="end">END</span></div>
+<main>
+  <section class="page">
+    <h1>What a Windows PC shows</h1>
+    <p class="paper-only" id="paper">This line exists only on paper.</p>
+    <p id="facts">measuring...</p>
+    <div class="font" style="font-family:'Segoe UI'">Segoe UI: Hamburgefonstiv 0123456789</div>
+    <div class="font" style="font-family:Calibri">Calibri: Hamburgefonstiv 0123456789</div>
+    <div class="font" style="font-family:Arial">Arial: Hamburgefonstiv 0123456789</div>
+    <div class="font" style="font-family:'Times New Roman'">Times New Roman: Hamburgefonstiv 0123456789</div>
+    <div class="font" style="font-family:Consolas">Consolas: Hamburgefonstiv 0123456789</div>
+    <div class="font" style="font-family:'Segoe UI Emoji'">Segoe UI Emoji: &#128512; &#127881; &#9989; &#128640;</div>
+    <div>
+      <span class="swatch" style="background:Canvas;color:CanvasText">Canvas</span>
+      <span class="swatch" style="background:ButtonFace;color:ButtonText">ButtonFace</span>
+      <span class="swatch" style="background:Highlight;color:HighlightText">Highlight</span>
+      <span class="swatch" style="background:Canvas;color:LinkText">LinkText</span>
+    </div>
+  </section>
+  <section class="page">
+    <h2>Controls Edge draws</h2>
+    <label>Name <input id="name" type="text" placeholder="Your name"></label>
+    <label>Password <input id="pw" type="password" autocomplete="current-password"></label>
+    <label>Colour <select id="colour"><option>Green</option><option>Blue</option><option>Red</option></select></label>
+    <label><input id="agree" type="checkbox"> A checkbox</label>
+    <label>Date <input id="date" type="date"></label>
+    <p class="screen-only"><button id="print" onclick="window.print()">Print this page</button> <span id="echo"></span></p>
+    <p><a href="#top">A link</a></p>
+  </section>
+  <section class="filler">
+    <h2>Enough text to scroll</h2>
+  </section>
+</main>
+<script>
+  const filler = document.querySelector('.filler');
+  for (let i = 1; i <= 40; i++) { const p = document.createElement('p'); p.textContent = `Paragraph ${i}. The quick brown fox jumps over the lazy dog while the page grows tall enough to need a scrollbar.`; filler.appendChild(p); }
+  const facts = () => {
+    const bar = innerWidth - document.documentElement.clientWidth;
+    document.getElementById('facts').textContent = `window ${innerWidth}x${innerHeight} CSS px, pixel ratio ${devicePixelRatio}, scrollbar takes ${bar}px, forced colours ${matchMedia('(forced-colors: active)').matches ? 'on' : 'off'}`;
+  };
+  facts(); addEventListener('resize', facts); matchMedia('(forced-colors: active)').addEventListener('change', facts);
+  document.getElementById('name').addEventListener('input', (e) => { document.getElementById('echo').textContent = e.target.value ? `Hello, ${e.target.value}` : ''; });
+</script>
+</body>
+</html>

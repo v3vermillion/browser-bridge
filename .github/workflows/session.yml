@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       config:
-        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}. No secrets: inputs are visible in the Actions UI.'
+        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). No secrets: inputs are visible in the Actions UI.'
         required: true
         type: string
 
@@ -25,15 +25,20 @@ concurrency:
 
 jobs:
   session:
-    runs-on: ubuntu-latest
+    # "os": "windows" runs on GitHub's Windows machine (Windows Server 2025, the Windows 11 generation), where
+    # Microsoft Edge is already installed; "windows": "10" picks the Windows 10 generation (Server 2022).
+    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-24.04' }}
     timeout-minutes: 70
+    defaults:
+      run:
+        shell: bash
     env:
       SESSION_ID: ${{ inputs.id }}
       SESSION_CONFIG: ${{ inputs.config }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -43,17 +48,20 @@ jobs:
 
       - name: Pick browser
         id: plan
+        if: runner.os != 'Windows'
         run: |
           B=$(node -e "try{const c=JSON.parse(process.env.SESSION_CONFIG);console.log(['chromium','chrome','webkit','firefox'].includes(c.browser)?c.browser:'chromium')}catch{console.log('chromium')}")
           echo "browser=$B" >> "$GITHUB_OUTPUT"
 
       - name: Cache browsers
-        uses: actions/cache@v4
+        if: runner.os != 'Windows'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ steps.plan.outputs.browser }}
 
       - name: Install browser
+        if: runner.os != 'Windows'
         working-directory: engine
         run: |
           # chrome = the Google Chrome preinstalled on GitHub's Ubuntu runners (plays H.264/MP4 video)
@@ -65,7 +73,15 @@ jobs:
 
       - name: Run session
         working-directory: engine
+        env:
+          # Text a session may type without it ever appearing in commands or results (sign-in names, passwords):
+          # one repository secret, BRIDGE_SECRETS, with a line NAME=value for each, used as "type <field> secret:<NAME>".
+          # A value is only typed on the sites listed for it in the variable BRIDGE_SECRET_SITES, e.g.
+          # {"LOGIN": ["app.example.org"]}. See engine/secrets.mjs. (Naming one secret, not passing them all: GitHub
+          # does not start a manually run workflow that is handed the whole secrets list.)
+          BRIDGE_SECRETS: ${{ secrets.BRIDGE_SECRETS }}
+          BRIDGE_SECRET_SITES: ${{ vars.BRIDGE_SECRET_SITES }}
         run: |
           git config --global user.name "browser-bridge"
           git config --global user.email "browser-bridge@users.noreply.github.com"
-          REPO_DIR="$GITHUB_WORKSPACE" OUT_WT=/tmp/bridge-session-out node session.mjs
+          REPO_DIR="$GITHUB_WORKSPACE" OUT_WT="$RUNNER_TEMP/bridge-session-out" node session.mjs

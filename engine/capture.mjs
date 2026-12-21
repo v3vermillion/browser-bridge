@@ -17,6 +17,8 @@ import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import os from 'node:os';
+import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -550,6 +552,8 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     facts.loadSeconds = +((Date.now() - t0) / 1000).toFixed(1);
     const vp = page.viewportSize();
     facts.viewport = vp;
+    // The conditions stamp every result carries (conditions.mjs): what this was taken under, and what was emulated.
+    try { facts.conditions = emulatedDeviceStamp('linux', { system: `${os.type()} ${os.release()}`, browser: browserName, version: browser.version(), device: device.name, touch: !!device.hasTouch, measured: await page.evaluate(MEASURE) }); } catch {}
 
     // Screenshots
     if (cap.screenshot === 'viewport' || cap.screenshot === 'full') {
@@ -658,6 +662,7 @@ function variantSummary(f, cap) {
   L.push(`- URL: ${f.url}${f.finalUrl && f.finalUrl !== f.url ? ` -> ${f.finalUrl}` : ''}`);
   L.push(`- Status: ${f.status}${f.error ? ` (${f.error})` : ''}${f.httpStatus ? `, HTTP ${f.httpStatus}` : ''}${f.loadSeconds ? `, ready in ${f.loadSeconds}s` : ''}`);
   if (f.viewport) L.push(`- Viewport: ${f.viewport.width}x${f.viewport.height} at ${cap.detail || 1}x detail`);
+  if (f.conditions) L.push(`- Conditions: ${f.conditions.line}`);
   if (f.meta) {
     const m = f.meta;
     L.push(`- Title: ${m.title || '(none)'}`);
@@ -716,7 +721,13 @@ async function main() {
   let job;
   try {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(label)) throw new Error('RUN_LABEL may only contain letters, numbers, dot, dash, underscore (max 80).');
-    job = normalizeJob(JSON.parse(process.env.JOB_JSON || '{}'));
+    const raw = JSON.parse(process.env.JOB_JSON || '{}');
+    if (raw && raw.os === 'windows') {
+      // Real Microsoft Edge on a Windows machine: its own runner, same results layout (capture-windows.mjs).
+      const { runWindowsJob } = await import('./capture-windows.mjs');
+      process.exit(await runWindowsJob(raw, { outDir, label }));
+    }
+    job = normalizeJob(raw);
   } catch (e) {
     manifest.status = 'invalid-job'; manifest.error = String(e.message || e);
     await writeJson(path.join(outDir, 'manifest.json'), manifest);

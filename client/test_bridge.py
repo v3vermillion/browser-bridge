@@ -1,5 +1,6 @@
 """Unit tests for the client's command parsing (no network). Run: python3 -m unittest client/test_bridge.py"""
 import argparse
+import json
 import os
 import sys
 import unittest
@@ -112,6 +113,80 @@ class IOSJob(unittest.TestCase):
         self.assertEqual(ok["steps"], [{"action": "swipe", "direction": "up"}])
         with self.assertRaises(bridge.BridgeError):
             bridge.build_ios_job(ios_args(url="https://x.org", steps='[{"action":"hover"}]'))
+
+
+class WindowsParsing(unittest.TestCase):
+    def test_windows_actions(self):
+        self.assertEqual(build("keys", "ctrl+p"), {"action": "keys", "keys": "ctrl+p"})
+        self.assertEqual(build("keys", "ctrl", "shift", "i"), {"action": "keys", "keys": "ctrl+shift+i"})
+        self.assertEqual(build("browserzoom", "125%"), {"action": "browserzoom", "percent": 125})
+        self.assertEqual(build("contrast", "desert"), {"action": "contrast", "name": "desert"})
+        self.assertEqual(build("theme", "dark"), {"action": "theme", "name": "dark"})
+        self.assertEqual(build("window", "half"), {"action": "window", "size": "half"})
+        self.assertEqual(build("restart", "here"), {"action": "restart", "here": 1})
+        self.assertEqual(build("print", "paper=a4", "landscape=1"), {"action": "print", "paper": "a4", "landscape": 1})
+        self.assertEqual(build("device", "1366x768@125"), {"action": "device", "name": "1366x768@125"})
+        self.assertEqual(build("screen"), {"action": "screen"})
+
+    def test_secret_is_a_name_never_a_value(self):
+        c = build("type", "4", "secret:login_pw")
+        self.assertEqual(c, {"action": "type", "ref": 4, "secret": "LOGIN_PW", "submit": False})
+        self.assertNotIn("value", c)
+        # text that merely mentions the word is ordinary text
+        self.assertEqual(build("type", "4", "secret:", "sauce")["value"], "secret: sauce")
+
+    def test_plain_text_never_sent_to_a_password_field(self):
+        st = {"passwordRefs": [4]}
+        with self.assertRaises(bridge.BridgeError):
+            bridge.refuse_public_passwords(st, build("type", "4", "hunter2"))
+        with self.assertRaises(bridge.BridgeError):
+            bridge.refuse_public_passwords(st, build("type 3 ada", "type 4 hunter2"))
+        bridge.refuse_public_passwords(st, build("type", "4", "secret:PW"))
+        bridge.refuse_public_passwords(st, build("type", "3", "ada"))
+
+    def test_windows_devices(self):
+        for ok in ("desktop", "laptop", "laptop-150", "laptop-hd", "1600x900", "1920x1080@150"):
+            self.assertEqual(bridge.windows_device(ok), ok)
+        for bad in ("mobile", "iPhone 15", "1920x1080@"):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.windows_device(bad)
+
+    def test_windows_batch_job(self):
+        ns = argparse.Namespace(os="windows", job=None, url="https://example.org", file=None, devices="desktop,laptop", browsers=None,
+                                print=True, theme="dark", zoom=125, windows="11", preset=None)
+        self.assertEqual(bridge.build_job(ns), {"os": "windows", "url": "https://example.org", "devices": ["desktop", "laptop"],
+                                                "print": True, "theme": "dark", "zoom": 125})
+        ns.devices = "mobile"
+        with self.assertRaises(bridge.BridgeError):
+            bridge.build_job(ns)
+        with self.assertRaises(bridge.BridgeError):   # Windows-only options without --os windows
+            bridge.build_job(argparse.Namespace(os="linux", job=None, url="https://example.org", file=None, devices=None, browsers=None,
+                                                print=True, theme=None, zoom=None, windows="11", preset=None))
+
+
+
+class WhereIsIt(unittest.TestCase):
+    """A session that is waiting for a machine or failed to start says so in plain words."""
+
+    def where(self, status=None, run=None):
+        saved = (bridge.ref_sha, bridge.get_raw, bridge.session_run)
+        bridge.ref_sha = lambda *a: "sha" if status else None
+        bridge.get_raw = lambda *a: json.dumps(status).encode() if status else None
+        bridge.session_run = lambda *a: run
+        try:
+            return bridge.where_is_it("t", "o/r", "s1")
+        finally:
+            bridge.ref_sha, bridge.get_raw, bridge.session_run = saved
+
+    def test_states(self):
+        self.assertIn("not started a run", self.where())
+        self.assertIn("Waiting for a machine", self.where(run={"status": "queued"}))
+        self.assertIn("setting up", self.where(run={"status": "in_progress"}))
+        self.assertIn("holding the run for approval", self.where(run={"status": "completed", "conclusion": "action_required", "html_url": "u"}))
+        self.assertIn("machine stopped (failure)", self.where(run={"status": "completed", "conclusion": "failure", "html_url": "u"}))
+        self.assertIn("failed to start: no Edge", self.where(status={"state": "failed", "error": "no Edge"}))
+        self.assertIn("ended (idle timeout)", self.where(status={"state": "ended", "reason": "idle timeout"}))
+        self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
 
 
 if __name__ == "__main__":

@@ -92,6 +92,12 @@ Optional fields on any step: `optional` (fail fast, 3s, without noise), `timeout
 | `setViewport` | width, height | Resizes mid-run (e.g. to test a breakpoint). |
 | `evaluate` | script | Runs JavaScript in the page; the return value is saved in `steps.json`. |
 
+## Windows + Edge jobs
+
+A job with `"os": "windows"` runs real Microsoft Edge on a Windows machine and has its own, smaller set of
+fields (`devices` are PCs, `steps` are live-session actions, `print` returns the printed pages). See
+[windows.md](windows.md), "Batch runs".
+
 ## Output layout
 
 ```

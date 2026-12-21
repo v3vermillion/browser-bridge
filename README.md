@@ -53,7 +53,7 @@ The goal is any device a person might use. Each gap between emulation and the re
 | Phone, tablet and desktop web (Chromium, WebKit, Firefox) | Linux runners | Working |
 | One-link access for chats without a code sandbox | `see` Cloudflare Worker | Working |
 | Real iPhone Safari: on-screen keyboard, address bar, notch, native pickers | iOS Simulator on GitHub's Mac runners (`docs/ios.md`) | Preview: real Safari and whole-device screenshots work; the on-screen keyboard is not yet proven |
-| Real Microsoft Edge on Windows, including apps opened from a file | Windows runners (`docs/proposals/windows-edge.md`) | Planned |
+| Real Microsoft Edge on Windows: Windows scrollbars and fonts, display scale (125%, 150%), contrast themes, browser zoom, apps opened from a file, printing | GitHub's Windows runners (`docs/windows.md`) | Working: `--os windows`. What it can and can't reproduce, with a screenshot for each claim, is in `docs/windows.md` |
 | Android Chrome and on-screen keyboard | Android emulator on Linux runners | Planned |
 
 ---
@@ -83,6 +83,7 @@ and addresses the fourth with a working method (the expert brief) built into how
 | **Live session** | A browser stays open and the AI acts in it: tap, swipe (real touch events in Chromium), scroll, type, hover, zoom, inspect an element's exact typography/contrast/tap-target size, watch motion (page loads, hover effects, menus opening, carousels: a filmstrip of the frames that changed, plus each animation's real settings read from the browser, with optional slow motion and reduced-motion emulation), record a live scroll (frames plus motion metrics: dropped frames, elements jumping, scroll snapping back) to catch bugs that only exist in motion, and inject CSS or HTML to preview proposed changes on the real page. Each response includes a screenshot and a numbered map of what's tappable on screen. Measured: ~70 s to start, ~5-6 s per round trip; several actions can share one round trip. |
 | **Perception** | `perceive.py` measures on the pixels what people describe in words ("bland," "doesn't blend," "cluttered"): palette, hue relationships, colorfulness (Hasler & Süsstrunk 2003 scale), tonal range, abrupt section seams vs smooth fades, visual density. Also builds before/after composites. |
 | **Expert brief** | Before critiquing, the AI captures the user's direction, profiles the site's genre, assembles the expert panel that genre calls for, gathers current standards, research, and live exemplars, and writes criteria. Every finding must cite a criterion, a source, and what was seen; anything else is labeled opinion. Every run requires `--brief FILE` or an explicit `--no-brief "reason"`. |
+| **Windows + Edge** | Add `--os windows` to a session or batch run and the page is shown in the real Microsoft Edge, in a real window on a real Windows desktop: the scrollbar that takes up space, Windows fonts, the display scale laptops use (125%, 150%) set in Windows itself, contrast themes and dark mode, Edge's own zoom, a page opened from a file like a desktop shortcut, and the pages Edge would print. Every result is stamped with the exact conditions it was taken under (Windows and Edge versions, window size, scale, scrollbar width, contrast) and whether each was real or emulated. A session is usually ready in under a minute and closes itself when idle. See `docs/windows.md`. |
 | **Safe by default** | Form submissions and other write requests are blocked and logged, so forms can be tested without sending anything to the site owner. |
 
 ```
@@ -179,7 +180,13 @@ for proposed changes.
   the expiry short, and revoke it when you're done.
 - **Job inputs and session settings are visible** in the repo's Actions tab. Never put secrets in them.
 - **Write requests are blocked by default.** Turning that off makes form submissions real.
-- **Public pages only**: no logins by design.
+- **Everything a session or run writes is readable by anyone who can read the repo** (commands, results,
+  screenshots; everyone, if the repo is public). Plain text typed into a page is therefore public, and the
+  tool refuses to type plain text into password fields at all.
+- **Signing in**, when a review needs it: the name and password are stored in one repository secret
+  (`BRIDGE_SECRETS`, a line `NAME=value` each) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
+  result; the field is drawn as dots in every picture; a secret is typed only on the sites listed for it; and if
+  a page shows it back as readable text, the pictures of that step are withheld. See `docs/windows.md`, "Signing in".
 - Be a considerate visitor: reviews, not load testing or mass scraping.
 
 ## Costs
@@ -202,6 +209,9 @@ for proposed changes.
   only from frames. Headless frame timing is indicative, not a device benchmark.
 - Styles can change with scroll position, hover, and "current section" states; inspections include a
   same-moment image of the element so values and pictures match.
+- Windows + Edge runs on GitHub's Windows Server machines: the same Edge, scrollbars and Windows fonts as a
+  home PC, but no graphics card, no touch screen, a fresh Edge profile, and screens up to 1920x1080.
+  `docs/windows.md` lists what is real, what is approximated and what can't be shown.
 - Some sites block datacenter traffic or show CAPTCHAs to automated browsers.
 - Very tall full-page screenshots are scaled down when viewed; tiles, zoom, and element captures keep detail.
 - The expert brief raises the floor and consistency of feedback; it doesn't replace human taste or user
@@ -215,7 +225,10 @@ docs/expert-brief.md             the expert layer: panel, references, rubric, ev
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
 docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
-docs/proposals/                  planned capabilities (Windows/Edge, live observation)
+docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
+engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
+.github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke
+docs/proposals/                  planned capabilities (live observation) and the original Windows/Edge proposal
 ios/                             iPhone Simulator driver and probe
 templates/                       brief and findings templates
 playbooks/                       shared, reusable expert knowledge, written during audits

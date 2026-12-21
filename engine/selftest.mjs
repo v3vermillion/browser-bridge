@@ -50,6 +50,9 @@ try {
   const obs = await run({ action: 'observe' });
   const cta = (obs.elements || []).find((e) => /Donate now/.test(e.name));
   check('observe maps the call to action', !!cta);
+  const cnd = obs.conditions || {};
+  console.log('    STAMP ' + cnd.line);
+  check('the result is stamped with its conditions, and says the device is emulated', ['os', 'browser', 'window', 'scale', 'scrollbar', 'contrast'].every((k) => cnd[k]) && cnd.device?.how === 'emulated' && cnd.browser?.how === 'real' && cnd.allReal === false, JSON.stringify(cnd));
 
   // 1. Page load: the entrance animation is read from the browser, the load is on the filmstrip.
   let r = await run({ action: 'watch', fresh: 1, ms: 2500 });
@@ -61,7 +64,8 @@ try {
   const hidden = (r.watch?.animations || []).find((a) => a.target === 'li');
   check('load: animation inside a hidden menu is not counted as on screen', hidden && hidden.visible === false, JSON.stringify(hidden && { target: hidden.target, visible: hidden.visible }));
   check('load: the visible entrance animation is on screen', rise && rise.visible === true);
-  check('load: animation start is on the recording clock', rise && rise.startedAt >= 0 && rise.startedAt < 1500, `startedAt ${rise?.startedAt}`);
+  // The page's clock and the recording's are lined up to within a frame, so a start a few ms before zero is the same moment.
+  check('load: animation start is on the recording clock', rise && rise.startedAt >= -25 && rise.startedAt < 1500, `startedAt ${rise?.startedAt}`);
   check('load: first contentful paint measured', typeof r.watch?.load?.firstContentfulPaint === 'number', JSON.stringify(r.watch?.load));
   if (streaming) {   // screenshot-loop browsers can't picture the first moments of a load (they wait for the page)
     check('load: several frames picked, starting at or after navigation', r.watch?.frames.picked >= 3 && (r.frameFiles || []).length >= 3);

@@ -1,6 +1,6 @@
 {
   "id": "probe-main1",
-  "state": "starting",
+  "state": "ready",
   "config": {
     "device": "desktop",
     "browser": "chromium",
@@ -14,6 +14,7 @@
   },
   "startedAt": "2026-12-21T17:49:38.796Z",
   "endsAt": "2026-12-21T17:54:38.796Z",
-  "lastSeq": -1,
-  "updatedAt": "2026-12-21T17:49:39.131Z"
+  "lastSeq": 0,
+  "updatedAt": "2026-12-21T17:49:42.399Z",
+  "url": "https://example.org/"
 }

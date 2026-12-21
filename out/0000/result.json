@@ -1,0 +1,42 @@
+{
+  "seq": 0,
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Learn more",
+      "href": "https://iana.org/help/example-domains",
+      "box": [
+        674,
+        813,
+        91,
+        19
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://example.org/",
+  "title": "Example Domain",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 900,
+  "pageWidth": 1440,
+  "layoutViewport": [
+    1440,
+    900
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "device": "desktop",
+  "ms": 74
+}

@@ -1,0 +1,175 @@
+{
+  "label": "cmp-winfiles-24108",
+  "createdAt": "2026-12-21T23:45:05.649Z",
+  "kind": "compare",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "index-html",
+      "page": "",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "index-html/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:45:06.354Z",
+      "files": [
+        {
+          "path": "index-html/edge-laptop/changes.md",
+          "bytes": 2117
+        },
+        {
+          "path": "index-html/edge-laptop/changes.json",
+          "bytes": 5833
+        },
+        {
+          "path": "index-html/edge-laptop/before.jpg",
+          "bytes": 102316
+        },
+        {
+          "path": "index-html/edge-laptop/after.jpg",
+          "bytes": 103745
+        },
+        {
+          "path": "index-html/edge-laptop/before-marked.jpg",
+          "bytes": 123664
+        },
+        {
+          "path": "index-html/edge-laptop/after-marked.jpg",
+          "bytes": 134139
+        },
+        {
+          "path": "index-html/edge-laptop/changes/01.jpg",
+          "bytes": 22985
+        },
+        {
+          "path": "index-html/edge-laptop/changes/02.jpg",
+          "bytes": 35561
+        },
+        {
+          "path": "index-html/edge-laptop/changes/03.jpg",
+          "bytes": 22785
+        },
+        {
+          "path": "index-html/edge-laptop/changes/04.jpg",
+          "bytes": 12415
+        },
+        {
+          "path": "index-html/edge-laptop/changes/05.jpg",
+          "bytes": 22523
+        },
+        {
+          "path": "index-html/edge-laptop/changes/06.jpg",
+          "bytes": 26256
+        },
+        {
+          "path": "index-html/edge-laptop/changes/07.jpg",
+          "bytes": 39950
+        },
+        {
+          "path": "index-html/edge-laptop/changes/08.jpg",
+          "bytes": 38943
+        }
+      ],
+      "same": false,
+      "changes": 8,
+      "counts": {
+        "added": 1,
+        "changed": 3,
+        "looks": 1,
+        "removed": 1,
+        "moved": 2
+      },
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "notCounted": 1,
+      "finishedAt": "2026-12-21T23:45:30.105Z"
+    }
+  ],
+  "job": {
+    "compare": {
+      "before": {
+        "sent": "before",
+        "name": "HEAD:engine/test-pages/compare/before"
+      },
+      "after": {
+        "sent": "after",
+        "name": "HEAD:engine/test-pages/compare/after"
+      }
+    },
+    "os": "windows",
+    "devices": [
+      "laptop"
+    ],
+    "notes": "No brief: proof run",
+    "brief": null
+  },
+  "compare": {
+    "before": "HEAD:engine/test-pages/compare/before",
+    "after": "HEAD:engine/test-pages/compare/after",
+    "changes": 8
+  },
+  "finishedAt": "2026-12-21T23:45:32.276Z"
+}

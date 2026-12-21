@@ -157,6 +157,9 @@ try {
   r = await run({ action: 'fullpage' });
   check('full-page picture', r.ok && r.files.includes('full.jpg'), r.error);
   await show('laptop-fullpage', path.join(dirOf(seq), 'full.jpg'));
+  console.log('    (scrollbar after the full-page picture restored by: ' + (r.scrollbarRestoredBy || 'not needed') + ')');
+  r = await run({ action: 'observe' });
+  onlyReal('straight after a full-page picture the window still has its scrollbar', r.scrollbarWidth >= 12, String(r.scrollbarWidth));
   r = await run({ action: 'zoom', selector: 'h1' });
   r = await run({ action: 'inspect', selector: 'h1' });
   r = await run({ action: 'livescroll', distance: 600 });

@@ -136,13 +136,45 @@ async function openWindows(url, change = {}) {
 
 // The whole page in one picture, without touching the window: Playwright's own full-page screenshot resizes the
 // page behind the scenes, which in a real Edge window leaves the page without its scrollbar afterwards.
+// Edge hides the window's scrollbar while it draws a whole-page picture and does not always put it back.
+// A page that had one must have it again before anything else is looked at, or every later picture is wrong.
+const scrollbarNow = () => page.evaluate(() => innerWidth - document.documentElement.clientWidth).catch(() => 0);
+let scrollbarRestoredBy = null;
+async function restoreScrollbar(before) {
+  if (!(before > 0) || await scrollbarNow() > 0) return;
+  const tries = [
+    ['unhide', () => cdp.send('Emulation.setScrollbarsHidden', { hidden: false })],
+    ['metrics', () => cdp.send('Emulation.clearDeviceMetricsOverride')],
+    ['resize', async () => {
+      const { windowId, bounds } = await cdp.send('Browser.getWindowForTarget');
+      if (bounds.windowState && bounds.windowState !== 'normal') {
+        await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
+        await sleep(250);
+        await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: bounds.windowState } });
+      } else {
+        await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: bounds.width - 40 } });
+        await sleep(250);
+        await cdp.send('Browser.setWindowBounds', { windowId, bounds: { width: bounds.width } });
+      }
+    }],
+  ];
+  for (const [name, fix] of tries) {
+    try { await fix(); } catch {}
+    for (let i = 0; i < 6; i++) { await sleep(120); if (await scrollbarNow() > 0) { scrollbarRestoredBy = name; return; } }
+  }
+  scrollbarRestoredBy = 'nothing';
+}
+
 async function fullPageShot(file) {
   if (!pc || !cdp) return page.screenshot({ path: file, type: 'jpeg', quality: 80, scale: 'css', animations: 'disabled', fullPage: true });
+  scrollbarRestoredBy = null;
+  const bar = await scrollbarNow();
   const { cssContentSize: size } = await cdp.send('Page.getLayoutMetrics');
   const dpr = cfg.detail || 1, limit = Math.floor(16000 / dpr);   // the browser can't draw a taller picture in one piece
   const height = Math.min(Math.ceil(size.height), limit);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 84, captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height, scale: 1 } });
   await fs.writeFile(file, Buffer.from(data, 'base64'));
+  await restoreScrollbar(bar);
   return height < Math.ceil(size.height) ? `the page is ${Math.ceil(size.height)}px tall; the picture stops at ${height}px (scroll and observe for the rest)` : null;
 }
 
@@ -1429,6 +1461,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'fullpage': {
         const cut = await fullPageShot(path.join(dir, 'full.jpg'));
         if (typeof cut === 'string') res.note = cut;
+        if (pc && scrollbarRestoredBy === 'nothing') { res.approximations = [...(res.approximations || []), 'After the full-page picture Edge did not put the window\'s scrollbar back; pictures taken from here on show the page without it. "restart here=1" brings it back.']; }
+        if (pc && scrollbarRestoredBy) res.scrollbarRestoredBy = scrollbarRestoredBy;
         if (pc) res.fullPageNote = 'drawn at the window\'s current width without its scrollbar; fixed and sticky bars appear once, where they are now';
         res.files.push('full.jpg'); autoShot = false; break;
       }
@@ -1578,7 +1612,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     const env = pc.environment();
     res.env = { pc: env.pc, screen: env.screen, scale: env.scale, theme: env.theme, browserZoom: zoom, pixelRatio: cfg.detail, window: env.window, real: env.real };
     if (zoom !== 100) res.env.mouseScale = inputScale;
-    if (env.approximations.length) res.approximations = env.approximations;
+    if (env.approximations.length) res.approximations = [...env.approximations, ...(res.approximations || [])];
   }
   if (blocked.length) res.blockedWrites = blocked.length;
   res.device = cfg.device;

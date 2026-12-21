@@ -8,6 +8,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startLocal } from './session.mjs';
 import { missing } from './conditions.mjs';
 import { onWindows } from './windows.mjs';
@@ -52,18 +53,132 @@ const ITEMS = [
       } finally { await s.close().catch(() => {}); }
     },
   },
+  {
+    // Signing in with values the engine is given as secrets (docs/signin.md), on public practice sign-in pages
+    // whose name and password are published by the sites themselves for this purpose.
+    id: 'signin', name: 'Signing in by name on a public practice site, nothing leaking', where: 'windows',
+    async run(check, note) {
+      const SITES = [
+        { url: 'https://the-internet.herokuapp.com/login', host: 'the-internet.herokuapp.com', user: 'tomsmith', pass: 'SuperSecretPassword!', after: /\/secure/ },
+        { url: 'https://practicetestautomation.com/practice-test-login/', host: 'practicetestautomation.com', user: 'student', pass: 'Password123', after: /logged-in-successfully/ },
+      ];
+      const out = path.join(OUT, 'signin');
+      let s = null, site = null, why = '';
+      for (const cand of SITES) {
+        try {
+          s = await startLocal({ url: cand.url, outDir: out, os: 'windows', device: 'desktop', secrets: { values: { DEMO_USER: cand.user, DEMO_PASS: cand.pass }, sites: { DEMO: [cand.host] } } });
+          site = cand; break;
+        } catch (e) { why += `${cand.host}: ${String(e.message || e).split('\n')[0]}; `; s = null; }
+      }
+      if (!s) { check('a public practice sign-in page opens', false, why); return; }
+      note(`Site: ${site.url}`);
+      let seq = 0;
+      const run = (c) => s.execute({ ...c, seq: ++seq });
+      const dirOf = (n) => path.join(out, String(n).padStart(4, '0'));
+      try {
+        let r = await run({ action: 'type', selector: 'input[type=password]', value: 'plain-text-password' });
+        check('plain text is refused in the password field', !r.ok && /secret/i.test(r.error || ''), r.error);
+        r = await run({ action: 'signin', name: 'DEMO', submit: 0 });
+        check('both values are typed from secrets', r.ok && r.signin?.steps?.length === 2, r.error || JSON.stringify(r.signin));
+        await show('signin-typed', path.join(dirOf(seq), 'shot.jpg'));
+        const dots = await s.page().evaluate(() => [...document.querySelectorAll('input[data-bridge-secret]')].every((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc'));
+        check('both fields are drawn as dots', dots === true);
+        r = await run({ action: 'screen' });
+        await show('signin-typed-screen', path.join(dirOf(seq), 'screen.jpg'));
+        r = await run({ action: 'signin', name: 'DEMO' });
+        check('the form is sent and the site lets us in', r.ok && site.after.test(s.page().url()) && r.signin?.passwordFieldStillShown === false, r.error || `${s.page().url()} ${JSON.stringify(r.signin)}`);
+        await show('signin-done', path.join(dirOf(seq), 'shot.jpg'));
+        r = await run({ action: 'evaluate', script: 'document.cookie' });
+        check('once signed in, a script from a command is refused', !r.ok && /secret has been typed/.test(r.error || ''), r.error);
+        await fs.writeFile(path.join(dirOf(seq), 'text.md'), await s.pageText());
+        r = await run({ action: 'observe' });
+        // Everything written is searched for both values.
+        const found = [];
+        const needles = [site.user, site.pass].flatMap((v) => [v, encodeURIComponent(v), Buffer.from(v).toString('base64')]).map((v) => Buffer.from(v));
+        let files = 0;
+        const walk = async (d) => { for (const e of await fs.readdir(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) await walk(p); else { files++; const b = await fs.readFile(p); if (needles.some((n) => b.includes(n))) found.push(path.relative(out, p)); } } };
+        await walk(out);
+        check(`none of the ${files} result files contains the name or the password`, files > 8 && found.length === 0, found.join(', '));
+      } catch (e) {
+        check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally { await s.close().catch(() => {}); }
+    },
+  },
 ];
+
+// The private channel (docs/relay.md): the whole path on this machine, then the deployed relay if this repository has one.
+ITEMS.push({
+  id: 'private-channel', name: 'Private channel: sessions through the relay, nothing public', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-relay.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) => resolve(String(stdout) + String(stderr))));
+    const results = [...out.matchAll(/^  (PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`client, relay and machine on this runner (${results.length} checks)`, results.length > 30 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    if (!process.env.BRIDGE_RELAY) { note('This repository has no BRIDGE_RELAY secret, so no deployed relay was checked.'); return; }
+    const { RelayLink, parseRelay } = await import('./channel.mjs');
+    try {
+      const relay = parseRelay(process.env.BRIDGE_RELAY), id = `weekly-${Date.now()}`;
+      const a = new RelayLink({ ...relay, id, me: 'client' }), b = new RelayLink({ ...relay, id, me: 'machine' });
+      const t0 = Date.now();
+      await a.health();
+      const waiting = b.receive(20);
+      const t1 = Date.now();
+      await a.send({ t: 'check' }, [{ name: 'blob', data: Buffer.alloc(200000, 7) }]);
+      const got = await waiting;
+      note(`Deployed relay: answered in ${t1 - t0} ms; a sealed 200 KB message crossed it in ${Date.now() - t1} ms.`);
+      check('the deployed relay passes a sealed message from one end to the other', got.length === 1 && got[0].files[0].data.length === 200000);
+      await a.forget();
+    } catch (e) { check('the deployed relay can be reached with this repository\'s key', false, String(e.message || e).split('\n')[0]); }
+  },
+});
+
+// Actions at a person's pace (human.mjs), against a page that records the pointer, keys and wheel it receives.
+ITEMS.push({
+  id: 'human-pace', name: "Actions at a person's pace: pointer paths, typing rhythm, hover menus, drag and drop, scrolling", where: 'any',
+  run: async (check) => {
+    const { execFile } = await import('node:child_process');
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-human.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) => resolve(String(stdout) + String(stderr))));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`a real browser on this machine, driven like a hand (${results.length} checks)`, results.length > 25 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+  },
+});
+// With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
+async function show(label, file) {
+  if (!process.env.SHOW_IMAGES) return;
+  let b64;
+  try { b64 = (await fs.readFile(file)).toString('base64'); } catch { return; }
+  for (let i = 0; i < b64.length; i += 60000) console.log(`IMG ${label} ${b64.slice(i, i + 60000)}`);
+  console.log(`IMGEND ${label}`);
+}
 
 // CHECK_STANDIN=1 runs the Windows item on another system for development (its "real" checks then fail, as they should).
 const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : 'linux';
 let ran = 0;
 const only = (process.env.CHECK_ITEMS || '').split(',').map((x) => x.trim()).filter(Boolean);
-const lines = [`# browser-bridge weekly self-check`, '', `Machine: ${os.type()} ${os.release()} (${process.env.ImageOS || 'local'} ${process.env.ImageVersion || ''}). Page: ${PAGE}`, ''];
+// Each item runs in a process of its own (a session engine serves one session), and reports back in a file.
+import { spawnSync } from 'node:child_process';
+const PART = process.env.CHECK_PART || '';
+const lines = PART ? [] : [`# browser-bridge weekly self-check`, '', `Machine: ${os.type()} ${os.release()} (${process.env.ImageOS || 'local'} ${process.env.ImageVersion || ''}). Page: ${PAGE}`, ''];
 const versions = {};
 const broken = [];
 for (const item of ITEMS) {
-  if (item.where !== here || (only.length && !only.includes(item.id))) continue;
+  if ((item.where !== here && item.where !== 'any') || (only.length && !only.includes(item.id))) continue;
   ran++;
+  if (!PART) {
+    await fs.mkdir(OUT, { recursive: true });
+    const partFile = path.join(OUT, `part-${item.id}.json`);
+    await fs.rm(partFile, { force: true });
+    spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, CHECK_PART: partFile, CHECK_ITEMS: item.id }, timeout: 8 * 60000 });
+    let part = null;
+    try { part = JSON.parse(await fs.readFile(partFile, 'utf8')); } catch {}
+    if (!part) { broken.push(item.id); lines.push(`## BROKEN: ${item.name} (\`${item.id}\`)`, '', '- **FAILED**: the check stopped before it could report (crash or time-out)', ''); continue; }
+    lines.push(...part.lines);
+    Object.assign(versions, part.versions);
+    if (part.broken) broken.push(item.id);
+    continue;
+  }
   const results = [], notes = [];
   const check = (name, passed, detail = '') => { results.push({ name, passed: !!passed, detail }); console.log(`${passed ? 'PASS' : 'FAIL'}  [${item.id}] ${name}${passed ? '' : ' - ' + detail}`); };
   const started = Date.now();
@@ -77,12 +192,17 @@ for (const item of ITEMS) {
   lines.push('');
 }
 
+if (PART) { await fs.writeFile(PART, JSON.stringify({ lines, versions, broken: broken.length > 0 })); process.exit(0); }
+
 // Versions that can't be pinned (GitHub updates Windows and Edge on its machines): say when they changed.
 let last = {};
 try { if (LAST) last = JSON.parse(await fs.readFile(LAST, 'utf8')); } catch {}
 const changed = Object.keys(versions).filter((k) => versions[k] && last[k] && last[k] !== versions[k]);
 if (changed.length) lines.push('## Changed since the last check', '', ...changed.map((k) => `- ${k}: ${last[k]} -> ${versions[k]}`), '');
 if (!ran) { broken.push('nothing'); lines.push('No item could run on this machine.', ''); }
+// CHECK_REHEARSE=1 reports a failure on purpose, to see that the owner is told: the issue opens, and the next
+// normal run closes it.
+if (process.env.CHECK_REHEARSE) { broken.push('rehearsal'); lines.push('## BROKEN: rehearsal (`rehearsal`)', '', '- **FAILED**: nothing is wrong. This failure was asked for, to rehearse how a broken check is reported; the next normal run closes this issue.', ''); }
 lines.push(broken.length ? `Result: BROKEN - ${broken.join(', ')}` : 'Result: everything checked works.');
 await fs.mkdir(OUT, { recursive: true });
 await fs.writeFile(path.join(OUT, 'report.md'), lines.join('\n') + '\n');

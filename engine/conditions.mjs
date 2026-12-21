@@ -29,6 +29,14 @@ export const deviceNames = (mode) => Object.keys(getMode(mode).devices);
 
 // The order conditions are listed in; a mode may add its own after these.
 const ORDER = ['os', 'browser', 'device', 'screen', 'window', 'scale', 'zoom', 'pixelRatio', 'scrollbar', 'contrast', 'colours', 'input', 'assistiveTech'];
+
+// Which way a result travels to the person who asked for it. Every stamp says so, in every mode:
+//   public git                      through the repository's branches and run results, which anyone can read
+//   private relay                   through the relay, encrypted end to end (engine/channel.mjs)
+// A session that wanted the relay and could not reach it says "public git (the private relay could not be reached)".
+export const CHANNELS = { git: 'public git', relay: 'private relay (encrypted end to end)', fallback: 'public git (the private relay could not be reached)' };
+let channel = CHANNELS.git;
+export const setChannel = (name) => { channel = CHANNELS[name] || name; };
 const mark = (s) => (s.how === REAL ? '' : ` (${s.how})`);
 const TEXT = {
   os: (s) => `${s.value}${mark(s)}`,
@@ -43,12 +51,14 @@ const TEXT = {
   contrast: (s) => `contrast ${s.value}${mark(s)}`,
   colours: (s) => `${s.value} colours${mark(s)}`,
   textSmoothing: (s) => `text smoothing ${s.value}`,
+  channel: (s) => `sent through ${s.value}`,
 };
 
 // parts: { os: setting(...), browser: setting(...), window: ..., scale: ..., scrollbar: ..., contrast: ... , ... }
 // Returns the stamp: the parts, "allReal", and "line" (one line a person or a chat can read at a glance).
 export function stamp(mode, parts) {
   const out = { mode };
+  parts = { ...parts, channel: parts.channel || setting(channel, REAL) };
   const keys = [...ORDER.filter((k) => parts[k]), ...Object.keys(parts).filter((k) => !ORDER.includes(k) && parts[k])];
   for (const k of keys) {
     const s = parts[k];

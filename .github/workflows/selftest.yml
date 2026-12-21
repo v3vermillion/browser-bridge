@@ -5,10 +5,10 @@ name: selftest
 
 on:
   pull_request:
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   push:
     branches: [main]
-    paths: ["engine/**", "client/**", "worker/**", "ios/**", ".github/workflows/selftest.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       show_images:
@@ -54,6 +54,12 @@ jobs:
           BROWSER: ${{ matrix.browser }}
         run: node selftest.mjs
 
+      - name: Actions at a person's pace (pointer paths, typing rhythm, hover menus, drag and drop, scrolling)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-human.mjs
+
       - name: Self-test without the Chromium protocol (the WebKit/Firefox code path)
         if: matrix.browser == 'chromium'
         working-directory: engine
@@ -68,6 +74,24 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing (two sessions with different made-up values; see docs/signin.md)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
+      - name: Safety rules (log masking, secrets and script never in one session, file sources, the emptied folder)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-safety.mjs
+      - name: The private channel (client, relay and machine on this runner; nothing public holds the session)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-relay.mjs
+      - name: Many runs publishing their results at the same moment (throwaway local repository)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-publish.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -94,6 +118,23 @@ jobs:
       - name: A whole session over its git channel (throwaway local repository), in real Edge
         working-directory: engine
         run: node selftest-channel.mjs
+      - name: Signing in leaks nothing, in real Edge
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
+      - name: Safety rules, in real Edge
+        working-directory: engine
+        run: node selftest-safety.mjs
+      - name: Actions at a person's pace, in real Edge
+        working-directory: engine
+        run: node selftest-human.mjs
+      - name: The private channel, in real Edge
+        working-directory: engine
+        run: node selftest-relay.mjs
+      - name: Many runs publishing their results at the same moment, with Windows' git
+        working-directory: engine
+        run: node selftest-publish.mjs
 
   client:
     runs-on: ubuntu-24.04
@@ -105,7 +146,7 @@ jobs:
           node-version: 22
       - name: Client tests
         run: |
-          python3 -m py_compile client/bridge.py client/perceive.py
+          python3 -m py_compile client/bridge.py client/perceive.py client/check_runs.py
           python3 -m unittest client/test_bridge.py -v
       - name: iOS engine offline tests (images and report; the simulator itself runs in the ios workflow)
         run: |

@@ -79,11 +79,13 @@ and addresses the fourth with a working method (the expert brief) built into how
 | | |
 |---|---|
 | **Quick look** | One screenshot plus page text and metadata. Measured: ~75 seconds end to end. |
-| **Batch capture** | Many pages × desktop/tablet/phone × Chromium/WebKit (Safari engine)/Firefox in one run: full pages, readable tiles, and measurements (headings, SEO tags, structured data, links, image sharpness and alt text, rendered fonts/colors/sizes, form label wiring, axe-core accessibility scan, accessibility tree, optional link checks and Lighthouse). |
+| **Batch capture** | Many pages × desktop/tablet/phone × Chromium/WebKit (Safari engine)/Firefox in one run: full pages, readable tiles, and measurements (headings, SEO tags, structured data, links, image sharpness and alt text, rendered fonts/colors/sizes, form label wiring, axe-core accessibility scan, accessibility tree, optional link checks and Lighthouse). Any number of runs can be dispatched at once: they run side by side (GitHub starts up to 20 at a time on the free plan and queues the rest), each adds its own folder to the results branch, and a run GitHub cancels is said so in plain words (and queued again if it never started). |
 | **Live session** | A browser stays open and the AI acts in it: tap, swipe (real touch events in Chromium), scroll, type, hover, zoom, inspect an element's exact typography/contrast/tap-target size, watch motion (page loads, hover effects, menus opening, carousels: a filmstrip of the frames that changed, plus each animation's real settings read from the browser, with optional slow motion and reduced-motion emulation), record a live scroll (frames plus motion metrics: dropped frames, elements jumping, scroll snapping back) to catch bugs that only exist in motion, and inject CSS or HTML to preview proposed changes on the real page. Each response includes a screenshot and a numbered map of what's tappable on screen. Measured: ~70 s to start, ~5-6 s per round trip; several actions can share one round trip. |
 | **Perception** | `perceive.py` measures on the pixels what people describe in words ("bland," "doesn't blend," "cluttered"): palette, hue relationships, colorfulness (Hasler & Süsstrunk 2003 scale), tonal range, abrupt section seams vs smooth fades, visual density. Also builds before/after composites. |
 | **Expert brief** | Before critiquing, the AI captures the user's direction, profiles the site's genre, assembles the expert panel that genre calls for, gathers current standards, research, and live exemplars, and writes criteria. Every finding must cite a criterion, a source, and what was seen; anything else is labeled opinion. Every run requires `--brief FILE` or an explicit `--no-brief "reason"`. |
 | **Windows + Edge** | Add `--os windows` to a session or batch run and the page is shown in the real Microsoft Edge, in a real window on a real Windows desktop: the scrollbar that takes up space, Windows fonts, the display scale laptops use (125%, 150%) set in Windows itself, contrast themes and dark mode, Edge's own zoom, a page opened from a file like a desktop shortcut, and the pages Edge would print. Every result is stamped with the exact conditions it was taken under (Windows and Edge versions, window size, scale, scrollbar width, contrast) and whether each was real or emulated. A session is usually ready in under a minute and closes itself when idle. See `docs/windows.md`. |
+| **Private sessions** | `session start --private`: the session's address, commands, results and pictures go through a small relay on your own Cloudflare account (free plan), sealed end to end, instead of through the public repository. Nothing about the session is in the repo, its branches, the Actions tab or the run log, and a step takes one to three seconds instead of four to ten (measured; `docs/relay.md`). |
+| **At a person's pace** | `session do human hover 3`, `human type 4 …`, `human drag 5 to 9`, `human scroll 1800`: one command states the intent and the machine carries it out with the timing of a hand (a pointer that travels, keys with a rhythm, scrolling in strokes), so hover menus, live validation, drag and drop and load-on-scroll behave as they do for a person. `clip=1` returns a filmstrip of what moved. |
 | **Safe by default** | Form submissions and other write requests are blocked and logged, so forms can be tested without sending anything to the site owner. |
 
 ```
@@ -104,6 +106,7 @@ From the first live tests on GitHub-hosted runners (October 2026; one site, smal
 | Live session start (phone emulation, first screen + element map) | 70 s |
 | Live session round trip, one action | 5-6.4 s |
 | Live session round trip, two actions batched | 5.0 s |
+| The same through the private relay (December 2026, Linux and Windows; `docs/relay.md`, "Measured") | 0.7-2.9 s per step; start 36-45 s, or 9-17 s with a machine warmed ahead |
 
 Browser installs are cached between runs, so later starts may be faster; Safari-engine and Firefox runs
 install extra browsers and take longer.
@@ -131,6 +134,8 @@ or offer it as a commercial service built on Actions.
 - An AI assistant that can **run Python and reach `api.github.com`** from its sandbox (and ideally
   `raw.githubusercontent.com` or `github.com` to download the client). If the AI's environment has a
   network allowlist, these domains must be on it.
+  Live sessions also work where a sandbox's proxy refuses branch writes through GitHub's API: the client
+  then pushes with `git` (docs/sessions.md).
 - A fine-grained GitHub token for that repo (below).
 
 ## Setup (about 10 minutes, once)
@@ -183,10 +188,15 @@ for proposed changes.
 - **Everything a session or run writes is readable by anyone who can read the repo** (commands, results,
   screenshots; everyone, if the repo is public). Plain text typed into a page is therefore public, and the
   tool refuses to type plain text into password fields at all.
-- **Signing in**, when a review needs it: the name and password are stored in one repository secret
-  (`BRIDGE_SECRETS`, a line `NAME=value` each) and typed by name (`type 4 secret:NAME`). The value never appears in a command or a
-  result; the field is drawn as dots in every picture; a secret is typed only on the sites listed for it; and if
-  a page shows it back as readable text, the pictures of that step are withheld. See `docs/windows.md`, "Signing in".
+- **Unless the session is private.** With the private relay set up (`docs/relay.md`), `session start --private`
+  sends a session's address, commands, results and pictures through a relay on your own Cloudflare account,
+  sealed end to end: nothing about it is in the repository, its branches, the Actions tab or the run's log, and
+  a step takes one to three seconds instead of four to ten. Every result says which channel it came through.
+  Batch runs, the iPhone mode and `see` links are not covered yet.
+- **Signing in**, for sites behind a password: the name and password are stored in a repository secret and a
+  session signs in by name (`session do signin SHOP`). The values never appear in commands, results, logs,
+  screenshots or recordings; a sign-in can be kept between sessions, encrypted, and deleted on request. How it
+  works and how it was proved: `docs/signin.md`.
 - Be a considerate visitor: reviews, not load testing or mass scraping.
 
 ## Costs
@@ -225,6 +235,7 @@ docs/expert-brief.md             the expert layer: panel, references, rubric, ev
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
 docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
+docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
 docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
 engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
 .github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke
@@ -235,11 +246,14 @@ playbooks/                       shared, reusable expert knowledge, written duri
 examples/                        ready-to-edit batch jobs
 client/bridge.py                 dependency-free client: check, run, fetch, session, playbook
 client/perceive.py               visual measurements and before/after composites (numpy, Pillow)
+relay/                           the private relay: a Cloudflare Worker (free plan) and the same code as a local server (docs/relay.md)
 worker/                          "see": browser-bridge behind one link, for chats with no code sandbox (Cloudflare Worker)
 engine/capture.mjs               batch capture engine (Node, Playwright, axe-core)
 engine/session.mjs               live session runner
 engine/selftest.mjs              engine self-test against local pages with known motion (engine/test-pages/)
-engine/plan.mjs, prune.mjs       browser install planning, result pruning
+engine/plan.mjs                  browser install planning
+engine/publish.mjs               adds a run's folder to the `results` branch (many runs at once take turns), prunes old ones
+client/check_runs.py             dispatches several runs at once and confirms each finishes with its results
 .github/workflows/capture.yml    batch runs -> `results` branch
 .github/workflows/session.yml    live sessions -> `bs-<id>-cmd` / `bs-<id>-out` branches
 .github/workflows/ios.yml        iPhone Simulator runs

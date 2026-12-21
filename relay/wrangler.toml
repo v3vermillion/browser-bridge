@@ -1,0 +1,19 @@
+# The private relay (docs/relay.md). Free plan: a Worker and one Durable Object class that keeps nothing in storage.
+name = "bridge-relay"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false   # only the one address above; no per-version preview addresses
+
+# No request logs are kept.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "MAILBOX"
+class_name = "Mailbox"
+
+# The free plan offers this kind of Durable Object only; the relay does not use its storage.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Mailbox"]

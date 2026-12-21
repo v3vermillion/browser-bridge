@@ -2,7 +2,10 @@
 import argparse
 import json
 import os
+import subprocess
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -187,6 +190,464 @@ class WhereIsIt(unittest.TestCase):
         self.assertIn("failed to start: no Edge", self.where(status={"state": "failed", "error": "no Edge"}))
         self.assertIn("ended (idle timeout)", self.where(status={"state": "ended", "reason": "idle timeout"}))
         self.assertIn("is running", self.where(status={"state": "ready", "lastSeq": 3, "config": {"idleMinutes": 10}}))
+
+
+
+class SignIn(unittest.TestCase):
+    def test_signin_takes_only_a_name(self):
+        self.assertEqual(build("signin", "shop"), {"action": "signin", "name": "SHOP"})
+        self.assertEqual(build("signin", "shop", "submit=0"), {"action": "signin", "name": "SHOP", "submit": 0})
+        self.assertEqual(build("save-signin"), {"action": "save-signin"})
+        with self.assertRaises(bridge.BridgeError):
+            build("signin", "hunter2!")          # looks like a value, not a name
+        with self.assertRaises(bridge.BridgeError):
+            build("signin")
+
+
+class GitFallback(unittest.TestCase):
+    """Session branches written with git push when the API refuses (as behind an AI sandbox's proxy).
+    GitHub is a throwaway repository on this machine; the API is replaced by a stand-in that refuses writes."""
+    REFUSAL = "HTTP 403 on POST /repos/o/r/git/refs. Forbidden. GitHub said: Write access to this GitHub API path is not permitted through this proxy"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.origin = os.path.join(self.tmp.name, "origin.git")
+        subprocess.run(["git", "init", "-q", "--bare", self.origin], check=True)
+        self.old = (bridge.request, os.getcwd(), dict(os.environ))
+        os.chdir(self.tmp.name)  # not a checkout: the client uses a scratch repository of its own
+        os.environ["BRIDGE_GIT_REMOTE"] = self.origin
+        os.environ.pop("BRIDGE_BRANCH_WRITES", None)
+        os.environ["TMPDIR"] = self.tmp.name
+        tempfile.tempdir = None
+        self.calls = []
+        self.wait, bridge.PUSH_AGAIN_S = bridge.PUSH_AGAIN_S, 0
+
+        def fake(token, method, path, body=None, **kw):
+            self.calls.append((method, path))
+            if method == "GET" and "/git/ref/heads/" in path:
+                raise bridge.BridgeError("HTTP 404 on GET. Not found.")
+            if method in ("POST", "PUT", "DELETE") and ("/git/refs" in path or "/contents/" in path):
+                raise bridge.BridgeError(self.REFUSAL)
+            if method == "POST" and path.endswith("/dispatches"):
+                self.dispatched = body
+                return {}
+            if method == "GET" and path.endswith("/repos/o/r"):
+                return {"default_branch": "main"}
+            raise AssertionError(f"unexpected call {method} {path}")
+        bridge.request = fake
+
+    def tearDown(self):
+        bridge.request = self.old[0]
+        bridge.PUSH_AGAIN_S = self.wait
+        os.chdir(self.old[1])
+        os.environ.clear()
+        os.environ.update(self.old[2])
+        tempfile.tempdir = None
+        self.tmp.cleanup()
+
+    def origin_git(self, *a):
+        return subprocess.run(["git", "--git-dir", self.origin, *a], capture_output=True, text=True)
+
+    def refuse_pushes(self, times):
+        """GitHub (the throwaway repository) refuses the next pushes, as a busy proxy or a dropped connection would."""
+        hook = os.path.join(self.origin, "hooks", "pre-receive")
+        left = os.path.join(self.tmp.name, "refusals-left")
+        with open(left, "w") as fh:
+            fh.write(str(times))
+        with open(hook, "w") as fh:
+            fh.write(f'#!/bin/sh\nn=$(cat "{left}")\nif [ "$n" -gt 0 ]; then echo $((n-1)) > "{left}"; echo "busy, try again" >&2; exit 1; fi\n')
+        os.chmod(hook, 0o755)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in for a refusing server is a shell hook")
+    def test_a_push_that_is_refused_or_lost_is_sent_again(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t5", st)
+        ch.create("0" * 40, {"brief.md": b"# brief"})
+        self.refuse_pushes(2)
+        ch.add("cmd/0001.json", b'{"action":"observe"}', "cmd 1: observe")
+        self.assertEqual(self.origin_git("show", "bs-t5-cmd:cmd/0001.json").stdout, '{"action":"observe"}')
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t5-cmd").stdout.strip(), "2")   # sent once, not twice
+        self.refuse_pushes(99)
+        with self.assertRaises(bridge.BridgeError) as e:
+            ch.add("cmd/0002.json", b'{"action":"end"}', "cmd 2: end")
+        self.assertIn("busy, try again", str(e.exception))                                          # the reason, not just "failed"
+        self.assertNotEqual(self.origin_git("show", "bs-t5-cmd:cmd/0002.json").returncode, 0)
+
+    def test_branch_and_commands_travel_by_git_when_the_api_refuses(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t1", st)
+        ch.create("0" * 40, {"brief.md": b"# brief", "files/My app.html": b"<p>hi</p>"})
+        self.assertEqual(st["writes"], "git")
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:brief.md").stdout, "# brief")
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:files/My app.html").stdout, "<p>hi</p>")
+        before = len(self.calls)
+        # a later command, from a new process: straight to git, no further API attempt, built on the first commit
+        ch2 = bridge.CommandBranch("tok", "o/r", "t1", st)
+        ch2.add("cmd/0001.json", b'{"action":"observe"}', "cmd 1: observe")
+        ch2.add("cmd/0002.json", b'{"action":"end"}', "cmd 2: end")
+        self.assertEqual(len(self.calls), before)
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:cmd/0001.json").stdout, '{"action":"observe"}')
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:cmd/0002.json").stdout, '{"action":"end"}')
+        self.assertEqual(self.origin_git("show", "bs-t1-cmd:brief.md").stdout, "# brief")
+        log = self.origin_git("log", "--format=%an <%ae> %s", "bs-t1-cmd").stdout.strip().splitlines()
+        self.assertEqual(len(log), 3)
+        self.assertTrue(all(l.startswith("browser-bridge <browser-bridge@users.noreply.github.com>") for l in log), log)
+
+    def test_empty_branch_and_lost_local_copy(self):
+        st = {}
+        bridge.CommandBranch("tok", "o/r", "t2", st).create("0" * 40, {})
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t2-cmd").stdout.strip(), "1")
+        # the client's own copy of the commits is gone (another machine, a cleared temp folder): it fetches and carries on
+        import shutil
+        shutil.rmtree(os.path.join(self.tmp.name, "browser-bridge-git"))
+        bridge.CommandBranch("tok", "o/r", "t2", st).add("cmd/0001.json", b"{}", "cmd 1")
+        self.assertEqual(self.origin_git("rev-list", "--count", "bs-t2-cmd").stdout.strip(), "2")
+
+    def test_someone_else_moved_the_branch(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t3", st)
+        ch.create("0" * 40, {"brief.md": b"x"})
+        other = {"writes": "git", "cmdTip": st["cmdTip"]}
+        bridge.CommandBranch("tok", "o/r", "t3", other).add("cmd/0001.json", b"1", "cmd 1")
+        ch.add("cmd/0002.json", b"2", "cmd 2")  # st still points at the first commit
+        self.assertEqual(self.origin_git("show", "bs-t3-cmd:cmd/0001.json").stdout, "1")
+        self.assertEqual(self.origin_git("show", "bs-t3-cmd:cmd/0002.json").stdout, "2")
+
+    def test_api_only_mode_does_not_fall_back(self):
+        os.environ["BRIDGE_BRANCH_WRITES"] = "api"
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t4", {}).create("0" * 40, {})
+        self.assertIn("not permitted through this proxy", str(e.exception))
+        self.assertNotEqual(self.origin_git("rev-parse", "bs-t4-cmd").returncode, 0)
+
+    def test_other_api_errors_are_not_hidden_by_a_fallback(self):
+        def conflict(token, method, path, body=None, **kw):
+            if method == "GET":
+                raise bridge.BridgeError("HTTP 404 on GET. Not found.")
+            raise bridge.BridgeError("HTTP 422 on POST /repos/o/r/git/refs. GitHub said: Reference already exists")
+        bridge.request = conflict
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t5", {}).create("0" * 40, {})
+        self.assertIn("HTTP 422", str(e.exception))
+
+    def test_both_ways_refused_says_both(self):
+        os.environ["BRIDGE_GIT_REMOTE"] = os.path.join(self.tmp.name, "no-such-repo.git")
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.CommandBranch("tok", "o/r", "t6", {}).create("0" * 40, {"brief.md": b"x"})
+        self.assertIn("Through the API", str(e.exception))
+        self.assertIn("With git", str(e.exception))
+
+    def test_cleanup_by_git_then_by_workflow(self):
+        st = {}
+        ch = bridge.CommandBranch("tok", "o/r", "t7", st)
+        ch.create("0" * 40, {})
+        self.assertEqual(ch.delete_branches(["bs-t7-cmd"]), "git")
+        self.assertNotEqual(self.origin_git("rev-parse", "--verify", "-q", "bs-t7-cmd").returncode, 0)
+        # where git may not delete either (an AI sandbox's proxy), the repo's maintenance workflow is asked to
+        ch = bridge.CommandBranch("tok", "o/r", "t8", {"ref": "some-branch"})
+        ch.create("0" * 40, {})
+        os.environ["BRIDGE_GIT_REMOTE"] = os.path.join(self.tmp.name, "no-such-repo.git")
+        ch2 = bridge.CommandBranch("tok", "o/r", "t8", {"writes": "git", "ref": "some-branch"})
+        self.assertEqual(ch2.delete_branches(["bs-t8-cmd", "bs-t8-out"]), "workflow")
+        self.assertEqual(self.dispatched, {"ref": "some-branch", "inputs": {"action": "clean-sessions", "id": "t8"}})
+
+    def test_token_never_on_a_command_line(self):
+        seen = []
+        real = subprocess.run
+
+        def spy(cmd, *a, **kw):
+            seen.append(" ".join(map(str, cmd)))
+            return real(cmd, *a, **kw)
+        subprocess.run = spy
+        try:
+            bridge.CommandBranch("s3cr3t-token-value", "o/r", "t9", {}).create("0" * 40, {"brief.md": b"x"})
+        finally:
+            subprocess.run = real
+        self.assertTrue(seen)
+        self.assertFalse(any("s3cr3t-token-value" in c for c in seen))
+
+
+
+class HumanPace(unittest.TestCase):
+    """The shorthand for actions carried out at a person's pace."""
+
+    def cmd(self, *tokens):
+        return bridge.build_command(list(tokens), args())
+
+    def test_targets(self):
+        self.assertEqual(self.cmd("human", "hover", "3", "until=.menu"), {"action": "human", "do": "hover", "ref": 3, "until": ".menu"})
+        self.assertEqual(self.cmd("human", "click", "Sign", "in"), {"action": "human", "do": "click", "text": "Sign in"})
+        self.assertEqual(self.cmd("human", "drag", "5", "to", "9", "clip=1"), {"action": "human", "do": "drag", "from": {"ref": 5}, "to": {"ref": 9}, "clip": 1})
+        self.assertEqual(self.cmd("human", "drag", "Card", "one", "to", "Done", "column")["to"], {"text": "Done column"})
+
+    def test_typing_keeps_the_text_as_written(self):
+        self.assertEqual(self.cmd("human", "type", "4", "a=b", "and", "more"), {"action": "human", "do": "type", "ref": 4, "value": "a=b and more", "submit": False})
+        self.assertEqual(self.cmd("human", "type", "4", "x=1")["value"], "x=1")
+        self.assertEqual(self.cmd("human", "type", "4", "secret:login"), {"action": "human", "do": "type", "ref": 4, "secret": "LOGIN", "submit": False})
+
+    def test_scrolling(self):
+        self.assertEqual(self.cmd("human", "scroll", "1200"), {"action": "human", "do": "scroll", "dy": 1200})
+        self.assertEqual(self.cmd("human", "scroll", "-400")["dy"], -400)
+        self.assertEqual(self.cmd("human", "scroll", "to", "7"), {"action": "human", "do": "scroll", "ref": 7})
+        self.assertEqual(self.cmd("human", "scroll", "to", "bottom"), {"action": "human", "do": "scroll", "to": "bottom"})
+        self.assertEqual(self.cmd("human", "scroll"), {"action": "human", "do": "scroll"})
+
+    def test_several_in_one_command(self):
+        batch = self.cmd("human hover 3", "human click Chairs")
+        self.assertEqual([a["do"] for a in batch["actions"]], ["hover", "click"])
+
+    def test_refusals(self):
+        for bad in (["human"], ["human", "fly", "3"], ["human", "drag", "5"], ["human", "drag", "to", "9"], ["human", "type", "4"], ["human", "hover"], ["human", "scroll", "sideways"]):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.build_command(bad, args())
+
+    def test_plain_text_is_stopped_before_a_password_field_here_too(self):
+        with self.assertRaises(bridge.BridgeError):
+            bridge.refuse_public_passwords({"passwordRefs": [4]}, self.cmd("human", "type", "4", "hunter2"))
+        bridge.refuse_public_passwords({"passwordRefs": [4]}, self.cmd("human", "type", "4", "secret:login"))
+
+
+class PrivateRelay(unittest.TestCase):
+    """The private channel's sealing and its place-keeping, against a small relay kept in this process."""
+    KEY = bytes([7]) * 32
+    RELAY = ("http://x", KEY)
+    # Sealed by engine/channel.mjs with the key above for session "vector-1", machine -> client.
+    FROM_NODE = ("AXJLjoRGASKbW5kbWvvoREUR0+xgRuYiXWpIPXWqzGka/DfMRQSFvmFkXu287aB/7CNdgagTCknA6Irgh2LhWRxHcFW5UOjQjXxH14iP0zVtBLy2L4uSlADO81"
+                 "JjiSelq3fM2kJuGl0liRnqAVBC+JHH5MJNXZtWhjrxiPufKWA5tidjei7K")
+
+    def test_reads_what_the_machine_sealed(self):
+        import base64
+        link = bridge.RelayLink(self.RELAY, "vector-1")
+        header, files = bridge.open_sealed(link.read_keys, base64.b64decode(self.FROM_NODE))
+        self.assertEqual(header, {"t": "result", "seq": 3, "note": "café"})
+        self.assertEqual(files, [("a.txt", b"alpha"), ("d/b.bin", bytes([0, 1, 2, 255]))])
+        self.assertEqual(bridge.relay_token(self.KEY), "dbfdcdac4dd903a23c02ba0a0ab9df15bfb3cbb75b6fb091f8cae781f65794da")
+        self.assertEqual(link.sid, "f0dd91a74f9b7a4de40dbad8767edbe392386629")
+
+    def test_refuses_a_changed_message_and_one_for_another_session(self):
+        client, machine = bridge.RelayLink(self.RELAY, "s1"), bridge.RelayLink(self.RELAY, "s1", me="machine")
+        sealed = bridge.seal(client.send_keys, {"t": "cmd", "seq": 1, "cmd": {"action": "type", "value": "hello"}}, [("f", b"x" * 1000)])
+        self.assertNotIn(b"hello", sealed)
+        self.assertEqual(bridge.open_sealed(machine.read_keys, sealed)[0]["cmd"]["value"], "hello")
+        changed = bytearray(sealed)
+        changed[40] ^= 1
+        for keys, data in ((machine.read_keys, bytes(changed)), (client.read_keys, sealed),
+                           (bridge.RelayLink(self.RELAY, "s2", me="machine").read_keys, sealed),
+                           (bridge.RelayLink(("http://x", bytes(32)), "s1", me="machine").read_keys, sealed)):
+            with self.assertRaises(bridge.RelayError):
+                bridge.open_sealed(keys, data)
+
+    def test_relay_address_and_key(self):
+        url, key = bridge.parse_relay("https://relay.example.workers.dev/#" + "A" * 43)
+        self.assertEqual((url, len(key)), ("https://relay.example.workers.dev", 32))
+        for bad in ("https://relay.example.workers.dev", "relay#" + "A" * 43, "https://x#short"):
+            with self.assertRaises(bridge.RelayError):
+                bridge.parse_relay(bad)
+
+    def fake_relay(self):
+        """call() replaced by mailboxes in memory, numbered and confirmed as relay/core.mjs does."""
+        state = {"epoch": "e1", "boxes": {}}
+
+        def call(link, method, path, body=None, wait=0):
+            box, _, query = path.rsplit("/", 1)[1].partition("?")
+            frames = state["boxes"].setdefault(box, [])
+            if method == "POST":
+                n = (frames[-1][0] if frames else state.get("n" + box, 0)) + 1
+                state["n" + box] = n
+                frames.append((n, body))
+                return json.dumps({"n": n, "epoch": state["epoch"]}).encode(), {}
+            q = dict(p.split("=") for p in query.split("&"))
+            after = int(q["after"]) if q["epoch"] == state["epoch"] else 0
+            frames[:] = [f for f in frames if f[0] > after]
+            import struct
+            return b"".join(struct.pack(">II", n, len(b)) + b for n, b in frames), {"x-relay-epoch": state["epoch"]}
+        return state, call
+
+    def test_keeps_its_place_and_notices_a_restart(self):
+        state, call = self.fake_relay()
+        old, bridge.RelayLink.call = bridge.RelayLink.call, call
+        try:
+            st = {}
+            client, machine = bridge.RelayLink(self.RELAY, "s1", st), bridge.RelayLink(self.RELAY, "s1", me="machine")
+            big = os.urandom(bridge.RELAY_PART * 2 + 5)
+            machine.send({"t": "result", "seq": 1, "result": {"ok": True}}, [("big.bin", big)])
+            self.assertEqual(len(state["boxes"]["c"]), 3)               # a large message travels as several frames
+            got = client.receive(wait=0)
+            self.assertEqual((got[0][0]["seq"], got[0][1][0][1] == big), (1, True))
+            self.assertEqual(st["relay"], {"after": 3, "epoch": "e1"})  # the place is kept in the session's state
+            self.assertEqual(bridge.RelayLink(self.RELAY, "s1", st).receive(wait=0), [])   # a later run does not read it twice
+            state.update(epoch="e2", boxes={}, nc=0)                    # the relay restarts: memory gone, numbers start again
+            machine.send({"t": "result", "seq": 2, "result": {}})
+            later = bridge.RelayLink(self.RELAY, "s1", st)
+            self.assertEqual([h["seq"] for h, _ in later.receive(wait=0) + later.receive(wait=0)], [2])
+            self.assertTrue(later.restarted)
+        finally:
+            bridge.RelayLink.call = old
+
+    def test_a_result_cannot_write_outside_its_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = {"out": os.path.join(d, "session")}
+            saved = bridge.relay_save(st, 4, {"ok": True}, [("shot.jpg", b"1"), ("2/shot.jpg", b"2"), ("../../escape.txt", b"3"), ("/abs.txt", b"4")])
+            self.assertEqual(sorted(os.path.relpath(p, st["out"]) for p in saved), [os.path.join("0004", "2", "shot.jpg"), os.path.join("0004", "shot.jpg")])
+            self.assertFalse(os.path.exists(os.path.join(d, "escape.txt")))
+class FakeGitHub:
+    """Stands in for bridge.request: capture runs that end as a script says, and a results branch."""
+
+    def __init__(self, endings, results=()):
+        self.endings = list(endings)      # per dispatch: "success" | "dropped" (cancelled, never got a machine) | "stopped" (cancelled while working)
+        self.results = set(results)       # labels with a folder on the results branch
+        self.runs, self.dispatched, self.reruns = [], [], []
+
+    def __call__(self, token, method, path, body=None, accept=None, raw=False):
+        if method == "POST" and path.endswith("/dispatches"):
+            label = body["inputs"]["label"]
+            how = self.endings.pop(0) if self.endings else "success"
+            run = {"id": 100 + len(self.runs), "display_title": label, "status": "completed", "how": how, "run_attempt": 1,
+                   "conclusion": "success" if how == "success" else "cancelled", "html_url": f"https://github.test/runs/{100 + len(self.runs)}",
+                   "created_at": "2099-01-01T00:00:00Z"}
+            self.runs.insert(0, run)      # newest first, as GitHub lists them
+            self.dispatched.append(label)
+            if how == "success":
+                self.results.add(label)
+            return {}
+        if method == "POST" and path.endswith("/rerun"):
+            run = self.run(path.split("/")[-2])
+            self.reruns.append(run["id"])
+            run.update(status="queued", conclusion=None, run_attempt=run["run_attempt"] + 1)
+            return {}
+        if path.endswith("/jobs?per_page=50"):
+            how = self.run(path.split("/")[-2].split("?")[0])["how"]
+            return {"jobs": [] if how == "dropped" else [{"runner_id": 7, "steps": [{"name": "Capture"}]}]}
+        if "/actions/workflows/" in path and "/runs?" in path:
+            return {"workflow_runs": self.runs if "capture.yml" in path else []}
+        if "/actions/runs/" in path:
+            return self.run(path.rsplit("/", 1)[1])
+        if "/git/trees/" in path:
+            return {"tree": [{"type": "blob", "path": f"results/{l}/summary.md", "size": 20} for l in self.results]}
+        if "/contents/results/" in path:
+            return b"# summary\n"
+        raise AssertionError(f"unexpected request: {method} {path}")
+
+    def run(self, run_id):
+        return next(r for r in self.runs if str(r["id"]) == str(run_id))
+
+
+class CancelledRuns(unittest.TestCase):
+    """No run is lost quietly: a run GitHub cancels is said so in plain words, and queued again if it never started."""
+
+    def go(self, fn, endings=(), results=(), **kw):
+        import contextlib
+        import io
+        import tempfile
+        fake = FakeGitHub(endings, results)
+        saved = (bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S)
+        bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S = fake, 0, 0
+        ns = argparse.Namespace(no_wait=False, timeout=30, requeue=bridge.REQUEUE, include=None, all=False, no_requeue=False,
+                                out=tempfile.mkdtemp(), label="L1")
+        ns.__dict__.update(kw)
+        out, err = io.StringIO(), None
+        try:
+            with contextlib.redirect_stdout(out):
+                try:
+                    fn(fake, ns)
+                except bridge.BridgeError as e:
+                    err = str(e)
+        finally:
+            bridge.request, bridge.FIND_EVERY_S, bridge.WAIT_EVERY_S = saved
+            shutil.rmtree(ns.out, ignore_errors=True)
+        return fake, out.getvalue(), err
+
+    def follow(self, fake, ns):
+        run = bridge.dispatch_and_follow("t", "o/r", bridge.WORKFLOW, "main", ns.label, "{}", ns, f"dispatched: {ns.label}")
+        if run is not None:
+            bridge.fetch_and_report("t", "o/r", ns.label, ns, run=run)
+            bridge.cancelled_is_an_error(run)
+
+    def test_a_run_dropped_from_the_queue_is_said_so_and_queued_again(self):
+        fake, out, err = self.go(self.follow, ["dropped", "success"])
+        self.assertIsNone(err)
+        self.assertEqual(fake.dispatched, ["L1", "L1"])
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("queued again: L1 (try 2 of 3)", out)
+        self.assertIn("finished: success", out)
+        self.assertIn("# summary", out)                         # the second run's results were fetched
+        self.assertIn("runs/101", out)                          # ...and it followed the new run, not the cancelled one again
+        self.assertEqual(out.count("runs/100"), 2)              # the cancelled run: once when followed, once when said
+
+    def test_dropped_every_time_ends_as_an_error_that_says_it_has_not_run(self):
+        fake, out, err = self.go(self.follow, ["dropped"] * 5)
+        self.assertEqual(len(fake.dispatched), 3)               # the first try and two more
+        self.assertIn("3 time(s) in a row", err)
+        self.assertIn("NOT run", err)
+        self.assertEqual(out.count("CANCELLED by GitHub before it started"), 3)
+
+    def test_requeue_0_only_reports(self):
+        fake, out, err = self.go(self.follow, ["dropped", "success"], requeue=0)
+        self.assertEqual(len(fake.dispatched), 1)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("NOT run", err)
+
+    def test_a_run_stopped_while_working_is_said_so_and_not_queued_again(self):
+        fake, out, err = self.go(self.follow, ["stopped"], results=["L1"])
+        self.assertEqual(len(fake.dispatched), 1)
+        self.assertIn("CANCELLED while it was working", out)
+        self.assertIn("Not queued again", out)
+        self.assertIn("CANCELLED", err)                         # and the command ends as an error, even with partial results
+
+    def test_no_wait_dispatches_once_and_does_not_look(self):
+        fake, out, err = self.go(self.follow, ["dropped"], no_wait=True)
+        self.assertEqual((len(fake.dispatched), err), (1, None))
+        self.assertNotIn("CANCELLED", out)
+
+    def status(self, fake, ns):
+        fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+        fake.dispatched.clear()
+        bridge.cmd_status("t", "o/r", ns)
+
+    def test_status_says_a_dropped_run_was_cancelled_and_queues_it_again(self):
+        fake, out, err = self.go(self.status, ["dropped"])
+        self.assertIn("L1: CANCELLED by GitHub before it started", out)
+        self.assertIn("produced nothing", out)
+        self.assertIn("Queued it again with the same settings", out)
+        self.assertEqual(fake.reruns, [100])
+        self.assertEqual(fake.dispatched, [])
+
+    def test_status_no_requeue_only_reports(self):
+        fake, out, err = self.go(self.status, ["dropped"], no_requeue=True)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("NOT been queued again", out)
+        self.assertEqual(fake.reruns, [])
+
+    def test_status_stops_queueing_again_after_two_reruns(self):
+        def thrice(fake, ns):
+            fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+            fake.runs[0]["run_attempt"] = 3
+            bridge.cmd_status("t", "o/r", ns)
+        fake, out, err = self.go(thrice, ["dropped"])
+        self.assertIn("NOT been queued again", out)
+        self.assertEqual(fake.reruns, [])
+
+    def test_status_of_other_states(self):
+        fake, out, err = self.go(self.status, ["success"])
+        self.assertIn("L1: finished (success)", out)
+        fake, out, err = self.go(self.status, ["stopped"])
+        self.assertIn("CANCELLED while it was working", out)
+        self.assertEqual(fake.reruns, [])
+        fake, out, err = self.go(lambda f, ns: bridge.cmd_status("t", "o/r", ns))
+        self.assertIn("No run titled 'L1' found", out)
+
+    def test_fetch_with_nothing_to_fetch_says_what_became_of_the_run(self):
+        def fetch(fake, ns):
+            fake(None, "POST", "/repos/o/r/actions/workflows/capture.yml/dispatches", body={"inputs": {"label": ns.label}})
+            bridge.cmd_fetch("t", "o/r", ns)
+        fake, out, err = self.go(fetch, ["dropped"])
+        self.assertIn("No result files for this label", out)
+        self.assertIn("CANCELLED by GitHub before it started", out)
+        self.assertIn("Queued it again", out)
+        self.assertIn("No results for 'L1'", err)
+        fake, out, err = self.go(fetch, ["success"])
+        self.assertIsNone(err)
+        self.assertIn("# summary", out)
 
 
 if __name__ == "__main__":

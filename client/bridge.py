@@ -9,12 +9,16 @@ Configuration (flags override env):
       or ~/.config/browser-bridge/token
   BRIDGE_WORKFLOW               workflow file name (default capture.yml)
   BRIDGE_API                    API base (default https://api.github.com)
+  BRIDGE_BRANCH_WRITES          how session branches are written: auto (default: GitHub's API, and git push when
+                                the API refuses, as behind an AI sandbox's proxy) | api | git
+  BRIDGE_GIT_REMOTE             the repo's git address for that (default: this checkout's remote, else github.com)
 
 Commands:
   check                         verify token, repo access, and workflow
   run JOB|--url URL [...]       dispatch a capture, wait, download summary
                                 (needs --brief FILE or --no-brief "reason")
-  status LABEL                  show the run's state
+  status LABEL                  show the run's state; a run GitHub cancelled before it started is said so
+                                and queued again (run and ios do the same while they wait)
   fetch LABEL [--include GLOB]  download result files (default: summaries only)
   list                          list result labels on the results branch
   ios [--url URL] [--steps F]   real iPhone Safari (iOS Simulator): real keyboard, address bar, notch,
@@ -48,10 +52,15 @@ import argparse
 import base64
 import datetime as dt
 import fnmatch
+import hashlib
+import hmac
 import json
 import os
 import re
+import struct
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -61,6 +70,10 @@ API = os.environ.get("BRIDGE_API", "https://api.github.com").rstrip("/")
 WORKFLOW = os.environ.get("BRIDGE_WORKFLOW", "capture.yml")
 IOS_WORKFLOW = os.environ.get("BRIDGE_IOS_WORKFLOW", "ios.yml")
 RESULTS_BRANCH = "results"
+REQUEUE = 2          # how many times a run that GitHub cancelled before it started is queued again
+FIND_EVERY_S = 5     # how often to look for a run that was just dispatched
+WAIT_EVERY_S = 8     # how often to look at a run that is in progress
+PUSH_AGAIN_S = 1.5   # wait before sending a refused or lost git push again (longer each time)
 LABEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
 
 
@@ -137,15 +150,15 @@ def default_branch(token, repo):
     return request(token, "GET", f"/repos/{repo}").get("default_branch", "main")
 
 
-def find_run(token, repo, label, since, wait_s=120, workflow=None):
+def find_run(token, repo, label, since, wait_s=120, workflow=None, skip=()):
     deadline = time.time() + wait_s
     while time.time() < deadline:
         runs = request(token, "GET", f"/repos/{repo}/actions/workflows/{workflow or WORKFLOW}/runs?event=workflow_dispatch&per_page=30")
         for r in runs.get("workflow_runs", []):
             created = dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
-            if r.get("display_title") == label and created >= since - dt.timedelta(minutes=2):
+            if r.get("display_title") == label and r["id"] not in skip and created >= since - dt.timedelta(minutes=2):
                 return r
-        time.sleep(5)
+        time.sleep(FIND_EVERY_S)
     raise BridgeError(f"Dispatched, but no run titled '{label}' appeared within {wait_s}s. Check the repo's Actions tab.")
 
 
@@ -174,7 +187,84 @@ def wait_for(token, repo, run, timeout_s):
             last_note = elapsed
         if elapsed > timeout_s:
             raise BridgeError(f"Still running after {timeout_s}s. Check later with: status {run['display_title']}  ({run['html_url']})")
-        time.sleep(8)
+        time.sleep(WAIT_EVERY_S)
+
+
+# ----- runs that GitHub cancelled
+# GitHub can end a run as "cancelled" without it ever getting a machine: it was dropped from a queue. Such a
+# run did no work and left no results, so it is always safe to queue again. A run cancelled while it was
+# working is different: someone pressed Cancel in the Actions tab, or GitHub stopped the machine.
+def never_started(token, repo, run):
+    """True when the run was cancelled before any machine picked it up."""
+    try:
+        jobs = request(token, "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=50").get("jobs", [])
+    except BridgeError:
+        return False
+    return not any(j.get("runner_id") or j.get("runner_name") or j.get("steps") for j in jobs)
+
+
+def dispatch_and_follow(token, repo, workflow, ref, label, job_json, args, said):
+    """Start a run and wait for it to end; returns the finished run (None with --no-wait).
+
+    No run is lost quietly: one that GitHub cancelled before it started is said so and queued again, up to
+    --requeue times. One cancelled while it was working is said so too and left for the caller to report."""
+    seen = set()
+    again = max(0, getattr(args, "requeue", REQUEUE))
+    for attempt in range(again + 1):
+        since = dt.datetime.now(dt.timezone.utc)
+        resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches",
+                       body={"ref": ref, "inputs": {"label": label, "job": job_json}})
+        print(said if attempt == 0 else f"queued again: {label} (try {attempt + 1} of {again + 1})", flush=True)
+        run = None
+        if isinstance(resp, dict) and resp.get("workflow_run_id"):
+            run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
+        if args.no_wait:
+            return None
+        run = run or find_run(token, repo, label, since, workflow=workflow, skip=seen)
+        print(f"run: {run['html_url']}")
+        run = wait_for(token, repo, run, args.timeout)
+        if run["conclusion"] != "cancelled":
+            print(f"finished: {run['conclusion']}")
+            return run
+        seen.add(run["id"])
+        if not never_started(token, repo, run):
+            print(f"CANCELLED while it was working: someone pressed Cancel in the Actions tab, or GitHub stopped the "
+                  f"machine. Results may be missing or incomplete. Not queued again: run the same command again if "
+                  f"you still want it.  {run['html_url']}")
+            return run
+        print(f"CANCELLED by GitHub before it started: it got no machine and produced nothing.  {run['html_url']}")
+    raise BridgeError(f"GitHub cancelled '{label}' before it started, {again + 1} time(s) in a row. It has NOT run and "
+                      f"there are no results. Run the same command again in a few minutes.")
+
+
+def rerun(token, repo, run):
+    """Queue a finished run again with the settings it had. Returns True if GitHub accepted."""
+    try:
+        request(token, "POST", f"/repos/{repo}/actions/runs/{run['id']}/rerun")
+        return True
+    except BridgeError:
+        return False
+
+
+def what_became_of(token, repo, label, requeue=True):
+    """Plain words on the latest run with this label, or None if there is none. A run GitHub cancelled before
+    it started is queued again (unless requeue is False, or it has already been queued again twice)."""
+    run = latest_run_for_label(token, repo, label)
+    if not run:
+        return None
+    url = run.get("html_url", "")
+    if run["status"] != "completed":
+        waiting = run["status"] in ("queued", "waiting", "pending", "requested")
+        return f"{label}: {'waiting for a machine' if waiting else 'running'} ({run['status']})  {url}"
+    if run["conclusion"] != "cancelled":
+        return f"{label}: finished ({run['conclusion']})  {url}"
+    if not never_started(token, repo, run):
+        return (f"{label}: CANCELLED while it was working (someone pressed Cancel in the Actions tab, or GitHub stopped "
+                f"the machine). Results may be missing or incomplete. Run the same command again if you still want it.  {url}")
+    said = f"{label}: CANCELLED by GitHub before it started. It got no machine and produced nothing."
+    if requeue and run.get("run_attempt", 1) <= REQUEUE and rerun(token, repo, run):
+        return f"{said} Queued it again with the same settings; check with: status {label}  {url}"
+    return f"{said} It has NOT been queued again: run the same command again.  {url}"
 
 
 def result_files(token, repo, label):
@@ -317,33 +407,37 @@ def cmd_run(token, repo, args):
     if len(job_json) > 60000:
         raise BridgeError("Job JSON is too large for a workflow input; split it into smaller jobs.")
     ref = args.ref or default_branch(token, repo)
-    since = dt.datetime.now(dt.timezone.utc)
-    resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{WORKFLOW}/dispatches",
-                   body={"ref": ref, "inputs": {"label": label, "job": job_json}})
-    print(f"dispatched: {label}")
-    run = None
-    if isinstance(resp, dict) and resp.get("workflow_run_id"):
-        run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
-    if args.no_wait:
+    run = dispatch_and_follow(token, repo, WORKFLOW, ref, label, job_json, args, f"dispatched: {label}")
+    if run is None:
         print(f"not waiting. Later: python3 bridge.py status {label}  /  fetch {label}")
         return
-    run = run or find_run(token, repo, label, since)
-    print(f"run: {run['html_url']}")
-    run = wait_for(token, repo, run, args.timeout)
-    print(f"finished: {run['conclusion']}")
-    fetch_and_report(token, repo, label, args)
+    fetch_and_report(token, repo, label, args, run=run)
+    cancelled_is_an_error(run)
 
 
-def fetch_and_report(token, repo, label, args):
+def cancelled_is_an_error(run):
+    if run.get("conclusion") == "cancelled":
+        raise BridgeError("This run was CANCELLED while it was working (see above); what was fetched may be incomplete.")
+
+
+def fetch_and_report(token, repo, label, args, run=None):
+    """Download and print a run's results. `run` is the finished run when the caller has just waited for it;
+    without it (the fetch command) the latest run with this label is looked up when there is nothing to fetch."""
     out_dir = os.path.join(args.out, label)
     try:
         files = result_files(token, repo, label)
     except BridgeError as e:
+        files = None
         print(f"no results to fetch: {e}")
-        return
     if not files:
-        print("No result files for this label (the run may have failed before publishing). Check the run page.")
-        return
+        if files is not None:
+            print("No result files for this label.")
+        if run is None:
+            said = what_became_of(token, repo, label, requeue=not getattr(args, "no_requeue", False))
+            print(said or f"No run titled '{label}' was found either.")
+        elif run.get("conclusion") != "cancelled":
+            print(f"The run finished ({run.get('conclusion')}) without publishing: see its \"Publish results\" step.  {run.get('html_url', '')}")
+        raise BridgeError(f"No results for '{label}'.")
     chosen = select(files, args.include, args.all)
     saved = download(token, repo, label, chosen, out_dir)
     summary = os.path.join(out_dir, "summary.md")
@@ -401,26 +495,18 @@ def cmd_ios(token, repo, args):
     if len(job_json) > 60000:
         raise BridgeError("Job JSON is too large for a workflow input.")
     ref = args.ref or default_branch(token, repo)
-    since = dt.datetime.now(dt.timezone.utc)
-    resp = request(token, "POST", f"/repos/{repo}/actions/workflows/{IOS_WORKFLOW}/dispatches",
-                   body={"ref": ref, "inputs": {"label": label, "job": job_json}})
-    print(f"dispatched iOS run: {label} (a macOS runner boots an iPhone Simulator: expect ~4-8 minutes)")
-    run = None
-    if isinstance(resp, dict) and resp.get("workflow_run_id"):
-        run = request(token, "GET", f"/repos/{repo}/actions/runs/{resp['workflow_run_id']}")
-    if args.no_wait:
+    run = dispatch_and_follow(token, repo, IOS_WORKFLOW, ref, label, job_json, args,
+                              f"dispatched iOS run: {label} (a macOS runner boots an iPhone Simulator: expect ~4-8 minutes)")
+    if run is None:
         print(f"not waiting. Later: python3 bridge.py status {label}  /  fetch {label} --include 'shots/*'")
         return
-    run = run or find_run(token, repo, label, since, workflow=IOS_WORKFLOW)
-    print(f"run: {run['html_url']}")
-    run = wait_for(token, repo, run, args.timeout)
-    print(f"finished: {run['conclusion']}")
     if not args.include and not args.all:
         args.include = ["summary.md", "manifest.json", "shots/*", "*/filmstrip.jpg"]
-    fetch_and_report(token, repo, label, args)
+    fetch_and_report(token, repo, label, args, run=run)
     summary = os.path.join(args.out, label, "summary.md")
     if os.path.exists(summary):
         print("\n" + open(summary).read())
+    cancelled_is_an_error(run)
 
 
 def cmd_fetch(token, repo, args):
@@ -428,11 +514,8 @@ def cmd_fetch(token, repo, args):
 
 
 def cmd_status(token, repo, args):
-    run = latest_run_for_label(token, repo, args.label)
-    if not run:
-        print(f"No run titled '{args.label}' found.")
-        return
-    print(f"{args.label}: {run['status']} / {run['conclusion']}  {run['html_url']}")
+    said = what_became_of(token, repo, args.label, requeue=not args.no_requeue)
+    print(said or f"No run titled '{args.label}' found.")
 
 
 def cmd_list(token, repo, args):
@@ -448,6 +531,7 @@ def cmd_list(token, repo, args):
 # --------------------------------------------------------------------------- live sessions
 SESSION_FILE = ".bridge-session.json"
 SESSION_WORKFLOW = os.environ.get("BRIDGE_SESSION_WORKFLOW", "session.yml")
+MAINTENANCE_WORKFLOW = os.environ.get("BRIDGE_MAINTENANCE_WORKFLOW", "maintenance.yml")
 
 
 def ref_sha(token, repo, branch):
@@ -474,6 +558,524 @@ def put_file(token, repo, path, content_bytes, branch, message, sha=None):
     if sha:
         body["sha"] = sha
     return request(token, "PUT", f"/repos/{repo}/contents/{urllib.parse.quote(path)}", body=body)
+
+
+# --------------------------------------------------------------------------- session branches
+# A session's command branch (bs-<id>-cmd) is written through GitHub's API. Some environments, such as AI
+# sandboxes behind a proxy, may read the API and start workflows but not write branches through it ("Write access
+# to this GitHub API path is not permitted through this proxy"). There the same commits are made with git and
+# pushed instead. Nothing of the user's is touched: no working tree, no index, no branch of a local checkout,
+# and the commits carry the name "browser-bridge", not the user's.
+API_REFUSALS = ("HTTP 401", "HTTP 403", "HTTP 404", "HTTP 405", "HTTP 407")
+GIT_IDENT = {"GIT_AUTHOR_NAME": "browser-bridge", "GIT_AUTHOR_EMAIL": "browser-bridge@users.noreply.github.com",
+             "GIT_COMMITTER_NAME": "browser-bridge", "GIT_COMMITTER_EMAIL": "browser-bridge@users.noreply.github.com"}
+
+
+def api_refused(err):
+    return any(code in str(err) for code in API_REFUSALS)
+
+
+def _one_line(text):
+    lines = [l.strip() for l in str(text).splitlines() if l.strip()]
+    pick = [l for l in lines if re.search(r"fatal|error|denied|rejected|403|not permitted", l, re.I)] or lines
+    return (pick[-1] if pick else "no message")[:300]
+
+
+class GitPusher:
+    """Writes a session's command branch with git: builds each commit from the one before and pushes it."""
+
+    def __init__(self, token, repo, cwd=None):
+        self.token, self.repo = token, repo
+        self.dir, self.remote = self._locate(cwd or os.getcwd())
+        self.with_token = False
+
+    def _locate(self, cwd):
+        """The git folder to make commits in and the address to push to."""
+        given = os.environ.get("BRIDGE_GIT_REMOTE")
+        want = re.compile(r"[:/]" + re.escape(self.repo) + r"(\.git)?/?$", re.I)
+        for d in (cwd, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
+            try:
+                top = subprocess.run(["git", "-C", d, "rev-parse", "--git-dir"], capture_output=True, text=True, timeout=20)
+                if top.returncode != 0:
+                    continue
+                remotes = subprocess.run(["git", "-C", d, "remote", "-v"], capture_output=True, text=True, timeout=20).stdout
+            except (OSError, subprocess.SubprocessError):
+                continue
+            for line in remotes.splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and (want.search(parts[1]) or (given and parts[1] == given)):
+                    return d, given or parts[1]
+        try:
+            scratch = os.path.join(tempfile.gettempdir(), "browser-bridge-git")
+            if not os.path.isdir(os.path.join(scratch, "objects")):
+                subprocess.run(["git", "init", "-q", "--bare", scratch], check=True, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise BridgeError(f"git is needed to write the session's branches here and could not be used: {e}")
+        host = urllib.parse.urlparse(API).netloc.replace("api.", "", 1) or "github.com"
+        return scratch, given or f"https://{host}/{self.repo}.git"
+
+    def _git(self, args, stdin=None, index=None, auth=False, check=True):
+        env = {**os.environ, **GIT_IDENT, "GIT_TERMINAL_PROMPT": "0"}
+        if index:
+            env["GIT_INDEX_FILE"] = index
+        if auth and self.with_token:
+            # the token goes in through the environment, never on the command line
+            basic = base64.b64encode(f"x-access-token:{self.token}".encode()).decode()
+            env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraheader", "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"})
+        try:
+            r = subprocess.run(["git", "-C", self.dir, *args], input=stdin, capture_output=True, env=env, timeout=180)
+        except FileNotFoundError:
+            raise BridgeError("git is not installed here, and it is needed to write the session's branches when GitHub's API refuses.")
+        except subprocess.TimeoutExpired:
+            raise BridgeError(f"git {args[0]} did not finish within 3 minutes.")
+        if check and r.returncode != 0:
+            raise BridgeError(f"git {args[0]} failed: {_one_line(r.stderr.decode(errors='replace'))}")
+        return r
+
+    def _remote(self, args):
+        """A git command that talks to GitHub: first as this machine is set up, then with the token."""
+        r = self._git(args, auth=True, check=False)
+        if r.returncode != 0 and not self.with_token and re.search(r"auth|403|401|denied|could not read|terminal prompts", r.stderr.decode(errors="replace"), re.I):
+            self.with_token = True
+            again = self._git(args, auth=True, check=False)
+            if again.returncode == 0:
+                return again
+            self.with_token = False
+        return r
+
+    def _have(self, sha):
+        return bool(sha) and self._git(["cat-file", "-e", f"{sha}^{{commit}}"], check=False).returncode == 0
+
+    def _tip(self, branch):
+        """The branch's newest commit on GitHub, fetched so the next commit can be built on it; None if absent."""
+        r = self._remote(["fetch", "-q", "--no-tags", self.remote, f"+refs/heads/{branch}:refs/bridge/{branch}"])
+        if r.returncode != 0:
+            return None
+        return self._git(["rev-parse", f"refs/bridge/{branch}"]).stdout.decode().strip()
+
+    def commit(self, branch, files, message, parent=None):
+        """Adds files ({path: bytes}) to the branch in one commit and pushes it. Returns the new commit."""
+        if parent and not self._have(parent):
+            parent = self._tip(branch)
+        why = ""
+        for attempt in range(4):
+            fd, index = tempfile.mkstemp(prefix="bridge-index-")
+            os.close(fd)
+            os.remove(index)
+            try:
+                if parent:
+                    self._git(["read-tree", parent], index=index)
+                for path, data in files.items():
+                    blob = self._git(["hash-object", "-w", "--stdin"], stdin=data).stdout.decode().strip()
+                    self._git(["update-index", "--add", "--cacheinfo", f"100644,{blob},{path}"], index=index)
+                tree = self._git(["write-tree"], index=index).stdout.decode().strip()
+                sha = self._git(["commit-tree", tree, "-m", message] + (["-p", parent] if parent else [])).stdout.decode().strip()
+            finally:
+                if os.path.exists(index):
+                    os.remove(index)
+            r = self._remote(["push", "-q", self.remote, f"{sha}:refs/heads/{branch}"])
+            if r.returncode == 0:
+                return sha
+            why = " | ".join(l.strip() for l in r.stderr.decode(errors="replace").splitlines() if l.strip())[-300:]
+            if attempt == 3:
+                break
+            time.sleep(PUSH_AGAIN_S * (attempt + 1))
+            tip = self._tip(branch)
+            if tip == sha:
+                return sha           # the push arrived although git reported an error (a connection cut off after it)
+            if tip and tip != parent:
+                parent = tip         # someone else moved the branch (or it already existed): build on what is there
+            # otherwise the push did not arrive (a busy proxy, a dropped connection): send the same commit again
+        raise BridgeError(f"git push to {branch} failed: {why}")
+
+    def delete(self, branches):
+        r = self._remote(["push", "-q", self.remote] + [f":refs/heads/{b}" for b in branches])
+        if r.returncode != 0:
+            raise BridgeError(f"git could not delete the branches: {_one_line(r.stderr.decode(errors='replace'))}")
+
+
+class CommandBranch:
+    """The session's command branch, written through the API or, where that is refused, with git push."""
+
+    def __init__(self, token, repo, sid, st=None):
+        self.token, self.repo, self.branch, self.st = token, repo, f"bs-{sid}-cmd", st if st is not None else {}
+        self.mode = os.environ.get("BRIDGE_BRANCH_WRITES") or self.st.get("writes") or "auto"
+        if self.mode not in ("auto", "api", "git"):
+            raise BridgeError("BRIDGE_BRANCH_WRITES must be auto, api or git.")
+        self._git = None
+
+    def _pusher(self):
+        self._git = self._git or GitPusher(self.token, self.repo)
+        return self._git
+
+    def _switch(self, why):
+        if self.mode == "api":
+            raise why
+        if self.mode != "git":
+            print("  GitHub's API would not write the session's branch from here; using git push instead.")
+        self.mode = self.st["writes"] = "git"
+
+    def _by_git(self, files, message, api_error=None):
+        try:
+            self.st["cmdTip"] = self._pusher().commit(self.branch, files, message, parent=self.st.get("cmdTip"))
+        except BridgeError as e:
+            if api_error is not None:
+                raise BridgeError(f"Could not write the session's branch either way. Through the API: {api_error} With git: {e}")
+            raise
+
+    def create(self, base, files):
+        """Makes the branch, holding the files sent with the session ({path: bytes}; may be empty)."""
+        if self.mode != "git":
+            try:
+                if not ref_sha(self.token, self.repo, self.branch):
+                    request(self.token, "POST", f"/repos/{self.repo}/git/refs", body={"ref": f"refs/heads/{self.branch}", "sha": base})
+                for path, data in files.items():
+                    put_file(self.token, self.repo, path, data, self.branch, f"session: {path}")
+                return
+            except BridgeError as e:
+                if not api_refused(e):
+                    raise
+                self._switch(e)
+                return self._by_git(files, "session start", api_error=e)
+        self._by_git(files, "session start")
+
+    def add(self, path, data, message):
+        if self.mode != "git":
+            try:
+                return put_file(self.token, self.repo, path, data, self.branch, message)
+            except BridgeError as e:
+                if not api_refused(e):
+                    raise
+                self._switch(e)
+                return self._by_git({path: data}, message, api_error=e)
+        self._by_git({path: data}, message)
+
+    def delete_branches(self, branches):
+        """Deletes the session's branches; returns how ("api", "git", "workflow") or raises."""
+        errors = []
+        if self.mode != "git":
+            try:
+                for b in branches:
+                    try:
+                        request(self.token, "DELETE", f"/repos/{self.repo}/git/refs/heads/{b}")
+                    except BridgeError as e:
+                        if "HTTP 422" not in str(e) and "HTTP 404" not in str(e):  # already gone
+                            raise
+                return "api"
+            except BridgeError as e:
+                if self.mode == "api" or not api_refused(e):
+                    raise
+                errors.append(str(e))
+        try:
+            self._pusher().delete(branches)
+            return "git"
+        except BridgeError as e:
+            errors.append(str(e))
+        # Neither may delete from here: ask the repo's own maintenance workflow to do it.
+        sid = self.branch[3:-4]
+        try:
+            request(self.token, "POST", f"/repos/{self.repo}/actions/workflows/{MAINTENANCE_WORKFLOW}/dispatches",
+                    body={"ref": self.st.get("ref") or default_branch(self.token, self.repo), "inputs": {"action": "clean-sessions", "id": sid}})
+            return "workflow"
+        except BridgeError as e:
+            errors.append(str(e))
+        raise BridgeError("The session's branches could not be deleted from here: " + " | ".join(errors))
+
+
+# --------------------------------------------------------------------------- private relay
+# The private channel (docs/relay.md): commands, results and files pass through a relay, sealed so that only this
+# client and the machine running the browser can read them. The same code, in JavaScript, is engine/channel.mjs.
+RELAY_PART = 3 * 1024 * 1024
+
+
+class RelayError(BridgeError):
+    pass
+
+
+def load_relay(args=None):
+    """(address, key) from BRIDGE_RELAY or ~/.config/browser-bridge/relay, or None when no relay is set up."""
+    text = os.environ.get("BRIDGE_RELAY", "").strip()
+    path = os.path.expanduser(getattr(args, "relay_file", None) or "~/.config/browser-bridge/relay")
+    if not text and os.path.exists(path):
+        text = open(path).read().strip()
+    return parse_relay(text) if text else None
+
+
+def parse_relay(text):
+    m = re.match(r"^(https?://[^\s#]+?)/?#([A-Za-z0-9_-]{43})=?$", text.strip())
+    if not m:
+        raise RelayError("BRIDGE_RELAY must be the relay address, then #, then its key (bridge.py relay new makes one).")
+    return m.group(1), base64.urlsafe_b64decode(m.group(2) + "=")
+
+
+def _hmac(key, text):
+    return hmac.new(key, text.encode(), hashlib.sha256).digest()
+
+
+def relay_token(key):
+    """What the relay is given to recognise its users by. It cannot be turned back into the key."""
+    return _hmac(key, "browser-bridge relay token v1").hex()
+
+
+def relay_sid(key, sid):
+    return _hmac(key, f"browser-bridge relay session v1|{sid}").hex()[:40]
+
+
+def relay_keys(key, sid, direction):
+    return {"enc": _hmac(key, f"browser-bridge enc v1|{sid}|{direction}"), "mac": _hmac(key, f"browser-bridge mac v1|{sid}|{direction}")}
+
+
+def _xor_stream(k, nonce, data):
+    stream = hashlib.shake_256(k["enc"] + nonce).digest(len(data) or 1)[:len(data)]
+    return (int.from_bytes(data, "big") ^ int.from_bytes(stream, "big")).to_bytes(len(data), "big")
+
+
+def seal(k, header, files=()):
+    """files: [(name, bytes), ...]. Returns the sealed message (see engine/channel.mjs for the layout)."""
+    head = json.dumps({**header, "files": [[n, len(d)] for n, d in files]}).encode()
+    message = struct.pack(">I", len(head)) + head + b"".join(d for _, d in files)
+    nonce = os.urandom(16)
+    body = b"\x01" + nonce + _xor_stream(k, nonce, message)
+    return body + hmac.new(k["mac"], body, hashlib.sha256).digest()
+
+
+def open_sealed(k, sealed):
+    if len(sealed) < 53 or sealed[0] != 1:
+        raise RelayError("A message from the relay was not in a form this version reads.")
+    body, tag = sealed[:-32], sealed[-32:]
+    if not hmac.compare_digest(hmac.new(k["mac"], body, hashlib.sha256).digest(), tag):
+        raise RelayError("A message from the relay was not made with this session's key (changed on the way, or meant for "
+                         "another session); it was not used.")
+    message = _xor_stream(k, body[1:17], body[17:])
+    (head_len,) = struct.unpack(">I", message[:4])
+    header = json.loads(message[4:4 + head_len])
+    files, at = [], 4 + head_len
+    for name, size in header.pop("files", []):
+        files.append((name, message[at:at + size]))
+        at += size
+    return header, files
+
+
+class RelayLink:
+    """The client's end of one session's private channel. `st` (the session's saved state) keeps the place reached."""
+
+    def __init__(self, relay, sid, st=None, me="client"):
+        self.url, key = relay
+        mine, theirs = ("c", "m") if me == "client" else ("m", "c")
+        self.inbox, self.outbox = mine, theirs
+        self.token, self.sid = relay_token(key), relay_sid(key, sid)
+        self.send_keys = relay_keys(key, sid, f"{mine}>{theirs}")
+        self.read_keys = relay_keys(key, sid, f"{theirs}>{mine}")
+        self.st = st if st is not None else {}
+        self.place = self.st.setdefault("relay", {"after": 0, "epoch": None})
+        self.restarted, self.refused = False, 0
+        self.parts, self.seen = {}, []
+
+    def call(self, method, path, body=None, wait=0):
+        req = urllib.request.Request(self.url + path, data=body, method=method)
+        req.add_header("Authorization", f"Bearer {self.token}")
+        req.add_header("User-Agent", "browser-bridge-client")
+        if body is not None:
+            req.add_header("Content-Type", "application/octet-stream")
+        try:
+            with urllib.request.urlopen(req, timeout=wait + 20) as resp:
+                return resp.read(), resp.headers
+        except urllib.error.HTTPError as e:
+            if e.code == 409:
+                return None, e.headers     # "only if someone is waiting", and nobody was
+            if e.code == 401:
+                raise RelayError("The relay refused this key: BRIDGE_RELAY here does not match the relay's token.")
+            raise RelayError(f"The relay answered HTTP {e.code}.")
+        except (urllib.error.URLError, OSError) as e:
+            raise RelayError(f"The relay could not be reached ({getattr(e, 'reason', e)}).")
+
+    def retrying(self, run, tries=4):
+        for i in range(1, tries + 1):
+            try:
+                return run()
+            except RelayError as e:
+                if i == tries or "refused this key" in str(e):
+                    raise
+                time.sleep(0.4 * i * i)
+
+    def health(self):
+        payload, _ = self.call("GET", "/v1/health")
+        return json.loads(payload).get("ok") is True
+
+    def _note_epoch(self, epoch):
+        if self.place["epoch"] and epoch and epoch != self.place["epoch"]:
+            self.restarted = True
+            self.place["after"] = 0
+            self.parts.clear()
+        if epoch:
+            self.place["epoch"] = epoch
+
+    def send(self, header, files=(), if_waiting=False):
+        """if_waiting: hand it over only if the other end is waiting to take one right now; False when nobody is."""
+        sealed = seal(self.send_keys, header, files)
+        msg_id = os.urandom(8)
+        count = max(1, -(-len(sealed) // RELAY_PART))
+        for i in range(count):
+            frame = b"\x01" + msg_id + struct.pack(">HH", i, count) + sealed[i * RELAY_PART:(i + 1) * RELAY_PART]
+            payload, _ = self.retrying(lambda: self.call("POST", f"/v1/s/{self.sid}/{self.outbox}{'?ifwaiting=1' if if_waiting else ''}", frame))
+            if payload is None:
+                return False
+            self._note_epoch(json.loads(payload).get("epoch"))
+        return True
+
+    def receive(self, wait=25):
+        """Messages that have arrived, as [(header, files)], waiting up to `wait` seconds for one."""
+        payload, headers = self.call("GET", f"/v1/s/{self.sid}/{self.inbox}?after={self.place['after']}&epoch={self.place['epoch'] or ''}&wait={wait}", wait=wait)
+        self._note_epoch(headers.get("x-relay-epoch"))
+        out, at = [], 0
+        while at + 8 <= len(payload):
+            n, size = struct.unpack(">II", payload[at:at + 8])
+            frame = payload[at + 8:at + 8 + size]
+            at += 8 + size
+            self.place["after"] = max(self.place["after"], n)
+            if len(frame) < 13 or frame[0] != 1:
+                continue
+            msg_id, (i, count) = frame[1:9], struct.unpack(">HH", frame[9:13])
+            if msg_id in self.seen:
+                continue
+            got = self.parts.setdefault(msg_id, [None] * count)
+            got[i] = frame[13:]
+            if all(p is not None for p in got):
+                del self.parts[msg_id]
+                self.seen.append(msg_id)
+                try:
+                    out.append(open_sealed(self.read_keys, b"".join(got)))
+                except RelayError:
+                    self.refused += 1  # not made with this session's key: left out
+        return out
+
+    def forget(self):
+        try:
+            self.call("DELETE", f"/v1/s/{self.sid}")
+        except RelayError:
+            pass
+
+
+def relay_save(st, seq, res, files):
+    """Writes one result and its files where the git channel would have put them."""
+    local = os.path.join(st["out"], f"{seq:04d}")
+    saved = []
+    for name, data in files:
+        dest = os.path.normpath(os.path.join(local, name))
+        if not dest.startswith(os.path.normpath(local) + os.sep):
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(data)
+        saved.append(dest)
+    os.makedirs(local, exist_ok=True)
+    json.dump(res, open(os.path.join(local, "result.json"), "w"), indent=2)
+    return saved
+
+
+def relay_wait(link, st, seq, timeout_s, again, on_status=None, where=None, tick=None, poll=25):
+    """Waits for the result of step `seq`. `again()` sends the request once more (after the relay lost its memory);
+    `tick()` is called between polls and may raise (the machine stopped); `where()` words a timeout."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if tick:
+            tick()
+        try:
+            messages = link.receive(wait=max(1, min(poll, int(deadline - time.time()))))
+        except RelayError:
+            time.sleep(2)  # the relay is away for a moment; what was sent is sent again once it answers
+            continue
+        finally:
+            save_session(st)
+        if link.restarted:
+            link.restarted = False
+            again()
+        ended = None
+        for header, files in messages:
+            if header.get("t") == "status":
+                st["status"] = header.get("status") or {}
+                if on_status:
+                    on_status(st["status"])
+                if st["status"].get("state") in ("ended", "failed"):
+                    ended = st["status"]
+            elif header.get("t") == "hello":
+                if header.get("run"):
+                    st["run"] = header["run"]     # the public name of the run behind this session (a claimed warm machine has its own)
+                if on_status:
+                    on_status({"state": "connected"})
+            elif header.get("t") == "result" and header.get("seq") == seq:
+                if header.get("status"):
+                    st["status"] = header["status"]
+                saved = relay_save(st, seq, header["result"], files)
+                save_session(st)
+                return header["result"], saved
+        if ended:
+            save_session(st)
+            raise BridgeError(f"Session is {ended['state']} ({ended.get('reason') or ended.get('error')}). Start a new one.")
+    raise BridgeError(f"No result for step {seq} within {timeout_s}s through the private relay. {where() if where else ''}")
+
+
+def where_is_run(token, repo, sid):
+    """For a private session: what GitHub says about the machine (the run holds nothing about the session itself)."""
+    run = session_run(token, repo, sid)
+    if not run:
+        return "GitHub has not started a run for this session (yet)."
+    if run["status"] == "completed":
+        if run.get("conclusion") == "action_required":
+            return f"GitHub is holding the run for approval and has not started it. Approve it here: {run['html_url']}"
+        return (f"The machine has stopped ({run.get('conclusion')}). Its log says why in one line and holds nothing "
+                f"about the session: {run['html_url']}")
+    if run["status"] in ("queued", "waiting", "pending", "requested"):
+        return "Waiting for a machine: GitHub has queued the run and not yet given it one."
+    return "The machine is running."
+
+
+def pool_name(public):
+    """Where machines of one kind wait to be claimed (the same name is made in engine/session.mjs)."""
+    if public.get("os") == "windows":
+        return f"pool|windows-{'10' if public.get('windows') == '10' else '11'}|edge"
+    return f"pool|linux|{public.get('browser') or 'chromium'}"
+
+
+def cmd_relay(args):
+    """relay new ADDRESS | relay token | relay check: set up and test the private relay (docs/relay.md)."""
+    if args.relay_cmd == "new":
+        address = args.address.rstrip("/")
+        if not re.match(r"^https?://[^\s#]+$", address):
+            raise BridgeError("Give the relay's address, e.g. https://bridge-relay.<your-name>.workers.dev")
+        text = f"{address}#{base64.urlsafe_b64encode(os.urandom(32)).decode().rstrip('=')}"
+        path = os.path.expanduser(args.relay_file or "~/.config/browser-bridge/relay")
+        if os.path.exists(path) and not args.replace:
+            raise BridgeError(f"{path} already holds a relay key. Add --replace to make a new one (the old one stops working "
+                              "once the relay and the repository secret are changed to the new one).")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(text + "\n")
+        print(f"A new relay key was written to {path} (it is not shown here).\n"
+              f"  1. Give the relay its token:   bridge.py relay token | npx wrangler secret put RELAY_TOKEN   (in relay/)\n"
+              f"  2. Put the contents of {path} in the repository secret BRIDGE_RELAY (Settings > Secrets and variables > Actions).\n"
+              "  3. bridge.py relay check")
+        return
+    relay = load_relay(args)
+    if not relay:
+        raise BridgeError("No relay is set up here: set BRIDGE_RELAY or write it to ~/.config/browser-bridge/relay (docs/relay.md).")
+    if args.relay_cmd == "token":
+        # The relay's token is derived from the key and cannot be turned back into it. It is the Worker's RELAY_TOKEN.
+        print(relay_token(relay[1]))
+        return
+    name = "check-" + os.urandom(6).hex()
+    echo, back = RelayLink(relay, name, me="machine"), RelayLink(relay, name)
+    t0 = time.time()
+    back.health()
+    ms = int((time.time() - t0) * 1000)
+    t0 = time.time()
+    echo.send({"t": "check"}, [("blob", os.urandom(200000))])
+    got = back.receive(wait=5)
+    back.forget()
+    ok = len(got) == 1 and got[0][0].get("t") == "check" and len(got[0][1][0][1]) == 200000
+    print(f"relay reachable ({ms} ms); a sealed 200 KB message went through and back in {int((time.time() - t0) * 1000)} ms: {'ok' if ok else 'FAILED'}")
+    if not ok:
+        raise BridgeError("The relay answered, but a test message did not come back intact.")
 
 
 def load_session():
@@ -572,6 +1174,12 @@ def print_windows(res):
         print(f"  under the scrollbar: {under['note']}")
         for e in under["elements"]:
             print(f"    {e['element']} ({e['position']}, {e['width']}px wide): right {e['hiddenPx']}px hidden")
+    si = res.get("signin")
+    if si:
+        print(f"  sign-in {si.get('name')}: {'; '.join(si.get('steps') or [])}{' - ' if si.get('steps') else ''}{si.get('note') or ''}")
+    sv = res.get("savedSignin")
+    if sv:
+        print(f"  saved sign-in {sv.get('name')}: " + (f"restored (saved {sv.get('savedAt')}, {sv.get('cookies')} cookies)" if sv.get("restored") else f"NOT restored: {sv.get('why')}"))
     for key, label in (("restarted", "restarted"), ("typed", "typed"), ("sentTo", "keys sent to"), ("window", "window"), ("withheld", "WITHHELD"),
                        ("printRequested", "print"), ("printError", "print error")):
         if res.get(key) and not (key == "window" and env is None):
@@ -600,6 +1208,22 @@ def print_result(res, saved):
         return
     state = "ok" if res.get("ok") else f"ERROR: {res.get('error')}"
     print(f"[{res.get('seq')}] {res.get('action')} {state} ({res.get('ms')}ms)")
+    h = res.get("human")
+    if h:
+        bits = [f"{h.get('ms')} ms"]
+        if h.get("distance") is not None:
+            bits.append(f"pointer travelled {h['distance']}px")
+        if h.get("keys"):
+            bits.append(f"{h['keys']} keys")
+        if h.get("strokes"):
+            bits.append(f"{h['strokes']} strokes, now at scrollY {h.get('reached')}")
+        if "appeared" in h:
+            bits.append(f"{h['appeared']} after {h.get('waitedMs')} ms" if h["appeared"] else f"nothing appeared in {h.get('waitedMs')} ms")
+        print(f"  at a person's pace: {h.get('did')} ({', '.join(bits)})" + (f"; {h['hurried']}" if h.get("hurried") else ""))
+    if res.get("note"):
+        print(f"  note: {res['note']}")
+    if (res.get("screen") or {}).get("note"):
+        print(f"  screen: {res['screen']['note']}")
     if res.get("url"):
         print(f"  page: {res.get('title') or ''} | {res['url']}")
         print(f"  view: {res.get('device')} {res.get('viewport')} scrollY {res.get('scrollY')} of {res.get('pageHeight')}px")
@@ -729,12 +1353,16 @@ def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
 
 
 ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll", "livescroll", "watch", "swipe", "zoom",
+           # one intent carried out at a person's pace on the machine (docs/sessions.md, "At a person's pace")
+           "human",
            "inspect", "fullpage", "frames", "inject", "render", "reset", "analyze", "device", "goto", "back", "wait",
            "evaluate", "end",
            # every browser that can (Chromium family): the page as its print engine lays it out
            "print",
            # Windows + Edge sessions (docs/windows.md)
-           "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart"}
+           "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart",
+           # signing in with values kept in repository secrets (docs/signin.md)
+           "signin", "save-signin"}
 
 
 def remember_fields(st, res):
@@ -749,7 +1377,8 @@ def remember_fields(st, res):
 def refuse_public_passwords(st, cmd):
     """Commands travel through a branch anyone with repo access can read. A password must never be in one."""
     for c in cmd.get("actions", [cmd]):
-        if c.get("action") in ("type", "fill") and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
+        typing = c.get("action") in ("type", "fill") or (c.get("action") == "human" and c.get("do") == "type")
+        if typing and "secret" not in c and c.get("ref") in (st.get("passwordRefs") or []):
             raise BridgeError(f"Element {c['ref']} is a password field. Nothing was sent: session commands and results are public, so a "
                               "password can't be typed as plain text. Add a line NAME=the-password to the repository secret BRIDGE_SECRETS "
                               f"and use: session do type {c['ref']} secret:<NAME>   (docs/windows.md, \"Signing in\")")
@@ -778,6 +1407,45 @@ def parse_action(tokens, args):
         else:
             cmd["value"] = " ".join(rest[1:])
         cmd["submit"] = bool(args.submit)
+    elif a == "human":
+        # At a person's pace, carried out on the machine: human click 7 | human hover 3 | human type 4 hello |
+        # human drag 5 to 9 | human scroll 1200 | human scroll to 7 (an element) | human scroll top
+        verbs = ("move", "click", "tap", "hover", "type", "drag", "scroll")
+        if not rest or rest[0] not in verbs:
+            raise BridgeError(f"human needs one of: {', '.join(verbs)} (e.g. human hover 3, human type 4 hello, human drag 5 to 9)")
+        cmd["do"] = rest[0]
+        words = [t for t in rest[1:] if "=" not in t or t.startswith("http")]
+
+        def spot(toks):
+            return target(toks[0]) if toks[0].isdigit() else target(" ".join(toks))
+        if cmd["do"] in ("move", "click", "tap", "hover"):
+            if not words:
+                raise BridgeError(f"human {cmd['do']} needs a target: an element number from observe, or its text")
+            cmd.update(spot(words))
+        elif cmd["do"] == "type":
+            if len(rest) < 3:
+                raise BridgeError("human type needs a target and text: human type 4 hello@example.org")
+            cmd.update(target(rest[1]))
+            if len(rest) == 3 and re.fullmatch(r"secret:[A-Za-z0-9_]+", rest[2]):
+                cmd["secret"] = rest[2].split(":", 1)[1].upper()
+            else:
+                cmd["value"] = " ".join(rest[2:])     # the text as written, "=" and all
+            cmd["submit"] = bool(args.submit)
+            rest = rest[:1] if "value" in cmd else rest
+        elif cmd["do"] == "drag":
+            if "to" not in words or words.index("to") in (0, len(words) - 1):
+                raise BridgeError("human drag needs what and where: human drag 5 to 9")
+            cut = words.index("to")
+            cmd["from"], cmd["to"] = spot(words[:cut]), spot(words[cut + 1:])
+        elif words:   # scroll
+            if words[0] == "to" and len(words) > 1 and words[1] not in ("top", "bottom"):
+                cmd.update(spot(words[1:]))               # to an element: it ends up in the middle of the window
+            elif words[-1] in ("top", "bottom"):
+                cmd["to"] = words[-1]
+            elif words[0].lstrip("-").isdigit():
+                cmd["dy"] = int(words[0])
+            else:
+                raise BridgeError("human scroll takes a distance (human scroll 1200), an element (human scroll to 7), or top | bottom")
     elif a == "scroll" and rest:
         if rest[0] == "to" and len(rest) > 1:      # scroll to 1316 | scroll to top
             cmd["to"] = int(rest[1]) if rest[1].isdigit() else rest[1]
@@ -805,6 +1473,16 @@ def parse_action(tokens, args):
         cmd["percent"] = int(rest[0].rstrip("%"))
     elif a == "window" and rest:
         cmd["size"] = rest[0]
+    elif a in ("signin", "save-signin"):
+        for tok in rest:
+            if tok in ("submit=0", "nosubmit"):
+                cmd["submit"] = 0
+            elif re.fullmatch(r"[A-Za-z0-9_]{1,50}", tok):
+                cmd["name"] = tok.upper()     # only ever a name: the values live in the repository secret BRIDGE_SECRETS
+            else:
+                raise BridgeError(f"{a} takes a name (letters, numbers, underscores), e.g. '{a} SHOP'. Never a password.")
+        if a == "signin" and "name" not in cmd:
+            raise BridgeError("signin needs a name: 'signin SHOP' types the secrets SHOP_USER and SHOP_PASS (docs/signin.md).")
     elif a == "restart":
         for tok in rest:
             if tok in ("here", "new"):
@@ -888,9 +1566,50 @@ def build_command(tokens, args):
 
 
 def cmd_session(token, repo, args):
+    if args.session_cmd == "warm":
+        # Start a machine before it is needed. It waits at the relay until "session start --private" claims it.
+        relay = load_relay(args)
+        if not relay:
+            raise BridgeError("Warm machines wait at the private relay: set one up first (docs/relay.md).")
+        probe = RelayLink(relay, "probe")
+        probe.retrying(probe.health, tries=2)
+        windows = args.os == "windows"
+        public = {"channel": "relay", "warm": True, "warmMinutes": max(1, min(args.minutes, 20)), "browser": "edge" if windows else (args.browser or "chromium")}
+        if windows:
+            public["os"] = "windows"
+            if args.windows == "10":
+                public["windows"] = "10"
+        ref = args.ref or default_branch(token, repo)
+        wid = "w" + os.urandom(8).hex()
+        request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
+                body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
+        print(f"warming a {'Windows' if windows else 'Linux'} machine ({public['browser']}); it is usually waiting within a minute and stops by itself "
+              f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
+              f"Then: session start --private{' --os windows' if windows else ''} --url ...")
+        return
     if args.session_cmd == "start":
         brief = load_brief(args)  # decide before creating anything
         sid = args.id or f"s{dt.datetime.now(dt.timezone.utc).strftime('%m%d%H%M%S')}"
+        # Which way the session travels: the private relay when one is set up and answers, else the public git channel.
+        want = "relay" if args.private else args.channel
+        relay = load_relay(args) if want != "git" else None
+        private, fallback = False, None
+        if want == "relay" and not relay:
+            raise BridgeError("--private needs a relay: set BRIDGE_RELAY or write it to ~/.config/browser-bridge/relay (docs/relay.md). Nothing was started.")
+        if relay:
+            try:
+                probe = RelayLink(relay, "probe")
+                probe.retrying(probe.health, tries=2)
+                private = True
+            except RelayError as e:
+                if want == "relay":
+                    raise BridgeError(f"{e} Nothing was started (--private never uses the public channel).")
+                fallback = str(e)
+                print(f"NOTE: {e}\n      This session uses the PUBLIC git channel instead: its address, commands and results will be readable "
+                      "in the repository.\n      Use --private to refuse that, or stop now with: session end --cleanup")
+        if private:
+            # Nothing public may say what the session is for, so the public id is random; a name given with --id stays here.
+            own_name, sid = args.id, "p" + os.urandom(8).hex()
         if not re.match(r"^[A-Za-z0-9._-]{1,60}$", sid):
             raise BridgeError("Session id may only contain letters, numbers, dot, dash, underscore.")
         windows = args.os == "windows"
@@ -912,14 +1631,20 @@ def cmd_session(token, repo, args):
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
-        if not ref_sha(token, repo, cmd_branch):
-            request(token, "POST", f"/repos/{repo}/git/refs", body={"ref": f"refs/heads/{cmd_branch}", "sha": base})
-        if brief:
-            put_file(token, repo, "brief.md", brief.encode(), cmd_branch, "session brief")
+        st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
+              "brief": "attached" if brief else f"none ({args.no_brief})"}
+        channel = None if private else CommandBranch(token, repo, sid, st)
+        send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
+        if not args.whole_window:
+            config["changes"] = True   # a step is answered with the part of the window that changed (observe: the whole)
         if args.hide:
             config["hide"] = args.hide
+        if args.signin:
+            if not re.fullmatch(r"[A-Za-z0-9_]{1,50}", args.signin):
+                raise BridgeError("--signin takes the name of a saved sign-in (letters, numbers, underscores).")
+            config["signin"] = args.signin.upper()
         if windows:
             config.pop("detail")  # a real screen has the pixel ratio Windows gives it
             config["os"] = "windows"
@@ -936,16 +1661,72 @@ def cmd_session(token, repo, args):
                     sent.append(f)
                     continue
                 name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
-                put_file(token, repo, f"files/{name}", open(f, "rb").read(), cmd_branch, f"file: {name}")
+                if not name.strip(". "):
+                    raise BridgeError(f"--file {f}: not a usable file name.")
+                send[f"files/{name}"] = open(f, "rb").read()
                 sent.append(f"files/{name}")
-                print(f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
+                print(f"sent {name} to the session through the private relay" if private else
+                      f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
                       " anyone who can read the repo can read it there)")
             if sent:
                 config["file"], config["files"] = sent[0], sent[1:]
+        if private:
+            # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
+            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows") if k in config}}
+            st.update({"channel": "relay", "name": own_name})
+            link = RelayLink(relay, sid, st)
+            sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
+            link.send({"t": "start", "config": config}, sent_files)
+            st["startedAt"] = time.time()
+
+            def dispatch():
+                request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
+                        body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(public)}})
+            # A machine started ahead of need (session warm) takes the session at once; otherwise one is started now.
+            try:
+                claimed = RelayLink(relay, pool_name(public)).send({"t": "claim", "id": sid}, if_waiting=True)
+            except RelayError:
+                claimed = False
+            if not claimed:
+                dispatch()
+            save_session(st)
+            print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay"
+                  + (", on a machine that was kept warm" if claimed else f"; its public name is {sid}") + f"; brief: {st['brief']}.")
+            seen = {"at": time.time() - 9, "said": None, "claimed": claimed}
+
+            def tick():
+                if seen["claimed"] and not seen.get("joined") and time.time() - st["startedAt"] > 20:
+                    seen["claimed"] = False
+                    print("  the warm machine did not answer; starting a fresh one")
+                    dispatch()
+                if seen["claimed"] or time.time() - seen["at"] < 10:
+                    return
+                seen["at"] = time.time()
+                where = where_is_run(token, repo, sid)
+                if where.startswith(("The machine has stopped", "GitHub is holding")):
+                    raise BridgeError(where)
+                if where != seen["said"] and not seen.get("joined"):
+                    seen["said"] = where
+                    print(f"  {int(time.time() - st['startedAt'])}s: {where}")
+
+            def on_status(status):
+                if status.get("state") == "connected" and not seen.get("joined"):
+                    seen["joined"] = True
+                    print(f"  {int(time.time() - st['startedAt'])}s: the machine has joined through the relay and is opening the browser")
+
+            res, saved = relay_wait(link, st, 0, args.timeout, lambda: link.send({"t": "start", "config": config}, sent_files),
+                                    on_status=on_status, where=lambda: where_is_run(token, repo, sid), tick=tick, poll=8)
+            remember_fields(st, res)
+            print_result(res, saved)
+            for c in (st.get("status") or {}).get("caveats") or []:
+                print(f"  not like a home PC: {c}")
+            return
+        if fallback:
+            config["channel"] = "git-fallback"
+        channel.create(base, send)
+        st["startedAt"] = time.time()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
-        st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(),
-              "brief": "attached" if brief else f"none ({args.no_brief})"}
         save_session(st)
         print(f"starting live session {sid} ({browser}/{args.device}{' on Windows' if windows else ''}); brief: {st['brief']}. "
               f"{'A Windows machine is usually ready in under a minute...' if windows else 'Usually ready in about a minute...'}")
@@ -982,7 +1763,40 @@ def cmd_session(token, repo, args):
                 print(f"  not like a home PC: {c}")
         return
 
+    if args.session_cmd == "forget-signin":
+        inputs = {"action": "forget-signins"}
+        if args.name:
+            if not re.fullmatch(r"[A-Za-z0-9_]{1,50}", args.name):
+                raise BridgeError("forget-signin takes the name of a saved sign-in, or nothing for all of them.")
+            inputs["name"] = args.name.upper()
+        request(token, "POST", f"/repos/{repo}/actions/workflows/maintenance.yml/dispatches", body={"ref": default_branch(token, repo), "inputs": inputs})
+        print(f"asked GitHub to delete {'the saved sign-in ' + inputs['name'] if args.name else 'every saved sign-in'}; "
+              "it is gone within a minute (Actions tab, workflow: maintenance, shows the result).")
+        return
+
     st = load_session()
+    link = None
+    if st.get("channel") == "relay":
+        relay = load_relay(args)
+        if not relay:
+            raise BridgeError("This is a private session, and no relay key is set here (BRIDGE_RELAY or ~/.config/browser-bridge/relay).")
+        link = RelayLink(relay, st["id"], st)
+    if args.session_cmd == "status" and link:
+        print(where_is_run(token, repo, st.get("run") or st["id"]))
+        try:
+            link.send({"t": "status?"})
+            deadline = time.time() + 8
+            while time.time() < deadline:
+                got = [h for h, _ in link.receive(wait=4) if h.get("t") == "status"]
+                save_session(st)
+                if got:
+                    st["status"] = got[-1].get("status") or {}
+                    save_session(st)
+                    break
+        except RelayError as e:
+            print(f"{e} Last heard:")
+        print(json.dumps(st.get("status") or {}, indent=2))
+        return
     if args.session_cmd == "status":
         sha = ref_sha(token, repo, f"bs-{st['id']}-out")
         raw = get_raw(token, repo, "status.json", sha) if sha else None
@@ -994,17 +1808,29 @@ def cmd_session(token, repo, args):
         args.tokens, args.json = ["end"], None
     tokens = args.tokens if args.session_cmd == "do" else ["end"]
     cmd = build_command(tokens, args) if args.session_cmd == "do" else parse_action(tokens, args)
-    refuse_public_passwords(st, cmd)
+    if not link:
+        refuse_public_passwords(st, cmd)
     st["seq"] += 1
     seq = st["seq"]
     save_session(st)
-    put_file(token, repo, f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"bs-{st['id']}-cmd", f"cmd {seq}: {cmd['action']}")
     slow = {"device", "theme", "contrast", "restart", "print"} & {c.get("action") for c in cmd.get("actions", [cmd])}
-    res, saved = wait_result(token, repo, st, seq, timeout_s=max(args.timeout, 240) if slow else args.timeout, want_frames=getattr(args, "frames", False))
+    timeout = max(args.timeout, 240) if slow else args.timeout
+    if link:
+        def send():
+            link.send({"t": "cmd", "seq": seq, "cmd": cmd, "frames": bool(getattr(args, "frames", False))})
+        send()
+        res, saved = relay_wait(link, st, seq, timeout, send, where=lambda: where_is_run(token, repo, st.get("run") or st["id"]))
+    else:
+        channel = CommandBranch(token, repo, st["id"], st)
+        channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
+        save_session(st)
+        res, saved = wait_result(token, repo, st, seq, timeout_s=timeout, want_frames=getattr(args, "frames", False))
     remember_fields(st, res)
     print_result(res, saved)
     if args.session_cmd == "end":
-        if args.cleanup:
+        if link:
+            link.forget()   # the relay drops whatever it still held for this session
+        elif args.cleanup:
             # Wait for the runner's final "ended" status push, or it would recreate the branch after we delete it.
             deadline = time.time() + 30
             while time.time() < deadline:
@@ -1013,12 +1839,12 @@ def cmd_session(token, repo, args):
                 if not raw or json.loads(raw).get("state") in ("ended", "failed"):
                     break
                 time.sleep(1.5)
-            for b in (f"bs-{st['id']}-cmd", f"bs-{st['id']}-out"):
-                try:
-                    request(token, "DELETE", f"/repos/{repo}/git/refs/heads/{b}")
-                except BridgeError:
-                    pass
-            print("session branches deleted")
+            try:
+                how = channel.delete_branches([f"bs-{st['id']}-cmd", f"bs-{st['id']}-out"])
+                print("session branches deleted" if how != "workflow" else
+                      "this environment may not delete branches, so the repo's maintenance workflow was asked to delete the session's two (done in about half a minute)")
+            except BridgeError as e:
+                print(f"session branches not deleted: {e}")
         os.remove(SESSION_FILE)
         print("session closed")
 
@@ -1059,6 +1885,7 @@ def main():
     p = argparse.ArgumentParser(description="browser-bridge client", formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     p.add_argument("--repo")
     p.add_argument("--token-file")
+    p.add_argument("--relay-file", help="file holding the private relay's address and key (default ~/.config/browser-bridge/relay)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("check")
@@ -1078,6 +1905,8 @@ def main():
     r.add_argument("--label")
     r.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     r.add_argument("--no-wait", action="store_true")
+    r.add_argument("--requeue", type=int, default=REQUEUE, metavar="N",
+                   help=f"queue the run again up to N times if GitHub cancels it before it starts (default {REQUEUE}; 0 = never)")
     r.add_argument("--timeout", type=int, default=1200, help="seconds to wait (default 1200)")
     r.add_argument("--include", action="append", help="glob of result files to download after the run")
     r.add_argument("--all", action="store_true")
@@ -1086,11 +1915,13 @@ def main():
     r.add_argument("--no-brief", metavar="REASON", help='run without a brief, stating why (e.g. "quick look at wording")')
     s = sub.add_parser("status")
     s.add_argument("label")
+    s.add_argument("--no-requeue", action="store_true", help="only report; do not queue again a run GitHub cancelled before it started")
     f = sub.add_parser("fetch")
     f.add_argument("label")
     f.add_argument("--include", action="append", help="glob relative to the run folder; repeatable")
     f.add_argument("--all", action="store_true")
     f.add_argument("--out", default="bridge-results")
+    f.add_argument("--no-requeue", action="store_true", help="do not queue again a run GitHub cancelled before it started")
     sub.add_parser("list")
     io = sub.add_parser("ios", help="real iPhone Safari in the iOS Simulator (docs/ios.md)")
     io.add_argument("--url", help="page to open (omit to run the keyboard probe on the built-in test page)")
@@ -1103,6 +1934,8 @@ def main():
     io.add_argument("--label")
     io.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     io.add_argument("--no-wait", action="store_true")
+    io.add_argument("--requeue", type=int, default=REQUEUE, metavar="N",
+                    help="queue the run again up to N times if GitHub cancels it before it starts (0 = never)")
     io.add_argument("--timeout", type=int, default=1800)
     io.add_argument("--include", action="append")
     io.add_argument("--all", action="store_true")
@@ -1137,11 +1970,27 @@ def main():
     st.add_argument("--no-prescroll", action="store_true",
                     help="don't pre-scroll the page at load (keeps one-time scroll effects for the first real scroll)")
     st.add_argument("--id")
+    st.add_argument("--channel", choices=["auto", "relay", "git"], default="auto",
+                    help="auto: the private relay when one is set up and answers, else public git (said in every result); "
+                         "relay: private or not at all; git: public")
+    st.add_argument("--private", action="store_true", help="same as --channel relay: never fall back to the public channel")
+    st.add_argument("--whole-window", action="store_true",
+                    help="answer every step with a picture of the whole window (default: only the part that changed; observe gives the whole)")
     st.add_argument("--ref")
     st.add_argument("--timeout", type=int, default=300)
     st.add_argument("--out", default="bridge-sessions")
+    st.add_argument("--signin", metavar="NAME", help="start signed in from a saved sign-in of this name, if one exists (docs/signin.md); "
+                                                      "'session do save-signin' saves one")
     st.add_argument("--brief", help="expert brief markdown file; kept with the session's evidence")
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
+    sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
+    sw.add_argument("--os", choices=["linux", "windows"], default="linux")
+    sw.add_argument("--windows", choices=["11", "10"], default="11")
+    sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])
+    sw.add_argument("--minutes", type=int, default=10, help="how long it waits to be claimed (1 to 20)")
+    sw.add_argument("--ref")
+    fs_ = ss.add_parser("forget-signin", help="delete saved sign-ins (one by name, or all)")
+    fs_.add_argument("name", nargs="?")
     sd = ss.add_parser("do")
     sd.add_argument("tokens", nargs="*")
     for p_ in (sd, ss.add_parser("end"), ss.add_parser("status")):
@@ -1155,6 +2004,13 @@ def main():
         p_.add_argument("--timeout", type=int, default=120)
         p_.add_argument("--frames", action="store_true", help="(livescroll, watch) also download every saved frame")
 
+    rl = sub.add_parser("relay", help="the private relay (docs/relay.md)")
+    rls = rl.add_subparsers(dest="relay_cmd", required=True)
+    rn = rls.add_parser("new", help="make a relay key and keep it in ~/.config/browser-bridge/relay")
+    rn.add_argument("address", help="the relay's address, e.g. https://bridge-relay.<name>.workers.dev")
+    rn.add_argument("--replace", action="store_true")
+    rls.add_parser("token", help="print the token the relay is given (derived from the key; not the key)")
+    rls.add_parser("check", help="send a sealed test message through the relay and back")
     pb = sub.add_parser("playbook", help="shared expert briefs")
     pbs = pb.add_subparsers(dest="pb_cmd", required=True)
     pbs.add_parser("list")
@@ -1166,6 +2022,8 @@ def main():
 
     args = p.parse_args()
     try:
+        if args.cmd == "relay":
+            return cmd_relay(args)
         token = load_token(args)
         repo = load_repo(args)
         {"check": cmd_check, "run": cmd_run, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,

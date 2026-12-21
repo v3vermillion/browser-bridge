@@ -341,9 +341,17 @@ export class WindowsPC {
 }
 
 // Where a file lands when it is opened "from the desktop": the user's Documents folder on Windows.
-export function localFolder(name = 'browser-bridge') {
-  const safe = String(name).replace(/[^A-Za-z0-9 ._()-]/g, '').trim() || 'browser-bridge';
-  return onWindows ? path.join(process.env.USERPROFILE || os.homedir(), 'Documents', safe) : path.join(os.tmpdir(), 'bridge-files', safe);
+// The folder is emptied before the session's files are put in it, so it must be a folder of its own directly
+// inside Documents: never Documents itself (".") or what holds it (".."), which is what a name made of dots means.
+export function localFolder(name = 'browser-bridge', base = onWindows ? path.join(process.env.USERPROFILE || os.homedir(), 'Documents') : path.join(os.tmpdir(), 'bridge-files')) {
+  const cleaned = String(name ?? '').replace(/[^A-Za-z0-9 ._()-]/g, '').trim();
+  if (cleaned && /^[. ]+$/.test(cleaned)) throw new Error(`"${cleaned}" is not a folder name (a name made only of dots means the folder above). Give "folder" a plain name.`);
+  // Windows ignores dots and spaces at the end of a name, and keeps a few names for devices.
+  const safe = cleaned.replace(/[. ]+$/, '') || 'browser-bridge';
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(safe)) throw new Error(`"${safe}" is a name Windows keeps for a device. Give "folder" another name.`);
+  const root = path.resolve(base), full = path.resolve(root, safe);
+  if (path.dirname(full) !== root || full === root) throw new Error(`The folder "${safe}" would not be directly inside ${root}; not used.`);
+  return full;
 }
 
 // Windows + Edge is one mode of the shared device-and-conditions base.

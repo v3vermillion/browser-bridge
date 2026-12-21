@@ -27,6 +27,7 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `hover N` | Hover (menus, hover states). |
 | `type N some text [--submit]` | Fill a field (writes are blocked: nothing is actually sent). |
 | `press Enter` | Keyboard key. |
+| `human click N` / `hover N` / `type N text` / `drag N to M` / `scroll 1200` / `move N` | The same intent carried out at a person's pace on the machine: see "At a person's pace" below. |
 | `scroll [px\|top\|bottom\|N]` / `scroll to 1316` | `scroll 600` scrolls *by* 600px with the wheel; `scroll to 1316`, `scroll top`, `scroll bottom` jump to an exact position (instantly, even on smooth-scrolling sites); `scroll N` brings element N into view. |
 | `watch [load\|ACTION] [3s] [slowmo=0.25] [reduced=1]` | Record motion without scrolling: a page load, the page holding still (carousels, loops), or what one action does (`watch hover 7`, `watch tap "Menu"`, `watch press Escape`). Returns `filmstrip.jpg` (the frames where the picture changed, cropped to what moved, with timestamps) and the animations the browser itself reports (element, properties, duration, delay, easing, repeats). See "Motion" below. |
 | `livescroll [bottom\|to Y\|distance] [fresh=1] [mode=touch\|wheel] [speed=900]` | Continuous scroll with real input while recording frames (Chromium streams them as it paints) plus motion metrics: frame timing, elements jumping on their own (layout shifts), scroll position snapping back, long tasks. Returns `sheet.jpg` (contact sheet) and `motion.json`; add `--frames` to download all frames. See "Motion" below. |
@@ -53,8 +54,54 @@ Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dar
 
 `type N secret:NAME` types a value stored in the repository secret `BRIDGE_SECRETS` (a line `NAME=value`) without it appearing in the command or any
 result. Plain text is refused in password fields: commands and results are readable by anyone who can read the repo.
+`signin NAME` types `NAME_USER` and `NAME_PASS` into the page's sign-in form and sends it; `save-signin` keeps the
+sign-in (encrypted) for later sessions started with `--signin NAME`. See [signin.md](signin.md).
 
 Full control: `session do --json '{"action":"swipe","direction":"left","ref":4,"distance":300}'`.
+
+## At a person's pace
+
+`click`, `hover`, `type` and `scroll` do their job in an instant: the pointer jumps, the text is simply there, the
+page is at its new position. A person is slower and smoother than that, and pages react to the difference: a menu
+that opens only after the pointer has rested on its button, and closes when the pointer leaves the path to it; a
+field that validates while you type; drag and drop; things that load as they scroll into view.
+
+That timing cannot be steered step by step from far away, so one command states the intent and the machine
+carries it out itself, with the timing of a hand:
+
+```bash
+python3 bridge.py session do human hover 3                 # travel to it and stay until something appears; says how long that took
+python3 bridge.py session do human hover 3 until=.submenu  # ...or until that element shows (timeoutMs=5000 to wait longer)
+python3 bridge.py session do human click "Chairs"          # goes on from where the pointer is: into the open menu
+python3 bridge.py session do human type 4 Dear team, see you at ten.     # click into the field, then key by key
+python3 bridge.py session do human drag 5 to 9             # press, carry, hold over the target, release
+python3 bridge.py session do human scroll 1800             # in strokes that tail off, with pauses between them
+python3 bridge.py session do human scroll to 12            # until element 12 is mid-window (also: top, bottom)
+python3 bridge.py session do "human hover 3" "human click Chairs"   # several in one command: no pause for a round trip between them
+```
+
+| | What the page receives |
+|---|---|
+| `move`, and the approach of every other one | The pointer travelling a slightly bowed path, speeding up and slowing down; longer for longer distances; a long move overshoots a little and comes back. It starts where the last one ended. |
+| `click` | Arrive, settle, press, hold about a tenth of a second, release. |
+| `hover` | Arrive and stay until something new is on show (a menu, tooltip, popover, expanded control, or simply more visible elements), at most 3 s. The result says what appeared and after how long, or that nothing did. |
+| `type` | A click into the field, then keys at about 50 words a minute with an uneven rhythm: longer after punctuation and spaces, the odd pause before a word. `wpm=80` sets the pace; `append=1` keeps what was there. Over 20 s worth of text is typed faster, and the result says so. `secret:NAME` works as with `type`. |
+| `drag` | Press on the first target, a short hold, a slower steadier path to the second, a pause over it, release. Works with pages that follow the mouse and with the browser's own drag and drop. |
+| `scroll` | Wheel movement in strokes of about half a window, each starting fast and tailing off, a pause between strokes. Stops at the ends of the page. |
+
+Every result has the end state (the usual screenshot and page facts) and a `human` part: what was done, how long
+it took, how far the pointer travelled. **Add `clip=1` when the motion matters**: the step is recorded as it
+happens and comes back with a filmstrip of what moved (the same recording as `watch`, so `--frames` gets every
+frame). `watch` also accepts a human action as the thing to record.
+
+What it is and is not:
+
+- It is real browser input (mouse, keyboard, wheel) with human timing, so the page's own handlers run as they
+  would for a person. On phones (`--device mobile`), scrolling by finger is `swipe`; `human scroll` uses the wheel.
+- A target that is off screen is brought into view first, in one jump. Use `human scroll to N` before it if the
+  way there matters.
+- It is not a disguise. It does not try to pass a site's bot checks, and should not be used to.
+- Plans are random within human ranges, so two runs differ slightly, as two people would.
 
 ## Motion
 
@@ -145,6 +192,48 @@ and WebGL effects can be judged only from frames.
 sit on its poster image. `watch` says so when it happens. To watch videos, start the session with
 `--browser chrome` (Google Chrome, preinstalled on GitHub's runners: same tools as Chromium, plus the codecs)
 or `--browser webkit`.
+
+## Only what changed
+
+A step that asked for nothing in particular (`tap`, `type`, `press`, `wait`...) is answered with a picture of
+**only the part of the window that changed** since the last picture: `changed.jpg`, with `screen.box` saying where
+it sits (`x, y, width, height`) and since which step. If the window looks the same, no picture is sent and the
+result says so. If more than half of it changed (a scroll, a new page), the whole window comes back as `shot.jpg`
+as before. `observe` always gives the whole window (and its numbered map); `full=1` on any step, or
+`session start --whole-window` for the whole session, does too.
+
+Text smoothing and compression noise do not count as change: a part counts when a few pixels in a small cell
+differ strongly, or the whole cell differs on average (`engine/imagediff.mjs`).
+
+## Private sessions
+
+Add `--private` to `session start` and nothing about the session is public: it travels through a relay, sealed,
+instead of through branches, and each step takes one to three seconds instead of four to ten. It needs the relay set up once
+(`docs/relay.md`). Without `--private` a session uses the relay when it can and the public channel otherwise;
+every result's conditions line ends with the channel it came through.
+
+## Where GitHub's API won't write branches (AI sandboxes)
+
+The client writes a session's command branch (`bs-<id>-cmd`) through GitHub's API. Some sandboxes let the
+API be read and workflows be started, but refuse branch writes ("Write access to this GitHub API path is not
+permitted through this proxy"). The client then makes the same commits with `git` and pushes them, and says
+so once: `GitHub's API would not write the session's branch from here; using git push instead.` Nothing else
+changes. It pushes through the checkout it is run from if that is a clone of the repo, otherwise straight to
+`https://github.com/OWNER/REPO.git`; the token is passed in the environment, never on a command line.
+`BRIDGE_BRANCH_WRITES=git` (or `api`) skips the first attempt; `BRIDGE_GIT_REMOTE` names another address.
+
+If the sandbox may not delete branches either, `session end --cleanup` asks the repo's `maintenance`
+workflow to delete that session's two branches. Measured from such a sandbox: a push takes about 2 seconds,
+and a round trip is the same 4-7 seconds as through the API.
+
+## Rules that protect what is published
+
+- `evaluate`, `render` and `inject` with `css` or `html` are refused once a secret has been typed in the
+  session, and a session that has run one of them will not type a secret (see [windows.md](windows.md),
+  "Signing in").
+- `goto` takes a web address, not `javascript:`.
+- A session's `file` is a web address or a file the client sent with it; never a path on the machine that
+  runs the browser.
 
 ## Several actions per round trip
 

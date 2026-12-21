@@ -93,7 +93,9 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 
 ## Reading results efficiently
 
-- Batch runs: read `summary.md` first; download only what you need with `fetch LABEL --include GLOB`
+- Batch runs can be dispatched several at once (`run ... --no-wait`, then `status LABEL` / `fetch LABEL`);
+  each has its own folder. `status` says in plain words whether a run is waiting, running, finished or
+  cancelled. Read `summary.md` first; download only what you need with `fetch LABEL --include GLOB`
   (`'*/tiles/*'` for readable detail, `'*/forms.json'`, `'*/a11y.json'`, `'*/styles.json'`, ...).
 - Sessions: each action returns a screenshot (and `observe` returns a numbered element map). Look at
   the images before making visual claims.
@@ -113,7 +115,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
   Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner.
 - No credentials in jobs or commands, ever: they are readable by anyone who can read the repo. If a review needs a
   sign-in, the user stores it as a line `NAME=value` in the repository secret `BRIDGE_SECRETS` and you type it by name:
-  `session do type 4 secret:NAME` (docs/windows.md, "Signing in"). Never ask the user to paste a password into the chat.
+  `session do signin NAME`, or `session do type 4 secret:NAME` for one field (docs/signin.md). Never ask the user to paste a password into the chat.
   Plain text is refused in password fields; if a result says pictures were withheld, the page was showing a secret.
 - Be a considerate visitor: no tight loops, no load testing. Close sessions when done (`session end`).
 - GitHub's terms allow Actions for developing and testing your own applications; that's this tool's
@@ -137,11 +139,20 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | `HTTP 403` | Token missing a permission (Actions: write; Contents: write for sessions/playbooks), or a rate limit. |
 | `HTTP 404` on check | Repo name wrong, token not granted this repo, or workflow file missing on the default branch. Note: GitHub answers **404, not 403**, when a fine-grained token lacks a permission or repo access, so check the token's repository list and permissions before concluding the repo is missing. |
 | Push refused: "Write access to repository not granted" | Token lacks Contents (and, for workflow files, Workflows) write on this repo. Tokens can be edited at github.com/settings/personal-access-tokens without changing their value. |
+| `using git push instead` when a session starts or acts | Not an error: your sandbox's proxy refuses branch writes through GitHub's API, so the client pushed with `git`. If that fails too it says both reasons; check `git` is installed and can reach github.com. |
+| `"evaluate" is refused ... a secret has been typed` | By design: a session that types a secret runs no script, CSS or HTML from a command, before or after. Use a second session without secrets for `evaluate`, `render`, `inject --css/--html`. |
+| Real personal or customer data on the page | Start the session with `--private` (`docs/relay.md`): nothing about it is then public. If that fails with "needs a relay" or "could not be reached", stop and tell the user; do not continue on the public channel. A NOTE saying a session "uses the PUBLIC git channel" means exactly that. |
 | `HTTP 422` on run/session | Actions disabled, or the workflow isn't on the branch used. |
 | Session never becomes ready | The client reports a failed session run with its link within ~15 s; otherwise check the repo's Actions tab (workflow "session") for a slow browser install or an unreachable URL. Unused sessions close themselves after the idle timeout. |
 | "Element N is not in the current map" | The page changed; `observe` again and use the new numbers. |
+| `CANCELLED by GitHub before it started` | GitHub dropped the run from a queue: it got no machine and produced nothing. `run` and `ios` say so and queue it again by themselves (up to twice; `--requeue N`); so do `status LABEL` and `fetch LABEL` for runs started with `--no-wait` (`--no-requeue` to only report). Batch runs don't wait on each other, so dispatch as many at once as you need. |
+| `CANCELLED while it was working` | Someone pressed Cancel in the Actions tab, or GitHub stopped the machine. Results may be missing or incomplete; it is not queued again. Run the same command again if still wanted. |
+| "Publish results" step failed: `Results for LABEL were NOT published` | The run worked but its folder could not be added to the results branch after 20 tries (the reason is in that line). Usually a permission: repo Settings -> Actions -> General -> Workflow permissions -> "Read and write". Run it again. |
 | Variant `status: error` in a batch run | Read `summary.md`; `error-state.jpg` shows what the browser saw. |
 | Page looks half-empty | Content appears on scroll or after a delay: `scroll`/`frames` in a session, or raise `waitMs`. |
+| A menu closes before you can use it, a field misbehaves only when typed into, drag and drop, content that loads on scroll | Do it at a person's pace: `session do human hover N`, then `human click "Item"`; `human type N text`; `human drag N to M`; `human scroll 1800`. Add `clip=1` to get a filmstrip of what moved (docs/sessions.md, "At a person's pace"). |
+| A step returned `changed.jpg` instead of `shot.jpg`, or no picture | By design: a step is answered with the part of the window that changed (its place is in `screen.box`), or nothing if the window looks the same. `session do observe` gives the whole window; `full=1` on a step does too. |
+| The user is about to want a (private) session | `session warm` (add `--os windows` if that is what they will want) starts the machine now; `session start --private` then takes it in seconds instead of about a minute. Only with the relay set up. |
 | Need to see an animation (on load, hover, menu, carousel) | `session do watch load`, `watch hover N`, `watch tap N`, or `watch 5s`; look at `filmstrip.jpg` and read the animation list. Screenshots from other actions finish animations instantly, so they never show one in progress. See docs/sessions.md "Motion". |
 | A video shows only its poster / doesn't play | Playwright's Chromium lacks H.264/MP4 codecs. Start the session with `--browser chrome` (or `webkit`). |
 | Suspected motion bug while scrolling (flicker, jumping, snap-back) | `session do livescroll bottom fresh=1 --frames`, then `perceive.py motion <folder>`; view flagged frames beside their predecessors. |
@@ -158,6 +169,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/job-spec.md` - batch job options and outputs
 - `docs/ios.md` - real iPhone Safari in the iOS Simulator (keyboard, address bar, notch, pickers)
 - Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
+- `docs/signin.md` - signing in by name from repository secrets; saved sign-ins
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

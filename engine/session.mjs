@@ -3,15 +3,21 @@
 // Keeps one browser open and executes commands as they arrive, so an AI can
 // look -> decide -> act in seconds instead of starting a new run each time.
 //
-// Channel (all through git, because that's what AI sandboxes can reach):
-//   commands: the client commits cmd/NNNN.json to branch  bs-<id>-cmd
-//   results:  this runner commits out/NNNN/* + status.json to branch bs-<id>-out
+// Channel: git by default (public, works everywhere), or the private relay when the client asks for it:
+//   git    commands: the client commits cmd/NNNN.json to branch  bs-<id>-cmd
+//          results:  this runner commits out/NNNN/* + status.json to branch bs-<id>-out
+//   relay  SESSION_CONFIG holds only { channel: "relay", os, windows, browser }; everything else (the address,
+//          options, files, commands, results) passes through the relay, sealed (channel.mjs), and this run's
+//          log says only that steps happened
 //
 // Env:
 //   SESSION_ID      unique id (letters, numbers, . _ -)
 //   SESSION_CONFIG  JSON: { url, device, browser, detail, idleMinutes, maxMinutes, hide, blockWrites }
 //                   Windows + Edge (docs/windows.md): { os: "windows", device: <pc>, screen, scale, theme, zoom, file, folder }
-//   BRIDGE_SECRETS  optional JSON of secrets a session may type (see secrets.mjs); never written to results
+//                   "file"/"files": a web address, or files/<name> sent on the command branch; never a path here
+//   BRIDGE_SECRETS  optional: lines NAME=value a session may type (see secrets.mjs); never written to results,
+//                   and registered with GitHub's log masking as soon as this file is loaded
+//   BRIDGE_RELAY    for the private channel: "<relay address>#<key>" (a repository secret; docs/relay.md)
 //   REPO_DIR        path to a checkout of the repo with push access (default: cwd/..)
 //   OUT_WT          worktree path for the results branch (default: <temp dir>/bridge-session-out)
 //   POLL_MS         command poll interval (default 1000)
@@ -29,10 +35,13 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, emulatedDeviceStamp } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel } from './conditions.mjs';
+import { RelayLink, RelayError, parseRelay } from './channel.mjs';
+import { Hand, appearedProbe } from './human.mjs';
+import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
-import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
+import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -51,9 +60,30 @@ cfg.idleMinutes = Math.min(Number(cfg.idleMinutes) || 10, cfg.maxMinutes);
 const git = (args, cwd = REPO_DIR) => execFileP('git', args, { cwd, maxBuffer: 32 * 1024 * 1024 });
 const nowIso = () => new Date().toISOString();
 
-// Secrets are read once and removed from the environment before any browser starts. Everything written to the
-// (public) results goes through scrub().
+// Secrets are read once and removed from the environment before any browser starts; on a GitHub machine each
+// value is registered with the run log's masking at the same moment. Everything written to the (public) results
+// goes through scrub().
 let secrets = Secrets.fromEnv();
+// Saved sign-ins (see secrets.mjs): the key that seals them, and the folder outside every git checkout they live in.
+let stateKey = process.env.BRIDGE_STATE_KEY || '';
+delete process.env.BRIDGE_STATE_KEY;
+const SIGNIN_DIR = process.env.BRIDGE_SIGNIN_DIR || path.join(os.tmpdir(), 'bridge-signin');
+// Nothing the engine logs may contain a secret either: GitHub was told to mask each value when it was read
+// (secrets.mjs), and every line is searched for them before it is printed.
+for (const k of ['log', 'error', 'warn', 'info']) {
+  const real = console[k].bind(console);
+  console[k] = (...a) => real(...a.map((x) => secrets.scrub(typeof x === 'string' ? x : x instanceof Error ? String(x.stack || x.message) : JSON.stringify(x) ?? String(x))));
+}
+// A session either types secrets or runs script, CSS or HTML supplied in a command; never both, in either order.
+// scrub() only recognises a value's exact forms: a script could return it encoded, CSS can undo the dots a typed
+// field is drawn with or send its characters elsewhere, and a script planted earlier could wait for the typing.
+let secretTyped = false, ownScript = null;
+const carriesScript = (c) => {
+  if (c.action === 'evaluate') return 'evaluate';
+  if (c.action === 'render') return 'render';
+  if (c.action === 'inject' && (c.css || (Array.isArray(c.html) ? c.html.length : c.html))) return c.css ? 'inject with css' : 'inject with html';
+  return null;
+};
 const writeJson = async (file, data) => {
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, secrets.scrub(JSON.stringify(data, null, 2)));
@@ -63,6 +93,7 @@ const writeJson = async (file, data) => {
 let browser, context, page, cdp = null;
 let touchEnabled = false;
 const blocked = [];
+const writeHosts = new Set();   // sites a typed secret belongs to: forms may be sent there (see blockWrites)
 // Windows + Edge: the PC (screen, scale, theme, the real window), Edge's own zoom, and how far mouse positions
 // must be stretched to land where the page thinks they are when Edge is zoomed.
 let pc = null, toolBrowser = null, profileDir = null;
@@ -79,6 +110,8 @@ const mouse = {
   move: (x, y, o) => page.mouse.move(x * inputScale, y * inputScale, o),
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
   wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
+  down: () => page.mouse.down(),
+  up: () => page.mouse.up(),
 };
 
 // The Linux browsers are one mode of the shared device-and-conditions base (conditions.mjs); Windows + Edge is
@@ -110,6 +143,8 @@ async function blockWrites() {
   await context.route('**/*', (route) => {
     const r = route.request();
     if (['GET', 'HEAD', 'OPTIONS'].includes(r.method())) return route.continue();
+    // Signing in means sending the form: once a secret has been typed, its own sites may be written to.
+    try { const h = new URL(r.url()).hostname.toLowerCase(); if ([...writeHosts].some((w) => h === w || h.endsWith('.' + w))) return route.continue(); } catch {}
     if (blocked.length < 200) blocked.push({ method: r.method(), url: r.url().slice(0, 300) });
     return route.abort();
   });
@@ -133,6 +168,7 @@ async function openWindows(url, change = {}) {
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
   touchEnabled = false;
   await blockWrites();
+  await restoreSignin();
   // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
   // there. Note the request instead; the pages are then made with the same print engine (see print.mjs).
   await context.addInitScript(() => {
@@ -267,6 +303,7 @@ async function setWindow(spec) {
 }
 
 async function openContext(deviceName, url) {
+  hand.forget();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (context) await context.close().catch(() => {});
@@ -276,6 +313,7 @@ async function openContext(deviceName, url) {
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
   await blockWrites();
+  await restoreSignin();
   page = await context.newPage();
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
   cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
@@ -1083,10 +1121,76 @@ async function renderFilmstrip(file, { picks, region, vp, title, overview }) {
   } finally { await tp.close().catch(() => {}); }
 }
 
+// ---------------------------------------------------------------------------- at a person's pace
+// One intent carried out with the timing of a hand (human.mjs): {"action": "human", "do": move | click | hover |
+// type | drag | scroll, ...target}. The pointer continues from where the last such action left it.
+const hand = new Hand();
+const handIo = () => ({ mouse, keyboard: page.keyboard, sleep, viewport });
+async function human(c, res) {
+  const io = handIo();
+  const what = String(c.do || '').toLowerCase();
+  const point = async (t, name) => {
+    if (!t || typeof t !== 'object') throw new Error(`human ${what} needs ${name}`);
+    await assertRef(t);
+    const p = await pointFor(t);
+    if (!p) throw new Error(`human ${what} needs ${name}: an element number from observe, text, a selector, or x and y`);
+    return p;
+  };
+  let did;
+  switch (what) {
+    case 'move': did = await hand.move(io, await point(c, 'a target')); break;
+    case 'click': case 'tap': did = await hand.click(io, await point(c, 'a target')); break;
+    case 'hover': {
+      const p = await point(c, 'a target');
+      const before = c.until ? null : await page.evaluate(appearedProbe);
+      const appeared = c.until
+        ? () => page.locator(String(c.until)).first().isVisible().catch(() => false)
+        : async () => { const now = await page.evaluate(appearedProbe).catch(() => before); return now.popups > before.popups || now.visible > before.visible; };
+      did = await hand.hoverUntil(io, p, appeared, { timeout: Math.min(Number(c.timeoutMs) || 3000, 15000) });
+      did.appeared = did.appeared ? (c.until ? `"${c.until}" appeared` : 'something appeared') : false;
+      if (!did.appeared) res.note = `${c.until ? `"${c.until}" did not appear` : 'nothing appeared'} within ${did.waitedMs} ms of hovering`;
+      break;
+    }
+    case 'type': {
+      await typeInto(c, res, async (loc, value) => {
+        await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+        const p = await pointFor(c);
+        const clicked = await hand.click(io, p);
+        if (!c.append) await page.keyboard.press('ControlOrMeta+A');     // typing replaces what was there, as "type" does
+        did = { ...(await hand.type(io, value, c.wpm ? { wpm: Math.min(Math.max(Number(c.wpm), 10), 200) } : {})), reachedFieldInMs: clicked.ms };
+      });
+      if (c.submit) { await sleep(250); await page.keyboard.press('Enter'); }
+      break;
+    }
+    case 'drag': did = await hand.drag(io, await point(c.from, 'what to drag ("from")'), await point(c.to, 'where to drop it ("to")')); break;
+    case 'scroll': {
+      const vp = await viewport();
+      const at = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
+      let dy;
+      if (c.to === 'top') dy = -at.y;
+      else if (c.to === 'bottom') dy = at.max - at.y;
+      else if (c.to !== undefined && c.to !== null && Number.isFinite(Number(c.to))) dy = Number(c.to) - at.y;
+      else if (c.ref !== undefined || c.selector || c.text) {
+        await assertRef(c);
+        const top = await locatorFor(c).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }, null, { timeout: 5000 });
+        dy = top - vp.height / 2;
+      } else dy = Number(c.dy) || Math.round(vp.height * 0.8);
+      dy = Math.max(-at.y, Math.min(dy, at.max - at.y + 400));             // a hand stops at the ends (a little past, for pages that grow)
+      did = await hand.scroll(io, Math.max(-60000, Math.min(60000, dy)));
+      await sleep(350);
+      did.reached = await page.evaluate(() => Math.round(scrollY));
+      break;
+    }
+    default: throw new Error(`human needs "do": move | click | hover | type | drag | scroll (got "${c.do || ''}")`);
+  }
+  res.human = { did: what, ...did };
+}
+
 // The one action a watch can record, performed at a point resolved beforehand (so the recording doesn't include
 // scrolling the target into view, and doesn't wait for animations to finish the way locator.click does).
-async function performTrigger(t, point) {
+async function performTrigger(t, point, res = {}) {
   switch (t.action) {
+    case 'human': await human(t, res); break;
     case 'hover': await mouse.move(point.x, point.y, { steps: 2 }); break;
     case 'tap': if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await mouse.click(point.x, point.y); break;
     case 'click': await mouse.click(point.x, point.y); break;
@@ -1098,7 +1202,7 @@ async function performTrigger(t, point) {
       else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(t.dy) || Math.round(vp.height * 0.8)); }
       break;
     }
-    default: throw new Error(`watch can record hover, tap, click, press, focus, swipe, or scroll; not "${t.action}"`);
+    default: throw new Error(`watch can record hover, tap, click, press, focus, swipe, scroll, or a human action; not "${t.action}"`);
   }
 }
 
@@ -1112,7 +1216,7 @@ async function watch(c, dir, res) {
   const on = (v) => v !== undefined && v !== null && v !== false && v !== 0 && v !== '0' && v !== 'false';
   const rate = on(c.slowmo) ? Math.min(1, Math.max(0.02, Number(c.slowmo) || 1)) : 1;
   const pageMs = Math.min(Math.max(Number(c.ms) || Number(c.seconds) * 1000 || 3000, 200), 20000);
-  const realMs = Math.min(pageMs / rate, 20000);
+  let realMs = Math.min(pageMs / rate, 20000);
   const fresh = on(c.fresh) || on(c.load);
   const trigger = c.after && typeof c.after === 'object' ? c.after : null;
   if (fresh && trigger) throw new Error('watch records either a page load (fresh=1 / load) or one action, not both');
@@ -1165,7 +1269,7 @@ async function watch(c, dir, res) {
       await cdp.send('Animation.setPlaybackRate', { playbackRate: rate });
       restore.push(async () => { await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }); await cdp.send('Animation.disable').catch(() => {}); });
     }
-    const opts = { rate, rateByProtocol: byProtocol, maxMs: realMs + 5000, load: fresh };
+    const opts = { rate, rateByProtocol: byProtocol, maxMs: (trigger && trigger.action === 'human' ? 20000 : realMs) + 5000, load: fresh };
 
     if (fresh) {
       // A first visit, as from a new tab: blank screen, then the page loading (HTTP cache cleared in Chromium;
@@ -1188,7 +1292,9 @@ async function watch(c, dir, res) {
       if (trigger) {
         await sleep(300);   // a little "before"
         zero = Date.now();   // t = 0 at the action
-        await performTrigger(trigger, point);
+        await performTrigger(trigger, point, res);
+        // An action at a person's pace takes as long as it takes: keep recording until it is over and has settled.
+        if (trigger.action === 'human') realMs = Math.min(20000, Math.max(c.ms ? realMs : 0, Date.now() - zero + 900));
       }
     }
     const end = zero + realMs;
@@ -1281,7 +1387,7 @@ async function watch(c, dir, res) {
     frameMeta.push({ file: name, t: f.t, y: f.y, why: picked.get(i) || null });
   }
   const zeroIs = fresh ? 'navigation start' : trigger ? `the ${trigger.action}` : 'recording start';
-  const what = fresh ? 'page load' : trigger ? `${trigger.action}${trigger.ref !== undefined ? ' ' + trigger.ref : trigger.text ? ` "${trigger.text}"` : trigger.key ? ' ' + trigger.key : ''}` : 'holding still';
+  const what = fresh ? 'page load' : trigger ? `${trigger.action === 'human' ? `${trigger.do} at a person's pace` : trigger.action}${trigger.ref !== undefined ? ' ' + trigger.ref : trigger.text ? ` "${trigger.text}"` : trigger.key ? ' ' + trigger.key : ''}` : 'holding still';
   const conditions = [on(c.reduced) && 'reduced motion', c.network && `network ${c.network}`, c.cpu && `cpu ${c.cpu}x slower`, rate !== 1 && `slow motion ${rate}x`].filter(Boolean);
   if (order.length) {
     await renderFilmstrip(path.join(dir, 'filmstrip.jpg'), {
@@ -1331,28 +1437,150 @@ const shot = async (dir, name, opts = {}) => {
   return name;
 };
 
+// The picture a step is answered with when it asked for nothing in particular. With "changes": true in the
+// session's settings, that is only the part of the window that changed since the last picture (changed.jpg, with
+// where it sits), nothing at all when the window looks the same, and the whole window when most of it changed.
+// {"full": true} on a command, or "observe", always gives the whole window.
+let lastScreen = null, screenPage = null;
+async function compareScreens(a, b) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (!screenPage || screenPage.isClosed()) screenPage = await toolPage();
+      return await compareImages(screenPage, a, b);
+    } catch (e) { screenPage = null; if (attempt) throw e; }
+  }
+}
+async function autoPicture(dir, res, c) {
+  if (!cfg.changes) { res.files.push(await shot(dir, 'shot.jpg')); return; }
+  const tmp = path.join(os.tmpdir(), `bridge-screen-${process.pid}`);
+  await fs.mkdir(tmp, { recursive: true });
+  await shot(tmp, 'now.jpg');
+  const data = await fs.readFile(path.join(tmp, 'now.jpg'));
+  const d = lastScreen && !c.full ? await compareScreens(lastScreen.data, data).catch(() => null) : null;
+  if (d && d.same) res.screen = { changed: 'nothing', since: lastScreen.seq, note: `the window looks the same as after step ${lastScreen.seq}, so no picture is attached` };
+  else if (d && d.box && d.box[2] * d.box[3] <= 0.5 * d.size[0] * d.size[1]) {
+    await fs.writeFile(path.join(dir, 'changed.jpg'), d.crop);
+    res.files.push('changed.jpg');
+    res.screen = { changed: 'part', box: d.box, of: d.size, since: lastScreen.seq, note: `changed.jpg is the part of the window that changed since step ${lastScreen.seq} (x, y, width, height in picture pixels: ${d.box.join(', ')}); "observe" gives the whole window` };
+  } else {
+    await fs.writeFile(path.join(dir, 'shot.jpg'), data);
+    res.files.push('shot.jpg');
+    res.screen = { changed: !lastScreen ? 'first picture' : c.full ? 'whole window asked for' : d ? 'most of the window' : 'whole window' };
+  }
+  lastScreen = { seq: c.seq, data };
+}
+
 // ---------------------------------------------------------------------------- secrets and private fields
 // Everything a session writes is public. A password typed as plain text would already be public in the command
 // itself, so private fields only accept a secret's name.
-async function typeInto(c, res) {
+async function typeInto(c, res, typist = null) {
+  const put = (loc, value) => (typist ? typist(loc, value) : loc.fill(value, { timeout: 8000 }));
   const loc = locatorFor(c);
   if (!loc) throw new Error('type needs ref, selector, or text');
   const name = c.secret ? String(c.secret).replace(/^secret:/i, '').toUpperCase() : null;
   if (!name) {
     const priv = await loc.evaluate(isPrivateField, null, { timeout: 8000 }).catch(() => false);
-    if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Store the value as a repository secret named BRIDGE_SECRET_<NAME> and use: type <field> secret:<NAME> (see docs/windows.md, "Signing in").');
-    await loc.fill(String(c.value ?? c.textValue ?? ''), { timeout: 8000 });
+    if (priv) throw new Error('This is a password (or one-time-code / card) field. Session commands and results are public, so plain text is not typed into it. Add a line NAME=value to the repository secret BRIDGE_SECRETS and use: type <field> secret:<NAME> (see docs/signin.md).');
+    await put(loc, String(c.value ?? c.textValue ?? ''));
     return loc;
   }
+  if (ownScript) throw new Error(`Secret ${name} was not typed: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session (and run such commands in a session that types no secrets).`);
   const value = secrets.valueFor(name, page.url());
+  secretTyped = true;
   // Dots first, text second: the field never shows the value, in any picture.
   const masked = await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
   const hidden = await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc');
   if (!hidden) { secrets.used.delete(name); throw new Error(`This browser can't draw this field as dots, so secret ${name} was not typed (it would show in screenshots). Use a Chromium-family browser or a password field.`); }
   void masked;
-  await loc.fill(value, { timeout: 8000 });
+  await put(loc, value);
+  for (const h of secrets.hostsFor(name)) if (h !== 'file') writeHosts.add(h);
   res.typed = `[secret ${name}]`;
   return loc;
+}
+
+// Where the page shows a typed secret as text, that text is drawn as dots before any picture is taken.
+async function hideShownSecrets() {
+  if (!secrets.used.size) return;
+  const forms = secrets.usedForms();
+  for (const f of page.frames()) await f.evaluate(hideShown, { forms, css: SECRET_CSS }).catch(() => {});
+}
+
+// Sign in by name: "signin SHOP" types the secrets SHOP_USER and SHOP_PASS into the page's sign-in form and sends
+// it. Works for forms that ask for both at once and for those that ask for the name first.
+async function signIn(c, res) {
+  const name = String(c.name || c.secret || '').replace(/^secret:/i, '').toUpperCase();
+  if (!/^[A-Z0-9_]{1,50}$/.test(name)) throw new Error('signin needs a name: "signin SHOP" uses the secrets SHOP_USER and SHOP_PASS.');
+  const userKey = ['USER', 'USERNAME', 'EMAIL', 'LOGIN'].map((k) => `${name}_${k}`).find((k) => secrets.has(k));
+  const passKey = ['PASS', 'PASSWORD'].map((k) => `${name}_${k}`).find((k) => secrets.has(k));
+  if (!passKey) throw new Error(`No secret named ${name}_PASS. Add the lines ${name}_USER=... and ${name}_PASS=... to the repository secret BRIDGE_SECRETS, and {"${name}": ["the.site.org"]} to the variable BRIDGE_SECRET_SITES, then start a new session.`);
+  const pw = page.locator('input[type=password]:visible').first();
+  const userField = () => page.locator('input:visible:is([autocomplete~=username],[autocomplete~=email],[type=email],[name*=user i],[name*=email i],[name*=login i],[id*=user i],[id*=email i],[id*=login i],[type=text],:not([type]))').first();
+  const steps = [];
+  const typeSecret = async (loc, key) => {
+    if (ownScript) throw new Error(`Not signed in: this session has already run "${ownScript}", which puts script, CSS or HTML from a command into the page, and that could read what is typed. Sign in from a new session.`);
+    const value = secrets.valueFor(key, page.url());
+    secretTyped = true;
+    await loc.evaluate(markSecretField, SECRET_CSS, { timeout: 8000 });
+    if (!(await loc.evaluate((el) => el.type === 'password' || getComputedStyle(el).webkitTextSecurity === 'disc'))) { secrets.used.delete(key); throw new Error(`This browser can't draw this field as dots, so secret ${key} was not typed.`); }
+    await loc.fill(value, { timeout: 8000 });
+    for (const h of secrets.hostsFor(key)) if (h !== 'file') writeHosts.add(h);
+    steps.push(`typed [secret ${key}]`);
+  };
+  const hasPw = async () => (await pw.count()) > 0;
+  if (userKey && (await userField().count()) > 0) {
+    const u = userField();
+    await typeSecret(u, userKey);
+    if (!(await hasPw())) {   // name first, password on the next screen
+      await u.press('Enter'); steps.push('sent the name');
+      await pw.waitFor({ state: 'visible', timeout: Number(c.waitMs) || 10000 }).catch(() => {});
+    }
+  }
+  if (!(await hasPw())) throw new Error(`No password field is on screen${steps.length ? ` (after: ${steps.join(', ')})` : ''}. Go to the sign-in page first.`);
+  await typeSecret(pw, passKey);
+  if (c.submit !== false && c.submit !== 0 && c.submit !== '0') {
+    await Promise.all([page.waitForLoadState('load', { timeout: 15000 }).catch(() => {}), pw.press('Enter')]);
+    await sleep(Number(c.settleMs) || 1500);
+    steps.push('sent the form');
+    const still = await page.locator('input[type=password]:visible').count().catch(() => 0);
+    res.signin = { name, steps, passwordFieldStillShown: still > 0, note: still > 0 ? 'A password field is still on screen: the sign-in probably did not succeed (look at the picture for the site\'s message).' : 'The sign-in form is gone; check the picture to confirm you are signed in.' };
+  } else res.signin = { name, steps, note: 'Typed, not sent (submit=0).' };
+}
+
+// A saved sign-in: the browser's cookies and site storage, sealed with BRIDGE_STATE_KEY. Never written to results.
+const signinName = (n) => { const s = String(n || cfg.signin || '').toUpperCase(); if (!/^[A-Z0-9_]{1,50}$/.test(s)) throw new Error('A saved sign-in needs a name (letters, numbers, underscores): start the session with --signin NAME or give one here.'); return s; };
+async function saveSignin(c, res) {
+  const name = signinName(c.name);
+  // One saved sign-in per session: it is stored under this session's name for it.
+  const fixed = savedSigninName || (cfg.signin ? signinName(cfg.signin) : null);
+  if (fixed && fixed !== name) throw new Error(`This session's saved sign-in is called ${fixed}; a session keeps one. Use "save-signin" without a name, or start another session for ${name}.`);
+  if (!stateKey) throw new Error('Saving a sign-in needs the repository secret BRIDGE_STATE_KEY (any long random text, 16 characters or more). It is used to encrypt the saved sign-in.');
+  const state = await context.storageState();
+  await fs.mkdir(SIGNIN_DIR, { recursive: true });
+  await fs.writeFile(path.join(SIGNIN_DIR, `${name}.sealed`), sealState({ savedAt: nowIso(), state }, stateKey));
+  savedSigninName = name;
+  if (process.env.GITHUB_ENV) await fs.appendFile(process.env.GITHUB_ENV, `BRIDGE_SIGNIN_SAVED=1\nBRIDGE_SIGNIN_NAME=${name}\n`);
+  res.signin = { name, saved: true, cookies: state.cookies.length, sites: [...new Set(state.cookies.map((k) => k.domain.replace(/^\./, '')))].slice(0, 20), note: 'Encrypted and kept in the repository\'s private Actions cache when this session ends; never in a branch. "session forget-signin" deletes it. GitHub also deletes it after 7 days without use.' };
+}
+// Called once per browser context: brings a saved sign-in back, if this session asked for one and it exists.
+let restoredSignin = null, savedSigninName = null;
+async function restoreSignin() {
+  if (!cfg.signin) return;
+  const name = signinName(cfg.signin);
+  let sealed;
+  try { sealed = await fs.readFile(path.join(SIGNIN_DIR, `${name}.sealed`)); } catch { restoredSignin = { name, restored: false, why: 'nothing is saved under this name (yet)' }; return; }
+  if (!stateKey) { restoredSignin = { name, restored: false, why: 'the repository secret BRIDGE_STATE_KEY is missing' }; return; }
+  let saved;
+  try { saved = openState(sealed, stateKey); } catch { restoredSignin = { name, restored: false, why: 'it could not be decrypted (was BRIDGE_STATE_KEY changed?)' }; return; }
+  const { cookies = [], origins = [] } = saved.state || {};
+  if (cookies.length) await context.addCookies(cookies);
+  if (origins.length) await context.addInitScript((list) => {
+    const mine = list.find((o) => o.origin === location.origin);
+    if (!mine || sessionStorage.getItem('__bridge_signin')) return;
+    try { for (const { name: k, value } of mine.localStorage || []) if (localStorage.getItem(k) === null) localStorage.setItem(k, value); sessionStorage.setItem('__bridge_signin', '1'); } catch {}
+  }, origins);
+  for (const k of cookies) writeHosts.add(k.domain.replace(/^\./, '').toLowerCase());
+  secretTyped = true;   // a restored sign-in is as private as a typed one: no script from a command in this session
+  restoredSignin = { name, restored: true, savedAt: saved.savedAt, cookies: cookies.length };
 }
 
 // Does the page show a typed secret as readable text (outside the field it was typed into)? Then pictures of it
@@ -1382,6 +1610,7 @@ async function withhold(dir, res, hits) {
   await drop(dir);
   res.files = res.files.filter((f) => !pics.test(f));
   if (res.frameFiles) res.frameFiles = [];
+  lastScreen = null; delete res.screen;   // the next picture is a whole one: nobody received this one to compare with
   res.withheld = `Pictures of this step were not published: the page shows ${[...new Set(hits.map((h) => `secret ${h.name} in ${h.where}`))].join(', ')} as readable text. Text results have it replaced by [secret NAME].`;
 }
 
@@ -1391,6 +1620,17 @@ async function doPrint(c, dir, res) {
   const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
   res.print = out.summary;
   res.files.push(...out.files);
+  // A PDF keeps the address behind every link. Where one of them holds a secret or sign-in data, the PDF is not
+  // published (the pictures of its pages, which show no addresses, are).
+  const links = await page.evaluate(() => [...document.querySelectorAll('a[href],area[href]')].map((a) => a.href).join('\n')).catch(() => '');
+  if (secrets.scrub(links) !== links) await dropPdfs(dir, res, 'a link on the page holds a secret or sign-in data, and a PDF keeps the address behind every link');
+}
+async function dropPdfs(dir, res, why, only = null) {
+  const pdfs = (res.files || []).filter((f) => /\.pdf$/i.test(f) && (!only || only.includes(f)));
+  if (!pdfs.length) return;
+  for (const f of pdfs) await fs.rm(path.join(dir, f), { force: true });
+  res.files = res.files.filter((f) => !pdfs.includes(f));
+  res.pdfWithheld = `The PDF was not published: ${why}. The pictures of its pages are.`;
 }
 
 async function execute(c, dir = outDirFor(c.seq)) {
@@ -1401,13 +1641,19 @@ async function execute(c, dir = outDirFor(c.seq)) {
   let exposed = [];
   try {
     await assertRef(c);
+    const own = carriesScript(c);
+    if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
+    if (own) ownScript = own;
     // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
-    if (['watch', 'livescroll', 'frames'].includes(c.action)) exposed = await secretsOnShow().catch(() => []);
+    await hideShownSecrets();
+    if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
+    if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
     switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
         res.files.push(await shot(dir, 'shot.jpg'));
+        if (cfg.changes) lastScreen = { seq: c.seq, data: await fs.readFile(path.join(dir, 'shot.jpg')) };
         if (pc) {
           const under = await page.evaluate(underScrollbar).catch(() => []);
           if (under.length) res.underScrollbar = { note: 'these reach under the vertical scrollbar, which takes up space on Windows; their right end is hidden behind it (typical cause: width:100vw)', elements: under };
@@ -1421,7 +1667,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         autoShot = false;
         break;
       }
-      case 'goto': await page.goto(c.url, { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
+      case 'goto': if (!/^(https?|file|about|data):/i.test(String(c.url || '').trim())) throw new Error('goto needs a web address (http://, https://), not script or another kind of address.'); await page.goto(String(c.url).trim(), { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
       case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
@@ -1449,6 +1695,13 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await sleep(400); break;
       }
       case 'press': await page.keyboard.press(String(c.key || 'Enter')); await sleep(Number(c.waitMs) || 300); break;
+      case 'human': {
+        // clip=1: record what moves while it happens (the same recording "watch" makes), then show the end state.
+        const { clip, ...intent } = c;
+        if (clip && clip !== '0' && clip !== 'false') await watch({ after: intent, max: c.max }, dir, res);
+        else await human(c, res);
+        await sleep(Number(c.waitMs) || 400); break;
+      }
       case 'scroll': {
         // Absolute positions ("top", "bottom", or a pixel offset) jump instantly, ignoring CSS smooth scrolling.
         if (c.to !== undefined && c.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);
@@ -1594,6 +1847,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'print': await doPrint(c, dir, res); autoShot = false; break;
       case 'wait': if (c.selector) await page.waitForSelector(c.selector, { timeout: Number(c.ms) || 10000 }); else await sleep(Number(c.ms) || 1000); break;
       case 'evaluate': res.value = await page.evaluate(c.script); break;
+      case 'signin': await signIn(c, res); break;
+      case 'save-signin': await saveSignin(c, res); autoShot = false; break;
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': autoShot = false; break;
       default: throw new Error(`Unknown action "${c.action}"`);
@@ -1611,7 +1866,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
-    if (autoShot) res.files.push(await shot(dir, 'shot.jpg'));
+    if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     await measure();
     Object.assign(res, await page.evaluate(pageState));
     const vp = await viewport();
@@ -1634,10 +1889,42 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (env.approximations.length) res.approximations = [...env.approximations, ...(res.approximations || [])];
   }
   if (blocked.length) res.blockedWrites = blocked.length;
+  // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
+  // them may appear in a text result (a script reading document.cookie, a listed request header...).
+  if (secrets.used.size || restoredSignin?.restored) {
+    try {
+      const st = await context.storageState();
+      for (const k of st.cookies) if (k.value && k.value.length >= 8) secrets.session.add(k.value);
+      for (const o of st.origins) for (const kv of o.localStorage || []) if (typeof kv.value === 'string' && kv.value.length >= 20 && kv.value.length < 5000) secrets.session.add(kv.value);
+    } catch {}
+  }
+  if (restoredSignin && !restoredSignin.told) { res.savedSignin = { ...restoredSignin }; restoredSignin.told = true; }
+  // Last net: every text file of this step is searched for secret values before it can be published, and a PDF
+  // that holds one in readable form is not published at all.
+  if (secrets.values.size || secrets.session.size) {
+    await scrubTextFiles(dir).catch(() => {});
+    const tainted = [];
+    for (const f of (res.files || []).filter((x) => /\.pdf$/i.test(x))) {
+      const raw = await fs.readFile(path.join(dir, f), 'latin1').catch(() => '');
+      if (secrets.scrub(raw) !== raw) tainted.push(f);
+    }
+    if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
+  }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
   await writeJson(path.join(dir, 'result.json'), res);
-  return secrets.used.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
+  return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
+}
+
+async function scrubTextFiles(d) {
+  for (const e of await fs.readdir(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { await scrubTextFiles(p); continue; }
+    if (!/\.(json|md|txt|html?|csv|svg|xml|log)$/i.test(e.name)) continue;
+    const text = await fs.readFile(p, 'utf8');
+    const clean = secrets.scrub(text);
+    if (clean !== text) await fs.writeFile(p, clean);
+  }
 }
 
 // A batch is several actions sent in one command: one round trip instead of several.
@@ -1656,7 +1943,17 @@ async function executeBatch(c) {
   return res;
 }
 
-// ---------------------------------------------------------------------------- git channel
+// ---------------------------------------------------------------------------- channels
+// How commands reach this machine and results leave it. Two channels do the same job:
+//   git    the repository's own branches (bs-<id>-cmd, bs-<id>-out). Works everywhere, but public and slow.
+//   relay  the private relay (relay/, engine/channel.mjs): nothing about the session is written to the repository,
+//          its branches or this run's log, and a command arrives the moment it is sent.
+// The client chooses; this machine never switches on its own (a private session must not turn public by itself).
+const PRIVATE = cfg.channel === 'relay';
+setChannel(PRIVATE ? 'relay' : cfg.channel === 'git-fallback' ? 'fallback' : 'git');
+// What this run's public log may hold. On the private channel: only that a step happened, never what it was.
+const say = (line) => process.stdout.write(line + '\n');
+
 async function remoteSha(branch) {
   try {
     const { stdout } = await git(['ls-remote', 'origin', `refs/heads/${branch}`]);
@@ -1673,76 +1970,220 @@ async function publish(message, status) {
   }
 }
 
+function gitChannel() {
+  let lastSha = null;
+  return {
+    name: 'git',
+    async open() {
+      await fs.rm(OUT_WT, { recursive: true, force: true });
+      await git(['worktree', 'add', '--detach', OUT_WT]);
+      await git(['checkout', '-q', '--orphan', OUT_BRANCH], OUT_WT);
+      await git(['rm', '-rfq', '.'], OUT_WT).catch(() => {});
+      await git(['clean', '-fdxq'], OUT_WT);
+      outDirFor = (seq) => path.join(OUT_WT, 'out', String(seq).padStart(4, '0'));
+      try {
+        await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
+        const { stdout } = await git(['show', `refs/bridge/${CMD_BRANCH}:brief.md`]);
+        await fs.writeFile(path.join(OUT_WT, 'brief.md'), stdout);
+      } catch { /* no brief supplied (client used --no-brief) */ }
+    },
+    readSent: (file) => execFileP('git', ['show', `refs/bridge/${CMD_BRANCH}:${file}`], { cwd: REPO_DIR, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }).then((r) => r.stdout),
+    status: (message, status) => publish(message, status),
+    // Commands not yet carried out, oldest first (none if nothing new arrived within one poll).
+    async commands(done, idleMs) {
+      const sha = await remoteSha(CMD_BRANCH);
+      if (!sha || sha === lastSha) { await sleep(idleMs > 120000 ? POLL_MS * 2 : POLL_MS); return []; }
+      lastSha = sha;
+      await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
+      const { stdout } = await git(['ls-tree', '--name-only', `refs/bridge/${CMD_BRANCH}`, 'cmd/']).catch(() => ({ stdout: '' }));
+      const seqs = stdout.split('\n').map((f) => f.match(/cmd\/(\d+)\.json$/)).filter(Boolean).map((m) => Number(m[1])).filter((n) => !done.has(n)).sort((a, b) => a - b);
+      const out = [];
+      for (const seq of seqs) {
+        let cmd;
+        try { cmd = JSON.parse((await git(['show', `refs/bridge/${CMD_BRANCH}:cmd/${String(seq).padStart(4, '0')}.json`])).stdout); }
+        catch (e) { cmd = { action: 'invalid', parseError: String(e.message) }; }
+        out.push({ ...cmd, seq });
+      }
+      return out;
+    },
+    result: (res, status) => publish(`seq ${res.seq}: ${res.action}`, status),
+    log: (seq, res) => say(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`),
+    close: async () => {},
+  };
+}
+
+// The files a result names, as [{ name, data }] read from its folder (a batch's steps sit in numbered folders).
+async function resultFiles(res, dir, withFrames) {
+  const names = [...(res.files || []), ...(withFrames ? res.frameFiles || [] : [])];
+  for (const sub of res.results || []) {
+    const k = String(sub.seq).split('.').pop();
+    names.push(...[...(sub.files || []), ...(withFrames ? sub.frameFiles || [] : [])].map((f) => `${k}/${f}`));
+  }
+  const out = [];
+  for (const name of [...new Set(names)]) {
+    const data = await fs.readFile(path.join(dir, name)).catch(() => null);
+    if (data) out.push({ name, data });
+  }
+  return out;
+}
+
+// Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.browser || 'chromium'}`;
+let sessionId = ID;
+
+function relayChannel() {
+  let link;
+  const dir = path.join(os.tmpdir(), `bridge-private-${process.pid}`);
+  const sent = new Map();          // seq -> the command it answered (to send a lost result again)
+  let lastStatus = null, sentFiles = new Map();
+  const sendResult = async (seq) => {
+    const { res, frames } = sent.get(seq);
+    await link.send({ t: 'result', seq, result: res, status: lastStatus }, await resultFiles(res, outDirFor(seq), frames));
+  };
+  return {
+    name: 'relay',
+    async open() {
+      if (!process.env.BRIDGE_RELAY) throw Object.assign(new Error('no relay'), { public: 'This repository has no BRIDGE_RELAY secret, so this machine cannot join a private session (docs/relay.md).' });
+      try {
+        link = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: ID, me: 'machine' });
+        await link.retrying(() => link.health());
+      } catch (e) { throw Object.assign(e, { public: `The private relay could not be used from this machine: ${e instanceof RelayError ? e.message : 'the BRIDGE_RELAY secret is not a relay address and key'}` }); }
+      await fs.rm(dir, { recursive: true, force: true });
+      await fs.mkdir(dir, { recursive: true });
+      outDirFor = (seq) => path.join(dir, String(seq).padStart(4, '0'));
+      if (cfg.warm) {
+        // A machine started ahead of need: it waits at a meeting point for its kind until a client claims it,
+        // and from then on is that client's session like any other. Unclaimed, it stops by itself.
+        const pool = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: poolName(cfg), me: 'machine' });
+        const minutes = Math.min(Math.max(Number(cfg.warmMinutes) || 10, 1), 20);
+        say(`warm and waiting to be claimed (for up to ${minutes} minutes)`);
+        let claim = null;
+        for (const until = Date.now() + minutes * 60000; !claim && Date.now() < until;) {
+          try { claim = (await pool.receive(25, { take: true })).find((m) => m.header.t === 'claim' && /^[A-Za-z0-9._-]{1,60}$/.test(m.header.id || '')); }
+          catch { await sleep(3000); }
+        }
+        if (!claim) { say('nobody needed this machine; stopping'); process.exit(0); }
+        sessionId = claim.header.id;
+        link = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: sessionId, me: 'machine' });
+        say('claimed by a client');
+      }
+      say('connected to the private relay; waiting for the client');
+      await link.send({ t: 'hello', run: ID });
+      // The client sends what to open (address, options, files) here, not through anything public.
+      for (const until = Date.now() + 240000; Date.now() < until;) {
+        const start = (await link.receive(25)).find((m) => m.header.t === 'start');
+        if (start) {
+          const { os: _os, windows: _w, channel: _c, ...wanted } = start.header.config || {};
+          Object.assign(cfg, wanted);
+          sentFiles = new Map(start.files.map((f) => [f.name, f.data]));
+          return;
+        }
+        if (link.restarted) { link.restarted = false; await link.send({ t: 'hello', run: ID }); }
+      }
+      throw Object.assign(new Error('no client'), { public: 'No client told this machine what to open within four minutes.' });
+    },
+    readSent: async (file) => { if (!sentFiles.has(file)) throw new Error(`${file} was not sent with the session.`); return sentFiles.get(file); },
+    async status(message, status) { lastStatus = status; if (link) await link.send({ t: 'status', status }); },
+    async commands(done) {
+      const out = [];
+      for (const m of await link.receive(25)) {
+        const h = m.header;
+        if (h.t === 'cmd' && Number.isInteger(h.seq)) {
+          if (sent.has(h.seq)) await sendResult(h.seq);                 // asked again: the answer was lost on the way
+          else if (!done.has(h.seq)) out.push({ ...(h.cmd || { action: 'invalid' }), seq: h.seq, wantFrames: !!h.frames });
+        } else if (h.t === 'status?') await link.send({ t: 'status', status: lastStatus });
+        else if (h.t === 'start' && sent.has(0)) await sendResult(0);     // the client started twice: answer again
+      }
+      if (link.restarted) {
+        // The relay lost its memory: say again where things stand, and send the newest result again.
+        link.restarted = false;
+        await link.send({ t: 'status', status: lastStatus });
+        if (sent.size) await sendResult(Math.max(...sent.keys()));
+      }
+      return out.sort((a, b) => a.seq - b.seq);
+    },
+    async result(res, status, cmd) {
+      lastStatus = status;
+      sent.set(res.seq, { res, frames: !!(cmd && cmd.wantFrames) });
+      await sendResult(res.seq);
+    },
+    log: (seq, res) => say(`step ${seq} ${res.ok ? 'done' : 'did not succeed'}`),
+    async close() { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); },
+  };
+}
+
+let channel = null;
+const oneLine = (e) => String((e && e.message) || e).split('\n')[0];
+
 async function main() {
-  if (!/^[A-Za-z0-9._-]{1,60}$/.test(ID)) { console.error('SESSION_ID invalid'); process.exit(1); }
+  // Said on the same stream as the masking lines, so it can never overtake them.
+  if (!/^[A-Za-z0-9._-]{1,60}$/.test(ID)) { say('SESSION_ID invalid'); process.exitCode = 1; return; }
+  if (PRIVATE) {
+    // Nothing but the lines above reaches the public log: not what a library prints, not an error's text.
+    for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) console[k] = () => {};
+    const stop = () => { say('the session stopped on an error (its text is not shown in a public log)'); process.exit(1); };
+    process.on('uncaughtException', stop);
+    process.on('unhandledRejection', stop);
+  }
   const started = Date.now();
-  const endsAt = new Date(started + cfg.maxMinutes * 60000).toISOString();
-  await fs.rm(OUT_WT, { recursive: true, force: true });
-  await git(['worktree', 'add', '--detach', OUT_WT]);
-  await git(['checkout', '-q', '--orphan', OUT_BRANCH], OUT_WT);
-  await git(['rm', '-rfq', '.'], OUT_WT).catch(() => {});
-  await git(['clean', '-fdxq'], OUT_WT);
-  outDirFor = (seq) => path.join(OUT_WT, 'out', String(seq).padStart(4, '0'));
-  try {
-    await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
-    const { stdout } = await git(['show', `refs/bridge/${CMD_BRANCH}:brief.md`]);
-    await fs.writeFile(path.join(OUT_WT, 'brief.md'), stdout);
-  } catch { /* no brief supplied (client used --no-brief) */ }
-  const status = { id: ID, state: 'starting', config: cfg, startedAt: new Date(started).toISOString(), endsAt, lastSeq: -1, updatedAt: nowIso() };
-  await publish('session starting', status);
+  channel = PRIVATE ? relayChannel() : gitChannel();
+  try { await channel.open(); }
+  catch (e) {
+    if (!PRIVATE) throw e;
+    say(e.public || 'The private channel could not be opened.');
+    process.exit(1);
+  }
+  const status = { id: sessionId, state: 'starting', channel: channel.name, config: cfg, startedAt: new Date(started).toISOString(), endsAt: new Date(started + cfg.maxMinutes * 60000).toISOString(), lastSeq: -1, updatedAt: nowIso() };
+  await channel.status('session starting', status);
 
   try {
-    await prepareConfig((file) => execFileP('git', ['show', `refs/bridge/${CMD_BRANCH}:${file}`], { cwd: REPO_DIR, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }).then((r) => r.stdout));
+    await prepareConfig(channel.readSent);
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
     if (pc) status.caveats = pc.baseline();
   } catch (e) {
-    await publish('session failed', { ...status, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() });
+    await channel.status('session failed', { ...status, state: 'failed', error: oneLine(e), updatedAt: nowIso() });
+    if (PRIVATE) say('the session could not start (the reason was sent to the client privately)');
     process.exit(1);
   }
 
   // Initial observation (seq 0) so the first look arrives with "ready".
+  const done = new Set([0]);
   const first = await execute({ seq: 0, action: 'observe', screen: true });
   Object.assign(status, { state: 'ready', lastSeq: 0, url: first.url, conditions: first.conditions, readyAfterMs: Date.now() - started, updatedAt: nowIso() });
-  await publish('ready', status);
-  console.log(`session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
+  if (PRIVATE) await channel.result(first, status);
+  await channel.status('ready', status);
+  say(PRIVATE ? 'session ready' : `session ${ID} ready (${cfg.browser}/${cfg.device}) - ${first.url}`);
 
-  const done = new Set([0]);
-  let lastSha = null, lastActivity = Date.now(), reason = null;
+  let lastActivity = Date.now(), reason = null;
   while (!reason) {
     if (Date.now() - lastActivity > cfg.idleMinutes * 60000) reason = 'idle timeout';
     else if (Date.now() - started > cfg.maxMinutes * 60000) reason = 'max duration reached';
     if (reason) break;
-    const sha = await remoteSha(CMD_BRANCH);
-    if (sha && sha !== lastSha) {
-      lastSha = sha;
-      await git(['fetch', '-q', 'origin', `+refs/heads/${CMD_BRANCH}:refs/bridge/${CMD_BRANCH}`]);
-      const { stdout } = await git(['ls-tree', '--name-only', `refs/bridge/${CMD_BRANCH}`, 'cmd/']).catch(() => ({ stdout: '' }));
-      const seqs = stdout.split('\n').map((f) => f.match(/cmd\/(\d+)\.json$/)).filter(Boolean).map((m) => Number(m[1])).filter((n) => !done.has(n)).sort((a, b) => a - b);
-      for (const seq of seqs) {
-        let cmd;
-        try { cmd = JSON.parse((await git(['show', `refs/bridge/${CMD_BRANCH}:cmd/${String(seq).padStart(4, '0')}.json`])).stdout); }
-        catch (e) { cmd = { action: 'invalid', parseError: String(e.message) }; }
-        cmd.seq = seq;
-        done.add(seq);
-        lastActivity = Date.now();
-        const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
-        const last = res.results ? res.results[res.results.length - 1] || {} : res;
-        Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
-        if (last.conditions) status.conditions = last.conditions;
-        if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
-        await publish(`seq ${seq}: ${res.action}`, status);
-        console.log(`seq ${seq} ${res.action} ${res.ok ? 'ok' : 'error: ' + (res.error || 'a step failed')}`);
-        if (reason) break;
-      }
+    let cmds;
+    try { cmds = await channel.commands(done, Date.now() - lastActivity); }
+    catch (e) { if (!PRIVATE) throw e; await sleep(2000); continue; }   // the relay is away for a moment: keep the browser, try again
+    for (const cmd of cmds) {
+      const seq = cmd.seq;
+      done.add(seq);
+      lastActivity = Date.now();
+      const res = Array.isArray(cmd.actions) ? await executeBatch(cmd) : await execute(cmd);
+      const last = res.results ? res.results[res.results.length - 1] || {} : res;
+      Object.assign(status, { lastSeq: seq, url: last.url, updatedAt: nowIso() });
+      if (last.conditions) status.conditions = last.conditions;
+      if (cmd.action === 'end' || (cmd.actions || []).some((a) => a.action === 'end')) reason = 'ended by client';
+      if (reason && PRIVATE) Object.assign(status, { state: 'ended', reason, updatedAt: nowIso() });
+      await channel.result(res, status, cmd);
+      channel.log(seq, res);
+      if (reason) break;
     }
-    await sleep(Date.now() - lastActivity > 120000 ? POLL_MS * 2 : POLL_MS);
   }
   Object.assign(status, { state: 'ended', reason, updatedAt: nowIso() });
-  await publish(`ended: ${reason}`, status);
+  await channel.status(`ended: ${reason}`, status).catch(() => {});
   await shutdown();
-  console.log(`session ${ID} ended: ${reason}`);
+  await channel.close();
+  say(PRIVATE ? `session ended: ${reason}` : `session ${ID} ended: ${reason}`);
 }
 
 async function shutdown() {
@@ -1756,6 +2197,7 @@ async function shutdown() {
 // Settles what the session opens. For Windows: defaults (Edge, a desktop PC), and a page that lives in a file:
 // it is put in the user's Documents folder and opened from there with a file:/// address, as a desktop shortcut
 // to it would. `file` is a web address to download, or the name of a file the client put on the command branch.
+const SENT_FILE = /^files\/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$/;
 async function prepareConfig(readSent) {
   if (!isWindows()) {
     if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
@@ -1777,13 +2219,19 @@ async function prepareConfig(readSent) {
         const r = await fetch(f, { redirect: 'follow' });
         if (!r.ok) throw new Error(`Could not download ${f}: HTTP ${r.status}`);
         data = Buffer.from(await r.arrayBuffer());
-        name = decodeURIComponent(new URL(r.url).pathname.split('/').pop() || '') || 'index.html';
-      } else if (String(f).startsWith('files/') && readSent) { data = await readSent(f); name = f.slice(6); }
-      else { data = await fs.readFile(f); name = path.basename(f); }
+        const last = new URL(r.url).pathname.split('/').pop() || '';
+        try { name = decodeURIComponent(last); } catch { name = last; }
+        name ||= 'index.html';
+      } else if (SENT_FILE.test(String(f)) && readSent) { data = await readSent(f); name = f.slice(6); }
+      // Never a path on this machine: its files are not the session's to publish (the checkout's .git/config
+      // holds the job's token, for one).
+      else throw new Error(`"file" must be a web address (http:// or https://) or a file sent with the session (files/<name>), not a path on the machine that runs the browser: ${String(f).slice(0, 80)}`);
       name = name.replace(/[<>:"|?*\\/]/g, '_');
       if (!/\.[A-Za-z0-9]{1,6}$/.test(name)) name += '.html';
-      await fs.writeFile(path.join(folder, name), data);
-      first ??= path.join(folder, name);
+      const target = path.join(folder, name);
+      if (path.dirname(target) !== folder) throw new Error(`"${name}" is not a file name.`);
+      await fs.writeFile(target, data);
+      first ??= target;
     }
     cfg.openedFile = first;
     cfg.url = pathToFileURL(first).href;
@@ -1804,25 +2252,36 @@ async function launchBrowser() {
 
 // Local driver for tests and development: the same engine without the git channel.
 // Results go to <outDir>/<seq>/ exactly as they would on the session's results branch.
-export async function startLocal({ url, outDir, secrets: testSecrets, ...overrides }) {
+// `filesDir` stands in for the command branch's files/ folder: "file": "files/<name>" is read from it. It is
+// named by the code that calls this, never by a job or a command.
+export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, ...overrides }) {
   Object.assign(cfg, overrides, { url });
-  if (testSecrets) secrets = new Secrets(testSecrets.values, testSecrets.sites);
+  if (testSecrets) {
+    secrets = new Secrets(testSecrets.values, testSecrets.sites);
+    if (process.env.GITHUB_ACTIONS === 'true') secrets.maskInLogs();
+  }
+  secretTyped = false; ownScript = null;
+  if (overrides.stateKey) { stateKey = overrides.stateKey; delete cfg.stateKey; }
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
-  await prepareConfig(null);
+  await prepareConfig(filesDir ? (f) => fs.readFile(path.join(filesDir, f.slice(6))) : null);
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
   return {
     execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => page, close: shutdown,
+    // The page's visible text, for the engine's own use (a batch run's text.md); not a command, so it does not
+    // count as script supplied by one.
+    pageText: async () => secrets.scrub(await page.evaluate(() => (document.body ? document.body.innerText : ''))),
     environment: () => (pc ? { ...pc.environment(), browserZoom: zoom, caveats: pc.baseline() } : null), config: () => ({ ...cfg }),
   };
 }
 
-// Run the git-channel session only when executed directly (not when imported by tests).
+// Run the session only when executed directly (not when imported by tests).
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(async (e) => {
-    console.error(e);
-    try { await publish('session crashed', { id: ID, state: 'failed', error: String(e.message || e).split('\n')[0], updatedAt: nowIso() }); } catch {}
+    if (PRIVATE) say('the session stopped on an error (its text is not shown in a public log)');
+    else console.error(e);
+    try { await channel.status('session crashed', { id: ID, state: 'failed', error: oneLine(e), updatedAt: nowIso() }); } catch {}
     process.exit(1);
   });
 }

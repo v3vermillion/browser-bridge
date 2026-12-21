@@ -1,0 +1,230 @@
+{
+  "label": "cmp-win-7215",
+  "createdAt": "2026-12-21T23:31:46.340Z",
+  "kind": "compare",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "page",
+      "page": "",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "page/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-21T23:31:46.360Z",
+      "files": [
+        {
+          "path": "page/edge-desktop/changes.md",
+          "bytes": 13688
+        },
+        {
+          "path": "page/edge-desktop/changes.json",
+          "bytes": 46514
+        },
+        {
+          "path": "page/edge-desktop/before.jpg",
+          "bytes": 840978
+        },
+        {
+          "path": "page/edge-desktop/after.jpg",
+          "bytes": 856940
+        },
+        {
+          "path": "page/edge-desktop/before-marked.jpg",
+          "bytes": 941153
+        },
+        {
+          "path": "page/edge-desktop/after-marked.jpg",
+          "bytes": 1021674
+        },
+        {
+          "path": "page/edge-desktop/changes/01.jpg",
+          "bytes": 13028
+        },
+        {
+          "path": "page/edge-desktop/changes/02.jpg",
+          "bytes": 15757
+        },
+        {
+          "path": "page/edge-desktop/changes/03.jpg",
+          "bytes": 14928
+        },
+        {
+          "path": "page/edge-desktop/changes/04.jpg",
+          "bytes": 13831
+        },
+        {
+          "path": "page/edge-desktop/changes/05.jpg",
+          "bytes": 21451
+        },
+        {
+          "path": "page/edge-desktop/changes/06.jpg",
+          "bytes": 10455
+        },
+        {
+          "path": "page/edge-desktop/changes/07.jpg",
+          "bytes": 8630
+        },
+        {
+          "path": "page/edge-desktop/changes/08.jpg",
+          "bytes": 7134
+        },
+        {
+          "path": "page/edge-desktop/changes/09.jpg",
+          "bytes": 10825
+        },
+        {
+          "path": "page/edge-desktop/changes/10.jpg",
+          "bytes": 19690
+        },
+        {
+          "path": "page/edge-desktop/changes/11.jpg",
+          "bytes": 19256
+        },
+        {
+          "path": "page/edge-desktop/changes/12.jpg",
+          "bytes": 23599
+        },
+        {
+          "path": "page/edge-desktop/changes/13.jpg",
+          "bytes": 18492
+        },
+        {
+          "path": "page/edge-desktop/changes/14.jpg",
+          "bytes": 8767
+        },
+        {
+          "path": "page/edge-desktop/changes/15.jpg",
+          "bytes": 8984
+        },
+        {
+          "path": "page/edge-desktop/changes/16.jpg",
+          "bytes": 17937
+        },
+        {
+          "path": "page/edge-desktop/changes/17.jpg",
+          "bytes": 21102
+        },
+        {
+          "path": "page/edge-desktop/changes/18.jpg",
+          "bytes": 11742
+        },
+        {
+          "path": "page/edge-desktop/changes/19.jpg",
+          "bytes": 19873
+        },
+        {
+          "path": "page/edge-desktop/changes/20.jpg",
+          "bytes": 19600
+        },
+        {
+          "path": "page/edge-desktop/changes/21.jpg",
+          "bytes": 13813
+        },
+        {
+          "path": "page/edge-desktop/changes/22.jpg",
+          "bytes": 68968
+        },
+        {
+          "path": "page/edge-desktop/changes/23.jpg",
+          "bytes": 30130
+        },
+        {
+          "path": "page/edge-desktop/changes/24.jpg",
+          "bytes": 13668
+        }
+      ],
+      "same": false,
+      "changes": 78,
+      "counts": {
+        "changed": 36,
+        "moved": 21,
+        "looks": 13,
+        "added": 7,
+        "removed": 1
+      },
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "notCounted": 0,
+      "finishedAt": "2026-12-21T23:32:20.879Z"
+    }
+  ],
+  "job": {
+    "compare": {
+      "before": "https://docs.python.org/3.12/library/secrets.html",
+      "after": "https://docs.python.org/3.13/library/secrets.html"
+    },
+    "os": "windows",
+    "notes": "No brief: proof run",
+    "brief": null
+  },
+  "compare": {
+    "before": "https://docs.python.org/3.12/library/secrets.html",
+    "after": "https://docs.python.org/3.13/library/secrets.html",
+    "changes": 78
+  },
+  "finishedAt": "2026-12-21T23:32:21.266Z"
+}

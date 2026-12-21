@@ -1,0 +1,995 @@
+{
+  "seq": 0,
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "screen.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "",
+      "href": "/wiki/Main_Page",
+      "box": [
+        243,
+        14,
+        140,
+        38
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "input",
+      "role": null,
+      "type": "search",
+      "name": "Search Wikipedia",
+      "href": null,
+      "box": [
+        477,
+        17,
+        404,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Search",
+      "href": null,
+      "box": [
+        880,
+        17,
+        71,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Donate",
+      "href": "https://donate.wikimedia.org/?wmf_source=donate&wmf_medium=sidebar&wmf_campaign=en.wikipedia.org&uselang=en",
+      "box": [
+        1472,
+        25,
+        53,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Create account",
+      "href": "/w/index.php?title=Special:CreateAccount&returnto=Web+browser",
+      "box": [
+        1533,
+        25,
+        103,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Log in",
+      "href": "/w/index.php?title=Special:UserLogin&returnto=Web+browser",
+      "box": [
+        1644,
+        25,
+        46,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Hide Contents",
+      "href": null,
+      "box": [
+        291,
+        137,
+        39,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "(Top)",
+      "href": "#",
+      "box": [
+        219,
+        172,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Function",
+      "href": "#Function",
+      "box": [
+        219,
+        200,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "History",
+      "href": "#History",
+      "box": [
+        219,
+        228,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 11,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Features",
+      "href": "#Features",
+      "box": [
+        219,
+        256,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 12,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Browser market",
+      "href": "#Browser_market",
+      "box": [
+        219,
+        284,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 13,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Toggle Browser market subsection",
+      "href": null,
+      "box": [
+        196,
+        287,
+        22,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 14,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Market share by type of device",
+      "href": "#Market_share_by_type_of_device",
+      "box": [
+        231,
+        312,
+        204,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 15,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Security",
+      "href": "#Security",
+      "box": [
+        219,
+        340,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 16,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Toggle Security subsection",
+      "href": null,
+      "box": [
+        196,
+        343,
+        22,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 17,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Privacy",
+      "href": "#Privacy",
+      "box": [
+        231,
+        368,
+        204,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 18,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "See also",
+      "href": "#See_also",
+      "box": [
+        219,
+        396,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 19,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "References",
+      "href": "#References",
+      "box": [
+        219,
+        424,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 20,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "External links",
+      "href": "#External_links",
+      "box": [
+        219,
+        452,
+        216,
+        28
+      ],
+      "covered": false
+    },
+    {
+      "ref": 21,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Article",
+      "href": "/wiki/Web_browser",
+      "box": [
+        475,
+        130,
+        39,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 22,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Talk",
+      "href": "/wiki/Talk:Web_browser",
+      "box": [
+        529,
+        130,
+        25,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 23,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Read",
+      "href": "/wiki/Web_browser",
+      "box": [
+        1142,
+        130,
+        33,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 24,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "View source",
+      "href": "/w/index.php?title=Web_browser&action=edit",
+      "box": [
+        1191,
+        130,
+        76,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 25,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "View history",
+      "href": "/w/index.php?title=Web_browser&action=history",
+      "box": [
+        1283,
+        130,
+        75,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 26,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Save",
+      "href": "#",
+      "box": [
+        1367,
+        130,
+        32,
+        32
+      ],
+      "covered": false
+    },
+    {
+      "ref": 27,
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "name": "Hide Appearance",
+      "href": null,
+      "box": [
+        1555,
+        137,
+        39,
+        22
+      ],
+      "covered": false
+    },
+    {
+      "ref": 28,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Page semi-protected",
+      "href": "https://en.wikipedia.org/wiki/Wikipedia:Protection_policy#semi",
+      "box": [
+        1403,
+        174,
+        20,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 29,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "",
+      "href": "https://en.wikipedia.org/wiki/File:Safari_15.png",
+      "box": [
+        1164,
+        218,
+        258,
+        171
+      ],
+      "covered": false
+    },
+    {
+      "ref": 30,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Safari",
+      "href": "https://en.wikipedia.org/wiki/Safari_(web_browser)",
+      "box": [
+        1271,
+        390,
+        37,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 31,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "MacBook",
+      "href": "https://en.wikipedia.org/wiki/MacBook",
+      "box": [
+        1170,
+        410,
+        59,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 32,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Wikipedia",
+      "href": "https://en.wikipedia.org/wiki/Wikipedia",
+      "box": [
+        1323,
+        410,
+        61,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 33,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "web page",
+      "href": "https://en.wikipedia.org/wiki/Web_page",
+      "box": [
+        1170,
+        410,
+        244,
+        36
+      ],
+      "covered": false
+    },
+    {
+      "ref": 34,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "application",
+      "href": "https://en.wikipedia.org/wiki/Application_software",
+      "box": [
+        854,
+        213,
+        77,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 35,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "websites",
+      "href": "https://en.wikipedia.org/wiki/Website",
+      "box": [
+        1034,
+        213,
+        62,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 36,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "user",
+      "href": "https://en.wikipedia.org/wiki/User_(computing)",
+      "box": [
+        534,
+        239,
+        31,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 37,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "web page",
+      "href": "https://en.wikipedia.org/wiki/Web_page",
+      "box": [
+        649,
+        239,
+        69,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 38,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "files",
+      "href": "https://en.wikipedia.org/wiki/Computer_file",
+      "box": [
+        1080,
+        239,
+        28,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 39,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "web server",
+      "href": "https://en.wikipedia.org/wiki/Web_server",
+      "box": [
+        524,
+        265,
+        78,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 40,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "desktops",
+      "href": "https://en.wikipedia.org/wiki/Desktop_computer",
+      "box": [
+        842,
+        333,
+        64,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 41,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "laptops",
+      "href": "https://en.wikipedia.org/wiki/Laptop",
+      "box": [
+        915,
+        333,
+        52,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 42,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "tablets",
+      "href": "https://en.wikipedia.org/wiki/Tablet_computer",
+      "box": [
+        975,
+        333,
+        47,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 43,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "smartphones",
+      "href": "https://en.wikipedia.org/wiki/Smartphone",
+      "box": [
+        1031,
+        333,
+        93,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 44,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "smartwatches",
+      "href": "https://en.wikipedia.org/wiki/Smartwatch",
+      "box": [
+        475,
+        359,
+        99,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 45,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "smart televisions",
+      "href": "https://en.wikipedia.org/wiki/Smart_TV",
+      "box": [
+        582,
+        359,
+        119,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 46,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "consoles",
+      "href": "https://en.wikipedia.org/wiki/Video_game_console",
+      "box": [
+        737,
+        359,
+        63,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 47,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "[1]",
+      "href": "#cite_note-1",
+      "box": [
+        804,
+        355,
+        14,
+        15
+      ],
+      "covered": false
+    },
+    {
+      "ref": 48,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Google Chrome",
+      "href": "https://en.wikipedia.org/wiki/Google_Chrome",
+      "box": [
+        578,
+        385,
+        113,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 49,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "market share",
+      "href": "https://en.wikipedia.org/wiki/Market_share",
+      "box": [
+        746,
+        385,
+        93,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 50,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Safari",
+      "href": "https://en.wikipedia.org/wiki/Safari_(web_browser)",
+      "box": [
+        854,
+        385,
+        42,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 51,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Edge",
+      "href": "https://en.wikipedia.org/wiki/Microsoft_Edge",
+      "box": [
+        961,
+        385,
+        37,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 52,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Firefox",
+      "href": "https://en.wikipedia.org/wiki/Firefox",
+      "box": [
+        1055,
+        385,
+        49,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 53,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Samsung Browser",
+      "href": "https://en.wikipedia.org/wiki/Samsung_Browser",
+      "box": [
+        527,
+        411,
+        131,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 54,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Opera",
+      "href": "https://en.wikipedia.org/wiki/Opera_(web_browser)",
+      "box": [
+        745,
+        411,
+        44,
+        17
+      ],
+      "covered": false
+    },
+    {
+      "ref": 55,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "[2]",
+      "href": "#cite_note-statcounter-2",
+      "box": [
+        841,
+        407,
+        14,
+        15
+      ],
+      "covered": false
+    },
+    {
+      "ref": 56,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "[3]",
+      "href": "#cite_note-cloudflare-3",
+      "box": [
+        856,
+        407,
+        14,
+        15
+      ],
+      "covered": false
+    },
+    {
+      "ref": 57,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "[4]",
+      "href": "#cite_note-4",
+      "box": [
+        671,
+        433,
+        14,
+        15
+      ],
+      "covered": false
+    },
+    {
+      "ref": 58,
+      "tag": "a",
+      "role": "button",
+      "type": null,
+      "name": "Play video",
+      "href": "https://en.wikipedia.org/wiki/File:Web_browser_demo.webm",
+      "box": [
+        1166,
+        540,
+        256,
+        165
+      ],
+      "covered": false
+    },
+    {
+      "ref": 59,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "English Wikipedia",
+      "href": "https://en.wikipedia.org/wiki/English_Wikipedia",
+      "box": [
+        1258,
+        706,
+        112,
+        16
+      ],
+      "covered": false
+    },
+    {
+      "ref": 60,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Firefox",
+      "href": "https://en.wikipedia.org/wiki/Firefox",
+      "box": [
+        1310,
+        726,
+        43,
+        16
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://en.wikipedia.org/wiki/Web_browser",
+  "title": "Web browser - Wikipedia",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 6362,
+  "pageWidth": 1897,
+  "layoutViewport": [
+    1912,
+    948
+  ],
+  "clientWidth": 1897,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1912,
+    948
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "desktop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1912x948",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 100,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 1,
+  "device": "desktop",
+  "ms": 776
+}

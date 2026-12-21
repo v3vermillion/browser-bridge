@@ -173,17 +173,26 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   const several = await bridge(['session', 'do', 'scroll 400', 'observe']);
   check('several actions in one command', several.code === 0 && (await result(3)).results?.length === 2 && await exists(path.join(sessionDir, '0003', '2', 'shot.jpg')), several.out.slice(-300));
 
+  // Only what changed: typing changed one small part of the window, waiting changed nothing.
+  const sd = (n) => path.join(sessionDir, String(n).padStart(4, '0'));
+  check('a step is answered with the part of the window that changed, and where it sits', r1.screen?.changed === 'part' && r1.files.includes('changed.jpg') && !r1.files.includes('shot.jpg') && r1.screen.box[2] < r1.screen.of[0] / 2 && (await fs.stat(path.join(sd(1), 'changed.jpg'))).size < shot.length / 3, JSON.stringify(r1.screen));
+  const r2 = await result(2);
+  check('a step that changed nothing on screen sends no picture and says so', r2.screen?.changed === 'nothing' && !r2.files.some((f) => /\.jpg$/.test(f)) && /looks the same as after step 1/.test(r2.screen.note), JSON.stringify([r2.screen, r2.files]));
+  const whole = await bridge(['session', 'do', '--json', JSON.stringify({ action: 'wait', ms: 50, full: true })]);
+  const rw = whole.code === 0 ? await result(4) : {};
+  check('the whole window on request', rw.files?.includes('shot.jpg') && rw.screen?.changed === 'whole window asked for', JSON.stringify([rw.screen, rw.files]));
+
   // The relay loses its memory (a restart): the next command must still be answered.
   relay.restart();
   const afterRestart = await bridge(['session', 'do', 'observe']);
-  check('after the relay restarts, the next command is still answered', afterRestart.code === 0 && (await result(4)).ok === true, afterRestart.out.slice(-400));
+  check('after the relay restarts, the next command is still answered', afterRestart.code === 0 && (await result(5)).ok === true, afterRestart.out.slice(-400));
   // The relay goes away for a few seconds while a command is on its way.
   relay.state.down = true;
   setTimeout(() => { relay.state.down = false; }, 3500);
   const through = await bridge(['session', 'do', 'observe']);
-  check('a relay that is away for a few seconds delays a command, and does not lose it', through.code === 0 && (await result(5)).ok === true && through.ms > 3000, through.out.slice(-400));
+  check('a relay that is away for a few seconds delays a command, and does not lose it', through.code === 0 && (await result(6)).ok === true && through.ms > 3000, through.out.slice(-400));
   const status = await bridge(['session', 'status']);
-  check('status is asked of the machine itself', status.code === 0 && /"state": "ready"/.test(status.out) && /"lastSeq": 5/.test(status.out), status.out.slice(-300));
+  check('status is asked of the machine itself', status.code === 0 && /"state": "ready"/.test(status.out) && /"lastSeq": 6/.test(status.out), status.out.slice(-300));
 
   const end = await bridge(['session', 'end']);
   await Promise.race([machine.done, sleep(WIN ? 120000 : 20000)]);   // a Windows machine first puts its display settings back
@@ -203,6 +212,27 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   check(`what passed through the relay (${relay.state.seen.length} frames, ${Math.round(held.length / 1024)} KB) holds none of it in readable form`, inRelay.length === 0, `found: ${inRelay.join(', ')}`);
   check('the machine made no results branch or folder, and the client asked GitHub for nothing else', !(await exists(path.join(tmp, 'no-out'))) && !(await exists(path.join(tmp, 'no-repo'))) && !pub.other, JSON.stringify(pub.other));
   check('the session file on the client holds no key', !(await fs.readFile(path.join(work, 'bridge-sessions', '..', '.bridge-session.json'), 'utf8').catch(() => '')).includes(key));
+}
+
+// ------------------------------------------------------------------ a machine kept warm
+console.log('A machine started ahead of need');
+{
+  const n = pub.dispatches.length, logFrom = pub.log.length;
+  const warm = await bridge(['session', 'warm', ...START, '--minutes', '3']);
+  const w = pub.dispatches[n] || { inputs: { config: '{}' } };
+  check('session warm starts a machine with nothing but its kind', warm.code === 0 && pub.dispatches.length === n + 1 && /^w[0-9a-f]{16}$/.test(w.inputs.id) && JSON.parse(w.inputs.config).warm === true && !/url|device/.test(w.inputs.config), warm.out);
+  for (let i = 0; i < 200 && !/warm and waiting/.test(pub.log.slice(logFrom)); i++) await sleep(100);
+  const start = await bridge(['session', 'start', ...START, '--url', pageUrl, '--private', '--no-brief', 'warm', '--timeout', '120']);
+  check(`the next private session takes the waiting machine instead of starting one (ready in ${start.ms} ms)`, start.code === 0 && pub.dispatches.length === n + 1 && /kept warm/.test(start.out) && /claimed by a client/.test(pub.log.slice(logFrom)), start.out.slice(-400));
+  check('...and its log still says nothing about the session', !pub.log.slice(logFrom).includes(canary.path) && !pub.log.slice(logFrom).includes('127.0.0.1'), pub.log.slice(logFrom));
+  const act = await bridge(['session', 'do', 'observe']);
+  const end = await bridge(['session', 'end']);
+  await Promise.race([machine.done, sleep(WIN ? 120000 : 20000)]);
+  check('the claimed machine works and ends like any other', act.code === 0 && end.code === 0 && machine.code === 0, `${act.out.slice(-200)} ${end.out.slice(-200)}`);
+  const cold = await bridge(['session', 'start', ...START, '--url', pageUrl, '--private', '--no-brief', 'cold', '--timeout', '120']);
+  check('with no machine waiting, one is started as usual', cold.code === 0 && pub.dispatches.length === n + 2 && !/kept warm/.test(cold.out), cold.out.slice(-300));
+  await bridge(['session', 'end']);
+  await Promise.race([machine.done, sleep(WIN ? 120000 : 20000)]);
 }
 
 // ------------------------------------------------------------------ when the relay cannot be used

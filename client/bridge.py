@@ -800,6 +800,8 @@ class RelayLink:
             with urllib.request.urlopen(req, timeout=wait + 20) as resp:
                 return resp.read(), resp.headers
         except urllib.error.HTTPError as e:
+            if e.code == 409:
+                return None, e.headers     # "only if someone is waiting", and nobody was
             if e.code == 401:
                 raise RelayError("The relay refused this key: BRIDGE_RELAY here does not match the relay's token.")
             raise RelayError(f"The relay answered HTTP {e.code}.")
@@ -827,14 +829,18 @@ class RelayLink:
         if epoch:
             self.place["epoch"] = epoch
 
-    def send(self, header, files=()):
+    def send(self, header, files=(), if_waiting=False):
+        """if_waiting: hand it over only if the other end is waiting to take one right now; False when nobody is."""
         sealed = seal(self.send_keys, header, files)
         msg_id = os.urandom(8)
         count = max(1, -(-len(sealed) // RELAY_PART))
         for i in range(count):
             frame = b"\x01" + msg_id + struct.pack(">HH", i, count) + sealed[i * RELAY_PART:(i + 1) * RELAY_PART]
-            payload, _ = self.retrying(lambda: self.call("POST", f"/v1/s/{self.sid}/{self.outbox}", frame))
+            payload, _ = self.retrying(lambda: self.call("POST", f"/v1/s/{self.sid}/{self.outbox}{'?ifwaiting=1' if if_waiting else ''}", frame))
+            if payload is None:
+                return False
             self._note_epoch(json.loads(payload).get("epoch"))
+        return True
 
     def receive(self, wait=25):
         """Messages that have arrived, as [(header, files)], waiting up to `wait` seconds for one."""
@@ -910,8 +916,11 @@ def relay_wait(link, st, seq, timeout_s, again, on_status=None, where=None, tick
                     on_status(st["status"])
                 if st["status"].get("state") in ("ended", "failed"):
                     ended = st["status"]
-            elif header.get("t") == "hello" and on_status:
-                on_status({"state": "connected"})
+            elif header.get("t") == "hello":
+                if header.get("run"):
+                    st["run"] = header["run"]     # the public name of the run behind this session (a claimed warm machine has its own)
+                if on_status:
+                    on_status({"state": "connected"})
             elif header.get("t") == "result" and header.get("seq") == seq:
                 if header.get("status"):
                     st["status"] = header["status"]
@@ -937,6 +946,13 @@ def where_is_run(token, repo, sid):
     if run["status"] in ("queued", "waiting", "pending", "requested"):
         return "Waiting for a machine: GitHub has queued the run and not yet given it one."
     return "The machine is running."
+
+
+def pool_name(public):
+    """Where machines of one kind wait to be claimed (the same name is made in engine/session.mjs)."""
+    if public.get("os") == "windows":
+        return f"pool|windows-{'10' if public.get('windows') == '10' else '11'}|edge"
+    return f"pool|linux|{public.get('browser') or 'chromium'}"
 
 
 def cmd_relay(args):
@@ -1119,6 +1135,8 @@ def print_result(res, saved):
         print(f"  at a person's pace: {h.get('did')} ({', '.join(bits)})" + (f"; {h['hurried']}" if h.get("hurried") else ""))
     if res.get("note"):
         print(f"  note: {res['note']}")
+    if (res.get("screen") or {}).get("note"):
+        print(f"  screen: {res['screen']['note']}")
     if res.get("url"):
         print(f"  page: {res.get('title') or ''} | {res['url']}")
         print(f"  view: {res.get('device')} {res.get('viewport')} scrollY {res.get('scrollY')} of {res.get('pageHeight')}px")
@@ -1449,6 +1467,27 @@ def build_command(tokens, args):
 
 
 def cmd_session(token, repo, args):
+    if args.session_cmd == "warm":
+        # Start a machine before it is needed. It waits at the relay until "session start --private" claims it.
+        relay = load_relay(args)
+        if not relay:
+            raise BridgeError("Warm machines wait at the private relay: set one up first (docs/relay.md).")
+        probe = RelayLink(relay, "probe")
+        probe.retrying(probe.health, tries=2)
+        windows = args.os == "windows"
+        public = {"channel": "relay", "warm": True, "warmMinutes": max(1, min(args.minutes, 20)), "browser": "edge" if windows else (args.browser or "chromium")}
+        if windows:
+            public["os"] = "windows"
+            if args.windows == "10":
+                public["windows"] = "10"
+        ref = args.ref or default_branch(token, repo)
+        wid = "w" + os.urandom(8).hex()
+        request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
+                body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
+        print(f"warming a {'Windows' if windows else 'Linux'} machine ({public['browser']}); it is usually waiting within a minute and stops by itself "
+              f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
+              f"Then: session start --private{' --os windows' if windows else ''} --url ...")
+        return
     if args.session_cmd == "start":
         brief = load_brief(args)  # decide before creating anything
         sid = args.id or f"s{dt.datetime.now(dt.timezone.utc).strftime('%m%d%H%M%S')}"
@@ -1499,6 +1538,8 @@ def cmd_session(token, repo, args):
         send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
+        if not args.whole_window:
+            config["changes"] = True   # a step is answered with the part of the window that changed (observe: the whole)
         if args.hide:
             config["hide"] = args.hide
         if windows:
@@ -1534,15 +1575,28 @@ def cmd_session(token, repo, args):
             sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
             link.send({"t": "start", "config": config}, sent_files)
             st["startedAt"] = time.time()
-            request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
-                    body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(public)}})
+
+            def dispatch():
+                request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
+                        body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(public)}})
+            # A machine started ahead of need (session warm) takes the session at once; otherwise one is started now.
+            try:
+                claimed = RelayLink(relay, pool_name(public)).send({"t": "claim", "id": sid}, if_waiting=True)
+            except RelayError:
+                claimed = False
+            if not claimed:
+                dispatch()
             save_session(st)
-            print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay; "
-                  f"its public name is {sid}; brief: {st['brief']}.")
-            seen = {"at": time.time() - 9, "said": None}
+            print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay"
+                  + (", on a machine that was kept warm" if claimed else f"; its public name is {sid}") + f"; brief: {st['brief']}.")
+            seen = {"at": time.time() - 9, "said": None, "claimed": claimed}
 
             def tick():
-                if time.time() - seen["at"] < 10:
+                if seen["claimed"] and not seen.get("joined") and time.time() - st["startedAt"] > 20:
+                    seen["claimed"] = False
+                    print("  the warm machine did not answer; starting a fresh one")
+                    dispatch()
+                if seen["claimed"] or time.time() - seen["at"] < 10:
                     return
                 seen["at"] = time.time()
                 where = where_is_run(token, repo, sid)
@@ -1614,7 +1668,7 @@ def cmd_session(token, repo, args):
             raise BridgeError("This is a private session, and no relay key is set here (BRIDGE_RELAY or ~/.config/browser-bridge/relay).")
         link = RelayLink(relay, st["id"], st)
     if args.session_cmd == "status" and link:
-        print(where_is_run(token, repo, st["id"]))
+        print(where_is_run(token, repo, st.get("run") or st["id"]))
         try:
             link.send({"t": "status?"})
             deadline = time.time() + 8
@@ -1651,7 +1705,7 @@ def cmd_session(token, repo, args):
         def send():
             link.send({"t": "cmd", "seq": seq, "cmd": cmd, "frames": bool(getattr(args, "frames", False))})
         send()
-        res, saved = relay_wait(link, st, seq, timeout, send, where=lambda: where_is_run(token, repo, st["id"]))
+        res, saved = relay_wait(link, st, seq, timeout, send, where=lambda: where_is_run(token, repo, st.get("run") or st["id"]))
     else:
         channel = CommandBranch(token, repo, st["id"], st)
         channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
@@ -1800,11 +1854,19 @@ def main():
                     help="auto: the private relay when one is set up and answers, else public git (said in every result); "
                          "relay: private or not at all; git: public")
     st.add_argument("--private", action="store_true", help="same as --channel relay: never fall back to the public channel")
+    st.add_argument("--whole-window", action="store_true",
+                    help="answer every step with a picture of the whole window (default: only the part that changed; observe gives the whole)")
     st.add_argument("--ref")
     st.add_argument("--timeout", type=int, default=300)
     st.add_argument("--out", default="bridge-sessions")
     st.add_argument("--brief", help="expert brief markdown file; kept with the session's evidence")
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
+    sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
+    sw.add_argument("--os", choices=["linux", "windows"], default="linux")
+    sw.add_argument("--windows", choices=["11", "10"], default="11")
+    sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])
+    sw.add_argument("--minutes", type=int, default=10, help="how long it waits to be claimed (1 to 20)")
+    sw.add_argument("--ref")
     sd = ss.add_parser("do")
     sd.add_argument("tokens", nargs="*")
     for p_ in (sd, ss.add_parser("end"), ss.add_parser("status")):

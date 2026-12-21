@@ -97,7 +97,7 @@ export class RelayLink {
       res = await fetch(this.url + path, { method, body, headers: { authorization: `Bearer ${this.token}`, ...(body ? { 'content-type': 'application/octet-stream' } : {}) }, signal: AbortSignal.timeout((waitSeconds + 20) * 1000) });
     } catch (e) { throw new RelayError(`The relay could not be reached (${e.cause?.code || e.name || 'network error'}).`); }
     if (res.status === 401) throw new RelayError('The relay refused this key: BRIDGE_RELAY here does not match the relay\'s token.');
-    if (!res.ok) throw new RelayError(`The relay answered HTTP ${res.status}.`);
+    if (!res.ok && res.status !== 409) throw new RelayError(`The relay answered HTTP ${res.status}.`);
     return res;
   }
 
@@ -115,17 +115,24 @@ export class RelayLink {
     if (epoch) this.epoch = epoch;
   }
 
-  async send(header, files = []) {
+  // ifWaiting: hand the message over only if the other end is waiting for one right now ("take"); returns
+  // false, and leaves nothing behind, when nobody is.
+  async send(header, files = [], { ifWaiting = false } = {}) {
     for (const frame of frames(seal(this.sendKeys, header, files))) {
-      const r = await this.retrying(async () => (await this.call('POST', `/v1/s/${this.sid}/${this.outbox}`, frame)).json());
+      const r = await this.retrying(async () => {
+        const res = await this.call('POST', `/v1/s/${this.sid}/${this.outbox}${ifWaiting ? '?ifwaiting=1' : ''}`, frame);
+        return res.status === 409 ? null : res.json();
+      });
+      if (!r) return false;
       this.noteEpoch(r.epoch);
     }
+    return true;
   }
 
   // Messages that have arrived (waiting up to waitSeconds for one). Sets `restarted` when the relay lost its
   // memory since the last call: whatever was sent and not answered should be sent again.
-  async receive(waitSeconds = 25) {
-    const res = await this.call('GET', `/v1/s/${this.sid}/${this.inbox}?after=${this.after}&epoch=${this.epoch || ''}&wait=${waitSeconds}`, null, waitSeconds);
+  async receive(waitSeconds = 25, { take = false } = {}) {
+    const res = await this.call('GET', `/v1/s/${this.sid}/${this.inbox}?${take ? 'take=1' : `after=${this.after}&epoch=${this.epoch || ''}`}&wait=${waitSeconds}`, null, waitSeconds);
     const bytes = Buffer.from(await res.arrayBuffer());
     this.noteEpoch(res.headers.get('x-relay-epoch'));
     const out = [];
@@ -133,7 +140,7 @@ export class RelayLink {
       const n = bytes.readUInt32BE(at), len = bytes.readUInt32BE(at + 4);
       const frame = bytes.subarray(at + 8, at + 8 + len);
       at += 8 + len;
-      this.after = Math.max(this.after, n);
+      if (!take) this.after = Math.max(this.after, n);
       if (frame.length < 13 || frame[0] !== VERSION) continue;
       const id = frame.subarray(1, 9).toString('hex'), i = frame.readUInt16BE(9), count = frame.readUInt16BE(11);
       if (this.seen.includes(id)) continue;                       // a part sent twice after a retry

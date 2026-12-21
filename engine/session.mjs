@@ -38,6 +38,7 @@ import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
+import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText } from './secrets.mjs';
@@ -1421,6 +1422,39 @@ const shot = async (dir, name, opts = {}) => {
   return name;
 };
 
+// The picture a step is answered with when it asked for nothing in particular. With "changes": true in the
+// session's settings, that is only the part of the window that changed since the last picture (changed.jpg, with
+// where it sits), nothing at all when the window looks the same, and the whole window when most of it changed.
+// {"full": true} on a command, or "observe", always gives the whole window.
+let lastScreen = null, screenPage = null;
+async function compareScreens(a, b) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (!screenPage || screenPage.isClosed()) screenPage = await toolPage();
+      return await compareImages(screenPage, a, b);
+    } catch (e) { screenPage = null; if (attempt) throw e; }
+  }
+}
+async function autoPicture(dir, res, c) {
+  if (!cfg.changes) { res.files.push(await shot(dir, 'shot.jpg')); return; }
+  const tmp = path.join(os.tmpdir(), `bridge-screen-${process.pid}`);
+  await fs.mkdir(tmp, { recursive: true });
+  await shot(tmp, 'now.jpg');
+  const data = await fs.readFile(path.join(tmp, 'now.jpg'));
+  const d = lastScreen && !c.full ? await compareScreens(lastScreen.data, data).catch(() => null) : null;
+  if (d && d.same) res.screen = { changed: 'nothing', since: lastScreen.seq, note: `the window looks the same as after step ${lastScreen.seq}, so no picture is attached` };
+  else if (d && d.box && d.box[2] * d.box[3] <= 0.5 * d.size[0] * d.size[1]) {
+    await fs.writeFile(path.join(dir, 'changed.jpg'), d.crop);
+    res.files.push('changed.jpg');
+    res.screen = { changed: 'part', box: d.box, of: d.size, since: lastScreen.seq, note: `changed.jpg is the part of the window that changed since step ${lastScreen.seq} (x, y, width, height in picture pixels: ${d.box.join(', ')}); "observe" gives the whole window` };
+  } else {
+    await fs.writeFile(path.join(dir, 'shot.jpg'), data);
+    res.files.push('shot.jpg');
+    res.screen = { changed: !lastScreen ? 'first picture' : c.full ? 'whole window asked for' : d ? 'most of the window' : 'whole window' };
+  }
+  lastScreen = { seq: c.seq, data };
+}
+
 // ---------------------------------------------------------------------------- secrets and private fields
 // Everything a session writes is public. A password typed as plain text would already be public in the command
 // itself, so private fields only accept a secret's name.
@@ -1475,6 +1509,7 @@ async function withhold(dir, res, hits) {
   await drop(dir);
   res.files = res.files.filter((f) => !pics.test(f));
   if (res.frameFiles) res.frameFiles = [];
+  lastScreen = null; delete res.screen;   // the next picture is a whole one: nobody received this one to compare with
   res.withheld = `Pictures of this step were not published: the page shows ${[...new Set(hits.map((h) => `secret ${h.name} in ${h.where}`))].join(', ')} as readable text. Text results have it replaced by [secret NAME].`;
 }
 
@@ -1505,6 +1540,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
         res.files.push(await shot(dir, 'shot.jpg'));
+        if (cfg.changes) lastScreen = { seq: c.seq, data: await fs.readFile(path.join(dir, 'shot.jpg')) };
         if (pc) {
           const under = await page.evaluate(underScrollbar).catch(() => []);
           if (under.length) res.underScrollbar = { note: 'these reach under the vertical scrollbar, which takes up space on Windows; their right end is hidden behind it (typical cause: width:100vw)', elements: under };
@@ -1715,7 +1751,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
-    if (autoShot) res.files.push(await shot(dir, 'shot.jpg'));
+    if (autoShot) await autoPicture(dir, res, c);
     await measure();
     Object.assign(res, await page.evaluate(pageState));
     const vp = await viewport();
@@ -1844,6 +1880,10 @@ async function resultFiles(res, dir, withFrames) {
   return out;
 }
 
+// Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.browser || 'chromium'}`;
+let sessionId = ID;
+
 function relayChannel() {
   let link;
   const dir = path.join(os.tmpdir(), `bridge-private-${process.pid}`);
@@ -1864,8 +1904,24 @@ function relayChannel() {
       await fs.rm(dir, { recursive: true, force: true });
       await fs.mkdir(dir, { recursive: true });
       outDirFor = (seq) => path.join(dir, String(seq).padStart(4, '0'));
+      if (cfg.warm) {
+        // A machine started ahead of need: it waits at a meeting point for its kind until a client claims it,
+        // and from then on is that client's session like any other. Unclaimed, it stops by itself.
+        const pool = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: poolName(cfg), me: 'machine' });
+        const minutes = Math.min(Math.max(Number(cfg.warmMinutes) || 10, 1), 20);
+        say(`warm and waiting to be claimed (for up to ${minutes} minutes)`);
+        let claim = null;
+        for (const until = Date.now() + minutes * 60000; !claim && Date.now() < until;) {
+          try { claim = (await pool.receive(25, { take: true })).find((m) => m.header.t === 'claim' && /^[A-Za-z0-9._-]{1,60}$/.test(m.header.id || '')); }
+          catch { await sleep(3000); }
+        }
+        if (!claim) { say('nobody needed this machine; stopping'); process.exit(0); }
+        sessionId = claim.header.id;
+        link = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: sessionId, me: 'machine' });
+        say('claimed by a client');
+      }
       say('connected to the private relay; waiting for the client');
-      await link.send({ t: 'hello' });
+      await link.send({ t: 'hello', run: ID });
       // The client sends what to open (address, options, files) here, not through anything public.
       for (const until = Date.now() + 240000; Date.now() < until;) {
         const start = (await link.receive(25)).find((m) => m.header.t === 'start');
@@ -1875,7 +1931,7 @@ function relayChannel() {
           sentFiles = new Map(start.files.map((f) => [f.name, f.data]));
           return;
         }
-        if (link.restarted) { link.restarted = false; await link.send({ t: 'hello' }); }
+        if (link.restarted) { link.restarted = false; await link.send({ t: 'hello', run: ID }); }
       }
       throw Object.assign(new Error('no client'), { public: 'No client told this machine what to open within four minutes.' });
     },
@@ -1930,7 +1986,7 @@ async function main() {
     say(e.public || 'The private channel could not be opened.');
     process.exit(1);
   }
-  const status = { id: ID, state: 'starting', channel: channel.name, config: cfg, startedAt: new Date(started).toISOString(), endsAt: new Date(started + cfg.maxMinutes * 60000).toISOString(), lastSeq: -1, updatedAt: nowIso() };
+  const status = { id: sessionId, state: 'starting', channel: channel.name, config: cfg, startedAt: new Date(started).toISOString(), endsAt: new Date(started + cfg.maxMinutes * 60000).toISOString(), lastSeq: -1, updatedAt: nowIso() };
   await channel.status('session starting', status);
 
   try {

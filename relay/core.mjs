@@ -14,6 +14,7 @@
 //                                                 frames after number 6 (confirming 1..6, which are deleted);
 //                                                 waits up to 25 s for one to arrive
 //   GET    /v1/s/<sid>/<box>?take=1&wait=25       take one frame out (for a box several machines wait at)
+//   POST   /v1/s/<sid>/<box>?ifwaiting=1           leave a frame only if someone is waiting to take one (else 409)
 //   DELETE /v1/s/<sid>                            forget everything for this session now
 //   GET    /v1/health                             {"ok": true}
 //
@@ -56,8 +57,10 @@ export class Mailboxes {
     for (const b of this.boxes.values()) if (b.frames.length && b.frames[0].at < oldest) this.drop(b, (f) => f.at >= oldest);
   }
 
-  post(name, bytes) {
+  // ifWaiting: only if someone is waiting to take a frame from this box right now (else nothing is kept).
+  post(name, bytes, { ifWaiting = false } = {}) {
     this.expire();
+    if (ifWaiting && ![...this.box(name).waiters].some((w) => w.take)) return { error: 'nobody is waiting', status: 409 };
     if (!bytes || !bytes.length) return { error: 'empty frame', status: 400 };
     if (bytes.length > LIMITS.frame) return { error: 'frame too large', status: 413 };
     if (this.bytes + bytes.length > LIMITS.queued) return { error: 'too much waiting to be collected', status: 429 };
@@ -163,7 +166,7 @@ export async function handle(boxes, { method, box, params, body, signal }) {
   if (method === 'DELETE' && !box) { boxes.wipe(); return json(200, { ok: true }); }
   if (!box) return json(404, { error: 'no such address' });
   if (method === 'POST') {
-    const r = boxes.post(box, body);
+    const r = boxes.post(box, body, { ifWaiting: params.get('ifwaiting') === '1' });
     return r.error ? json(r.status, { error: r.error }) : json(200, { n: r.n, epoch: boxes.epoch });
   }
   if (method === 'GET') {

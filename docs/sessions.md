@@ -191,6 +191,18 @@ sit on its poster image. `watch` says so when it happens. To watch videos, start
 `--browser chrome` (Google Chrome, preinstalled on GitHub's runners: same tools as Chromium, plus the codecs)
 or `--browser webkit`.
 
+## Only what changed
+
+A step that asked for nothing in particular (`tap`, `type`, `press`, `wait`...) is answered with a picture of
+**only the part of the window that changed** since the last picture: `changed.jpg`, with `screen.box` saying where
+it sits (`x, y, width, height`) and since which step. If the window looks the same, no picture is sent and the
+result says so. If more than half of it changed (a scroll, a new page), the whole window comes back as `shot.jpg`
+as before. `observe` always gives the whole window (and its numbered map); `full=1` on any step, or
+`session start --whole-window` for the whole session, does too.
+
+Text smoothing and compression noise do not count as change: a part counts when a few pixels in a small cell
+differ strongly, or the whole cell differs on average (`engine/imagediff.mjs`).
+
 ## Private sessions
 
 Add `--private` to `session start` and nothing about the session is public: it travels through a relay, sealed,

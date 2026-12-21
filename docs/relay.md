@@ -37,6 +37,23 @@ A private session's public name is random (`p3f9c…`); a name given with `--id`
 may be typed into password fields in a private session, since the command is not public (the `secret:NAME` way
 still works and still keeps the value out of results).
 
+## A machine kept warm
+
+Most of the wait for a session is GitHub finding a machine and setting it up (about 40 s on Linux, 55 s on
+Windows). `session warm` does that ahead of need:
+
+```
+python3 bridge.py session warm                  # or: --os windows, --browser firefox, --minutes 15
+python3 bridge.py session start --private --url https://example.org --no-brief "..."
+```
+
+The warm machine waits at the relay. The next private session of the same kind (Linux + browser, or Windows)
+takes it at once instead of starting one; if none does within 10 minutes (`--minutes`, at most 20) it stops by
+itself. Publicly it is a run with a random name and its kind; which session claimed it is not recorded anywhere.
+If no machine is waiting, or the waiting one does not answer within 20 s, a fresh one is started as usual. Warm
+it when a session is likely (for example while the brief is being written), not routinely: an unclaimed machine
+is a few minutes of GitHub's free runner time spent on nothing.
+
 ## What is still visible, and to whom
 
 | Who | Sees |

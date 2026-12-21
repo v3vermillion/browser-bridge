@@ -49,9 +49,9 @@ const exists = (p) => fs.stat(p).then((s) => s.size, () => 0);
   // Text, whose look its description states: each word may sit a pixel or two off (whole-pixel placing, ClearType).
   check('text set 1.5 px to the side is a difference for a picture, and none for text', !same(strokes(0), strokes(1.5)) && same(strokes(0), strokes(1.5), { nudge: true }));
   check('...text 4 px to the side is still one', !same(strokes(0), strokes(4), { nudge: true }));
-  check('...and so is text in another colour', !same(strokes(0, [68, 68, 68]), strokes(0, [0, 102, 0]), { nudge: true }));
+  check('...and so are strokes twice as thick, or lighter by half', !same(strokes(0), picture((x, y) => (y >= 8 && y <= 40 && x % 8 >= 2 && x % 8 < 6 ? black : white)), { nudge: true }) && !same(strokes(0), strokes(0, [140, 140, 140]), { nudge: true }));
   const fringe = (off) => { const p = strokes(off); for (let i = 0; i < p.data.length; i += 4) if (p.data[i] > 40 && p.data[i] < 215) { p.data[i] = Math.min(255, p.data[i] + 50); p.data[i + 2] = Math.max(0, p.data[i + 2] - 50); } return p; };
-  check('coloured edges (sub-pixel smoothing) on text set half a pixel off are no difference for text', same(fringe(0), fringe(0.5), { nudge: true }));
+  check('coloured edges (sub-pixel smoothing) against grey ones, half a pixel off, are no difference for text', same(fringe(0), strokes(0.5), { nudge: true }) && same(fringe(0.3), fringe(1.2), { nudge: true }));
   check('the same strokes in another colour are a difference', !same(strokes(0, [68, 68, 68]), strokes(0, [0, 102, 0])));
   check('new strokes on an empty area are a difference', !same(picture(() => white), strokes(0)));
   check('a flat area 5 of 255 levels lighter is no difference', same(picture(() => [200, 200, 200]), picture(() => [205, 205, 205])));

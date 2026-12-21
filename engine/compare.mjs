@@ -14,7 +14,7 @@
 // (text smoothing, or the same thing drawn a fraction of a pixel off, stays under that), a place or size
 // differing by one pixel is ignored, and an 8x8 cell must differ clearly (3 such pixels, or 10 of 255 levels on
 // average). Text and boxes, whose look the description already states, may also sit up to two pixels off word by
-// word (onlyNudged); pictures, drawings and embedded pages may not.
+// word, judged by lightness (onlyNudged); pictures, drawings and embedded pages may not.
 //
 // No browser is needed for the comparison itself: pictures are read and written with pngjs and jpeg-js.
 import { PNG } from 'pngjs';
@@ -62,6 +62,7 @@ export const snapshotInPage = (max = 2500) => {
           };
           // What a reader sees there, words of inline children (links, emphasis, code) included: for naming it.
           if (text && el.children.length) { const full = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); if (full && full !== text) e.full = clip(full, 600); }
+          if (cs.display === 'inline') e.inline = 1;
           if (el.id) e.id = clip(el.id, 60);
           const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean)[0] : '';
           if (cls) e.cls = clip(cls, 40);
@@ -196,10 +197,17 @@ export function pairUp(before, after) {
           if (v && Math.abs(t[x * w + y] - (t[(x + 1) * w + y + 1] + v)) < 1e-4) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); x++; y++; } else if (t[(x + 1) * w + y] >= t[x * w + y + 1]) x++; else y++;
         }
       }
-      // One thing of a kind left on each side: the same thing with new words (a renamed button, a new price).
+      // One thing of a kind left on each side, in the same parent and of the same class: the same thing with new
+      // words (a renamed button, a new price).
       const left = (list, src, taken) => { const c = new Map(); list.forEach((k, x) => { if (!taken.has(x)) { const key = loose(src[k]); c.set(key, c.has(key) ? -1 : x); } }); return c; };
       const lb = left(gi, before, took), la = left(gj, after, tookJ);
-      for (const [key, x] of lb) { const y = la.get(key); if (x >= 0 && y >= 0 && y !== undefined) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); } }
+      const partner = new Map(out);
+      for (const [key, x] of lb) {
+        const y = la.get(key);
+        if (!(x >= 0 && y >= 0)) continue;
+        const b = before[gi[x]], a = after[gj[y]];
+        if ((b.cls || '') === (a.cls || '') && (b.p < 0 ? a.p < 0 : partner.get(b.p) === a.p)) { out.push([gi[x], gj[y]]); took.add(x); tookJ.add(y); }
+      }
       gi.forEach((k, x) => { if (!took.has(x)) removed.push(k); });
       gj.forEach((k, y) => { if (!tookJ.has(y)) added.push(k); });
     } else { removed.push(...gi); added.push(...gj); }
@@ -231,12 +239,40 @@ function onlySmoothing(A, i, ax, ay, B, j, bx, by, d) {
   const height = Math.max(na[1] - na[0], na[3] - na[2], na[5] - na[4], nb[1] - nb[0], nb[3] - nb[2], nb[5] - nb[4]);
   return d <= 8 + height / 2 && (within(B, j, na) || within(A, i, nb));
 }
-// The same letters set a pixel or two to the side? Browsers place each word on whole pixels, and sub-pixel
-// smoothing (ClearType) colours its edges by where it falls, so the same text in the same font can differ word
-// by word between two loads. Then every pixel of each picture is still a blend of what lies within two pixels of
-// it in the other. A new colour, a new letter shape or a new picture is not.
-function onlyNudged(A, i, ax, ay, B, j, bx, by) {
-  return within(B, j, around(A, ax, ay, 2)) && within(A, i, around(B, bx, by, 2));
+// The same letters set a pixel or two to the side? Browsers place each word on whole pixels or on fractions of
+// one, and sub-pixel smoothing (ClearType) colours the edges of a letter by where it falls, so the same text in
+// the same font can differ pixel by pixel between two loads. What stays the same is how light or dark the
+// picture is around each point. So both pictures are reduced to their lightness, softened over 3x3 pixels, and a
+// point counts only if its lightness is found nowhere within two pixels of it in the other picture. Another
+// letter shape, a line that was not there or a new picture is found; another colour of the same lightness is
+// not, which is why this is used only where the description states the colours (text and boxes).
+const softened = new WeakMap();
+function soft(P) {
+  let plane = softened.get(P);
+  if (plane) return plane;
+  const w = P.width, h = P.height, luma = new Uint8Array(w * h);
+  for (let k = 0, i = 0; k < w * h; k++, i += 4) luma[k] = (P.data[i] * 77 + P.data[i + 1] * 150 + P.data[i + 2] * 29) >> 8;
+  plane = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - 1), y1 = Math.min(h - 1, y + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - 1), x1 = Math.min(w - 1, x + 1);
+      let sum = 0;
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) sum += luma[yy * w + xx];
+      plane[y * w + x] = sum / ((y1 - y0 + 1) * (x1 - x0 + 1));
+    }
+  }
+  softened.set(P, plane);
+  return plane;
+}
+function foundNear(v, plane, P, x, y, rad = 2, slack = 14) {
+  let lo = 255, hi = 0;
+  for (let yy = Math.max(0, y - rad); yy <= y + rad && yy < P.height; yy++) for (let xx = Math.max(0, x - rad); xx <= x + rad && xx < P.width; xx++) { const q = plane[yy * P.width + xx]; if (q < lo) lo = q; if (q > hi) hi = q; }
+  return v >= lo - slack && v <= hi + slack;
+}
+function onlyNudged(A, ax, ay, B, bx, by) {
+  const sa = soft(A), sb = soft(B);
+  return foundNear(sa[ay * A.width + ax], sb, B, bx, by) && foundNear(sb[by * B.width + bx], sa, A, ax, ay);
 }
 // Compares one area of A (at ax, ay) with the same-sized area of B (at bx, by), skipping `holes` (rectangles
 // relative to the area). Returns null when they show the same, else { cells, box: [x, y, w, h] within the area }.
@@ -257,7 +293,7 @@ export function areaDiffers(A, B, ax, ay, bx, by, w, h, holes = [], { strict = f
           const d = Math.max(Math.abs(A.data[i] - B.data[j]), Math.abs(A.data[i + 1] - B.data[j + 1]), Math.abs(A.data[i + 2] - B.data[j + 2]));
           if (d <= 6) continue;
           if (!strict && onlySmoothing(A, i, ax + x, ay + y, B, j, bx + x, by + y, d)) continue;
-          if (nudge && onlyNudged(A, i, ax + x, ay + y, B, j, bx + x, by + y)) continue;
+          if (nudge && onlyNudged(A, ax + x, ay + y, B, bx + x, by + y)) continue;
           sum += d;
           if (d > 40) strong++;
         }
@@ -425,7 +461,8 @@ function diff(sa, sb, A, B, bases) {
     let resized = shift.get(j)[2];
     // Not a change of its own: a new size that follows from what is inside (see above), from its own new words,
     // or, for the page and its body, from anything at all.
-    if (resized && (inner.has(j) || (a.text || '') !== (b.text || '') || b.tag === 'html' || b.tag === 'body')) resized = false;
+    // Nor is the new outline of a run of text (a link, an emphasis) whose line now breaks elsewhere.
+    if (resized && (inner.has(j) || (a.text || '') !== (b.text || '') || b.tag === 'html' || b.tag === 'body' || (a.inline && b.inline))) resized = false;
     if (resized) {
       const dw = b.r[2] - a.r[2], dh = b.r[3] - a.r[3];
       details.push(`size ${a.r[2]}×${a.r[3]} → ${b.r[2]}×${b.r[3]} px (${[Math.abs(dw) > 1 ? `${px(dw)} ${dw > 0 ? 'wider' : 'narrower'}` : '', Math.abs(dh) > 1 ? `${px(dh)} ${dh > 0 ? 'taller' : 'shorter'}` : ''].filter(Boolean).join(', ')})`);

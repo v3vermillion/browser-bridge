@@ -231,9 +231,12 @@ and a round trip is the same 4-7 seconds as through the API.
 - `evaluate`, `render` and `inject` with `css` or `html` are refused once a secret has been typed in the
   session, and a session that has run one of them will not type a secret (see [windows.md](windows.md),
   "Signing in").
-- `goto` takes a web address, not `javascript:`.
+- `goto` takes a web address, not `javascript:` and not one of the browser's own pages.
 - A session's `file` is a web address or a file the client sent with it; never a path on the machine that
   runs the browser.
+- No page is opened from a file of that machine (`file:///...`), in a session or a batch job: only from the
+  files sent with the session. If a page takes itself to one (a link, a redirect, a frame), the step fails,
+  returns nothing from it, and the window is put on an empty page.
 
 ## Several actions per round trip
 

@@ -4,6 +4,8 @@
 //   2. a session that types a secret runs no script, CSS or HTML from a command, before or after;
 //   3. "file"/"files" is a web address or a file sent with the session, never a path on the machine;
 //   4. the folder that is emptied for those files is always a folder of its own inside Documents.
+//   5. a page is never opened from a file of the machine itself (only from files sent with the session), by a
+//      command, a batch job, a link, a redirect or a frame.
 // No network. Runs in Chromium, and in real Edge on a Windows machine.
 //
 //   node selftest-safety.mjs
@@ -14,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Secrets } from './secrets.mjs';
 import { localFolder } from './windows.mjs';
 
@@ -43,6 +45,49 @@ const allText = async (dir) => {
   }
   return text;
 };
+
+// ---------------------------------------------------------------------------- 5. files of the machine itself
+// A session opened from a file sent with it; a file of the machine (standing in for the checkout's .git/config)
+// lies outside its folder. In its own process, like the sessions below.
+const MACHINE = 'machine-only-token-7731';
+if (PART === 'machine-files') {
+  const { startLocal } = await import('./session.mjs');
+  const out = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-safety-'));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-machine-'));
+  const secretFile = path.join(base, 'config');
+  await fs.writeFile(secretFile, `<p>${MACHINE}</p>`);
+  const theirs = pathToFileURL(secretFile).href;
+  let seq = 0;
+  const s = await startLocal({ outDir: out, os: 'windows', device: 'desktop', file: 'files/windows.html', filesDir: path.join(here, 'test-pages'), folder: 'Bridge safety test' });
+  const run1 = (c) => s.execute({ ...c, seq: ++seq });
+  try {
+    let r = await run1({ action: 'observe' });
+    check('a file sent with the session opens from its own folder', r.ok && /^file:\/\/\//.test(r.url || ''), r.error || r.url);
+    const own = r.url;
+    const refused = [];
+    for (const url of [theirs, 'file:///etc/passwd', 'file:///C:/Windows/win.ini', `view-source:${theirs}`, 'chrome://version', 'edge://version', 'about:version', 'javascript:1', own.replace(/[^/]+$/, '../config'), 'file://server/share/x.html']) {
+      r = await run1({ action: 'goto', url });
+      if (r.ok || s.page().url() !== own) refused.push(`${url}: ${r.ok ? 'opened' : 'left the page'}`);
+    }
+    check('goto refuses every file outside that folder, and the browser\'s own pages (10 kinds tried)', refused.length === 0, refused.join(' | '));
+    r = await run1({ action: 'restart', url: theirs });
+    check('restart refuses one too', !r.ok && /outside what was sent/.test(r.error || ''), r.error);
+    r = await run1({ action: 'goto', url: own });
+    check('...while the session\'s own file, an empty page and a web page still open', r.ok && (await run1({ action: 'goto', url: 'about:blank' })).ok && (await run1({ action: 'goto', url: own })).ok, r.error);
+    // The page itself goes there (as a link or a redirect would take it).
+    r = await run1({ action: 'evaluate', script: `setTimeout(() => { location.href = ${JSON.stringify(theirs)}; }, 0); 1` });
+    await new Promise((x) => setTimeout(x, 800));
+    r = await run1({ action: 'observe' });
+    check('a page that takes itself to a file of the machine: the step fails and returns nothing', !r.ok && /Stopped/.test(r.error || '') && !(r.files || []).length && !r.elements, JSON.stringify([r.ok, r.error, r.files]));
+    check('...and the window is left on an empty page', s.page().url() === 'about:blank', s.page().url());
+    // A frame inside the session's own page.
+    await run1({ action: 'goto', url: own });
+    r = await run1({ action: 'evaluate', script: `const f = document.createElement('iframe'); f.src = ${JSON.stringify(theirs)}; document.body.prepend(f); new Promise((ok) => { f.onload = ok; setTimeout(ok, 1500); }).then(() => 1)` });
+    check('a frame showing a file of the machine: that step fails and returns nothing', !r.ok && /frame/.test(r.error || '') && !(r.files || []).length, JSON.stringify([r.ok, r.error, r.files]));
+    check('nothing of that file is in anything the session returned', !(await allText(out)).includes(MACHINE));
+  } finally { await s.close().catch(() => {}); await fs.rm(out, { recursive: true, force: true }).catch(() => {}); await fs.rm(base, { recursive: true, force: true }).catch(() => {}); }
+  finish();
+}
 
 // ---------------------------------------------------------------------------- a session, in its own process
 // (the engine keeps one session per process, so each order of events gets a process of its own)
@@ -207,8 +252,32 @@ if (PART) {
   await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
 }
 
+// ---------------------------------------------------------------------------- 5. files of the machine itself
+{
+  const { refusal, ownFile } = await import('./addresses.mjs');
+  const folder = path.join(os.tmpdir(), 'bridge-own');
+  const at = (...parts) => pathToFileURL(path.join(folder, ...parts)).href;
+  check('the address rule: web addresses, an empty page and the session\'s own files pass', [refusal('https://example.org/a'), refusal('http://127.0.0.1:8080/'), refusal('about:blank'), refusal('data:text/html,<p>x</p>'), refusal(at('My app.html'), folder), refusal(at('sub', 'a.html'), folder)].every((x) => x === null));
+  const no = [at('..', 'x.html'), at('x').replace(/x$/, '%2e%2e/x.html'), at(), 'file:///etc/passwd', 'file:///', 'view-source:https://example.org', 'chrome://settings', 'about:config', 'javascript:alert(1)', 'blob:https://example.org/1', 'ftp://example.org/x', '/etc/passwd', '', 'example.org'].filter((a) => refusal(a, folder) === null);
+  check('...and nothing else does (14 kinds tried)', no.length === 0, no.join(' | '));
+  check('...with no folder of its own, a session opens no file at all', refusal(at('My app.html')) !== null && !ownFile(at('My app.html'), null));
+
+  // A batch job: the address is refused before any browser starts, and nothing of the file is in the results.
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-safety-batch-'));
+  const secretFile = path.join(tmp, 'config');
+  await fs.writeFile(secretFile, MACHINE);
+  const theirs = pathToFileURL(secretFile).href;
+  for (const [what, job] of [['a Linux batch job', { url: theirs, preset: 'glance' }], ['a Windows batch job', { os: 'windows', url: theirs }]]) {
+    const outDir = path.join(tmp, what.replace(/\W+/g, '-'));
+    const r = await child(path.join(here, 'capture.mjs'), [], { OUT_DIR: outDir, RUN_LABEL: 'safety', JOB_JSON: JSON.stringify(job) });
+    const manifest = JSON.parse(await fs.readFile(path.join(outDir, 'manifest.json'), 'utf8').catch(() => '{}'));
+    check(`${what} pointed at a file of the machine publishes nothing of it`, r.code !== 0 && ['invalid-job', 'failed'].includes(manifest.status) && !(await allText(outDir)).includes(MACHINE) && !r.out.includes(MACHINE), JSON.stringify([r.code, manifest.status, manifest.error]));
+  }
+  await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+}
+
 // ---------------------------------------------------------------------------- 2. secrets and script don't mix
-for (const part of ['secret-first', 'script-first', 'css-first']) {
+for (const part of ['machine-files', 'secret-first', 'script-first', 'css-first']) {
   const r = await child(fileURLToPath(import.meta.url), [], { SAFETY_PART: part });
   if (r.code !== 0) { failures++; if (!/FAIL/.test(r.out)) console.log(`FAIL  session "${part}" stopped: ${r.out.slice(-1500)}`); }
 }

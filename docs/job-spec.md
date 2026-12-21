@@ -88,7 +88,7 @@ Optional fields on any step: `optional` (fail fast, 3s, without noise), `timeout
 | `screenshot` | name, fullPage?, selector? | Captures the viewport, full page, or one element. |
 | `burst` | name, count (max 20), intervalMs | Several frames in a row, animations running. |
 | `tabWalk` | count (max 60), screenshots (default true) | Presses Tab repeatedly; records focused element and whether a focus indicator is visible. |
-| `goto` | url | Navigates elsewhere (then continues). |
+| `goto` | url | Navigates elsewhere (then continues). A web address, like every target: never a file of the machine. |
 | `setViewport` | width, height | Resizes mid-run (e.g. to test a breakpoint). |
 | `evaluate` | script | Runs JavaScript in the page; the return value is saved in `steps.json`. |
 

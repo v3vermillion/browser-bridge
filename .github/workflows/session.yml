@@ -78,7 +78,7 @@ jobs:
           # repository secrets named BRIDGE_SECRET_<NAME>, used as "type <field> secret:<NAME>". The engine keeps
           # only those, and only types one on the sites listed for it in the variable BRIDGE_SECRET_SITES,
           # e.g. {"LOGIN": ["app.example.org"]}. See engine/secrets.mjs.
-          BRIDGE_SECRETS: ${{ toJSON(secrets) }}
+          BRIDGE_SECRETS: '{}'
           BRIDGE_SECRET_SITES: ${{ vars.BRIDGE_SECRET_SITES }}
         run: |
           git config --global user.name "browser-bridge"

@@ -1,20 +1,89 @@
 {
   "id": "wintime-b1",
-  "state": "starting",
+  "state": "ready",
   "config": {
     "device": "laptop",
     "browser": "edge",
-    "detail": 2,
+    "detail": 1.25,
     "idleMinutes": 1,
     "maxMinutes": 10,
     "hide": [],
     "blockWrites": true,
     "prescroll": true,
     "os": "windows",
-    "url": "https://en.wikipedia.org/wiki/Web_browser"
+    "url": "https://en.wikipedia.org/wiki/Web_browser",
+    "theme": "light"
   },
   "startedAt": "2026-12-21T18:00:01.967Z",
   "endsAt": "2026-12-21T18:10:01.967Z",
-  "lastSeq": -1,
-  "updatedAt": "2026-12-21T18:00:02.579Z"
+  "lastSeq": 0,
+  "updatedAt": "2026-12-21T18:00:18.629Z",
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "url": "https://en.wikipedia.org/wiki/Web_browser",
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1528x732",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype"
+  },
+  "readyAfterMs": 16662
 }

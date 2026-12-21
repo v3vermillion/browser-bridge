@@ -1,6 +1,6 @@
 {
   "id": "s1221223934-5750",
-  "state": "ready",
+  "state": "ended",
   "channel": "git",
   "config": {
     "device": "desktop",
@@ -17,7 +17,7 @@
   "startedAt": "2026-12-21T22:40:07.740Z",
   "endsAt": "2026-12-21T23:10:07.740Z",
   "lastSeq": 2,
-  "updatedAt": "2026-12-21T22:40:58.688Z",
+  "updatedAt": "2026-12-21T22:40:59.845Z",
   "url": "https://example.org/",
   "conditions": {
     "mode": "linux",
@@ -68,5 +68,6 @@
     "allReal": false,
     "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
   },
-  "readyAfterMs": 4568
+  "readyAfterMs": 4568,
+  "reason": "ended by client"
 }

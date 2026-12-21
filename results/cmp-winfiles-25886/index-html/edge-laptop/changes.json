@@ -1,0 +1,267 @@
+{
+  "before": "HEAD:engine/test-pages/compare/before",
+  "after": "HEAD:engine/test-pages/compare/after",
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1528x732",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 0,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "same": false,
+  "counts": {
+    "added": 1,
+    "moved": 2,
+    "changed": 3,
+    "looks": 2,
+    "removed": 1
+  },
+  "pageNote": null,
+  "changes": [
+    {
+      "kind": "added",
+      "sign": "+",
+      "element": "the paragraph “New: free delivery on orders over 50.” (p.banner)",
+      "before": null,
+      "after": [
+        0,
+        0,
+        1528,
+        48
+      ],
+      "details": [],
+      "line": "Added: the paragraph “New: free delivery on orders over 50.” (p.banner), 1528×48 px.",
+      "n": 1
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the heading “Spring sale” (h1)",
+      "before": [
+        404,
+        24,
+        720,
+        48
+      ],
+      "after": [
+        404,
+        72,
+        720,
+        48
+      ],
+      "details": [],
+      "count": 9,
+      "line": "Pushed along, nothing else about them changed: 9 elements 48 px down, from the heading “Spring sale” (h1) on (the mark is on the first).",
+      "n": 2
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Everything is 25% off this week.” (p.lead)",
+      "before": [
+        404,
+        88,
+        720,
+        24
+      ],
+      "after": [
+        404,
+        136,
+        720,
+        24
+      ],
+      "details": [
+        "text “Everything is 20% off this week.” → “Everything is 25% off this week.”"
+      ],
+      "line": "Changed: the paragraph “Everything is 25% off this week.” (p.lead): text “Everything is 20% off this week.” → “Everything is 25% off this week.”.",
+      "n": 3
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the link “Shop now” (a.cta)",
+      "before": [
+        404,
+        128,
+        107,
+        44
+      ],
+      "after": [
+        404,
+        176,
+        107,
+        44
+      ],
+      "details": [
+        "background #0055aa → #d00000"
+      ],
+      "line": "Changed: the link “Shop now” (a.cta): background #0055aa → #d00000.",
+      "n": 4
+    },
+    {
+      "kind": "looks",
+      "sign": "~",
+      "element": "the image “A basket of spring flowers” (img#hero)",
+      "before": [
+        513,
+        220,
+        83,
+        83
+      ],
+      "after": [
+        513,
+        268,
+        83,
+        83
+      ],
+      "details": [
+        "the picture itself is different (same address, size and place in the page)"
+      ],
+      "line": "Looks different: the image “A basket of spring flowers” (img#hero): the picture itself is different (same address, size and place in the page).",
+      "n": 5
+    },
+    {
+      "kind": "changed",
+      "sign": "~",
+      "element": "the paragraph “Bright yellow, long lasting.” (p#daff)",
+      "before": [
+        662,
+        408,
+        204,
+        24
+      ],
+      "after": [
+        662,
+        456,
+        204,
+        24
+      ],
+      "details": [
+        "text colour #444444 → #006600"
+      ],
+      "line": "Changed: the paragraph “Bright yellow, long lasting.” (p#daff): text colour #444444 → #006600.",
+      "n": 6
+    },
+    {
+      "kind": "removed",
+      "sign": "-",
+      "element": "the paragraph “Free returns for 30 days.” (p#old)",
+      "before": [
+        404,
+        509,
+        720,
+        24
+      ],
+      "after": null,
+      "details": [],
+      "line": "Removed: the paragraph “Free returns for 30 days.” (p#old), 720×24 px.",
+      "n": 7
+    },
+    {
+      "kind": "looks",
+      "sign": "~",
+      "element": "the paragraph “Orders placed before noon are sent the same day.” (p#steady)",
+      "before": [
+        404,
+        475,
+        358,
+        18
+      ],
+      "after": [
+        404,
+        523,
+        358,
+        18
+      ],
+      "details": [
+        "it is drawn differently, though its text, size and styles are the same"
+      ],
+      "line": "Looks different: the paragraph “Orders placed before noon are sent the same day.” (p#steady): it is drawn differently, though its text, size and styles are the same.",
+      "n": 8
+    },
+    {
+      "kind": "moved",
+      "sign": ">",
+      "element": "the paragraph “Visitors today:” (p)",
+      "before": [
+        404,
+        549,
+        720,
+        24
+      ],
+      "after": [
+        404,
+        557,
+        720,
+        24
+      ],
+      "details": [],
+      "count": 3,
+      "line": "Pushed along, nothing else about them changed: 3 elements 8 px down, from the paragraph “Visitors today:” (p) on (the mark is on the first).",
+      "n": 9
+    }
+  ],
+  "notCounted": [
+    "Changed: the text “969156624” (span#count): text “342561741” → “969156624”."
+  ],
+  "limits": [
+    "compared at the window's width with its scrollbar out of the way, as Edge draws a whole-page picture"
+  ]
+}

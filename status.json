@@ -1,0 +1,22 @@
+{
+  "id": "s1221223728-ff99",
+  "state": "starting",
+  "channel": "git",
+  "config": {
+    "device": "desktop",
+    "browser": "edge",
+    "detail": 2,
+    "idleMinutes": 10,
+    "maxMinutes": 30,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": true,
+    "url": "https://en.wikipedia.org/wiki/Web_browser",
+    "changes": true,
+    "os": "windows"
+  },
+  "startedAt": "2026-12-21T22:37:59.671Z",
+  "endsAt": "2026-12-21T23:07:59.671Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-21T22:38:00.365Z"
+}

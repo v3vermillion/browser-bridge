@@ -198,7 +198,14 @@ try {
   r = await run({ action: 'goto', url: `${base}/windows.html` });
   check('goto a web address', r.ok && r.url.startsWith(base), r.error);
   r = await run({ action: 'restart' });
-  check('restart: fresh Edge, back at the starting page', r.ok && r.url.startsWith('file:///') && (await value(`document.querySelector('#name').value`)) === '', JSON.stringify([r.error, r.url]));
+  check('restart: Edge reopened at the starting page', r.ok && r.url.startsWith('file:///') && (await value(`document.querySelector('#name').value`)) === '', JSON.stringify([r.error, r.url]));
+  await value(`localStorage.setItem('bridge-kept', 'yes')`);
+  r = await run({ action: 'restart' });
+  check('restart keeps what the page saved (same profile)', r.ok && (await value(`localStorage.getItem('bridge-kept')`)) === 'yes', r.error);
+  r = await run({ action: 'restart', new: 1 });
+  check('restart new=1: an empty profile, like another computer', r.ok && (await value(`localStorage.getItem('bridge-kept')`)) === null, r.error);
+  r = await run({ action: 'screen' });
+  await show('after-restart-screen', path.join(dirOf(seq), 'screen.jpg'));
   r = await run({ action: 'swipe', direction: 'up' });
   check('swipe on a PC scrolls with the wheel', r.ok && /wheel/.test(r.method || '') && r.scrollY > 50, JSON.stringify([r.method, r.scrollY]));
 } catch (e) {

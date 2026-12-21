@@ -41,7 +41,15 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `analyze styles,images,a11y,...` | Run measurements on the current state (meta, styles, images, links, forms, a11y). |
 | `device mobile\|desktop\|tablet\|...` | Switch device, same page. |
 | `goto URL` / `back` / `wait ms` | Navigation and timing. |
+| `print [paper=a4] [landscape=1] [background=1] [headers=0] [margins=none] [scale=80]` | The page as the browser's print engine lays it out (Chromium, Chrome, Edge): `print.pdf`, each page as `print/page-NN.jpg`, and the text per page. Defaults are the print dialog's. |
 | `end` | Close the session. |
+
+Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
+Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
+`window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).
+
+`type N secret:NAME` types a repository secret (`BRIDGE_SECRET_NAME`) without it appearing in the command or any
+result. Plain text is refused in password fields: commands and results are readable by anyone who can read the repo.
 
 Full control: `session do --json '{"action":"swipe","direction":"left","ref":4,"distance":300}'`.
 

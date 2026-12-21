@@ -108,8 +108,9 @@ async function openWindows(url, change = {}) {
     cfg.device = want.name;
   } else await pc.apply({ theme: resolveTheme(change.theme ?? pc.asked.theme) });
   cfg.theme = pc.asked.theme;
-  if (profileDir) await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {});
-  profileDir = await pc.newProfile();
+  // The profile (saved data, per-site zoom) survives a restart, as on a PC, unless a new one is asked for.
+  if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
+  profileDir ??= await pc.newProfile();
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
   touchEnabled = false;
   await blockWrites();
@@ -1466,7 +1467,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
           // A different PC: Windows' screen and scale are changed and Edge starts again (what a page had typed
           // into it is gone, as after closing the browser).
           await openWindows(url, { device: String(c.name || 'desktop') });
-          res.restarted = 'Edge was closed and started again on the new screen settings';
+          res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
         } else await openContext(String(c.name || 'desktop'), url);
         res.device = cfg.device; break;
       }
@@ -1475,14 +1476,16 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const name = resolveTheme(c.name ?? (c.action === 'contrast' ? 'on' : 'light'));
         await openWindows(page.url(), { theme: name });
         res.theme = pc.environment().theme;
-        res.restarted = 'Edge was closed and started again with the new Windows theme';
+        res.restarted = 'Edge was closed and started again with the new Windows theme (same profile)';
         break;
       }
       case 'restart': {
         needPc('restart');
-        // A fresh Edge and a brand-new profile, back at the page the session started on (or here=1: this page).
-        await openWindows(c.here ? page.url() : (c.url || startUrl || page.url()));
-        res.restarted = 'Edge was closed and started again with a new, empty profile';
+        // Edge closed and opened again on the page the session started on (here=1: this page). Saved data is
+        // kept, as when a person closes and reopens their browser; new=1 starts from an empty profile instead,
+        // like a different computer.
+        await openWindows(c.here ? page.url() : (c.url || startUrl || page.url()), { newProfile: !!c.new });
+        res.restarted = c.new ? 'Edge was closed and started again with a new, empty profile (like a different computer)' : 'Edge was closed and started again with the same profile (saved data kept)';
         break;
       }
       case 'browserzoom': {

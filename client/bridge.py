@@ -772,8 +772,10 @@ def parse_action(tokens, args):
         cmd["percent"] = int(rest[0].rstrip("%"))
     elif a == "window" and rest:
         cmd["size"] = rest[0]
-    elif a == "restart" and rest and rest[0] == "here":
-        cmd["here"] = 1
+    elif a == "restart":
+        for tok in rest:
+            if tok in ("here", "new"):
+                cmd[tok] = 1
     elif a == "frames" and rest:
         cmd["count"] = int(rest[0])
     elif a == "wait" and rest:

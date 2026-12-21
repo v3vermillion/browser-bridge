@@ -1,6 +1,6 @@
 {
   "id": "wintime3",
-  "state": "ready",
+  "state": "ended",
   "config": {
     "device": "laptop",
     "browser": "edge",
@@ -17,7 +17,7 @@
   "startedAt": "2026-12-21T17:50:08.062Z",
   "endsAt": "2026-12-21T18:00:08.062Z",
   "lastSeq": 0,
-  "updatedAt": "2026-12-21T17:50:25.273Z",
+  "updatedAt": "2026-12-21T17:51:27.603Z",
   "environment": {
     "os": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
     "browser": "Microsoft Edge 159.0.4402.55",
@@ -39,5 +39,6 @@
     "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
     "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
   ],
-  "url": "https://en.wikipedia.org/wiki/Web_browser"
+  "url": "https://en.wikipedia.org/wiki/Web_browser",
+  "reason": "idle timeout"
 }

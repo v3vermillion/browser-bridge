@@ -57,34 +57,41 @@ A list reads like this (the repository's own test pages, `engine/test-pages/comp
 **6 changes** (1 added +, 1 removed −, 3 changed ~, 1 looking different ~); 2 more lines for what only moved >
 
 1. + Added: the paragraph “New: free delivery on orders over 50.” (p.banner), 1440×48 px.
-2. > Pushed along, nothing else about them changed: 10 elements 48 px down, from the heading “Spring sale” (h1) on (the mark is on the first).
-3. ~ Changed: the paragraph “Everything is 25% off this week.” (p.lead): text “Everything is 20% off this week.” → “Everything is 25% off this week.”.
-4. ~ Changed: the link “Shop now” (a.cta): background #0055aa → #d00000.
-5. ~ Looks different: the image “A basket of spring flowers” (img#hero): the picture itself is different (same address, size and place in the page).
-6. ~ Changed: the paragraph “Bright yellow, long lasting.” (p#daff): text colour #444444 → #006600.
-7. − Removed: the paragraph “Free returns for 30 days.” (p#old), 720×24 px.
-8. > Pushed along, nothing else about them changed: 3 elements 8 px down, from the paragraph “Visitors today:” (p) on (the mark is on the first).
+2. ~ Changed: the paragraph “Everything is 25% off this week.” (p.lead): text “Everything is 20% off this week.” → “Everything is 25% off this week.”.
+3. ~ Changed: the link “Shop now” (a.cta): background #0055aa → #d00000.
+4. ~ Looks different: the image “A basket of spring flowers” (img#hero): the picture itself is different (same address, size and place in the page).
+5. ~ Changed: the paragraph “Bright yellow, long lasting.” (p#daff): text colour #444444 → #006600.
+6. − Removed: the paragraph “Free returns for 30 days.” (p#old), 720×24 px.
+
+Only moved, nothing else about them changed (most often pushed along by a change above):
+7. > Pushed along: 10 elements 48 px down, from the heading “Spring sale” (h1) on.
+8. > Pushed along: 3 elements 8 px down, from the paragraph “Visitors today: 457355667” (p) on.
 
 Not counted, because the same differed between two loads of the before version (the page changes by itself there):
-- Changed: the text “514432998” (span#count): text “645632049” → “514432998”.
+- Changed: the text “457355667” (span#count): text “738908613” → “457355667”.
 ```
 
 ## How it decides
 
-Each version is read twice over: as a **description** (every visible element: what it is, its text, place,
-size, colours, font, border, picture address, ticked or disabled) and as a **picture** (lossless, whole page).
+Each version is read twice over: as a **description** (every visible element: what it is, its words, place,
+size, colours, font, border, picture address, link target, ticked or disabled) and as a **picture** (lossless,
+whole page).
 
-1. Elements of the two descriptions are paired: first those with the same kind and text in the same order,
-   then, in the gaps between them, those of the same kind that resemble each other most (a reworded sentence,
-   a renamed button). What has no partner was **added** or **removed**.
-2. For each pair the descriptions are compared: text, size, each style. A difference is **changed**, with the
-   old and the new value.
+1. Elements of the two descriptions are paired: first those of the same kind with the same words, in order;
+   then, between them, those of the same kind whose words resemble each other (a reworded sentence), and a
+   single leftover of a kind on each side in the same place (a renamed button, a new price). What has no
+   partner was **added** or **removed**.
+2. For each pair the descriptions are compared: words, each style, size. A difference is **changed**, with
+   the old and the new value. Long texts are cut down to the part that differs.
 3. For each pair whose description is the same, the two pictures are compared at the element's own place in
    each (so an element that was pushed down is compared with itself, not with what now stands where it was).
-   A difference is **looks different**: a picture file with new content at the same address, a canvas, a web
+   A difference is **looks different**: a picture file with new content at the same address, a drawing, a
    font that loaded differently, anything the description cannot say.
-4. An element that is the same but in another place **moved**. When three or more moved by the same amount
-   they were pushed along by something else, and get one line together rather than one each.
+4. An element that is the same but in another place **moved**. These come after the changes, grouped: what
+   moved by the same amount, or inside something that moved, is one line.
+
+The same change in several places (a word restyled wherever it stands, a navigation bar shown at the top and
+at the bottom) is said once, with all its numbers.
 
 ## What does not count
 
@@ -93,15 +100,25 @@ size, colours, font, border, picture address, ticked or disabled) and as a **pic
   leaves it a blend of the colours around it; a pixel counts only when it differs by more, or shows a colour
   that was not there. A place or size differing by one pixel is ignored, and a spot must differ clearly (three
   such pixels in an 8x8 px cell, or 10 of 255 levels on average).
+- **The same text set a pixel or two to the side.** Browsers place words on whole pixels or fractions of one,
+  and Windows' ClearType colours the edges of each letter by where it falls. For text and boxes, whose colours
+  the description already states, the pictures are therefore compared by lightness, softened over 3x3 pixels,
+  and a point counts only if its lightness is found nowhere within two pixels of it in the other picture.
+  Pictures, drawings and embedded pages are compared strictly.
 - **What the page changes by itself.** The before version is loaded twice. Whatever differs between those two
   loads (a clock, a rotating banner, a visitor count, an advertisement) is taken out of the count and listed
   apart under "Not counted", so it is still visible. `--once` skips the second load: faster, and such parts
   then count as changes; the result says so.
-- **A box that only grew because of what is inside it**, and the page itself getting taller: the cause is
-  listed, the consequence is not. The page's old and new size are in `changes.json`.
+- **Consequences.** An element that holds something that was added, removed, reworded, restyled or resized
+  changes size because of it: the cause is listed, the new size of what is around it is not. Likewise a run of
+  text whose line now breaks elsewhere, and the page itself getting taller (its old and new height are given
+  once, above the list).
+- **Addresses that differ only by where each version lives.** Comparing `https://example.org/1.0/page` with
+  `https://example.org/2.0/page`, a picture at `/1.0/logo.svg` and at `/2.0/logo.svg` is the same picture
+  address. The result says which two homes it took.
 
-Animations are stopped and the page is scrolled through once before it is read, as for every batch capture, so
-lazy pictures are loaded and nothing is caught mid-movement.
+On Linux the pictures are taken with animations stopped, and the page is scrolled through once before it is
+read, so lazy pictures are loaded. A part that is still moving shows up under "Not counted".
 
 ## The same conditions for both
 
@@ -157,15 +174,70 @@ Said in the result where it applies:
 
 ## Proof
 
-PROOF_GOES_HERE
+Every run below was made by this command on GitHub's machines on 21 December 2026, through
+`bridge.py compare`, from a sandbox that could reach the two versions only this way.
+
+| What was compared | On | Found | Machine time |
+|---|---|---|---|
+| Two published versions of one public page: `docs.python.org/3.12/library/secrets.html` and `.../3.13/...` | Linux, Chromium, desktop | 46 changes: 13 added, 7 removed, 26 changed | 53 s (desktop and phone together) |
+| The same two | Windows 11 generation, real Edge 159, desktop | **the same 46**: 13 added, 7 removed, 26 changed | 70 s |
+| The same two | Linux, Chromium, phone (393 px wide) | 45 changes: 13 added, 7 removed, 25 changed | |
+| That page against itself | Linux: Chromium, WebKit, Firefox | No differences found, in each | 119 s (three browsers) |
+| That page against itself | Windows, real Edge, laptop at 125% | No differences found | 80 s |
+| Two folders sent with the job (`engine/test-pages/compare/`, six known changes) | Windows, real Edge, laptop at 125% | exactly the six; the paragraph drawn 0.4 px off not counted; the visitor number listed apart | 60 s |
+| Two commits of one file: `01db42a:engine/test-pages/index.html` and `5cf9cf8:...` | Linux, Chromium, desktop and phone | 1 change: "Added: the box div#below" | |
+
+Machine time is the whole run on GitHub (install, both versions, the comparison, publishing). Add the wait for
+a machine and the download.
+
+**It reads like the real difference.** On the public page the list says, among others: the title and the
+navigation went from 3.12.16 to 3.13.18; three function signatures lost their square brackets
+(`[nbytes=None]` became `nbytes=None`, three times: "Removed: the text “[”", "Changed: the text “nbytes”:
+text “nbytes=None” → “nbytes”", "Added: the text “=”", "Added: the text “None”"); three paragraphs "If
+nbytes is not specified or None, DEFAULT_ENTROPY is used instead." were added, and the sentence they replace
+was cut from the paragraph above each; a "Note" box was removed; the word `secrets` went from blue to black
+in six places; a link now points to an archived copy; the footer's "Last updated" date differs. Linux and
+Windows agree on every one of them.
+
+The two-commits result is what `git diff 01db42a 5cf9cf8 -- engine/test-pages/index.html` shows: the commit
+added one visible element, `<div id="below">` (and a menu that is hidden, which is rightly not listed).
+
+After the public page, marked (a part of `after-marked.jpg`; brown ~ changed, green + added, blue > moved):
+
+![The after version of the public page with each change framed and numbered](compare/public-after-marked.jpg)
+
+Before, marked (what was changed or removed, where it was):
+
+![The before version of the public page with what changed or was removed framed and numbered](compare/public-before-marked.jpg)
+
+The test pages in real Edge on Windows at 125%, after and before:
+
+![The after version of the test page in Edge on Windows](compare/windows-after-marked.jpg)
+![The before version of the test page in Edge on Windows](compare/windows-before-marked.jpg)
+
+Two of its close-ups (`changes/03.jpg`: the button's background; `changes/04.jpg`: a picture with the same
+address and size whose content changed):
+
+![Close-up of change 3: before on the left, after on the right](compare/windows-change-03.jpg)
+![Close-up of change 4: before on the left, after on the right](compare/windows-change-04.jpg)
+
+**What the first real run taught.** The first comparison of the public page listed 57 changes on Windows, 13
+of them "looks different" that were not: text that sat a fraction of a pixel elsewhere, coloured differently
+at its edges by ClearType. It also listed boxes as "narrower" because a link inside them had new words, and
+paired `[` with `nbytes` because both came first. The rules under "What does not count" and "How it decides"
+are what came out of that; each has a check in the self-test.
+
+**Files sent with a job are gone afterwards.** Five of these runs sent files on a branch `bj-<label>`. After
+the runs, `git ls-remote --heads origin 'bj-*'` lists none.
 
 ## Self-checks
 
 `engine/selftest-compare.mjs` runs on every change, in Chromium, WebKit and Firefox on Linux and in real
-Edge on Windows 10 and 11: two versions of a test page with eight known differences (each must be found,
-once, under the right name), a paragraph drawn 0.4 px off (must not count), a number the page makes up on
-every load (must be listed apart), a version against itself (must be "No differences"), and the rules for
-sent files (nothing outside `before/` and `after/`, no links, no path on the machine).
+Edge on Windows 10 and 11: two versions of a test page with six known changes (each must be found, once,
+under the right name, with the old and the new value), a paragraph drawn 0.4 px off (must not count), a
+number the page makes up on every load (must be listed apart), a version against itself (must be "No
+differences"), the rules above one by one on made-up pictures and descriptions, and the rules for sent files
+(nothing outside `before/` and `after/`, no links, no path on the machine).
 
 The weekly self-check (`before-after` in its report) runs the same on that week's machines and then compares
-two published versions of one public page; if it breaks, the issue it opens names this item.
+the two published versions of the public page above; if it breaks, the issue it opens names this item.

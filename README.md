@@ -85,6 +85,7 @@ and addresses the fourth with a working method (the expert brief) built into how
 | **Expert brief** | Before critiquing, the AI captures the user's direction, profiles the site's genre, assembles the expert panel that genre calls for, gathers current standards, research, and live exemplars, and writes criteria. Every finding must cite a criterion, a source, and what was seen; anything else is labeled opinion. Every run requires `--brief FILE` or an explicit `--no-brief "reason"`. |
 | **Windows + Edge** | Add `--os windows` to a session or batch run and the page is shown in the real Microsoft Edge, in a real window on a real Windows desktop: the scrollbar that takes up space, Windows fonts, the display scale laptops use (125%, 150%) set in Windows itself, contrast themes and dark mode, Edge's own zoom, a page opened from a file like a desktop shortcut, and the pages Edge would print. Every result is stamped with the exact conditions it was taken under (Windows and Edge versions, window size, scale, scrollbar width, contrast) and whether each was real or emulated. A session is usually ready in under a minute and closes itself when idle. See `docs/windows.md`. |
 | **Private sessions** | `session start --private`: the session's address, commands, results and pictures go through a small relay on your own Cloudflare account (free plan), sealed end to end, instead of through the public repository. Nothing about the session is in the repo, its branches, the Actions tab or the run log, and a step takes one to three seconds instead of five to eight (measured; `docs/relay.md`). |
+| **Before / after** | `compare --before A --after B`: the same pages, sizes and conditions on two versions (two addresses, two files or folders, or two commits) and exactly what changed between them: a numbered list in words (added, removed, changed with the old and the new value, looks different, moved) and the same numbers framed on both pictures, with a close-up of each. Text smoothing does not count, and what the page changes by itself between two loads is listed apart. Linux browsers and real Edge on Windows (`docs/compare.md`). |
 | **At a person's pace** | `session do human hover 3`, `human type 4 …`, `human drag 5 to 9`, `human scroll 1800`: one command states the intent and the machine carries it out with the timing of a hand (a pointer that travels, keys with a rhythm, scrolling in strokes), so hover menus, live validation, drag and drop and load-on-scroll behave as they do for a person. `clip=1` returns a filmstrip of what moved. |
 | **Safe by default** | Form submissions and other write requests are blocked and logged, so forms can be tested without sending anything to the site owner. |
 
@@ -237,6 +238,7 @@ docs/job-spec.md                 batch job options, step actions, output files
 docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
 docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
 docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
+docs/compare.md                  before/after: what changed between two versions, what counts and what does not, with proof
 engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
 .github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke
 docs/proposals/                  planned capabilities (live observation) and the original Windows/Edge proposal
@@ -253,6 +255,8 @@ engine/session.mjs               live session runner
 engine/selftest.mjs              engine self-test against local pages with known motion (engine/test-pages/)
 engine/plan.mjs                  browser install planning
 engine/publish.mjs               adds a run's folder to the `results` branch (many runs at once take turns), prunes old ones
+engine/compare.mjs               before/after: pairs the elements of two versions, lists the changes in words, marks the pictures
+engine/compare-run.mjs           before/after jobs: takes both versions under the same conditions (any mode), serves files sent with the job
 engine/addresses.mjs             which addresses may be opened: web addresses and files sent with a session, never the machine's own files
 client/check_runs.py             dispatches several runs at once and confirms each finishes with its results
 .github/workflows/capture.yml    batch runs -> `results` branch

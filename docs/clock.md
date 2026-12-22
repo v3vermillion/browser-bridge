@@ -21,7 +21,7 @@ python3 client/bridge.py session do <id> 'clock forward 20m until "signed out"'
 | `clock zone Asia/Tokyo` | **Another time zone**, mid-session (Chromium and Edge). The moment stays, the wall clock and the date may not. |
 | `clock real` | Back to the real time. |
 
-`session start --url URL --clock 2026-12-31T23:50 --timezone Europe/Berlin` puts the clock and the time zone in before
+`session start URL --clock 2026-12-31T23:50 --timezone Europe/Berlin` puts the clock and the time zone in before
 the first page loads (`--timezone` works in every browser; GitHub's machines are in UTC). The clock then runs on
 from that time at normal speed.
 

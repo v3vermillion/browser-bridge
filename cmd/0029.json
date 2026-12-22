@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "document.querySelector(\"main\").innerText.slice(0,3500)"}

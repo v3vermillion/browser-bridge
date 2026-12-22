@@ -1,0 +1,22 @@
+{
+  "id": "c4acpc",
+  "state": "starting",
+  "channel": "git",
+  "config": {
+    "device": "laptop",
+    "browser": "edge",
+    "detail": 2,
+    "idleMinutes": 10,
+    "maxMinutes": 40,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": true,
+    "url": "https://caringforacauseindy.org/apply/",
+    "changes": true,
+    "os": "windows"
+  },
+  "startedAt": "2026-12-22T21:37:12.506Z",
+  "endsAt": "2026-12-22T22:17:12.506Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-22T21:37:13.256Z"
+}

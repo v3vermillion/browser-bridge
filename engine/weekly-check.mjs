@@ -214,6 +214,40 @@ ITEMS.push({
     } catch (e) {
       check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
     } finally { await s.close().catch(() => {}); }
+
+    // Signed in on a public practice site (its name and password are published on the page itself): what the site
+    // then gives is the account's, so public results describe it and only private results carry it.
+    const [inPage, inUser, inPass] = (process.env.CHECK_SIGNED || 'https://the-internet.herokuapp.com/login|tomsmith|SuperSecretPassword!').split('|');
+    for (const channel of ['git', 'relay']) {
+      const sdir = path.join(OUT, `files-signed-${channel}`);
+      try { s = await startLocal({ url: inPage, outDir: sdir, device: 'desktop', channel, ...(here === 'windows' ? { os: 'windows' } : {}), secrets: { values: { DEMO_USER: inUser, DEMO_PASS: inPass }, sites: { DEMO: [new URL(inPage).hostname] } } }); }
+      catch (e) { check('the public practice sign-in page opens', false, String(e.message || e).split('\n')[0]); return; }
+      seq = 0;
+      try {
+        let r = await run({ action: 'signin', name: 'DEMO' });
+        const signedIn = r.ok && r.signin?.passwordFieldStillShown === false;
+        // A file of the site's own that the signed-in page uses, whichever it is.
+        const file = await s.page().evaluate(() => [...document.querySelectorAll('link[rel=stylesheet][href], script[src], img[src]')].map((e) => e.href || e.src).find((u) => u.startsWith(location.origin + '/')));
+        r = await run({ action: 'download', url: file });
+        const d = (r.downloads || [])[0] || {};
+        const written = [];
+        const walk = async (dd) => { for (const e of await fs.readdir(dd, { withFileTypes: true })) { const p = path.join(dd, e.name); if (e.isDirectory()) await walk(p); else written.push(p); } };
+        await walk(sdir);
+        const kept = written.filter((f) => /[\\/]downloads[\\/]/.test(f));
+        if (channel === 'git') {
+          note(`Signed in at ${inPage}, public results: ${d.name} (${d.bytes} bytes, ${d.type}) was described and not published.`);
+          check('signed in with public results: a download is described, with its checksum, and not published', signedIn && r.ok && d.bytes > 0 && /^[0-9a-f]{64}$/.test(d.sha256 || '') && !d.file && /--private/.test(d.notReturned || '') && kept.length === 0, r.error || JSON.stringify(r.downloads || r.signin));
+        } else {
+          check('signed in with private results: the same download is returned', signedIn && r.ok && !!d.file && kept.length === 1 && (await fs.stat(kept[0])).size === d.bytes, r.error || JSON.stringify(r.downloads || r.signin));
+        }
+        const needles = [inUser, inPass].map((v) => Buffer.from(v));
+        const leaks = [];
+        for (const f of written) { const b = await fs.readFile(f); if (needles.some((n) => b.includes(n))) leaks.push(path.relative(sdir, f)); }
+        check(`...and neither the name nor the password is in any of the ${written.length} files written`, written.length > 2 && leaks.length === 0, leaks.join(', '));
+      } catch (e) {
+        check('the signed-in check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally { await s.close().catch(() => {}); }
+    }
   },
 });
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.

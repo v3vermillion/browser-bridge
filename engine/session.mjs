@@ -1729,6 +1729,9 @@ async function returnDownloads(c, dir, res) {
     if (!got) return;
     res.downloads = got.list;
     res.files.push(...got.files);
+    // Seen in real Edge: its Downloads panel opens over the top right of the window and stays; the page's own
+    // pictures do not show it, a picture of the whole screen does.
+    if (pc && !pc.standIn && got.list.some((d) => !/^fetched/.test(d.how || ''))) res.downloadsPanel = 'Edge opened its own Downloads panel over the top right of the window, as it does for a person, and it stays open; there the file has a temporary name, because the tool saves it and not Edge. It is in pictures of the whole screen ("screen") until it is closed: "keys Escape" closes it.';
   } catch (e) { res.downloadError = String(e.message || e).split('\n')[0]; }
 }
 

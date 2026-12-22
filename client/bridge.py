@@ -1394,6 +1394,8 @@ def print_files(res, saved):
             print(f"    how: {d['how']}")
     if res.get("downloadError"):
         print(f"  downloads could not be collected: {res['downloadError']}")
+    if res.get("downloadsPanel"):
+        print(f"  on the screen: {res['downloadsPanel']}")
     up = res.get("upload")
     if up:
         got = up.get("received")

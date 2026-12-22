@@ -21,6 +21,7 @@ import os from 'node:os';
 import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
 import { assertAddress, refusal } from './addresses.mjs';
 import { Downloads, putFiles, readUploads, sizeInWords, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
+import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, LOAD_NOTE } from './health.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -54,6 +55,7 @@ const BASE = {
   styles: false,           // fonts, colors, sizes actually used
   forms: false,            // form fields, label associations, where forms submit
   a11y: false,             // axe-core accessibility scan
+  health: false,           // page health in one file: errors, how the page loaded, and the accessibility scan (health.md)
   aria: false,             // accessibility tree (what a screen reader is given)
   lighthouse: false,       // Lighthouse scores (chromium only, slower)
 };
@@ -63,7 +65,7 @@ const PRESETS = {
   standard: { ...BASE, tiles: true, html: true, links: true, images: true, styles: true, forms: true },
   deep: {
     ...BASE, tiles: true, html: true, links: true, checkLinks: true, images: true,
-    styles: true, forms: true, a11y: true, aria: true, lighthouse: true, detail: 2,
+    styles: true, forms: true, a11y: true, health: true, aria: true, lighthouse: true, detail: 2,
   },
 };
 const PRESET_DEVICES = { glance: ['desktop'], standard: ['desktop', 'mobile'], deep: ['desktop', 'mobile'] };
@@ -133,7 +135,8 @@ function normalizeJob(raw) {
     };
   });
 
-  const capture = { ...PRESETS[presetName], ...(raw.capture || {}) };
+  // "health": true may stand at the top of a job, as it does in a Windows job.
+  const capture = { ...PRESETS[presetName], ...(raw.capture || {}), ...(raw.health !== undefined ? { health: !!raw.health } : {}) };
   if (raw.brief !== undefined && typeof raw.brief !== 'string') throw new Error('brief must be a string (markdown).');
   return { preset: presetName, targets, browsers, devices: devicesNorm, capture, steps: raw.steps || [], notes: raw.notes || null, brief: raw.brief || null };
 }
@@ -535,25 +538,24 @@ async function openVariant(browser, browserName, device, cap, network) {
       return route.abort();
     });
   }
-  page.on('requestfailed', (r) => {
-    const url = r.url().slice(0, 300);
-    if (network.blockedWrites.some((b) => b.url === url)) return; // our own safety block, already logged
-    if (network.failedRequests.length < 100) network.failedRequests.push({ url, error: r.failure()?.errorText || '' });
-  });
-  page.on('response', (r) => { if (r.status() >= 400 && network.httpErrors.length < 100) network.httpErrors.push({ status: r.status(), url: r.url().slice(0, 300) }); });
+  // What goes wrong is watched in every window of the browser by the same code a session uses (health.mjs).
+  const health = new Health({ isBlocked: (url) => network.blockedWrites.some((b) => b.url === String(url).slice(0, 300)) });
+  health.watch(context);
   network.errorsCausedByBlocking = 0;
-  page.on('console', (m) => {
-    if (m.type() !== 'error') return;
-    const loc = (m.location()?.url || '').slice(0, 300);
-    // Our own write-blocking makes the browser log "Failed to load resource"; those aren't site bugs.
-    if (network.blockedWrites.some((b) => b.url === loc) || (network.blockedWrites.length && /^Failed to load resource: net::ERR_FAILED/.test(m.text()))) {
-      network.errorsCausedByBlocking++; return;
-    }
-    if (network.consoleErrors.length < 50) network.consoleErrors.push(m.text().slice(0, 300));
-  });
-  page.on('pageerror', (e) => { if (network.pageErrors.length < 50) network.pageErrors.push(String(e.message || e).slice(0, 300)); });
 
-  return { context, page };
+  return { context, page, health };
+}
+
+// Fills `network` (network.json) with what was watched so far.
+export function networkFacts(network, health) {
+  const seen = health.since(0);
+  network.failedRequests = seen.failedRequests.slice(0, 100).map((e) => ({ url: e.url, error: e.error }));
+  network.httpErrors = seen.httpErrors.slice(0, 100).map((e) => ({ status: e.status, url: e.url }));
+  network.consoleErrors = seen.consoleErrors.slice(0, 50).map((e) => e.text);
+  network.pageErrors = seen.pageErrors.slice(0, 50).map((e) => e.text);
+  network.errorsCausedByBlocking = seen.notCounted.causedByBlocking || 0;
+  if (seen.notCounted.cancelled) network.cancelledRequests = seen.notCounted.cancelled;
+  return seen;
 }
 
 // ---------------------------------------------------------------------------
@@ -568,7 +570,8 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
   const facts = { target: target.name, url: target.url, browser: browserName, device: device.name, dir: dirRel, status: 'ok', startedAt: nowIso() };
   const network = { failedRequests: [], httpErrors: [], blockedWrites: [], consoleErrors: [], pageErrors: [] };
 
-  const { context, page } = await openVariant(browser, browserName, device, cap, network);
+  const { context, page, health } = await openVariant(browser, browserName, device, cap, network);
+  let healthPart = null;
 
   const ext = cap.format === 'png' ? 'png' : 'jpg';
   try {
@@ -576,6 +579,7 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     const resp = await page.goto(target.url, { waitUntil: 'load', timeout: cap.timeoutMs });
     facts.httpStatus = resp?.status() ?? null;
     facts.finalUrl = page.url();
+    if (cap.health) await health.noteLoad(page);
     await preparePage(page, cap);
     facts.loadSeconds = +((Date.now() - t0) / 1000).toFixed(1);
     const vp = page.viewportSize();
@@ -620,19 +624,16 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     if (cap.images) { const d = await page.evaluate(extractImages); facts.images = d; await writeJson(path.join(dir, 'images.json'), d); files.push(path.join(dir, 'images.json')); }
     if (cap.styles) { const d = await page.evaluate(extractStyles); facts.styles = d; await writeJson(path.join(dir, 'styles.json'), d); files.push(path.join(dir, 'styles.json')); }
     if (cap.forms) { const d = await page.evaluate(extractForms); facts.forms = d; await writeJson(path.join(dir, 'forms.json'), d); files.push(path.join(dir, 'forms.json')); }
-    if (cap.a11y) {
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
-      const res = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] } }));
-      const summary = {
-        note: 'Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.',
-        violations: res.violations.map((v) => ({
-          id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl, count: v.nodes.length,
-          examples: v.nodes.slice(0, 8).map((n) => ({ target: n.target.join(' '), html: n.html.slice(0, 200), why: (n.failureSummary || '').slice(0, 300) })),
-        })),
-        incompleteNeedsReview: res.incomplete.map((v) => ({ id: v.id, help: v.help, count: v.nodes.length })),
-        passesCount: res.passes.length,
-      };
-      facts.a11y = summary; await writeJson(path.join(dir, 'a11y.json'), summary); files.push(path.join(dir, 'a11y.json'));
+    if (cap.a11y || cap.health) {
+      // One scan serves both: a11y.json in full, and the numbers in health.json.
+      let scan = null, scanError = null;
+      try { scan = await scanAccessibility(page); } catch (e) { scanError = String(e.message || e).split('\n')[0]; if (cap.a11y && !cap.health) throw e; }
+      if (scan && cap.a11y) { facts.a11y = scan; await writeJson(path.join(dir, 'a11y.json'), scan); files.push(path.join(dir, 'a11y.json')); }
+      if (cap.health) {
+        // The page as it loaded, before any step: the load, and the scan.
+        const { origin: _o, fresh: _f, html: _h, ...load } = await health.load(page);
+        healthPart = { load: load.error ? null : { ...load, note: LOAD_NOTE }, accessibility: scan ? { ...accessibilityInShort(scan), scanned: 'the page as it loaded, before any step' } : { error: scanError } };
+      }
     }
     if (cap.aria) {
       const snap = await page.locator('body').ariaSnapshot();
@@ -672,8 +673,16 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     try { const p = path.join(dir, `error-state.${ext}`); await page.screenshot({ path: p, ...shotOpts(cap) }); files.push(p); } catch {}
   }
 
+  const seen = networkFacts(network, health);
   await writeJson(path.join(dir, 'network.json'), network); files.push(path.join(dir, 'network.json'));
   facts.network = network;
+  if (cap.health) {
+    // Errors over the whole variant (its steps included); load and accessibility as the page loaded.
+    const { withheld: _w, dropped, ...errors } = seen;
+    const h = { url: facts.finalUrl || target.url, conditions: facts.conditions?.line, since: 'the page was opened', ...errors, ...(dropped ? { dropped } : {}), ...(healthPart?.load ? { load: healthPart.load } : {}), ...(healthPart?.accessibility ? { accessibility: healthPart.accessibility } : {}) };
+    h.line = [errorsLine(h.counts, h.notCounted), loadLine(h.load), accessibilityLine(h.accessibility)].filter(Boolean).join('; ');
+    facts.health = h; await writeJson(path.join(dir, 'health.json'), h); files.push(path.join(dir, 'health.json'));
+  }
   await context.close();
   facts.finishedAt = nowIso();
 
@@ -724,6 +733,7 @@ function variantSummary(f, cap) {
     L.push(`- Forms: ${f.forms.forms.length}; fields: ${fields.length}; without programmatic label: ${fields.filter((x) => x.flags.length).length}; labels pointing at missing ids: ${f.forms.orphanLabels.length}`);
     for (const fm of f.forms.forms) L.push(`  - form ${fm.index + 1}: ${fm.method} -> ${fm.action}`);
   }
+  if (f.health) L.push(`- Page health: ${f.health.line}`);
   if (f.a11y) {
     const by = {}; for (const v of f.a11y.violations) by[v.impact || 'unknown'] = (by[v.impact || 'unknown'] || 0) + 1;
     L.push(`- Accessibility (axe): ${f.a11y.violations.length} rule violations ${JSON.stringify(by)}; ${f.a11y.incompleteNeedsReview.length} need manual review`);
@@ -798,7 +808,7 @@ async function main() {
       for (const device of job.devices) {
         console.log(`capturing ${target.url} [${browserName} / ${device.name}]`);
         const facts = await captureVariant({ target, browserName, device, job, outDir, browser, lighthouseDone });
-        const { meta, links, images, styles, forms, a11y, network, steps, ...lean } = facts;
+        const { meta, links, images, styles, forms, a11y, network, steps, health: _health, ...lean } = facts;
         manifest.variants.push(lean);
       }
     }

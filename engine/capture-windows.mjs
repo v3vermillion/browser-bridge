@@ -7,13 +7,14 @@
 // Job (see docs/windows.md):
 //   { "os": "windows", "url": "...", | "targets": [{ "name", "url" | "file" }],
 //     "devices": ["desktop", "laptop", "1366x768@100"], "theme": "light", "zoom": 100,
-//     "print": true | { "paper": "a4", ... }, "steps": [ <session actions> ], "hide": [], "brief": "...", "notes": "..." }
+//     "print": true | { "paper": "a4", ... }, "health": true, "steps": [ <session actions> ], "hide": [], "brief": "...", "notes": "..." }
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { startLocal } from './session.mjs';
 import { resolveTheme } from './windows.mjs';
 import { resolveDevice } from './conditions.mjs';
+import { mergeReports } from './health.mjs';
 
 const slug = (s) => String(s).toLowerCase().replace(/^(https?|file):\/+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'page';
 const nowIso = () => new Date().toISOString();
@@ -57,9 +58,11 @@ export async function runWindowsJob(job, { outDir, label }) {
       console.log(`capturing ${v.url} [edge / ${pcName}]`);
       try {
         await fs.mkdir(dir, { recursive: true });
+        const opened = [];   // page health of the steps that opened this page (health.mjs), when the job asks for it
         const keep = async (r, map = {}) => {
           const from = path.join(work, String(r.seq).padStart(4, '0'));
           for (const f of r.files || []) {
+            if (f === 'health.json' && !map[f]) continue;   // the page has one health.json, written below; a step's own is kept with the step
             const to = map[f] || f;
             await fs.mkdir(path.dirname(path.join(dir, to)), { recursive: true });
             await fs.copyFile(path.join(from, f), path.join(dir, to));
@@ -67,21 +70,30 @@ export async function runWindowsJob(job, { outDir, label }) {
           }
         };
         if (!s) {
-          s = await startLocal({ outDir: work, os: 'windows', device: pcName, url: t.file ? undefined : t.url, file: t.file, theme: job.theme, zoom: job.zoom, hide: job.hide || [], blockWrites: job.blockWrites !== false });
+          s = await startLocal({ outDir: work, os: 'windows', device: pcName, url: t.file ? undefined : t.url, file: t.file, theme: job.theme, zoom: job.zoom, hide: job.hide || [], blockWrites: job.blockWrites !== false, health: !!job.health });
           caveats = s.environment().caveats || [];
         } else {
           let r = await run({ action: 'device', name: pcName, shot: false });
           if (!r.ok) throw new Error(r.error);
-          if (t.url) { r = await run({ action: 'goto', url: t.url, shot: false }); if (!r.ok) throw new Error(r.error); }
+          if (t.url) { r = await run({ action: 'goto', url: t.url, shot: false }); if (!r.ok) throw new Error(r.error); opened.push(r.health); }
+          else opened.push(r.health);
           if (job.zoom && Number(job.zoom) !== 100) await run({ action: 'browserzoom', percent: job.zoom, shot: false });
         }
         const obs = await run({ action: 'observe', screen: true });
         if (!obs.ok) throw new Error(obs.error);
+        if (job.health) {
+          // One health.json for the page as it opened: its errors, its load, its accessibility scan.
+          const h = { url: obs.url, conditions: obs.conditions?.line, ...mergeReports([...opened, obs.health]) };
+          v.health = h.line;
+          await write(path.join(dir, 'health.json'), JSON.stringify(h, null, 2));
+          v.files.push({ path: `${dirRel}/health.json`, bytes: 0 });
+        }
         await keep(obs);
         v.finalUrl = obs.url; v.title = obs.title; v.conditions = obs.conditions; v.viewport = { width: obs.layoutViewport[0], height: obs.layoutViewport[1] };
         L.push(`- URL: ${v.url}${obs.url !== v.url ? ` -> ${obs.url}` : ''}`, `- Title: ${obs.title || '(none)'}`);
         L.push(`- Conditions: ${obs.conditions.line}${obs.conditions.allReal ? ' - all real' : ' - NOT all real (see the marks in brackets)'}`);
         L.push(`- Page area: ${obs.layoutViewport[0]}x${obs.layoutViewport[1]} CSS px; usable width ${obs.clientWidth}px${obs.scrollbarWidth ? ` (a ${obs.scrollbarWidth}px scrollbar takes the rest)` : ''}; page height ${obs.pageHeight}px`);
+        if (v.health) L.push(`- Page health: ${v.health}`);
         if (obs.horizontalOverflow) L.push(`- Layout issue: content is ${obs.horizontalOverflow}px wider than the usable width (sideways scrolling)`);
         for (const u of obs.underScrollbar?.elements || []) L.push(`- Reaches under the scrollbar: ${u.element} (${u.position}; ${u.hiddenPx}px of its right end hidden)`);
         for (const a of obs.approximations || []) L.push(`- Approximated: ${a}`);

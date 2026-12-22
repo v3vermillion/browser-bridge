@@ -102,6 +102,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-files.mjs
+      - name: Page health (errors, load time and an accessibility scan on a test site with known faults; nothing of a signed-in account published)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-health.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -151,6 +156,9 @@ jobs:
       - name: Files in and out, in real Edge
         working-directory: engine
         run: node selftest-files.mjs
+      - name: Page health, in real Edge
+        working-directory: engine
+        run: node selftest-health.mjs
 
   client:
     runs-on: ubuntu-24.04

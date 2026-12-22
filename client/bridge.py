@@ -29,6 +29,8 @@ Commands:
                                 motion: session do watch load | watch hover 7 | watch 3s
                                 files: session do download "Export" | save | upload "Choose file" backup.json
                                 (what a page downloads comes back with the step; docs/files.md)
+                                health: session start --health ... (errors, load time and an accessibility scan
+                                with every result), or later: session do health (docs/health.md)
   session end                   close the live browser
   --os windows                  (run, session start) real Microsoft Edge on a real Windows desktop: Windows
                                 scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md)
@@ -362,6 +364,8 @@ def build_windows_job(args):
         raise BridgeError("A Windows run uses Microsoft Edge; leave --browsers out.")
     if args.print:
         job["print"] = True
+    if getattr(args, "health", False):
+        job["health"] = True
     if args.theme:
         job["theme"] = args.theme
     if args.zoom:
@@ -382,6 +386,8 @@ def build_job(args):
             job["devices"] = args.devices.split(",")
         if args.browsers:
             job["browsers"] = args.browsers.split(",")
+        if getattr(args, "health", False):
+            job["health"] = True
         return job
     if not args.job:
         raise BridgeError("Give a job file/JSON or --url.")
@@ -389,6 +395,8 @@ def build_job(args):
     job = json.loads(text)
     if args.preset:
         job["preset"] = args.preset
+    if getattr(args, "health", False):
+        job["health"] = True
     return job
 
 
@@ -1414,6 +1422,46 @@ def print_files(res, saved):
         print(f"  the window shows a file ({res['shows']['type']}): {res['shows']['note']}")
 
 
+def print_health(res):
+    """Page health (docs/health.md): what went wrong since the previous step, the load, the accessibility scan."""
+    if res.get("healthOn"):
+        print(f"  health: {res['healthOn']}")
+    if res.get("healthError"):
+        print(f"  health could not be read: {res['healthError']}")
+    h = res.get("health")
+    if not h:
+        return
+    print(f"  health: {h.get('line')}")
+    names = (("pageErrors", "uncaught script error"), ("consoleErrors", "console error"), ("failedRequests", "failed request"), ("httpErrors", "HTTP error"))
+    for key, name in names:
+        for e in h.get(key) or []:
+            if "status" in e:
+                what = f"{e['status']} {e.get('method')} {e.get('url')}"
+            elif "error" in e:
+                what = f"{e.get('method')} {e.get('url')}: {e.get('error')}"
+            else:
+                what = (e.get("text") or "(text not published)") + (f"  [{e['at']}]" if e.get("at") else "")
+            print(f"    {name}: {what}")
+        if h.get(key + "More"):
+            print(f"    ...and {h[key + 'More']} more of these (health.json has all)")
+    total = h.get("session")
+    if total:
+        print("    in the whole session: " + ", ".join(f"{total[k]} {n}{'' if total[k] == 1 else 's'}" for k, n in names if total.get(k)))
+    load = h.get("load") or {}
+    for missing in load.get("notMeasured") or []:
+        print(f"    not measured: {missing}")
+    a = h.get("accessibility") or {}
+    for r in a.get("rules") or []:
+        where = f": {', '.join(r['examples'])}" if r.get("examples") else ""
+        print(f"    {r.get('impact') or 'unrated'}: {r.get('help')} [{r.get('id')}] on {r.get('elements')}{where}")
+    if a.get("moreRules"):
+        print(f"    ...and {a['moreRules']} more rules (health.json has all)")
+    if a.get("scanned") and a["scanned"] != "this step":
+        print(f"    accessibility was scanned in {a['scanned']}")
+    if h.get("withheld"):
+        print(f"    note: {h['withheld']}")
+
+
 def print_result(res, saved):
     if res.get("action") == "batch":
         print(f"[{res['seq']}] batch: {res['steps']} of {res['of']} steps run, {'all ok' if res['ok'] else 'stopped at a failure'}")
@@ -1480,6 +1528,7 @@ def print_result(res, saved):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
+    print_health(res)
     if "value" in res:
         print(f"  value: {json.dumps(res['value'])[:500]}")
     els = res.get("elements")
@@ -1581,7 +1630,9 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # signing in with values kept in repository secrets (docs/signin.md)
            "signin", "save-signin",
            # files in and out (docs/files.md)
-           "download", "save", "upload"}
+           "download", "save", "upload",
+           # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
+           "health"}
 
 
 def remember_fields(st, res):
@@ -1918,6 +1969,8 @@ def cmd_session(token, repo, args):
         send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
+        if args.health:
+            config["health"] = True   # page health with every result (docs/health.md)
         if args.allow_writes:
             config["blockWrites"] = False
             print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
@@ -2098,7 +2151,7 @@ def cmd_session(token, repo, args):
     seq = st["seq"]
     save_session(st)
     steps = cmd.get("actions", [cmd])
-    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload"} & {c.get("action") for c in steps}
+    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health"} & {c.get("action") for c in steps}
     waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
     timeout = max(args.timeout, 240, max(waits or [0]) + 120) if slow else args.timeout
     uploads = take_uploads(cmd, seq)
@@ -2194,6 +2247,8 @@ def main():
     r.add_argument("--print", action="store_true", help="(--os windows) also print each page to PDF through Edge and return the pages")
     r.add_argument("--theme", choices=list(WINDOWS_THEMES), help="(--os windows) Windows theme: light, dark, or a contrast theme")
     r.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent, e.g. 125")
+    r.add_argument("--health", action="store_true",
+                   help="page health for each page: errors, how it loaded and an accessibility scan, in health.json and the summary (docs/health.md)")
     r.add_argument("--label")
     r.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     r.add_argument("--no-wait", action="store_true")
@@ -2285,6 +2340,10 @@ def main():
     st.add_argument("--minutes", type=int, default=30, help="max session length (cap 60)")
     st.add_argument("--idle", type=int, default=10, help="auto-close after this many idle minutes")
     st.add_argument("--hide", action="append", help="CSS selector to hide (cookie banners...)")
+    st.add_argument("--health", action="store_true",
+                    help="page health with every result: console and script errors, failed requests, how each new page "
+                         "loaded, and an accessibility scan of it (docs/health.md). Off, nothing is watched or scanned; "
+                         "the command 'health' switches it on later")
     st.add_argument("--allow-writes", action="store_true",
                     help="really send what pages send (forms, uploads). By default every request that sends data is "
                          "blocked and nothing leaves the browser; use this only when a real submission is wanted")

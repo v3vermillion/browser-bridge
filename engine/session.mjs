@@ -43,6 +43,7 @@ import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './w
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
+import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
@@ -106,7 +107,15 @@ let ownFolder = null;   // the folder filled from the files sent with the sessio
 // is held (no dialog appears on the machine) until "upload" answers it.
 const downloads = new Downloads();
 let askedChooser = null, readSentFile = null;
+// Page health (health.mjs), only in a session that asked for it (--health, or the "health" command): errors in
+// every window, the load of each new page, and an accessibility scan of it. Off, nothing is watched or scanned.
+let health = null, healthSeen = null;
+function startHealth() {
+  health = new Health({ isBlocked: (url) => blocked.some((b) => b.url === String(url).slice(0, 300)) });
+  healthSeen = { reports: 0, reported: 0, origin: null, address: null, scan: null, scanStep: null, scanError: null };
+}
 function watchFiles(ctx) {
+  if (health) health.watch(ctx);
   downloads.watch(ctx);
   const onPage = (p) => p.on('filechooser', (fc) => { askedChooser = { fc, url: p.url(), told: false }; });
   for (const p of ctx.pages()) onPage(p);
@@ -201,6 +210,7 @@ async function openWindows(url, change = {}) {
   zoom = 100; inputScale = 1;
   if (url) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+    if (health) await health.noteLoad(page);
     await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
   }
   await pc.focusPage();
@@ -354,6 +364,7 @@ async function openContext(deviceName, url) {
   cfg.device = deviceName;
   if (url) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+    if (health) await health.noteLoad(page);
     await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
   }
 }
@@ -1728,6 +1739,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
+  let scanNow = false;
   let autoShot = c.shot !== false;
   let exposed = [];
   try {
@@ -1769,12 +1781,14 @@ async function execute(c, dir = outDirFor(c.seq)) {
           res.note = 'this address is a file, not a page: the browser downloaded it and the window stays where it was';
           break;
         }
+        if (health) await health.noteLoad(page);
         await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
       }
       case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
         await page.reload({ waitUntil: 'load', timeout: 45000 });
+        if (health) await health.noteLoad(page);
         await preparePage(page, { hide: cfg.hide, revealLazyContent: c.prescroll !== false && c.prescroll !== 0, waitMs: 600 });
         break;
       }
@@ -1885,9 +1899,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
         if (what.includes('links')) data.links = await page.evaluate(extractLinks);
         if (what.includes('forms')) data.forms = await page.evaluate(extractForms);
         if (what.includes('a11y')) {
-          await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
-          const r = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
-          data.a11y = r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, examples: v.nodes.slice(0, 5).map((n) => n.target.join(' ')) }));
+          const r = await scanAccessibility(page);
+          data.a11y = r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.count, examples: v.examples.slice(0, 5).map((e) => e.target) }));
         }
         await writeJson(path.join(dir, 'data.json'), data);
         res.files.push('data.json'); autoShot = false; break;
@@ -1951,6 +1964,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'wait': if (c.selector) await page.waitForSelector(c.selector, { timeout: Number(c.ms) || 10000 }); else await sleep(Number(c.ms) || 1000); break;
       case 'download': await doDownload(c, res); break;
       case 'save': await doDownload({ ...c, url: page.url(), shown: true }, res); break;
+      case 'health': {
+        // The page as it is now (an open menu or dialog included) is scanned again. In a session that was not
+        // started with --health this also switches it on, from here.
+        if (!health) {
+          startHealth();
+          health.watch(context);
+          healthSeen.reported = health.mark();
+          res.healthOn = 'page health is on from this step: errors are counted from now on (what went wrong before was not watched); the load is the browser\'s own record for the page that is open';
+        }
+        scanNow = true; break;
+      }
       case 'upload': {
         const files = await readUploads(c.files ?? c.file, readSentFile);
         const held = askedChooser && askedChooser.url === page.url() ? askedChooser.fc : null;
@@ -2018,6 +2042,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     const to = [...new Set(tried.map((b) => { try { return new URL(b.url).host; } catch { return '?'; } }))].slice(0, 5);
     res.notSent = { requests: tried.length, to, note: `the page tried to send ${tried.length === 1 ? 'a request' : `${tried.length} requests`} (${[...new Set(tried.map((b) => b.method))].join(', ')} to ${to.join(', ')}) and ${tried.length === 1 ? 'it was' : 'they were'} blocked, as in every session unless it is started otherwise: a file put into the page has not left the browser. A session started with --allow-writes really sends, to the site and its owner.` };
   }
+  if (health) await pageHealth(c, dir, res, scanNow).catch((e) => { res.healthError = String(e.message || e).split('\n')[0]; });
   // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
   // them may appear in a text result (a script reading document.cookie, a listed request header...).
   if (secrets.used.size || restoredSignin?.restored) {
@@ -2048,6 +2073,47 @@ async function execute(c, dir = outDirFor(c.seq)) {
   res.ms = Date.now() - t0;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
+}
+
+// Page health for one step (health.mjs): what went wrong since the previous step, the load when the step brought a
+// new page, and the accessibility scan of the page (made again when its address changes, or when "health" asks).
+// The result carries the numbers and the first few of each; health.json beside it carries all of them.
+async function pageHealth(c, dir, res, scanNow) {
+  // Signed in with public results: numbers, kinds and places, but no text taken from the page or its messages.
+  const describeOnly = signedIn() && !privateResults();
+  // Everything since the last report: what happened between two steps belongs to the later one.
+  const full = health.since(healthSeen.reported, { describeOnly });
+  healthSeen.reported = health.mark();
+  full.since = healthSeen.reports++ ? 'the previous step' : res.healthOn ? 'this step' : 'the session started';
+  const all = health.since(0, { describeOnly }).counts;
+  if (Object.keys(all).some((k) => all[k] !== full.counts[k])) full.session = all;
+  const t = await health.load(page, healthSeen.origin);
+  const changed = !t.error && (t.fresh || t.address !== healthSeen.address);
+  if (!t.error) {
+    if (t.fresh) {
+      const { origin: _o, fresh: _f, html: _h, address, ...load } = t;
+      full.load = { address: describeOnly ? address.split('?')[0] : address, ...load, note: LOAD_NOTE };
+    }
+    if (t.html && /^(https?|file):/i.test(t.address) && (scanNow || changed || (!healthSeen.scan && !healthSeen.scanError))) {
+      healthSeen.scanStep = c.seq; healthSeen.scan = null; healthSeen.scanError = null;
+      try { healthSeen.scan = await scanAccessibility(page); } catch (e) { healthSeen.scanError = String(e.message || e).split('\n')[0]; }
+    } else if (!t.html || changed) { healthSeen.scan = null; healthSeen.scanError = t.html ? 'this kind of page is not scanned' : 'the window shows a file, not a page'; healthSeen.scanStep = c.seq; }
+    healthSeen.origin = t.origin; healthSeen.address = t.address;
+  }
+  const when = healthSeen.scanStep === c.seq ? 'this step' : `step ${healthSeen.scanStep}: the page's address has not changed since ("health" scans the page again as it is now)`;
+  if (healthSeen.scan) {
+    // The rules are spelled out with the step that scanned; later steps on the same page repeat only the numbers.
+    const { rules, moreRules, note, ...numbers } = accessibilityInShort(healthSeen.scan, { texts: !describeOnly });
+    full.accessibility = healthSeen.scanStep === c.seq ? { ...numbers, rules, ...(moreRules ? { moreRules } : {}), note, scanned: when } : { ...numbers, scanned: when };
+  }
+  else if (healthSeen.scanError) full.accessibility = { error: healthSeen.scanError, scanned: when };
+  if (describeOnly) full.withheld = WITHHELD_NOTE; else delete full.withheld;
+  if (!full.dropped) delete full.dropped;
+  full.line = [`${errorsLine(full.counts, full.notCounted)} since ${full.since}`, loadLine(full.load), accessibilityLine(full.accessibility)].filter(Boolean).join('; ');
+  res.health = { ...healthInShort(full), file: 'health.json' };
+  const scan = healthSeen.scan && (describeOnly ? { ...healthSeen.scan, violations: healthSeen.scan.violations.map(({ examples: _e, ...v }) => v) } : healthSeen.scan);
+  await writeJson(path.join(dir, 'health.json'), { step: c.seq, url: res.url, conditions: res.conditions?.line, ...full, ...(scan && healthSeen.scanStep === c.seq ? { accessibilityScan: scan } : {}) });
+  res.files.push('health.json');
 }
 
 async function scrubTextFiles(d) {
@@ -2276,6 +2342,7 @@ async function main() {
   try {
     readSentFile = channel.readSent;
     await prepareConfig(channel.readSent);
+    if (cfg.health) startHealth();
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
@@ -2397,6 +2464,7 @@ async function launchBrowser() {
 // named by the code that calls this, never by a job or a command.
 export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, ...overrides }) {
   Object.assign(cfg, overrides, { url });
+  cfg.health = !!overrides.health;   // off unless this session asks for it, whatever an earlier one in this process had
   if (testSecrets) {
     secrets = new Secrets(testSecrets.values, testSecrets.sites);
     if (process.env.GITHUB_ACTIONS === 'true') secrets.maskInLogs();
@@ -2406,6 +2474,8 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
+  health = null; healthSeen = null;
+  if (cfg.health) startHealth();
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);

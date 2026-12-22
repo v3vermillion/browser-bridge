@@ -1,0 +1,482 @@
+{
+  "seq": "20.2",
+  "action": "watch",
+  "ok": true,
+  "files": [
+    "filmstrip.jpg",
+    "watch.json"
+  ],
+  "frameFiles": [
+    "frames/001_00008ms.jpg",
+    "frames/010_00530ms.jpg",
+    "frames/011_00592ms.jpg",
+    "frames/091_05233ms.jpg",
+    "frames/141_08233ms.jpg",
+    "frames/207_12061ms.jpg",
+    "frames/208_12124ms.jpg",
+    "frames/210_12264ms.jpg",
+    "frames/272_15952ms.jpg"
+  ],
+  "watch": {
+    "what": "holding still",
+    "zero": "recording start",
+    "realMs": 16000,
+    "slowmo": 1,
+    "conditions": [],
+    "frames": {
+      "source": "screencast (frames as Chromium paints them)",
+      "received": 544,
+      "inWindow": 272,
+      "picked": 9,
+      "pageFrames": 544,
+      "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+    },
+    "motion": {
+      "startsAt": 592,
+      "endsAt": 15952,
+      "stillMovingAtEnd": true,
+      "biggestChangeAt": 12124
+    },
+    "region": null,
+    "explained": {
+      "animatedElements": 100,
+      "media": 0,
+      "elsewhere": 0
+    },
+    "animations": [
+      {
+        "id": 1,
+        "type": "CSSAnimation",
+        "name": "bar-lift",
+        "target": "header.site-header",
+        "text": "About Programs Get involved Contact Dona",
+        "startedAt": null,
+        "firstSeen": 9,
+        "activeUntil": 15996,
+        "duration": "auto",
+        "delay": 0,
+        "endDelay": 0,
+        "iterations": 1,
+        "direction": "normal",
+        "fill": "both",
+        "easing": "linear",
+        "timeline": "ScrollTimeline",
+        "changes": [
+          {
+            "property": "box-shadow",
+            "from": "rgba(27, 15, 46, 0) 0px 9.55px 28.65px 0px",
+            "to": "rgba(27, 15, 46, 0.35) 0px 9.55px 28.65px 0px",
+            "keyframes": 2
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 2,
+        "type": "CSSAnimation",
+        "name": "hero-parallax",
+        "target": "div.montage.play",
+        "text": null,
+        "startedAt": null,
+        "firstSeen": 10,
+        "activeUntil": 15996,
+        "duration": "auto",
+        "delay": 0,
+        "endDelay": 0,
+        "iterations": 1,
+        "direction": "normal",
+        "fill": "both",
+        "easing": "linear",
+        "timeline": "ViewTimeline",
+        "changes": [
+          {
+            "property": "transform",
+            "from": "none",
+            "to": "translateY(24%)",
+            "keyframes": 2
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 3,
+        "type": "CSSAnimation",
+        "name": "crossfade",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": -2240,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "ease",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "opacity",
+            "from": "0",
+            "to": "0",
+            "keyframes": 5,
+            "values": [
+              "0",
+              "1",
+              "1",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 4,
+        "type": "CSSAnimation",
+        "name": "drift",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": -2240,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "linear",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "transform",
+            "from": "scale(1)",
+            "to": "scale(1)",
+            "keyframes": 4,
+            "values": [
+              "scale(1)",
+              "scale(1.085)",
+              "scale(1)",
+              "scale(1)"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 5,
+        "type": "CSSAnimation",
+        "name": "crossfade",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 4760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "ease",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "opacity",
+            "from": "0",
+            "to": "0",
+            "keyframes": 5,
+            "values": [
+              "0",
+              "1",
+              "1",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 6,
+        "type": "CSSAnimation",
+        "name": "drift",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 4760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "linear",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "transform",
+            "from": "scale(1)",
+            "to": "scale(1)",
+            "keyframes": 4,
+            "values": [
+              "scale(1)",
+              "scale(1.085)",
+              "scale(1)",
+              "scale(1)"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 7,
+        "type": "CSSAnimation",
+        "name": "crossfade",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 11760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "ease",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "opacity",
+            "from": "0",
+            "to": "0",
+            "keyframes": 5,
+            "values": [
+              "0",
+              "1",
+              "1",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 8,
+        "type": "CSSAnimation",
+        "name": "drift",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 11760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "linear",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "transform",
+            "from": "scale(1)",
+            "to": "scale(1)",
+            "keyframes": 4,
+            "values": [
+              "scale(1)",
+              "scale(1.085)",
+              "scale(1)",
+              "scale(1)"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 9,
+        "type": "CSSAnimation",
+        "name": "crossfade",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 18760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "ease",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "opacity",
+            "from": "0",
+            "to": "0",
+            "keyframes": 5,
+            "values": [
+              "0",
+              "1",
+              "1",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      },
+      {
+        "id": 10,
+        "type": "CSSAnimation",
+        "name": "drift",
+        "target": "img",
+        "text": null,
+        "startedAt": -95,
+        "firstSeen": 11,
+        "activeUntil": 15996,
+        "duration": 28000,
+        "delay": 18760,
+        "endDelay": 0,
+        "iterations": "infinite",
+        "direction": "normal",
+        "fill": "none",
+        "easing": "linear",
+        "timeline": "DocumentTimeline",
+        "changes": [
+          {
+            "property": "transform",
+            "from": "scale(1)",
+            "to": "scale(1)",
+            "keyframes": 4,
+            "values": [
+              "scale(1)",
+              "scale(1.085)",
+              "scale(1)",
+              "scale(1)"
+            ]
+          }
+        ],
+        "playState": "running",
+        "visible": true
+      }
+    ],
+    "animationCount": 10,
+    "onScreen": 10,
+    "webFontsLoaded": [],
+    "layoutShifts": 0,
+    "layoutShiftTotal": 0,
+    "longTasks": 0,
+    "load": null,
+    "media": {
+      "libraries": [],
+      "videos": 0,
+      "canvases": 0,
+      "iframes": [],
+      "gifs": 0
+    },
+    "notes": [
+      "still moving at the end: looping animation(s)",
+      "long recording: kept every 2th frame in memory"
+    ]
+  },
+  "url": "https://caringforacauseindy.org/",
+  "title": "Caring for a Cause Supportive Services | Central Indiana",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 8038,
+  "pageWidth": 1513,
+  "layoutViewport": [
+    1528,
+    732
+  ],
+  "clientWidth": 1513,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1528,
+    732
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1528x732",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 3,
+  "device": "laptop",
+  "ms": 22876
+}

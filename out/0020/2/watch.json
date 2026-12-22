@@ -1,0 +1,1652 @@
+{
+  "what": "holding still",
+  "zero": "recording start",
+  "realMs": 16000,
+  "pageMs": 16000,
+  "slowmo": 1,
+  "conditions": [],
+  "url": "https://caringforacauseindy.org/",
+  "viewport": {
+    "width": 1528,
+    "height": 732
+  },
+  "scale": 1.25,
+  "clock": "ms relative to t = 0 on the page clock; frames use the compositor swap time",
+  "frames": {
+    "source": "screencast (frames as Chromium paints them)",
+    "received": 544,
+    "inWindow": 272,
+    "picked": 9,
+    "pageFrames": 544,
+    "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+  },
+  "motion": {
+    "startsAt": 592,
+    "endsAt": 15952,
+    "stillMovingAtEnd": true,
+    "biggestChangeAt": 12124
+  },
+  "region": null,
+  "explained": {
+    "animatedElements": 100,
+    "media": 0,
+    "elsewhere": 0
+  },
+  "animations": [
+    {
+      "id": 1,
+      "type": "CSSAnimation",
+      "name": "bar-lift",
+      "target": "header.site-header",
+      "text": "About Programs Get involved Contact Dona",
+      "startedAt": null,
+      "firstSeen": 9,
+      "activeUntil": 15996,
+      "duration": "auto",
+      "delay": 0,
+      "endDelay": 0,
+      "iterations": 1,
+      "direction": "normal",
+      "fill": "both",
+      "easing": "linear",
+      "timeline": "ScrollTimeline",
+      "changes": [
+        {
+          "property": "box-shadow",
+          "from": "rgba(27, 15, 46, 0) 0px 9.55px 28.65px 0px",
+          "to": "rgba(27, 15, 46, 0.35) 0px 9.55px 28.65px 0px",
+          "keyframes": 2
+        }
+      ],
+      "boxStart": [
+        0,
+        0,
+        1513,
+        87
+      ],
+      "boxEnd": [
+        0,
+        0,
+        1513,
+        87
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 2,
+      "type": "CSSAnimation",
+      "name": "hero-parallax",
+      "target": "div.montage.play",
+      "text": null,
+      "startedAt": null,
+      "firstSeen": 10,
+      "activeUntil": 15996,
+      "duration": "auto",
+      "delay": 0,
+      "endDelay": 0,
+      "iterations": 1,
+      "direction": "normal",
+      "fill": "both",
+      "easing": "linear",
+      "timeline": "ViewTimeline",
+      "changes": [
+        {
+          "property": "transform",
+          "from": "none",
+          "to": "translateY(24%)",
+          "keyframes": 2
+        }
+      ],
+      "boxStart": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "boxEnd": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 3,
+      "type": "CSSAnimation",
+      "name": "crossfade",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": -2240,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "ease",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "opacity",
+          "from": "0",
+          "to": "0",
+          "keyframes": 5,
+          "values": [
+            "0",
+            "1",
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "boxStart": [
+        260,
+        83,
+        1266,
+        533
+      ],
+      "boxEnd": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 4,
+      "type": "CSSAnimation",
+      "name": "drift",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": -2240,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "linear",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "transform",
+          "from": "scale(1)",
+          "to": "scale(1)",
+          "keyframes": 4,
+          "values": [
+            "scale(1)",
+            "scale(1.085)",
+            "scale(1)",
+            "scale(1)"
+          ]
+        }
+      ],
+      "boxStart": [
+        260,
+        83,
+        1266,
+        533
+      ],
+      "boxEnd": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 5,
+      "type": "CSSAnimation",
+      "name": "crossfade",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 4760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "ease",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "opacity",
+          "from": "0",
+          "to": "0",
+          "keyframes": 5,
+          "values": [
+            "0",
+            "1",
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 6,
+      "type": "CSSAnimation",
+      "name": "drift",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 4760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "linear",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "transform",
+          "from": "scale(1)",
+          "to": "scale(1)",
+          "keyframes": 4,
+          "values": [
+            "scale(1)",
+            "scale(1.085)",
+            "scale(1)",
+            "scale(1)"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        274,
+        89,
+        1239,
+        522
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 7,
+      "type": "CSSAnimation",
+      "name": "crossfade",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 11760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "ease",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "opacity",
+          "from": "0",
+          "to": "0",
+          "keyframes": 5,
+          "values": [
+            "0",
+            "1",
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        249,
+        78,
+        1288,
+        543
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 8,
+      "type": "CSSAnimation",
+      "name": "drift",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 11760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "linear",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "transform",
+          "from": "scale(1)",
+          "to": "scale(1)",
+          "keyframes": 4,
+          "values": [
+            "scale(1)",
+            "scale(1.085)",
+            "scale(1)",
+            "scale(1)"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        249,
+        78,
+        1288,
+        543
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 9,
+      "type": "CSSAnimation",
+      "name": "crossfade",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 18760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "ease",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "opacity",
+          "from": "0",
+          "to": "0",
+          "keyframes": 5,
+          "values": [
+            "0",
+            "1",
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "playState": "running",
+      "visible": true
+    },
+    {
+      "id": 10,
+      "type": "CSSAnimation",
+      "name": "drift",
+      "target": "img",
+      "text": null,
+      "startedAt": -95,
+      "firstSeen": 11,
+      "activeUntil": 15996,
+      "duration": 28000,
+      "delay": 18760,
+      "endDelay": 0,
+      "iterations": "infinite",
+      "direction": "normal",
+      "fill": "none",
+      "easing": "linear",
+      "timeline": "DocumentTimeline",
+      "changes": [
+        {
+          "property": "transform",
+          "from": "scale(1)",
+          "to": "scale(1)",
+          "keyframes": 4,
+          "values": [
+            "scale(1)",
+            "scale(1.085)",
+            "scale(1)",
+            "scale(1)"
+          ]
+        }
+      ],
+      "boxStart": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "boxEnd": [
+        261,
+        84,
+        1264,
+        532
+      ],
+      "playState": "running",
+      "visible": true
+    }
+  ],
+  "webFontsLoaded": [],
+  "animationsNotRunning": 0,
+  "layoutShifts": [],
+  "longTasks": [],
+  "load": null,
+  "media": {
+    "libraries": [],
+    "videos": [],
+    "canvases": [],
+    "iframes": [],
+    "gifs": []
+  },
+  "notes": [
+    "still moving at the end: looping animation(s)",
+    "long recording: kept every 2th frame in memory"
+  ],
+  "motionMeasuredIn": "the whole screen",
+  "frameMeta": [
+    {
+      "file": "frames/001_00008ms.jpg",
+      "t": 8,
+      "y": 0,
+      "why": "first"
+    },
+    {
+      "file": "frames/010_00530ms.jpg",
+      "t": 530,
+      "y": 0,
+      "why": "before motion"
+    },
+    {
+      "file": "frames/011_00592ms.jpg",
+      "t": 592,
+      "y": 0,
+      "why": "motion starts"
+    },
+    {
+      "file": "frames/091_05233ms.jpg",
+      "t": 5233,
+      "y": 0,
+      "why": null
+    },
+    {
+      "file": "frames/141_08233ms.jpg",
+      "t": 8233,
+      "y": 0,
+      "why": null
+    },
+    {
+      "file": "frames/207_12061ms.jpg",
+      "t": 12061,
+      "y": 0,
+      "why": "just before biggest change"
+    },
+    {
+      "file": "frames/208_12124ms.jpg",
+      "t": 12124,
+      "y": 0,
+      "why": "biggest change"
+    },
+    {
+      "file": "frames/210_12264ms.jpg",
+      "t": 12264,
+      "y": 0,
+      "why": null
+    },
+    {
+      "file": "frames/272_15952ms.jpg",
+      "t": 15952,
+      "y": 0,
+      "why": "still moving · last"
+    }
+  ],
+  "changeSeries": [
+    [
+      8,
+      0
+    ],
+    [
+      77,
+      0
+    ],
+    [
+      139,
+      0
+    ],
+    [
+      186,
+      0
+    ],
+    [
+      233,
+      0
+    ],
+    [
+      295,
+      0
+    ],
+    [
+      358,
+      0
+    ],
+    [
+      420,
+      0
+    ],
+    [
+      483,
+      0
+    ],
+    [
+      530,
+      0
+    ],
+    [
+      592,
+      0.0162
+    ],
+    [
+      639,
+      0.0155
+    ],
+    [
+      702,
+      0
+    ],
+    [
+      764,
+      0.0164
+    ],
+    [
+      827,
+      0
+    ],
+    [
+      889,
+      0.0315
+    ],
+    [
+      952,
+      0.0309
+    ],
+    [
+      999,
+      0
+    ],
+    [
+      1030,
+      0
+    ],
+    [
+      1092,
+      0
+    ],
+    [
+      1170,
+      0.0647
+    ],
+    [
+      1233,
+      0.0158
+    ],
+    [
+      1280,
+      0.0314
+    ],
+    [
+      1342,
+      0.0154
+    ],
+    [
+      1389,
+      0
+    ],
+    [
+      1452,
+      0.0305
+    ],
+    [
+      1514,
+      0.0471
+    ],
+    [
+      1577,
+      0
+    ],
+    [
+      1624,
+      0.0154
+    ],
+    [
+      1686,
+      0.0464
+    ],
+    [
+      1749,
+      0.0632
+    ],
+    [
+      1795,
+      0.0156
+    ],
+    [
+      1858,
+      0.0312
+    ],
+    [
+      1920,
+      0.1081
+    ],
+    [
+      1967,
+      0.0155
+    ],
+    [
+      2014,
+      0
+    ],
+    [
+      2077,
+      0
+    ],
+    [
+      2139,
+      0.0306
+    ],
+    [
+      2186,
+      0.0768
+    ],
+    [
+      2249,
+      0.0156
+    ],
+    [
+      2295,
+      0.0313
+    ],
+    [
+      2358,
+      0.0614
+    ],
+    [
+      2405,
+      0.0152
+    ],
+    [
+      2452,
+      0.0307
+    ],
+    [
+      2514,
+      0.0311
+    ],
+    [
+      2561,
+      0
+    ],
+    [
+      2624,
+      0.0318
+    ],
+    [
+      2670,
+      0.0304
+    ],
+    [
+      2702,
+      0.0306
+    ],
+    [
+      2749,
+      0.0154
+    ],
+    [
+      2795,
+      0.016
+    ],
+    [
+      2858,
+      0.0462
+    ],
+    [
+      2905,
+      0.016
+    ],
+    [
+      2983,
+      0.0308
+    ],
+    [
+      3030,
+      0.0613
+    ],
+    [
+      3092,
+      0.0468
+    ],
+    [
+      3155,
+      0.0154
+    ],
+    [
+      3217,
+      0.0156
+    ],
+    [
+      3280,
+      0.0321
+    ],
+    [
+      3327,
+      0.0466
+    ],
+    [
+      3389,
+      0.0305
+    ],
+    [
+      3436,
+      0.0622
+    ],
+    [
+      3499,
+      0.0306
+    ],
+    [
+      3561,
+      0.0473
+    ],
+    [
+      3639,
+      0.0153
+    ],
+    [
+      3717,
+      0.0629
+    ],
+    [
+      3780,
+      0.0154
+    ],
+    [
+      3842,
+      0.0154
+    ],
+    [
+      3905,
+      0.0155
+    ],
+    [
+      3952,
+      0.031
+    ],
+    [
+      4014,
+      0.048
+    ],
+    [
+      4061,
+      0
+    ],
+    [
+      4124,
+      0.0304
+    ],
+    [
+      4170,
+      0.0155
+    ],
+    [
+      4233,
+      0.0312
+    ],
+    [
+      4295,
+      0
+    ],
+    [
+      4358,
+      0.0309
+    ],
+    [
+      4405,
+      0.0155
+    ],
+    [
+      4467,
+      0.0465
+    ],
+    [
+      4530,
+      0.0768
+    ],
+    [
+      4577,
+      0.0927
+    ],
+    [
+      4639,
+      0.0473
+    ],
+    [
+      4702,
+      0.0829
+    ],
+    [
+      4780,
+      0.5373
+    ],
+    [
+      4842,
+      0.773
+    ],
+    [
+      4920,
+      1.4052
+    ],
+    [
+      4983,
+      1.0831
+    ],
+    [
+      5045,
+      1.3981
+    ],
+    [
+      5108,
+      1.1524
+    ],
+    [
+      5170,
+      1.1789
+    ],
+    [
+      5233,
+      0.7976
+    ],
+    [
+      5295,
+      0.8153
+    ],
+    [
+      5358,
+      0.77
+    ],
+    [
+      5420,
+      0.5186
+    ],
+    [
+      5483,
+      0.57
+    ],
+    [
+      5545,
+      0.474
+    ],
+    [
+      5608,
+      0.4739
+    ],
+    [
+      5686,
+      0.5783
+    ],
+    [
+      5749,
+      0.54
+    ],
+    [
+      5827,
+      0.644
+    ],
+    [
+      5889,
+      0.3264
+    ],
+    [
+      5952,
+      0.3033
+    ],
+    [
+      6014,
+      0.4543
+    ],
+    [
+      6077,
+      0.4198
+    ],
+    [
+      6139,
+      0.3022
+    ],
+    [
+      6202,
+      0.3851
+    ],
+    [
+      6264,
+      0.3151
+    ],
+    [
+      6311,
+      0.1967
+    ],
+    [
+      6374,
+      0.2878
+    ],
+    [
+      6436,
+      0.159
+    ],
+    [
+      6530,
+      0.3706
+    ],
+    [
+      6608,
+      0.1262
+    ],
+    [
+      6655,
+      0.0303
+    ],
+    [
+      6717,
+      0.1119
+    ],
+    [
+      6780,
+      0.1791
+    ],
+    [
+      6858,
+      0.0152
+    ],
+    [
+      6905,
+      0.0309
+    ],
+    [
+      6936,
+      0.2078
+    ],
+    [
+      6999,
+      0.0152
+    ],
+    [
+      7045,
+      0
+    ],
+    [
+      7092,
+      0.0307
+    ],
+    [
+      7155,
+      0
+    ],
+    [
+      7202,
+      0.0306
+    ],
+    [
+      7249,
+      0
+    ],
+    [
+      7327,
+      0.0304
+    ],
+    [
+      7389,
+      0.0153
+    ],
+    [
+      7436,
+      0.0771
+    ],
+    [
+      7483,
+      0.0309
+    ],
+    [
+      7545,
+      0.0311
+    ],
+    [
+      7592,
+      0.0153
+    ],
+    [
+      7655,
+      0.0307
+    ],
+    [
+      7717,
+      0.0458
+    ],
+    [
+      7764,
+      0
+    ],
+    [
+      7811,
+      0.0613
+    ],
+    [
+      7858,
+      0.0156
+    ],
+    [
+      7905,
+      0.0155
+    ],
+    [
+      7967,
+      0.1094
+    ],
+    [
+      8014,
+      0.0462
+    ],
+    [
+      8077,
+      0.0309
+    ],
+    [
+      8155,
+      0.0155
+    ],
+    [
+      8233,
+      0.0305
+    ],
+    [
+      8280,
+      0.0153
+    ],
+    [
+      8342,
+      0.0155
+    ],
+    [
+      8389,
+      0.0153
+    ],
+    [
+      8467,
+      0.0477
+    ],
+    [
+      8530,
+      0.0773
+    ],
+    [
+      8608,
+      0.0311
+    ],
+    [
+      8686,
+      0.0931
+    ],
+    [
+      8733,
+      0.0154
+    ],
+    [
+      8795,
+      0.0469
+    ],
+    [
+      8858,
+      0.0156
+    ],
+    [
+      8905,
+      0.0314
+    ],
+    [
+      8952,
+      0.0153
+    ],
+    [
+      9014,
+      0.0789
+    ],
+    [
+      9077,
+      0.0466
+    ],
+    [
+      9124,
+      0.0308
+    ],
+    [
+      9186,
+      0.0308
+    ],
+    [
+      9217,
+      0.0152
+    ],
+    [
+      9264,
+      0.0464
+    ],
+    [
+      9311,
+      0
+    ],
+    [
+      9374,
+      0.0155
+    ],
+    [
+      9452,
+      0.0153
+    ],
+    [
+      9499,
+      0.0155
+    ],
+    [
+      9530,
+      0.0152
+    ],
+    [
+      9624,
+      0.1126
+    ],
+    [
+      9686,
+      0.0152
+    ],
+    [
+      9733,
+      0.0306
+    ],
+    [
+      9795,
+      0.0459
+    ],
+    [
+      9842,
+      0.0153
+    ],
+    [
+      9905,
+      0.0626
+    ],
+    [
+      9952,
+      0.0152
+    ],
+    [
+      10014,
+      0.0625
+    ],
+    [
+      10077,
+      0.0306
+    ],
+    [
+      10124,
+      0.0315
+    ],
+    [
+      10186,
+      0.0304
+    ],
+    [
+      10249,
+      0
+    ],
+    [
+      10311,
+      0
+    ],
+    [
+      10374,
+      0.0317
+    ],
+    [
+      10436,
+      0
+    ],
+    [
+      10499,
+      0.046
+    ],
+    [
+      10545,
+      0.0614
+    ],
+    [
+      10608,
+      0.08
+    ],
+    [
+      10670,
+      0.0307
+    ],
+    [
+      10733,
+      0.046
+    ],
+    [
+      10780,
+      0.0462
+    ],
+    [
+      10842,
+      0.0154
+    ],
+    [
+      10889,
+      0.0305
+    ],
+    [
+      10952,
+      0.0618
+    ],
+    [
+      11014,
+      0.0624
+    ],
+    [
+      11061,
+      0.0611
+    ],
+    [
+      11124,
+      0.0462
+    ],
+    [
+      11170,
+      0.0305
+    ],
+    [
+      11233,
+      0.0768
+    ],
+    [
+      11295,
+      0.031
+    ],
+    [
+      11342,
+      0
+    ],
+    [
+      11405,
+      0.062
+    ],
+    [
+      11467,
+      0
+    ],
+    [
+      11514,
+      0.0619
+    ],
+    [
+      11577,
+      0.0468
+    ],
+    [
+      11624,
+      0.0152
+    ],
+    [
+      11686,
+      0.0644
+    ],
+    [
+      11749,
+      0.3823
+    ],
+    [
+      11827,
+      1.3787
+    ],
+    [
+      11889,
+      1.525
+    ],
+    [
+      11952,
+      1.8403
+    ],
+    [
+      12014,
+      1.7388
+    ],
+    [
+      12061,
+      1.5673
+    ],
+    [
+      12124,
+      2.0519
+    ],
+    [
+      12186,
+      1.6228
+    ],
+    [
+      12264,
+      1.9273
+    ],
+    [
+      12327,
+      0.8609
+    ],
+    [
+      12389,
+      0.9127
+    ],
+    [
+      12467,
+      0.9635
+    ],
+    [
+      12530,
+      0.4472
+    ],
+    [
+      12592,
+      0.5492
+    ],
+    [
+      12624,
+      0.2438
+    ],
+    [
+      12670,
+      0.1162
+    ],
+    [
+      12780,
+      0.3233
+    ],
+    [
+      12842,
+      0.1441
+    ],
+    [
+      12905,
+      0.1609
+    ],
+    [
+      12967,
+      0.2224
+    ],
+    [
+      13030,
+      0.1432
+    ],
+    [
+      13092,
+      0.0642
+    ],
+    [
+      13155,
+      0.0939
+    ],
+    [
+      13217,
+      0.113
+    ],
+    [
+      13295,
+      0.0966
+    ],
+    [
+      13342,
+      0.0465
+    ],
+    [
+      13389,
+      0.0313
+    ],
+    [
+      13452,
+      0.0467
+    ],
+    [
+      13514,
+      0.062
+    ],
+    [
+      13577,
+      0.1081
+    ],
+    [
+      13639,
+      0.0458
+    ],
+    [
+      13717,
+      0.0308
+    ],
+    [
+      13780,
+      0.0466
+    ],
+    [
+      13858,
+      0.0463
+    ],
+    [
+      13920,
+      0.0947
+    ],
+    [
+      13983,
+      0.0315
+    ],
+    [
+      14030,
+      0.0459
+    ],
+    [
+      14092,
+      0
+    ],
+    [
+      14155,
+      0.0154
+    ],
+    [
+      14233,
+      0.0158
+    ],
+    [
+      14295,
+      0
+    ],
+    [
+      14342,
+      0.0309
+    ],
+    [
+      14405,
+      0.0309
+    ],
+    [
+      14467,
+      0
+    ],
+    [
+      14514,
+      0.0313
+    ],
+    [
+      14577,
+      0.0311
+    ],
+    [
+      14624,
+      0.0464
+    ],
+    [
+      14686,
+      0.0156
+    ],
+    [
+      14749,
+      0.0471
+    ],
+    [
+      14795,
+      0.0154
+    ],
+    [
+      14842,
+      0.0614
+    ],
+    [
+      14889,
+      0
+    ],
+    [
+      14936,
+      0.0155
+    ],
+    [
+      14983,
+      0.0156
+    ],
+    [
+      15045,
+      0.047
+    ],
+    [
+      15092,
+      0.0152
+    ],
+    [
+      15139,
+      0.0159
+    ],
+    [
+      15186,
+      0.0156
+    ],
+    [
+      15264,
+      0.0315
+    ],
+    [
+      15311,
+      0.0152
+    ],
+    [
+      15374,
+      0.0623
+    ],
+    [
+      15420,
+      0
+    ],
+    [
+      15452,
+      0.0457
+    ],
+    [
+      15514,
+      0.0473
+    ],
+    [
+      15561,
+      0.0157
+    ],
+    [
+      15624,
+      0.0154
+    ],
+    [
+      15702,
+      0.0461
+    ],
+    [
+      15764,
+      0.0159
+    ],
+    [
+      15827,
+      0.0304
+    ],
+    [
+      15889,
+      0.0613
+    ],
+    [
+      15952,
+      0.0614
+    ]
+  ]
+}

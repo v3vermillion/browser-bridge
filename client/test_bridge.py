@@ -1112,6 +1112,28 @@ class Prompts(unittest.TestCase):
             bridge.build_command(["share", "send"], self.ns())
 
 
+class Matrix(unittest.TestCase):
+    """One page on several devices, and what an older iPhone lacks (docs/matrix.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_matrix(self):
+        for words, want in ((["matrix"], {"action": "matrix"}),
+                            (["matrix", "iPhone 8", "Galaxy S24", "laptop"], {"action": "matrix", "devices": ["iPhone 8", "Galaxy S24", "laptop"]}),
+                            (["matrix", "ios=16"], {"action": "matrix", "ios": 16}),
+                            (["matrix", "mobile", "tablet", "ios=0"], {"action": "matrix", "devices": ["mobile", "tablet"], "ios": 0}),
+                            (["compat"], {"action": "compat"}),
+                            (["compat", "ios=17"], {"action": "compat", "ios": 17})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want, words)
+
+    def test_wrong_words_are_refused(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "at most 8 devices"):
+            bridge.build_command(["matrix"] + ["mobile"] * 9, self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "compat takes the iOS version as ios=16"):
+            bridge.build_command(["compat", "16"], self.ns())
+
+
 class Gestures(unittest.TestCase):
     """What a finger does beyond tap and swipe (docs/gestures.md)."""
 

@@ -1452,6 +1452,29 @@ def print_app(res):
             print(f"      - {n}")
 
 
+def print_matrix(res):
+    """One page on several devices (docs/matrix.md): each device's findings, what differs, and the older-iOS list."""
+    m = res.get("matrix")
+    if m:
+        print(f"  matrix: {m.get('line')}")
+        for d in m.get("devices") or []:
+            role = f" ({d['role']})" if d.get("role") else ""
+            print(f"    {d['device']}{role}: {d.get('layout') or 'layout not checked'}"
+                  f"{'; the page is ' + str(d['overflow']) + ' px wider than the screen' if d.get('overflow') else ''}  [{d.get('picture')}]")
+        print("    what differs:")
+        for x in m.get("differences") or []:
+            print(f"      - {x}")
+        print(f"    ({m.get('back')})")
+    c = (m or {}).get("olderIos") or res.get("compat")
+    if c:
+        print(f"  an older iOS: {c.get('line')}")
+        for u in c.get("uses") or []:
+            if u.get("effect"):
+                print(f"    - {u['feature']}: {u['effect']}")
+        for n in c.get("notes") or []:
+            print(f"    - {n}")
+
+
 def print_prompts(res):
     """The phone's own prompts (docs/prompts.md): what the page asked for, what is open, how to answer."""
     p = res.get("prompts")
@@ -1659,6 +1682,7 @@ def print_result(res, saved):
     print_files(res, saved)
     print_live(res)
     print_app(res)
+    print_matrix(res)
     print_prompts(res)
     print_gesture(res)
     print_keyboard(res)
@@ -1774,6 +1798,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "network", "orientation", "colors", "colours", "motion", "cpu", "textsize", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
+           # one page on several devices, and what an older iPhone lacks (docs/matrix.md)
+           "matrix", "compat",
            # the phone's own prompts (docs/prompts.md)
            "location", "notifications", "share",
            # what a finger does beyond tap and swipe (docs/gestures.md); "back" says what it did
@@ -1956,6 +1982,19 @@ def parse_action(tokens, args):
         if words:
             cmd["value"] = words[0].lower()
         rest = [t for t in rest if "=" in t]
+    elif a == "matrix":
+        # matrix | matrix "iPhone 8" "Galaxy S24" tablet [ios=16]: this page on several devices, side by side (docs/matrix.md)
+        names = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+        if len(names) > 8:
+            raise BridgeError("matrix takes at most 8 devices.")
+        if names:
+            cmd["devices"] = names
+        rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
+    elif a == "compat":
+        # compat | compat ios=16: what this page uses that Safari on an older iPhone lacks (docs/matrix.md)
+        words = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+        if words:
+            raise BridgeError("compat takes the iOS version as ios=16 (15 unless given).")
     elif a in ("location", "notifications", "share"):
         # The phone's own prompts (docs/prompts.md): location allow|deny|ask | location 48.8584,2.2945 [accuracy=50]
         # notifications allow|deny|ask | share done|cancel. With nothing: what is open and what the page may do.

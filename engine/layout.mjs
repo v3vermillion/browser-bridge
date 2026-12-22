@@ -308,7 +308,7 @@ export function inWords(e) {
 // The check on one page, as a result carries it.
 //   covered: [{ name: 'the on-screen keyboard', box: [x, y, w, h] }] in the page's own pixels, from the mode
 //   knows:   what this mode can say about the notch, the home bar and the keyboard (a sentence), when it has none
-export async function checkLayout(page, { touch = false, covered = [], knows = null, minTarget, minText = DEFAULTS.minText, listed = LIMITS.listed } = {}) {
+export async function checkLayout(page, { touch = false, covered = [], knows = null, minTarget, minText = DEFAULTS.minText, listed = LIMITS.listed, byKind = false } = {}) {
   const target = minTarget || (touch ? DEFAULTS.touchTarget : DEFAULTS.pointerTarget);
   const t0 = Date.now();
   const r = await page.evaluate(layoutInPage, { touch, minTarget: target, minText, covered, listed, maxElements: LIMITS.elements, textLength: LIMITS.text });
@@ -321,6 +321,7 @@ export async function checkLayout(page, { touch = false, covered = [], knows = n
     ms: Date.now() - t0,
   };
   if (r.pageWidth) out.pageWidth = r.pageWidth;
+  if (byKind) out.byKind = Object.fromEntries(Object.keys(r.counts).map((k, i) => [k, said[i]]));   // each count in words, for comparing devices
   if (r.scale !== 1) { out.shownAt = r.scale; out.checked += `; places and boxes are in the page's own pixels, shown at ${Math.round(r.scale * 100)}%`; }
   const notes = [];
   if (r.notMeasured.contrastOverPictures) notes.push(`contrast of ${r.notMeasured.contrastOverPictures} text${r.notMeasured.contrastOverPictures === 1 ? '' : 's'} over a picture or gradient is not measured (look at the picture)`);

@@ -50,6 +50,7 @@ import { Live, KINDS as LIVE_KINDS } from './live.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
 import * as gestures from './gestures.mjs';
 import { Prompts, readPlace } from './prompts.mjs';
+import { MATRIX_DEFAULT, roleOf, olderIos, differences, sheetHtml } from './matrix.mjs';
 import { Installed, installInWords } from './installed.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
@@ -268,6 +269,15 @@ async function settlePrompts(c, res) {
   promptNotes = [];
   await prompts.draw(page, { dark });
   stampPrompts();
+}
+
+// A style sheet's own text, as the server gives it (for the older-iOS list): only what the page itself links to.
+async function sheetText(url) {
+  assertAddress(url, ownFolder);
+  const r = await context.request.get(url, { timeout: 15000, maxRedirects: 5, failOnStatusCode: false });
+  if (!r.ok()) return null;
+  const body = await r.body();
+  return body.length > 3e6 ? null : body.toString('utf8');
 }
 
 function watchFiles(ctx) {
@@ -2290,6 +2300,58 @@ async function execute(c, dir = outDirFor(c.seq)) {
         }
         await writeJson(path.join(dir, 'data.json'), data);
         res.files.push('data.json'); autoShot = false; break;
+      }
+      // matrix [DEVICE…]: this page on several devices side by side, and what an older iPhone lacks (matrix.mjs).
+      case 'matrix': {
+        if (isWindows()) throw new Error('matrix compares emulated devices; the Windows mode has one real screen. Use "device" there to change it.');
+        if (cfg.installed) throw new Error('matrix opens the page in a browser tab on each device; in a session started as an installed app, use "device" to see another phone.');
+        const url = page.url(), home = cfg.device;
+        if (!/^https?:/.test(url)) throw new Error('matrix needs a page that is open (an http or https address).');
+        const names = (Array.isArray(c.devices) && c.devices.length ? c.devices.map(String) : MATRIX_DEFAULT).slice(0, 8);
+        for (const n of names) resolveDevice('linux', n);   // an unknown name stops the step before anything changes
+        const cells = [];
+        let old = null;
+        try {
+          for (const n of names) {
+            await openContext(n, url);
+            if (live) await live.apply();
+            await hideShownSecrets();
+            const file = `matrix/${String(cells.length + 1).padStart(2, '0')}-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`;
+            await fs.mkdir(path.join(dir, 'matrix'), { recursive: true });
+            await shot(dir, file);
+            const st = await page.evaluate(pageState);
+            const lay = cfg.layout === false ? null : await checkLayout(page, { touch: touchDevice, byKind: true }).catch(() => null);
+            const words = lay ? lay.byKind : {};
+            const size = page.viewportSize();   // the device's own window (a page wider than it makes the browser report more)
+            cells.push({ device: n, role: roleOf(n), window: size ? [size.width, size.height] : st.layoutViewport, picture: file, pageHeight: st.pageHeight, overflow: st.pageWidth > st.clientWidth + 2 ? st.pageWidth - st.clientWidth : 0,
+              ...(lay ? { layout: lay.line, found: lay.found, counts: lay.counts, words, first: lay.issues.slice(0, 3).map((e) => e.words) } : {}) });
+            res.files.push(file);
+            if (!old && /iphone|ipad/i.test(n) && c.ios !== 0 && c.ios !== '0') old = await olderIos(page, sheetText, { ios: c.ios ?? 15 }).catch((e) => ({ line: `the older-iOS list could not be made: ${String(e.message || e).split('\n')[0]}`, uses: [] }));
+          }
+        } finally {
+          await openContext(home, url);
+          if (live) await live.apply();
+        }
+        // One picture with all of them, at their true relative sizes.
+        const tp = await toolPage();
+        try {
+          const withData = await Promise.all(cells.map(async (cell) => ({ ...cell, data: (await fs.readFile(path.join(dir, cell.picture))).toString('base64') })));
+          await tp.setContent(sheetHtml(withData), { waitUntil: 'load' });
+          const box = await tp.locator('#sheet').boundingBox();
+          await tp.setViewportSize({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
+          await tp.locator('#sheet').screenshot({ path: path.join(dir, 'matrix.jpg'), type: 'jpeg', quality: 78 });
+          res.files.unshift('matrix.jpg');
+        } finally { await tp.close().catch(() => {}); }
+        const diff = differences(cells);
+        res.matrix = { line: `${cells.length} devices side by side in matrix.jpg: ${cells.map((x) => `${x.device} ${x.window[0]}x${x.window[1]}`).join(', ')}`, devices: cells, differences: diff.length ? diff : ['the layout check found the same on every device'],
+          ...(old ? { olderIos: old } : {}), back: `the session is back on ${home}, at the same address (the page was loaded again: what was typed into it or scrolled is gone)`,
+          note: 'Each picture is the first screenful on that device, emulated in this browser: the sizes, pixel ratio, touch and the name the browser gives are the device\'s; the engine is not (docs/matrix.md).' };
+        autoShot = false; res.device = cfg.device; break;
+      }
+      // compat [ios=16]: what this page uses that Safari on an older iPhone lacks.
+      case 'compat': {
+        res.compat = await olderIos(page, sheetText, { ios: c.ios ?? c.value ?? 15 });
+        autoShot = false; break;
       }
       case 'device': {
         const url = page.url();

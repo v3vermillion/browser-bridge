@@ -71,6 +71,7 @@ try {
   check('observe works', obs.ok && (obs.elements || []).length > 4, JSON.stringify(obs.error));
   check('page opened from a file in the Documents folder', /^file:\/\/\/.*Bridge%20self-test\/windows\.html$/.test(obs.url), obs.url);
   check('result says what PC this is', E(obs) && E(obs).pc === 'desktop' && E(obs).scale === 100 && E(obs).browserZoom === 100, JSON.stringify(E(obs)));
+  { const r = await run({ action: 'matrix' }); check('matrix (several emulated devices side by side) is refused in words on a real PC', !r.ok && /the Windows mode has one real screen/.test(r.error || ''), r.error); }
   onlyReal('real machine: 1920x1080 screen, pixel ratio 1', E(obs).screen === '1920x1080' && E(obs).pixelRatio === 1, JSON.stringify(E(obs)));
   onlyReal('real Edge, set by Windows, nothing approximated', env.real && /Microsoft Edge \d+/.test(env.browser) && !obs.approximations, JSON.stringify([env.browser, obs.approximations]));
   console.log('    STAMP ' + obs.conditions?.line);

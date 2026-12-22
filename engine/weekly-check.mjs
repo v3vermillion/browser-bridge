@@ -597,6 +597,39 @@ ITEMS.push({
   },
 });
 ITEMS.push({
+  id: 'matrix', name: 'One page on several devices side by side, and what an older iPhone lacks', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-matrix.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`the matrix on a test page (${results.length} checks)`, results.length >= 12 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page on the four devices.
+    const url = process.env.CHECK_MATRIX || 'https://en.wikipedia.org/wiki/Barcode';
+    const dir = path.join(OUT, 'matrix');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'mobile' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    try {
+      const t0 = Date.now();
+      const r = await s.execute({ action: 'matrix', seq: 1 });
+      const m = r.matrix || {};
+      note(`${url}: ${m.line || r.error} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+      for (const d of m.devices || []) note(`  ${d.device}: ${d.layout}${d.overflow ? `; ${d.overflow} px wider than the screen` : ''}`);
+      for (const d of m.differences || []) note(`  differs: ${d}`);
+      if (m.olderIos) note(`  ${m.olderIos.line}`);
+      check('a public page on four devices: one picture with all of them, and a layout check for each', r.ok && (m.devices || []).length === 4 && r.files[0] === 'matrix.jpg' && m.devices.every((d) => typeof d.layout === 'string') && m.differences.length > 0, JSON.stringify(m.devices || r.error).slice(0, 600));
+      check('the older-iOS list was made from the page\'s own style sheets', r.ok && m.olderIos && Array.isArray(m.olderIos.uses) && m.olderIos.scanned && (m.olderIos.scanned.sheets > 0 || m.olderIos.scanned.inPage), JSON.stringify(m.olderIos || null).slice(0, 600));
+      check('afterwards the session is back on its own device', r.ok && r.device === 'mobile' && /mobile \(emulated\)/.test(r.conditions?.line || ''), JSON.stringify([r.device, r.conditions?.line]));
+      if (r.ok) await show('matrix', path.join(dir, '0001', 'matrix.jpg'));
+    } catch (e) {
+      check('the matrix ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
+ITEMS.push({
   id: 'gestures', name: 'Long press, pinch, pull to refresh, drag, and what back does with something open', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');

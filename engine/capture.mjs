@@ -501,18 +501,9 @@ async function runLighthouse(url, isMobile, dir) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// One variant = one target x browser x device
-// ---------------------------------------------------------------------------
-async function captureVariant({ target, browserName, device, job, outDir, browser, lighthouseDone }) {
-  const cap = { ...job.capture, ...(target.capture || {}) };
-  const dirRel = path.join(target.name, `${browserName}-${device.name}`);
-  const dir = path.join(outDir, dirRel);
-  await fs.mkdir(dir, { recursive: true });
-  const files = [];
-  const facts = { target: target.name, url: target.url, browser: browserName, device: device.name, dir: dirRel, status: 'ok', startedAt: nowIso() };
-  const network = { failedRequests: [], httpErrors: [], blockedWrites: [], consoleErrors: [], pageErrors: [] };
-
+// A fresh browser context and page for one device, with writes blocked and what goes wrong on the network noted
+// in `network`. Batch captures and before/after comparisons (compare-run.mjs) both open their pages this way.
+async function openVariant(browser, browserName, device, cap, network) {
   const { name: _n, defaultBrowserType: _d, ...ctxDevice } = device;
   const ctxOpts = { ...ctxDevice, deviceScaleFactor: cap.detail || 1, ignoreHTTPSErrors: true };
   if (browserName === 'firefox') { delete ctxOpts.isMobile; delete ctxOpts.hasTouch; }
@@ -544,6 +535,23 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     if (network.consoleErrors.length < 50) network.consoleErrors.push(m.text().slice(0, 300));
   });
   page.on('pageerror', (e) => { if (network.pageErrors.length < 50) network.pageErrors.push(String(e.message || e).slice(0, 300)); });
+
+  return { context, page };
+}
+
+// ---------------------------------------------------------------------------
+// One variant = one target x browser x device
+// ---------------------------------------------------------------------------
+async function captureVariant({ target, browserName, device, job, outDir, browser, lighthouseDone }) {
+  const cap = { ...job.capture, ...(target.capture || {}) };
+  const dirRel = path.join(target.name, `${browserName}-${device.name}`);
+  const dir = path.join(outDir, dirRel);
+  await fs.mkdir(dir, { recursive: true });
+  const files = [];
+  const facts = { target: target.name, url: target.url, browser: browserName, device: device.name, dir: dirRel, status: 'ok', startedAt: nowIso() };
+  const network = { failedRequests: [], httpErrors: [], blockedWrites: [], consoleErrors: [], pageErrors: [] };
+
+  const { context, page } = await openVariant(browser, browserName, device, cap, network);
 
   const ext = cap.format === 'png' ? 'png' : 'jpg';
   try {
@@ -725,6 +733,11 @@ async function main() {
   try {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(label)) throw new Error('RUN_LABEL may only contain letters, numbers, dot, dash, underscore (max 80).');
     const raw = JSON.parse(process.env.JOB_JSON || '{}');
+    if (raw && raw.compare) {
+      // Before/after: the same pages under the same conditions on two versions (compare-run.mjs).
+      const { runCompareJob } = await import('./compare-run.mjs');
+      process.exit(await runCompareJob(raw, { outDir, label }));
+    }
     if (raw && raw.os === 'windows') {
       // Real Microsoft Edge on a Windows machine: its own runner, same results layout (capture-windows.mjs).
       const { runWindowsJob } = await import('./capture-windows.mjs');
@@ -786,7 +799,7 @@ async function main() {
 
 // Shared pieces reused by the live session runner (session.mjs).
 export {
-  ENGINES, DEVICE_PRESETS, PRESETS, slug, sleep, writeJson, writeText, shotOpts,
+  ENGINES, DEVICE_PRESETS, PRESETS, slug, sleep, writeJson, writeText, shotOpts, normalizeJob, openVariant, runSteps,
   extractMeta, extractLinks, extractImages, extractStyles, extractForms,
   preparePage, checkLinkStatuses,
 };

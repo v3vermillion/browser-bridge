@@ -57,6 +57,7 @@ import hmac
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -426,7 +427,7 @@ def cancelled_is_an_error(run):
         raise BridgeError("This run was CANCELLED while it was working (see above); what was fetched may be incomplete.")
 
 
-def fetch_and_report(token, repo, label, args, run=None):
+def fetch_and_report(token, repo, label, args, run=None, default=None):
     """Download and print a run's results. `run` is the finished run when the caller has just waited for it;
     without it (the fetch command) the latest run with this label is looked up when there is nothing to fetch."""
     out_dir = os.path.join(args.out, label)
@@ -444,7 +445,7 @@ def fetch_and_report(token, repo, label, args, run=None):
         elif run.get("conclusion") != "cancelled":
             print(f"The run finished ({run.get('conclusion')}) without publishing: see its \"Publish results\" step.  {run.get('html_url', '')}")
         raise BridgeError(f"No results for '{label}'.")
-    chosen = select(files, args.include, args.all)
+    chosen = select(files, args.include or default, args.all)
     saved = download(token, repo, label, chosen, out_dir)
     summary = os.path.join(out_dir, "summary.md")
     if os.path.exists(summary) and not args.include and not args.all:
@@ -455,6 +456,164 @@ def fetch_and_report(token, repo, label, args, run=None):
         print(f"  {p}")
     if not args.all and len(saved) < len(files):
         print("more: fetch LABEL --include '<glob>' (e.g. '*/full.jpg', '*/tiles/*', '*/forms.json') or --all")
+
+
+# --------------------------------------------------------------------------- before / after (docs/compare.md)
+COMPARE_MAX_FILES, COMPARE_MAX_BYTES = 300, 8 * 1024 * 1024
+COMPARE_SKIP = {".git", ".hg", ".svn", "node_modules", "__pycache__", ".DS_Store"}
+SENT_PART = re.compile(r"^(?![. ]+$)[A-Za-z0-9 ._()@+,=~-]{1,120}$")
+COMPARE_FETCH = ["summary.md", "manifest.json", "*/*/before-marked.jpg", "*/*/after-marked.jpg"]
+
+
+def _git_bytes(args):
+    try:
+        r = subprocess.run(["git", *args], capture_output=True, timeout=120)
+    except FileNotFoundError:
+        raise BridgeError("git is not installed here, and it is needed to read a version from a commit.")
+    if r.returncode != 0:
+        raise BridgeError(f"git {args[0]} failed: {_one_line(r.stderr.decode(errors='replace'))}")
+    return r.stdout
+
+
+def read_version(spec, side):
+    """One side of a comparison: {"url": address}, or {"files": {path: bytes}, "name": what to call it}.
+
+    spec is a web address, a file or a folder on this computer, or REV:PATH for a file or folder as it is in a
+    commit of the git repository this is run in (HEAD~1:index.html, v1.2:site/, main:)."""
+    if re.match(r"https?://", spec, re.I):
+        return {"url": spec}
+    files, skipped = {}, []
+    if os.path.isfile(spec):
+        files[os.path.basename(spec)] = open(spec, "rb").read()
+    elif os.path.isdir(spec):
+        for root, dirs, names in os.walk(spec):
+            dirs[:] = sorted(d for d in dirs if d not in COMPARE_SKIP)
+            for n in sorted(names):
+                full = os.path.join(root, n)
+                if n in COMPARE_SKIP or os.path.islink(full):
+                    continue
+                files[os.path.relpath(full, spec).replace(os.sep, "/")] = open(full, "rb").read()
+    else:
+        rev, sep, inside = spec.partition(":")
+        known = bool(sep) and rev and subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}"], capture_output=True).returncode == 0
+        if not known:
+            raise BridgeError(f'--{side} "{spec}" is not a web address, a file or folder here, or REV:PATH in this git repository '
+                              "(for example HEAD~1:index.html, or main:site/ for a folder).")
+        inside = inside.strip("/")
+        listing = _git_bytes(["ls-tree", "-r", "-z", rev] + (["--", inside] if inside else [])).decode("utf-8", "replace").split("\0")
+        for line in filter(None, listing):
+            meta, path = line.split("\t", 1)
+            mode, kind, sha = meta.split()
+            if kind != "blob" or mode not in ("100644", "100755"):
+                skipped.append(path)   # links and nested repositories are not sent
+                continue
+            rel = os.path.basename(path) if path == inside else (path[len(inside) + 1:] if inside else path)
+            if any(part in COMPARE_SKIP for part in rel.split("/")):
+                continue
+            files[rel] = _git_bytes(["cat-file", "blob", sha])
+        if not files:
+            raise BridgeError(f'--{side}: there is nothing at "{inside or "/"}" in {rev}.')
+    if not files:
+        raise BridgeError(f'--{side}: "{spec}" holds no files.')
+    for path in files:
+        if not all(SENT_PART.match(part) for part in path.split("/")):
+            raise BridgeError(f'--{side}: "{path}" cannot be sent: file and folder names may hold letters, numbers, spaces and . _ ( ) @ + , = ~ - only.')
+    size = sum(len(d) for d in files.values())
+    if len(files) > COMPARE_MAX_FILES or size > COMPARE_MAX_BYTES:
+        raise BridgeError(f"--{side}: {len(files)} files, {size // 1024} KB is more than one comparison takes ({COMPARE_MAX_FILES} files, "
+                          f"{COMPARE_MAX_BYTES // 1024 // 1024} MB). Give the folder the pages and what they load are in, not the whole project.")
+    return {"files": files, "name": spec, "skipped": skipped}
+
+
+def build_compare_job(args):
+    """(job, files to send). The two versions; the same pages, devices and browsers for both."""
+    job, files = {"compare": {}}, {}
+    for side in ("before", "after"):
+        v = read_version(getattr(args, side), side)
+        if "url" in v:
+            job["compare"][side] = v["url"]
+            continue
+        job["compare"][side] = {"sent": side, "name": v["name"][:120]}
+        files.update({f"{side}/{path}": data for path, data in v["files"].items()})
+        if v["skipped"]:
+            print(f"  {side}: not sent (links and nested repositories): {', '.join(v['skipped'][:5])}{' ...' if len(v['skipped']) > 5 else ''}")
+    if args.pages:
+        job["pages"] = [p.strip() for p in args.pages.split(",") if p.strip()]
+    if args.os == "windows":
+        job["os"] = "windows"
+        if args.windows == "10":
+            job["windows"] = "10"
+        if args.browsers and args.browsers != "edge":
+            raise BridgeError("A Windows comparison uses Microsoft Edge; leave --browsers out.")
+        for d in (args.devices or "").split(","):
+            if d:
+                windows_device(d)
+        for k in ("theme", "zoom"):
+            if getattr(args, k):
+                job[k] = getattr(args, k)
+    else:
+        if args.theme or args.zoom:
+            raise BridgeError("--theme and --zoom belong to Windows comparisons: add --os windows.")
+        if args.browsers:
+            job["browsers"] = args.browsers.split(",")
+    if args.devices:
+        job["devices"] = args.devices.split(",")
+    capture = {}
+    if args.hide:
+        capture["hide"] = args.hide
+    if args.wait is not None:
+        capture["waitMs"] = args.wait
+    if args.detail:
+        capture["detail"] = args.detail
+    if capture:
+        job["capture"] = capture
+    if args.steps:
+        text = args.steps if args.steps.strip().startswith("[") else open(args.steps).read()
+        job["steps"] = json.loads(text)
+    if args.once:
+        job["twice"] = False
+    return job, files
+
+
+def cmd_compare(token, repo, args):
+    job, files = build_compare_job(args)
+    brief = load_brief(args)
+    if brief:
+        job["brief"] = brief
+    else:
+        job["notes"] = f"No brief: {args.no_brief}"
+    label = args.label or default_name("cmp-", "%Y%m%d-%H%M%S")
+    if not LABEL_RE.match(label):
+        raise BridgeError("Label may only contain letters, numbers, dot, dash, underscore (max 80).")
+    job_json = json.dumps(job, separators=(",", ":"))
+    if len(job_json) > 60000:
+        raise BridgeError("Job JSON is too large for a workflow input; give fewer pages or steps.")
+    ref = args.ref or default_branch(token, repo)
+    if files:
+        base = ref_sha(token, repo, ref)
+        if not base:
+            raise BridgeError(f"Branch '{ref}' not found in {repo}.")
+        size = sum(len(d) for d in files.values())
+        print(f"sending {len(files)} file(s), {max(1, size // 1024)} KB, on the branch bj-{label} of {repo}. Like every batch result they are "
+              "PUBLIC while they are there; the run deletes the branch when it ends.")
+        # Many files go in one git push where git is at hand, instead of one API call each.
+        st = {"writes": "git"} if len(files) > 12 and shutil.which("git") else {}
+        CommandBranch(token, repo, label, st, branch=f"bj-{label}").create(base, files)
+    try:
+        run = dispatch_and_follow(token, repo, WORKFLOW, ref, label, job_json, args, f"dispatched: {label}")
+    except BridgeError:
+        if files:   # nothing ran, so nothing deleted the files: take them away, or say that they are still there
+            try:
+                request(token, "DELETE", f"/repos/{repo}/git/refs/heads/bj-{label}")
+            except BridgeError:
+                print(f"The files sent are still on the branch bj-{label}. Delete it on GitHub (Branches), or run the maintenance workflow with clean-sessions.", file=sys.stderr)
+        raise
+    if run is None:
+        print(f"not waiting. Later: python3 bridge.py status {label}  /  fetch {label}")
+        return
+    fetch_and_report(token, repo, label, args, run=run, default=COMPARE_FETCH)
+    print("the changes in words are above (summary.md); each change close up: fetch LABEL --include '*/*/changes/*.jpg'")
+    cancelled_is_an_error(run)
 
 
 IOS_ACTIONS = {"screenshot", "tap", "type", "blur", "keyboard", "swipe", "scroll", "wait", "goto", "evaluate"}
@@ -703,8 +862,8 @@ class GitPusher:
 class CommandBranch:
     """The session's command branch, written through the API or, where that is refused, with git push."""
 
-    def __init__(self, token, repo, sid, st=None):
-        self.token, self.repo, self.branch, self.st = token, repo, f"bs-{sid}-cmd", st if st is not None else {}
+    def __init__(self, token, repo, sid, st=None, branch=None):
+        self.token, self.repo, self.branch, self.st = token, repo, branch or f"bs-{sid}-cmd", st if st is not None else {}
         self.mode = os.environ.get("BRIDGE_BRANCH_WRITES") or self.st.get("writes") or "auto"
         if self.mode not in ("auto", "api", "git"):
             raise BridgeError("BRIDGE_BRANCH_WRITES must be auto, api or git.")
@@ -735,6 +894,8 @@ class CommandBranch:
         A branch that is already there belongs to another session with the same name (two started in the same
         moment, or a name given twice): sharing it would mix the two sessions' commands, so it is refused."""
         if ref_sha(self.token, self.repo, self.branch):
+            if not self.branch.startswith("bs-"):
+                raise BridgeError(f"The branch {self.branch} is already on GitHub: another run is using this label. Give another --label, or leave it out.")
             raise BridgeError(f"A session named '{self.branch[3:-4]}' already exists (its branch {self.branch} is on GitHub). "
                               "Start with another --id, or leave --id out. If that session has ended, its branches are "
                               "removed within a minute or two.")
@@ -1925,6 +2086,32 @@ def main():
     r.add_argument("--out", default="bridge-results")
     r.add_argument("--brief", help="expert brief markdown file (docs/expert-brief.md); saved with the results")
     r.add_argument("--no-brief", metavar="REASON", help='run without a brief, stating why (e.g. "quick look at wording")')
+    c = sub.add_parser("compare", help="before/after: the same pages under the same conditions on two versions (docs/compare.md)")
+    for side in ("before", "after"):
+        c.add_argument(f"--{side}", required=True, metavar="VERSION",
+                       help="a web address, a file or folder on this computer, or REV:PATH in this git repository (HEAD~1:index.html, main:site/)")
+    c.add_argument("--pages", help='comma list of pages within each version, e.g. "index.html,pricing.html" or "/,/about" (default: the address or file itself)')
+    c.add_argument("--devices", help="comma list, e.g. desktop,mobile (default desktop)")
+    c.add_argument("--browsers", help="comma list, e.g. chromium,webkit,firefox (default chromium)")
+    c.add_argument("--os", choices=["linux", "windows"], default="linux", help="windows = real Microsoft Edge on a Windows machine")
+    c.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation")
+    c.add_argument("--theme", choices=list(WINDOWS_THEMES), help="(--os windows) Windows theme")
+    c.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent")
+    c.add_argument("--hide", action="append", help="CSS selector to hide in both versions (cookie banners...); repeatable")
+    c.add_argument("--wait", type=int, metavar="MS", help="settle time after load, in milliseconds (default 800)")
+    c.add_argument("--detail", type=int, choices=[1, 2, 3], help="pixel ratio of the pictures (default 1)")
+    c.add_argument("--steps", help="JSON list of steps to run in each version before it is compared, or a file holding one")
+    c.add_argument("--once", action="store_true", help="load the before version once only (faster; a part of the page that changes by itself then counts as a change)")
+    c.add_argument("--label")
+    c.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
+    c.add_argument("--no-wait", action="store_true")
+    c.add_argument("--requeue", type=int, default=REQUEUE, metavar="N", help="times to queue the run again if GitHub cancels it before it starts")
+    c.add_argument("--timeout", type=int, default=1200, help="seconds to wait (default 1200)")
+    c.add_argument("--include", action="append", help="glob of result files to download after the run")
+    c.add_argument("--all", action="store_true")
+    c.add_argument("--out", default="bridge-results")
+    c.add_argument("--brief", help="expert brief markdown file; saved with the results")
+    c.add_argument("--no-brief", metavar="REASON", help='run without a brief, stating why (e.g. "checking a fix")')
     s = sub.add_parser("status")
     s.add_argument("label")
     s.add_argument("--no-requeue", action="store_true", help="only report; do not queue again a run GitHub cancelled before it started")
@@ -2038,7 +2225,7 @@ def main():
             return cmd_relay(args)
         token = load_token(args)
         repo = load_repo(args)
-        {"check": cmd_check, "run": cmd_run, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,
+        {"check": cmd_check, "run": cmd_run, "compare": cmd_compare, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,
          "session": cmd_session, "playbook": cmd_playbook}[args.cmd](token, repo, args)
     except BridgeError as e:
         print(f"error: {e}", file=sys.stderr)

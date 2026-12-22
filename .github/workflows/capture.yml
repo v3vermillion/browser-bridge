@@ -70,6 +70,15 @@ jobs:
           set -o pipefail
           OUT_DIR="$GITHUB_WORKSPACE/out" node capture.mjs 2>&1 | tee "$GITHUB_WORKSPACE/out/run.log"
 
+      - name: Delete the files sent with a before/after job
+        # A comparison of files (docs/compare.md) brings them on the branch bj-<label>. It is not needed once
+        # the browser has read them, whatever became of the run.
+        if: always() && contains(inputs.job, '"sent"')
+        run: |
+          if printf '%s' "$RUN_LABEL" | grep -Eq '^[A-Za-z0-9._-]{1,80}$'; then
+            git push origin --delete "bj-$RUN_LABEL" || echo "bj-$RUN_LABEL was not there"
+          fi
+
       - name: Publish results
         # Adds results/<label>/ to the results branch. Other runs may be doing the same at this moment; the
         # script takes turns by trying again, and fails this step if the results could not be published.

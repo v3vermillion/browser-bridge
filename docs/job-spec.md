@@ -98,6 +98,27 @@ A job with `"os": "windows"` runs real Microsoft Edge on a Windows machine and h
 fields (`devices` are PCs, `steps` are live-session actions, `print` returns the printed pages). See
 [windows.md](windows.md), "Batch runs".
 
+## Before / after jobs
+
+A job with `"compare"` takes two versions of the same pages under the same conditions and reports what
+changed ([compare.md](compare.md)); `bridge.py compare` writes it for you.
+
+```json
+{ "compare": { "before": "https://example.org/", "after": "https://staging.example.org/" },
+  "pages": ["/", "/pricing"], "devices": ["desktop", "mobile"], "browsers": ["chromium"],
+  "capture": { "hide": [".cookie-banner"], "waitMs": 800 }, "steps": [], "twice": true }
+```
+
+| Field | Meaning |
+|---|---|
+| `compare.before`, `compare.after` | A web address, or `{ "sent": "before" }` / `{ "sent": "after" }` (optionally with `"name"`): the files the client put on the job's branch `bj-<label>` under `before/` or `after/`. Never a path on the machine |
+| `pages` | Pages within each version: resolved against the address, or files among those sent. Not full addresses |
+| `devices`, `browsers`, `capture.hide`, `capture.waitMs`, `capture.detail`, `steps` | As above; applied to both versions alike. At most 12 page x device x browser combinations |
+| `os`, `windows`, `theme`, `zoom` | `"os": "windows"` compares in real Edge on Windows ([windows.md](windows.md)) |
+| `twice` | `true` (default): the before version is loaded twice, and what differs between the two loads is not counted |
+
+Its results are laid out as [compare.md](compare.md) shows ("What comes back").
+
 ## Output layout
 
 ```

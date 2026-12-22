@@ -9,7 +9,7 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 
 ## What you get
 
-**Five ways to look** (pick the lightest that answers the question):
+**Six ways to look** (pick the lightest that answers the question):
 
 | Mode | Use it for | Speed |
 |---|---|---|
@@ -18,6 +18,7 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 | Live session: `session start --brief brief.md` / `session do ...` | Exploring and interacting like a person: swipe, tap, open menus, zoom, inspect exact styles, watch animations (on load, on hover, on tap) and live scrolling, try design changes live | ~70 s to start, ~5-6 s per round trip (measured); batch several actions into one round trip |
 | Real iPhone Safari: `ios --url URL --keyboard SELECTOR` / `ios --url URL --steps steps.json` | What only real iOS shows: the on-screen keyboard (and what it hides), the collapsing address bar, notch/safe areas, native pickers. Whole-device screenshots + keyboard video. See docs/ios.md | a few minutes (macOS runner + simulator boot) |
 | Real Microsoft Edge on Windows: add `--os windows` to `session start` or `run` (`--device desktop\|laptop\|laptop-150\|laptop-hd`, `--contrast`, `--dark`, `--zoom 125`, `--file app.html`) | What only a Windows PC shows: the scrollbar that takes up space (and what hides behind it), Windows fonts, 125%/150% display scale, contrast themes, Edge's zoom, a page opened from a file, Edge's print output (`session do print`). Whole-screen pictures (`session do screen`) show Edge's own parts. Every result says which PC it was and lists anything approximated. See docs/windows.md | ~2 min to start, ~10 s per round trip; changing PC or theme restarts Edge (~15 s) |
+| Before / after: `compare --before A --after B [--pages ...] [--devices ...] [--os windows]`, where A and B are web addresses, files or folders, or `REV:PATH` in a git repository | What changed between two versions: a numbered list in words plus both pictures with the same numbers framed. Use it to check a fix, a redesign or a deploy instead of eyeballing two screenshots. See docs/compare.md | about a minute on the machine per comparison (measured: 53-80 s), plus the wait for a machine; longer with several browsers |
 
 **Measurements**, as much as the request needs (quick looks include text and page metadata; `standard`
 and `deep` batch presets add the rest): headings, SEO/meta, structured data, links and where they go,
@@ -171,5 +172,6 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
 - `docs/signin.md` - signing in by name from repository secrets; saved sign-ins
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
+- `docs/compare.md` - before/after comparison: what it reports, what it does not count, what it cannot do
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

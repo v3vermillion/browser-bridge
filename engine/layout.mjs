@@ -249,8 +249,12 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
     const [cx, cy, cw, ch] = c.box;
     const hit = (r) => Math.min(r.right, cx + cw) - Math.max(r.left, cx) >= 4 && Math.min(r.bottom, cy + ch) - Math.max(r.top, cy) >= 4;
     const done = new Set();
-    for (const n of controls) { const r = n.getBoundingClientRect(); if (onScreen(r) && hit(r) && shown(n)) { done.add(n); out.covered.push(entry(n, r, { under: c.name, what: 'control' })); } }
-    for (const t of letters) if (hit(t.ink) && ![...done].some((d) => holds(d, t.n))) out.covered.push(entry(t.n, t.r, { under: c.name, what: 'text' }));
+    // Something that goes away again (a keyboard) only matters for what cannot be moved out from under it: things
+    // fixed to the window. What scrolls with the page is counted, not listed.
+    const stuck = (n) => { for (let e = n; e && e.nodeType === 1; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || (p === 'sticky' && e !== n)) return true; if (p === 'sticky') { const b = parseFloat(getComputedStyle(e).bottom); if (!Number.isNaN(b)) return true; } } return false; };
+    const keep = (n) => { if (!c.stuckOnly || stuck(n)) return true; notMeasured.scrollsFromUnder = (notMeasured.scrollsFromUnder || 0) + 1; return false; };
+    for (const n of controls) { const r = n.getBoundingClientRect(); if (onScreen(r) && hit(r) && shown(n)) { done.add(n); if (keep(n)) out.covered.push(entry(n, r, { under: c.name, what: 'control', ...(c.stuckOnly ? { stuck: true } : {}) })); } }
+    for (const t of letters) if (hit(t.ink) && ![...done].some((d) => holds(d, t.n)) && (!c.stuckOnly || stuck(t.n))) out.covered.push(entry(t.n, t.r, { under: c.name, what: 'text', ...(c.stuckOnly ? { stuck: true } : {}) }));
   }
 
   const counts = {}, issues = [];
@@ -296,7 +300,7 @@ export function inWords(e) {
     case 'tap-target': return `tap target ${e.shown ? `${e.shown[0]}x${e.shown[1]} px as shown (${e.size[0]}x${e.size[1]} in the page)` : `${e.size[0]}x${e.size[1]} px`}, under ${e.needs}: ${who(e)} (${at})`;
     case 'small-text': return `small text, ${e.shown ? `${e.shown} px as shown (${e.size} px in the page)` : `${e.size} px`}: ${who(e)} (${at})`;
     case 'low-contrast': return `low contrast ${e.ratio}:1 (needs ${e.needs}:1): ${who(e)}, ${e.colours} (${at})`;
-    case 'covered': return `under ${e.under}: ${e.what} ${who(e)} (${at})`;
+    case 'covered': return `under ${e.under}: ${e.what} ${who(e)} (${at})${e.stuck ? '; it is fixed to the window, so it cannot be scrolled out from under it' : ''}`;
     default: return `${e.kind}: ${who(e)}`;
   }
 }
@@ -321,6 +325,7 @@ export async function checkLayout(page, { touch = false, covered = [], knows = n
   const notes = [];
   if (r.notMeasured.contrastOverPictures) notes.push(`contrast of ${r.notMeasured.contrastOverPictures} text${r.notMeasured.contrastOverPictures === 1 ? '' : 's'} over a picture or gradient is not measured (look at the picture)`);
   if (r.notMeasured.linksInRunningText) notes.push(`${r.notMeasured.linksInRunningText} link${r.notMeasured.linksInRunningText === 1 ? '' : 's'} inside sentences ${r.notMeasured.linksInRunningText === 1 ? 'is' : 'are'} as small as the text and not listed`);
+  if (r.notMeasured.scrollsFromUnder) notes.push(`${r.notMeasured.scrollsFromUnder} more control${r.notMeasured.scrollsFromUnder === 1 ? ' is' : 's are'} under ${covered.map((c) => c.name).join(' and ')} now and come${r.notMeasured.scrollsFromUnder === 1 ? 's' : ''} out when the page is scrolled`);
   if (!covered.length) notes.push(knows || 'nothing is checked against a notch, home bar or on-screen keyboard: this mode draws none');
   if (r.notMeasured.frames) notes.push(`${r.notMeasured.frames} embedded frame${r.notMeasured.frames === 1 ? '' : 's'} (a page inside the page) ${r.notMeasured.frames === 1 ? 'was' : 'were'} not looked into`);
   if (r.tooMany) notes.push(`the page has more than ${LIMITS.elements} elements; the first ${LIMITS.elements} were looked at`);

@@ -127,6 +127,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-live.mjs
+      - name: The on-screen keyboard at phone sizes (the space it takes, which keyboard each field brings up, what it covers, what cannot be tapped under it)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-keyboard.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.

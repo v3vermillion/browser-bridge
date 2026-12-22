@@ -1434,6 +1434,23 @@ def session_detail(value):
     raise BridgeError("--detail is 1, 2, 3 or device.")
 
 
+def print_keyboard(res):
+    """The on-screen keyboard at phone sizes (docs/keyboard.md): which one is up, what it covers, what to know."""
+    k = res.get("keyboard")
+    if not k:
+        return
+    print(f"  {k.get('line')}")
+    if k.get("shown"):
+        bits = [f"capitals: {k['capitals']}" if k.get("capitals") else "", f"autocorrect: {k['autocorrect']}" if k.get("autocorrect") else "",
+                f"the page was scrolled {k['scrolled']} px to show the field" if k.get("scrolled") else ""]
+        bits = [b for b in bits if b]
+        if bits:
+            print(f"    {'; '.join(bits)}")
+        for n in k.get("notes") or []:
+            print(f"    - {n}")
+        print(f"    ({k.get('figures')})")
+
+
 def print_live(res):
     """A condition changed mid-session (docs/conditions-live.md): what was done, in words."""
     for line in (res.get("live") or {}).get("said") or []:
@@ -1597,6 +1614,7 @@ def print_result(res, saved):
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
     print_live(res)
+    print_keyboard(res)
     print_camera(res)
     print_between(res)
     print_layout(res)
@@ -1707,6 +1725,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "camera",
            # conditions changed mid-session (docs/conditions-live.md)
            "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
+           # the on-screen keyboard at phone sizes (docs/keyboard.md)
+           "keyboard",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
            "health",
            # the whole page, screen by screen, in one step (docs/layout.md)
@@ -1874,6 +1894,14 @@ def parse_action(tokens, args):
                 cmd["value"] = float(words[0]) if "." in words[0] else int(words[0])
         elif words:
             raise BridgeError("foreground takes no words.")
+        rest = [t for t in rest if "=" in t]
+    elif a == "keyboard":
+        # keyboard: which on-screen keyboard is up. keyboard hide: the person closes it (docs/keyboard.md).
+        words = [t for t in rest if "=" not in t]
+        if len(words) > 1 or (words and words[0].lower() != "hide"):
+            raise BridgeError("keyboard takes 'hide' (the person closes the on-screen keyboard) or nothing (say which keyboard is up).")
+        if words:
+            cmd["value"] = "hide"
         rest = [t for t in rest if "=" in t]
     elif a in LIVE_CONDITIONS:
         # network offline | orientation landscape | colors dark | motion reduced | cpu 4 (docs/conditions-live.md)
@@ -2201,6 +2229,8 @@ def cmd_session(token, repo, args):
             config["health"] = True   # page health with every result (docs/health.md)
         if args.no_layout:
             config["layout"] = False  # no layout check with each picture (docs/layout.md)
+        if args.no_keyboard:
+            config["keyboard"] = False  # no stand-in for the on-screen keyboard (docs/keyboard.md)
         if args.no_between:
             config["between"] = False  # do not watch for what comes and goes between steps (docs/between.md)
         if args.camera:
@@ -2598,6 +2628,9 @@ def main():
                          "'barcode 4006381333931'; then how it is held (blurred dim glare tilted curved damaged moving far) "
                          "or the answer to the browser's question (allow deny ask none busy). The step 'camera ...' changes "
                          "it at any moment (docs/camera.md)")
+    st.add_argument("--no-keyboard", action="store_true",
+                    help="at phone and tablet sizes, do not draw the space the on-screen keyboard takes while a text "
+                         "field is in use (docs/keyboard.md)")
     st.add_argument("--no-between", action="store_true",
                     help="do not watch the page between steps for what comes and goes (toasts, spinners, texts shown only "
                          "in between, layout jumps; docs/between.md)")

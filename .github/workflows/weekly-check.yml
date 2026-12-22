@@ -1,4 +1,4 @@
-# Weekly self-check: runs each mode against a public page on the machines it really uses, and tells the repo
+# Weekly self-check: runs each mode against public pages on the machines it really uses, and tells the repo
 # owner if something broke (GitHub updates Windows and Edge on its machines; those can't be pinned).
 #
 # - Every Monday, and on demand from the Actions tab.
@@ -37,7 +37,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [windows-2025, windows-2022]
+        # The Windows machines run real Edge; the Linux machine runs the items that need a phone-sized screen
+        # (the layout check on a phone, tour, zoom at a phone's pixel density) and repeats those that run anywhere.
+        image: [windows-2025, windows-2022, ubuntu-24.04]
     defaults:
       run:
         shell: bash
@@ -49,6 +51,10 @@ jobs:
       - name: Install engine
         working-directory: engine
         run: npm ci --no-audit --no-fund
+      - name: Install the Linux browser
+        if: runner.os == 'Linux'
+        working-directory: engine
+        run: npx playwright install --with-deps chromium
       - name: Versions seen by the last check
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:

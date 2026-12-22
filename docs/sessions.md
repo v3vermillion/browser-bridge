@@ -46,6 +46,9 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `download N` / `download "Export"` / `download URL` | Click and wait for a file to download, or fetch an address with the session's cookies. Any step that makes the browser download something returns the file with the step (`downloads/`). See [files.md](files.md). |
 | `save` | The file the window is showing instead of a page (a PDF in Edge's viewer). |
 | `upload [N \| "label"] FILE... [drop=1]` | Put files from your computer (or web addresses) into a file field, the chooser a button opens, or an area files are dropped on. The file stays in the browser unless the session was started with `--allow-writes`. See [files.md](files.md). |
+| `tour` | Every screenful of the page as its own picture, top to bottom, in one step, with the layout check of all of it (`max=N`, `tall=1`). See [layout.md](layout.md). |
+| `zoom X Y W H` | That part of the window at full pixel density (`--detail device` at session start: the device's own, 3 on most phones). |
+| `STEP until "WORDS"` | Any step, then wait for those words to appear (`until gone "WORDS"`: to leave) instead of a fixed wait; says after how long, or that they did not come (`within=SECONDS`, default 10). |
 | `health` | Page health as the page is now: errors since the previous step, the load, and a fresh accessibility scan (an open menu or dialog is scanned open). A session started with `--health` reports health with every step; in any other session this switches it on from here. See [health.md](health.md). |
 | `end` | Close the session. |
 

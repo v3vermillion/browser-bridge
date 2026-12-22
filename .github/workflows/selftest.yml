@@ -107,6 +107,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-health.mjs
+      - name: Layout check with every look (cut-off and overlapping text, wider than the screen, tap targets, small text, contrast), tour, zoom by place, until
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-layout.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -159,6 +164,9 @@ jobs:
       - name: Page health, in real Edge
         working-directory: engine
         run: node selftest-health.mjs
+      - name: Layout check, in real Edge
+        working-directory: engine
+        run: node selftest-layout.mjs
 
   client:
     runs-on: ubuntu-24.04

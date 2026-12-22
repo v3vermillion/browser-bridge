@@ -93,6 +93,10 @@ export async function runWindowsJob(job, { outDir, label }) {
         L.push(`- URL: ${v.url}${obs.url !== v.url ? ` -> ${obs.url}` : ''}`, `- Title: ${obs.title || '(none)'}`);
         L.push(`- Conditions: ${obs.conditions.line}${obs.conditions.allReal ? ' - all real' : ' - NOT all real (see the marks in brackets)'}`);
         L.push(`- Page area: ${obs.layoutViewport[0]}x${obs.layoutViewport[1]} CSS px; usable width ${obs.clientWidth}px${obs.scrollbarWidth ? ` (a ${obs.scrollbarWidth}px scrollbar takes the rest)` : ''}; page height ${obs.pageHeight}px`);
+        if (obs.layout) {
+          L.push(`- Layout (the first screen): ${obs.layout.line}`);
+          for (const e of obs.layout.issues || []) L.push(`  - ${e.words}`);
+        }
         if (v.health) L.push(`- Page health: ${v.health}`);
         if (obs.horizontalOverflow) L.push(`- Layout issue: content is ${obs.horizontalOverflow}px wider than the usable width (sideways scrolling)`);
         for (const u of obs.underScrollbar?.elements || []) L.push(`- Reaches under the scrollbar: ${u.element} (${u.position}; ${u.hiddenPx}px of its right end hidden)`);

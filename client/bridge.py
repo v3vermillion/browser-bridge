@@ -1422,6 +1422,40 @@ def print_files(res, saved):
         print(f"  the window shows a file ({res['shows']['type']}): {res['shows']['note']}")
 
 
+UNTIL_AS_OPTION = {"type", "fill", "human", "evaluate", "inject", "render", "upload"}
+
+
+def session_detail(value):
+    """--detail for a session: a pixel ratio, or 'device' for the device's own."""
+    if str(value) == "device":
+        return "device"
+    if str(value) in ("1", "2", "3"):
+        return int(value)
+    raise BridgeError("--detail is 1, 2, 3 or device.")
+
+
+def print_layout(res):
+    """The layout check (docs/layout.md): what a person would notice at a glance on this screen, in words."""
+    if res.get("layoutError"):
+        print(f"  layout could not be checked: {res['layoutError']}")
+    if res.get("tour"):
+        print(f"  tour: {res['tour']['note']}")
+    if res.get("zoomNote"):
+        print(f"  zoom: {res['zoomNote']}")
+    u = res.get("until")
+    if u and u.get("met"):
+        how = "was already there" if u.get("alreadyThere") else f"{'gone' if 'go' in u.get('waitedFor', '') else 'there'} after {u.get('afterMs', 0) / 1000:.1f} s"
+        print(f"  until: \"{u.get('text')}\" {how}" + (f" ({u['note']})" if u.get("note") else ""))
+    lay = res.get("layout")
+    if not lay:
+        return
+    print(f"  layout: {lay.get('line')}")
+    for e in lay.get("issues") or []:
+        print(f"    - {e.get('words')}")
+    for n in lay.get("notes") or []:
+        print(f"    note: {n}")
+
+
 def print_health(res):
     """Page health (docs/health.md): what went wrong since the previous step, the load, the accessibility scan."""
     if res.get("healthOn"):
@@ -1528,6 +1562,7 @@ def print_result(res, saved):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
+    print_layout(res)
     print_health(res)
     if "value" in res:
         print(f"  value: {json.dumps(res['value'])[:500]}")
@@ -1632,7 +1667,9 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # files in and out (docs/files.md)
            "download", "save", "upload",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
-           "health"}
+           "health",
+           # the whole page, screen by screen, in one step (docs/layout.md)
+           "tour"}
 
 
 def remember_fields(st, res):
@@ -1663,10 +1700,35 @@ def parse_action(tokens, args):
         raise BridgeError("Give an action, e.g. observe | tap 3 | swipe up | scroll 600 | zoom 5 | goto URL")
     a, rest = tokens[0], tokens[1:]
     cmd = {"action": a}
+    # tap 5 until "Added" | tap 5 until gone "Loading" [within=20]: wait for what the step should lead to, not a
+    # fixed time. Where a step's own words are free text (type, fill, human), write until="Added" instead.
+    if "until" in rest and a not in UNTIL_AS_OPTION:
+        at = len(rest) - 1 - rest[::-1].index("until")
+        words = [t for t in rest[at + 1:] if not re.fullmatch(r"[a-z_]+=.*", t)]
+        gone = len(words) > 1 and words[0] == "gone"
+        if gone:
+            words = words[1:]
+        if not words:
+            raise BridgeError('until needs the words to wait for: tap 5 until "Added" (or: until gone "Loading").')
+        text = " ".join(words)
+        if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
+            text = text[1:-1]   # quotes that came through inside a quoted step: 'tap 5 until "Added"'
+        cmd["until"] = {"gone": text} if gone else text
+        for t in rest[at + 1:]:   # options written after the words (within=20) stay options, not part of a target
+            if re.fullmatch(r"[a-z_]+=.*", t):
+                k, v = t.split("=", 1)
+                cmd[k] = int(v) if v.lstrip("-").isdigit() else v
+        rest = rest[:at]
 
     def target(tok):
         return {"ref": int(tok)} if tok.isdigit() else {"text": tok}
-    if a in ("click", "tap", "hover", "zoom", "inspect") and rest:
+    if a == "zoom" and len(rest) == 4 and all(re.fullmatch(r"\d+(\.\d+)?", t) for t in rest):
+        # zoom X Y W H: a part of the window, in page pixels (as the layout check gives them), at full pixel density
+        x, y, w, h = (float(t) for t in rest)
+        if w < 1 or h < 1:
+            raise BridgeError("zoom X Y W H needs a width and height of at least 1.")
+        cmd["clip"] = {"x": x, "y": y, "width": w, "height": h}
+    elif a in ("click", "tap", "hover", "zoom", "inspect") and rest:
         cmd.update(target(" ".join(rest) if not rest[0].isdigit() else rest[0]))
     elif a in ("type", "fill"):
         if len(rest) < 2:
@@ -1889,6 +1951,8 @@ def build_command(tokens, args):
         else:              # do "tap 4" "swipe left"
             groups = [t.split() for t in tokens]
         return {"action": "batch", "actions": [parse_action(g, args) for g in groups]}
+    if not args.json and len(tokens) == 1 and " " in tokens[0] and tokens[0].split()[0] in ACTIONS:
+        tokens = tokens[0].split()   # one step written as one quoted string: do 'tap 5 until "Added"'
     cmd = parse_action(tokens, args)
     if isinstance(cmd.get("actions"), list):  # a batch given via --json
         cmd.setdefault("action", "batch")
@@ -1967,10 +2031,12 @@ def cmd_session(token, repo, args):
               "brief": "attached" if brief else f"none ({args.no_brief})"}
         channel = None if private else CommandBranch(token, repo, sid, st)
         send = {"brief.md": brief.encode()} if brief else {}
-        config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
+        config = {"url": args.url, "device": args.device, "browser": browser, "detail": session_detail(args.detail),
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
         if args.health:
             config["health"] = True   # page health with every result (docs/health.md)
+        if args.no_layout:
+            config["layout"] = False  # no layout check with each picture (docs/layout.md)
         if args.allow_writes:
             config["blockWrites"] = False
             print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
@@ -2151,7 +2217,7 @@ def cmd_session(token, repo, args):
     seq = st["seq"]
     save_session(st)
     steps = cmd.get("actions", [cmd])
-    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health"} & {c.get("action") for c in steps}
+    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health", "tour"} & {c.get("action") for c in steps}
     waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
     timeout = max(args.timeout, 240, max(waits or [0]) + 120) if slow else args.timeout
     uploads = take_uploads(cmd, seq)
@@ -2336,7 +2402,8 @@ def main():
     st.add_argument("--file", action="append", help="(--os windows) an HTML file (path, or web address to download) to open from the "
                     "Documents folder, as a desktop shortcut would; repeat for files that belong with it (the first is opened)")
     st.add_argument("--folder", help="(--os windows) name of the folder under Documents the file is put in")
-    st.add_argument("--detail", type=int, default=2, help="pixel ratio for zoom crops (default 2)")
+    st.add_argument("--detail", default="2", help="pixel ratio for zoom crops: 1, 2 (default), 3, or 'device' for the device's own "
+                                                    "(3 on most phones; the page then also picks the pictures it would pick there)")
     st.add_argument("--minutes", type=int, default=30, help="max session length (cap 60)")
     st.add_argument("--idle", type=int, default=10, help="auto-close after this many idle minutes")
     st.add_argument("--hide", action="append", help="CSS selector to hide (cookie banners...)")
@@ -2344,6 +2411,9 @@ def main():
                     help="page health with every result: console and script errors, failed requests, how each new page "
                          "loaded, and an accessibility scan of it (docs/health.md). Off, nothing is watched or scanned; "
                          "the command 'health' switches it on later")
+    st.add_argument("--no-layout", action="store_true",
+                    help="leave out the layout check that comes with every picture (text cut off or overlapping, wider "
+                         "than the screen, small tap targets, small text, low contrast; docs/layout.md)")
     st.add_argument("--allow-writes", action="store_true",
                     help="really send what pages send (forms, uploads). By default every request that sends data is "
                          "blocked and nothing leaves the browser; use this only when a real submission is wanted")

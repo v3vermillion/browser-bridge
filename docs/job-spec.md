@@ -60,6 +60,7 @@ Target object: `{ "url": "...", "name": "home", "capture": { ... }, "steps": [ .
 | `styles` | per preset | Font families, sizes, weights, text/background colors actually rendered, weighted by text volume. |
 | `forms` | per preset | Fields, required flags, label wiring, labels pointing to missing ids, submit destination. |
 | `a11y` | per preset | axe-core WCAG 2.0-2.2 A/AA + best-practice scan, summarized. |
+| `layout` | on | The layout check of every screen of the page, in words: `layout.json` and lines in the summary ([layout.md](layout.md)). `false` leaves it out. |
 | `health` | per preset | Page health in one file and one summary line: errors, how the page loaded, and the numbers of the accessibility scan ([health.md](health.md)). May also stand at the top of the job (`"health": true`), as in a Windows job. |
 | `aria` | per preset | Accessibility tree as YAML (what assistive tech receives). |
 | `lighthouse` | per preset | Performance / accessibility / best practices / SEO scores (chromium only, once per target per form factor). |
@@ -135,6 +136,7 @@ results/<label>/
     tiles/tile-NN.jpg         screen-height slices
     text.md  meta.json  page.html  links.json  images.json  styles.json  forms.json
     a11y.json  aria.yaml  lighthouse.json
+    layout.json               the layout check: what is cut off, overlapping, too wide, too small or too faint, screen by screen
     health.json               page health: errors, load, accessibility numbers (with "health": true)
     steps/NN-name.jpg  steps.json
     network.json              HTTP errors, failed requests, JS errors, blocked writes, cancelled requests (a count)

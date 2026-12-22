@@ -136,6 +136,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - If a capture failed or a section didn't render, report it; don't fill gaps from assumptions.
 - Automated checks (axe, Lighthouse, perceive.py) are partial evidence, not verdicts.
 - If you shortened or skipped the brief, say so in one line.
+- Every step with a picture prints a `layout:` line and one line per thing found (cut-off or overlapping text, wider than the screen, small tap targets, small text, low contrast), each with its place; `zoom X Y W H` with those numbers shows the spot. It covers the screen as it is now: `tour` covers the whole page. It finds measurable faults, not whether a page looks right; contrast over pictures is not measured. Prefer `tap 5 until "Added"` to a fixed `wait`.
 - With `--health` each step prints a `health:` line (errors since the previous step, the load, the accessibility scan). Load times are a data centre's and are for comparing versions, not for quoting; "no rule broken" from a scan is not "accessible". Quote entries from `health.json`, with the step's conditions.
 - Windows results carry `approximations` (printed as `APPROXIMATED:`) and, at session start, how the machine
   differs from a home PC. Pass these on with any finding they touch; don't present an approximated setting as real.
@@ -182,6 +183,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `docs/compare.md` - before/after comparison: what it reports, what it does not count, what it cannot do
 - `docs/files.md` - files in and out: downloads returned with the step, `download`, `save`, `upload`; what is never returned
+- `docs/layout.md` - the layout check with every look, `tour`, `zoom X Y W H`, `until`; what it cannot say
 - `docs/health.md` - page health (`--health`, `health`): errors, load time and an accessibility scan with every result; what the numbers do not say
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

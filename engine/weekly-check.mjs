@@ -293,6 +293,49 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'layout', name: 'Layout check with every look, in words; tour, zoom by place, until', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-layout.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`layout faults on test pages where they are known in advance (${results.length} checks)`, results.length >= (here === 'windows' ? 6 : 35) && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // Public pages: the W3C's demonstration of a badly made page (built for a desktop screen, so on a phone it is
+    // wider than the screen and its text and links are small), and a practice page that shows words 5 s after a tap.
+    const [bad, waits] = (process.env.CHECK_LAYOUT || 'https://www.w3.org/WAI/demos/bad/before/home.html|https://the-internet.herokuapp.com/dynamic_loading/2').split('|');
+    const dir = path.join(OUT, 'layout');
+    let s;
+    try { s = await startLocal({ url: bad, outDir: dir, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile', detail: 'device' }) }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      const lay = r.layout || {};
+      note(`${bad}: ${lay.line}. Conditions: ${r.conditions?.line}`);
+      for (const e of (lay.issues || []).slice(0, 4)) note(`  ${e.words}`);
+      check('a public page made badly: the look comes with layout faults in words, each with what and where', r.ok && lay.found >= 1 && lay.issues.every((e) => e.words && e.box?.length === 4) && lay.ms < 3000, r.error || r.layoutError || JSON.stringify(lay).slice(0, 400));
+      await show('layout', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'tour' });
+      note(`tour: ${r.tour?.note}; ${r.layout?.line}`);
+      check('tour: the whole public page, a picture for every screenful, in one step', r.ok && r.tour?.screens >= 1 && r.files.filter((f) => /^tour\//.test(f)).length === r.tour.screens && r.layout?.found >= 1, r.error || JSON.stringify(r.tour));
+      r = await run({ action: 'zoom', clip: { x: 0, y: 0, width: 200, height: 100 } });
+      check('zoom by place: a part of the window comes back as its own picture', r.ok && r.files.includes('zoom.jpg'), r.error);
+      r = await run({ action: 'goto', url: waits });
+      const t0 = Date.now();
+      r = await run({ action: 'tap', text: 'Start', until: 'Hello World!', within: 20 });
+      note(`${waits}: tap "Start" until "Hello World!": ${r.until?.met ? `there after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error}`);
+      check('until: a tap on a public page goes on when the awaited words appear (about 5 s there), not after a fixed wait', r.ok && r.until?.met === true && !r.until.alreadyThere && Date.now() - t0 < 19000, r.error || JSON.stringify(r.until));
+      r = await run({ action: 'wait', ms: 100, until: 'Goodbye', within: 2 });
+      check('...and words that never come are reported as not having come', r.ok === false && r.until?.met === false && /did not appear within 2 s/.test(r.error || ''), JSON.stringify({ u: r.until, e: r.error }));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

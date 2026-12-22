@@ -1,0 +1,107 @@
+{
+  "seq": "14.1",
+  "action": "human",
+  "ok": true,
+  "files": [
+    "shot.jpg"
+  ],
+  "human": {
+    "did": "click",
+    "ms": 536,
+    "from": {
+      "x": 696,
+      "y": 233
+    },
+    "to": {
+      "x": 798,
+      "y": 421
+    },
+    "distance": 214,
+    "heldMs": 71
+  },
+  "screen": {
+    "changed": "most of the window"
+  },
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 9,
+  "scrollX": 0,
+  "pageHeight": 574,
+  "pageWidth": 1070,
+  "layoutViewport": [
+    1086,
+    483
+  ],
+  "clientWidth": 1070,
+  "scrollbarWidth": 16,
+  "viewport": [
+    1086,
+    483
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "1366x768@125",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1366x768",
+      "how": "real"
+    },
+    "window": {
+      "value": "1086x483",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 16,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | 1366x768@125 | screen 1366x768 | window 1086x483 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 16px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "device": "1366x768@125",
+  "ms": 1479
+}

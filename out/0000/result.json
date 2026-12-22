@@ -1,0 +1,245 @@
+{
+  "seq": 0,
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "screen.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "",
+      "href": "/",
+      "box": [
+        76,
+        13,
+        362,
+        60
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "About",
+      "href": "/#about",
+      "box": [
+        817,
+        17,
+        85,
+        53
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Programs",
+      "href": "/#programs",
+      "box": [
+        907,
+        17,
+        120,
+        53
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Get involved",
+      "href": "/#get-involved",
+      "box": [
+        1032,
+        17,
+        144,
+        53
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Contact",
+      "href": "/#contact",
+      "box": [
+        1181,
+        17,
+        102,
+        53
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "name": "Donate",
+      "href": "/donate/",
+      "box": [
+        1312,
+        17,
+        124,
+        53
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "1 Step 1 of 4: About you",
+      "href": null,
+      "box": [
+        76,
+        696,
+        207,
+        77
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "2 Step 2 of 4: Your household",
+      "href": null,
+      "box": [
+        288,
+        696,
+        207,
+        77
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "3 Step 3 of 4: What you need",
+      "href": null,
+      "box": [
+        499,
+        696,
+        207,
+        77
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "4 Step 4 of 4: Review and send",
+      "href": null,
+      "box": [
+        710,
+        696,
+        207,
+        77
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://caringforacauseindy.org/apply/",
+  "title": "Apply for help | Caring for a Cause",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 2238,
+  "pageWidth": 1513,
+  "layoutViewport": [
+    1528,
+    732
+  ],
+  "clientWidth": 1513,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1528,
+    732
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1528x732",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 1,
+  "device": "laptop",
+  "ms": 935
+}

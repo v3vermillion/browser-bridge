@@ -18,8 +18,8 @@
   },
   "startedAt": "2026-12-22T00:40:24.930Z",
   "endsAt": "2026-12-22T01:10:24.930Z",
-  "lastSeq": 34,
-  "updatedAt": "2026-12-22T00:46:53.966Z",
+  "lastSeq": 35,
+  "updatedAt": "2026-12-22T00:47:08.027Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
@@ -66,7 +66,7 @@
       "how": "real"
     },
     "scrollbar": {
-      "value": 15,
+      "value": 0,
       "how": "real",
       "unit": "CSS px taken from the window"
     },
@@ -89,7 +89,7 @@
       "how": "real"
     },
     "allReal": true,
-    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
   },
   "readyAfterMs": 14207
 }

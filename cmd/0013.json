@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "human", "do": "type", "ref": 14, "value": "Canned Pumpkin 15 oz", "submit": false}, {"action": "human", "do": "type", "ref": 15, "value": "1.48", "submit": false}, {"action": "human", "do": "type", "ref": 16, "value": "Walmart / Dollar Tree", "submit": false}, {"action": "observe"}]}

@@ -1,0 +1,154 @@
+{
+  "label": "sfb-barcode-ios-2",
+  "kind": "ios",
+  "status": "partial",
+  "error": null,
+  "device": {
+    "udid": "85AE23BB-367A-4ABA-9EA4-74AEDDF6F211",
+    "name": "iPhone 16e",
+    "ios": "18.6",
+    "state": "Shutdown"
+  },
+  "host": {
+    "macOS": "15.8.3",
+    "safaridriver": "Included with Safari 27.2 (20625.2.8.18.4)"
+  },
+  "safari": "18.6",
+  "idb": false,
+  "keyboard": [
+    {
+      "selector": "#q",
+      "open": false,
+      "strategy": null,
+      "heightCss": null
+    }
+  ],
+  "createdAt": "2026-12-22T01:30:58+00:00",
+  "seconds": 325,
+  "files": [
+    {
+      "path": "keyboard-04-1/filmstrip.jpg",
+      "bytes": 94835
+    },
+    {
+      "path": "keyboard-04-1/frames/f-0001.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-04-1/frames/f-0002.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-04-1/keyboard.mp4",
+      "bytes": 74470
+    },
+    {
+      "path": "keyboard-05-2/filmstrip.jpg",
+      "bytes": 94756
+    },
+    {
+      "path": "keyboard-05-2/frames/f-0001.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-05-2/frames/f-0002.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-05-2/keyboard.mp4",
+      "bytes": 74470
+    },
+    {
+      "path": "keyboard-06-3/filmstrip.jpg",
+      "bytes": 94749
+    },
+    {
+      "path": "keyboard-06-3/frames/f-0001.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-06-3/frames/f-0002.jpg",
+      "bytes": 44635
+    },
+    {
+      "path": "keyboard-06-3/keyboard.mp4",
+      "bytes": 74470
+    },
+    {
+      "path": "page-log.json",
+      "bytes": 124
+    },
+    {
+      "path": "run.log",
+      "bytes": 1448
+    },
+    {
+      "path": "shots/01-downloading.jpg",
+      "bytes": 230044
+    },
+    {
+      "path": "shots/02-home-after-15s.jpg",
+      "bytes": 230044
+    },
+    {
+      "path": "shots/03-skip-tour.jpg",
+      "bytes": 231067
+    },
+    {
+      "path": "shots/04-keyboard-webdriver-tap.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/05-keyboard-send-keys.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/06-keyboard-simulator-app-webdriver-tap.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/07-typed-error.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/08-results.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/09-keyboard-closed.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/10-open-item-error.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/11-item-sheet.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/12-sheet-scrolled.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/13-added-error.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/14-after-add.jpg",
+      "bytes": 226642
+    },
+    {
+      "path": "shots/15-scan-pressed.jpg",
+      "bytes": 193343
+    },
+    {
+      "path": "shots/16-scanner.jpg",
+      "bytes": 191500
+    },
+    {
+      "path": "summary.md",
+      "bytes": 2790
+    }
+  ]
+}

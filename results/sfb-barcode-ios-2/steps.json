@@ -1,0 +1,1596 @@
+[
+  {
+    "action": "wait",
+    "name": "downloading",
+    "ms": 15000,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "tourCard",
+        "inputmode": null,
+        "type": null,
+        "tag": "section"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/01-downloading.jpg",
+    "elapsedMs": 38827
+  },
+  {
+    "action": "screenshot",
+    "name": "home-after-15s",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "tourCard",
+        "inputmode": null,
+        "type": null,
+        "tag": "section"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/02-home-after-15s.jpg",
+    "elapsedMs": 2791
+  },
+  {
+    "action": "wait",
+    "name": "wait",
+    "ms": 15000,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "tourCard",
+        "inputmode": null,
+        "type": null,
+        "tag": "section"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "elapsedMs": 15958
+  },
+  {
+    "action": "tap",
+    "name": "skip-tour",
+    "selector": "button[data-tour=skip]",
+    "method": "touch",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "tourCard",
+        "inputmode": null,
+        "type": null,
+        "tag": "section"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/03-skip-tour.jpg",
+    "elapsedMs": 3127
+  },
+  {
+    "action": "keyboard",
+    "name": "search-keyboard",
+    "selector": "#q",
+    "attempts": [
+      {
+        "strategy": "webdriver-tap",
+        "error": "element not interactable: ",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 2,
+          "fps": 30,
+          "filmstrip": "keyboard-04-1/filmstrip.jpg",
+          "picked": [
+            -579,
+            -545
+          ]
+        },
+        "video": "keyboard-04-1/keyboard.mp4",
+        "shot": "shots/04-keyboard-webdriver-tap.jpg",
+        "fixedElements": [
+          {
+            "bottom": 61,
+            "position": "fixed",
+            "id": "top",
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "SFB Value\n\nPrices Oct 21",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 131,
+            "position": "fixed",
+            "id": "stale",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Price list may be out of date\nPrices fro",
+            "top": 61,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "dock",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Scan",
+            "top": 590,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 590,
+            "position": "fixed",
+            "id": "main",
+            "coveredBelowVisualViewport": 0,
+            "tag": "main",
+            "text": "SFB Value, Strongsville Emergency Food B",
+            "top": 131,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "tour",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 659,
+            "position": "fixed",
+            "id": "tourSpot",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "",
+            "top": 595,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 585,
+            "position": "fixed",
+            "id": "tourCard",
+            "coveredBelowVisualViewport": 0,
+            "tag": "section",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 380,
+            "visibleInVisualViewport": true
+          }
+        ]
+      },
+      {
+        "strategy": "send-keys",
+        "error": "element not interactable: The target element is not interactable and could not be clicked",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 2,
+          "fps": 30,
+          "filmstrip": "keyboard-05-2/filmstrip.jpg",
+          "picked": [
+            -532,
+            -498
+          ]
+        },
+        "video": "keyboard-05-2/keyboard.mp4",
+        "shot": "shots/05-keyboard-send-keys.jpg",
+        "fixedElements": [
+          {
+            "bottom": 61,
+            "position": "fixed",
+            "id": "top",
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "SFB Value\n\nPrices Oct 21",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 131,
+            "position": "fixed",
+            "id": "stale",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Price list may be out of date\nPrices fro",
+            "top": 61,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "dock",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Scan",
+            "top": 590,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 590,
+            "position": "fixed",
+            "id": "main",
+            "coveredBelowVisualViewport": 0,
+            "tag": "main",
+            "text": "SFB Value, Strongsville Emergency Food B",
+            "top": 131,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "tour",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 659,
+            "position": "fixed",
+            "id": "tourSpot",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "",
+            "top": 595,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 585,
+            "position": "fixed",
+            "id": "tourCard",
+            "coveredBelowVisualViewport": 0,
+            "tag": "section",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 380,
+            "visibleInVisualViewport": true
+          }
+        ]
+      },
+      {
+        "strategy": "simulator-app+webdriver-tap",
+        "error": "element not interactable: ",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 2,
+          "fps": 30,
+          "filmstrip": "keyboard-06-3/filmstrip.jpg",
+          "picked": [
+            -551,
+            -518
+          ]
+        },
+        "video": "keyboard-06-3/keyboard.mp4",
+        "shot": "shots/06-keyboard-simulator-app-webdriver-tap.jpg",
+        "fixedElements": [
+          {
+            "bottom": 61,
+            "position": "fixed",
+            "id": "top",
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "SFB Value\n\nPrices Oct 21",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 131,
+            "position": "fixed",
+            "id": "stale",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Price list may be out of date\nPrices fro",
+            "top": 61,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "dock",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Scan",
+            "top": 590,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 590,
+            "position": "fixed",
+            "id": "main",
+            "coveredBelowVisualViewport": 0,
+            "tag": "main",
+            "text": "SFB Value, Strongsville Emergency Food B",
+            "top": 131,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "tour",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 659,
+            "position": "fixed",
+            "id": "tourSpot",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "",
+            "top": 595,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 585,
+            "position": "fixed",
+            "id": "tourCard",
+            "coveredBelowVisualViewport": 0,
+            "tag": "section",
+            "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+            "top": 380,
+            "visibleInVisualViewport": true
+          }
+        ]
+      }
+    ],
+    "keyboardOpen": false,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "elapsedMs": 24174
+  },
+  {
+    "action": "type",
+    "name": "typed",
+    "selector": "#q",
+    "error": "WebDriverError: element not interactable: The target element is not interactable and could not be clicked",
+    "shot": "shots/07-typed-error.jpg"
+  },
+  {
+    "action": "wait",
+    "name": "results",
+    "ms": 1200,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/08-results.jpg",
+    "elapsedMs": 3455
+  },
+  {
+    "action": "blur",
+    "name": "keyboard-closed",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/09-keyboard-closed.jpg",
+    "elapsedMs": 2696
+  },
+  {
+    "action": "tap",
+    "name": "open-item",
+    "selector": "#list li:first-child button.row",
+    "error": "WebDriverError: no element matches #list li:first-child button.row",
+    "shot": "shots/10-open-item-error.jpg"
+  },
+  {
+    "action": "wait",
+    "name": "item-sheet",
+    "ms": 1500,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/11-item-sheet.jpg",
+    "elapsedMs": 5077
+  },
+  {
+    "action": "swipe",
+    "name": "sheet-scrolled",
+    "direction": "up",
+    "method": "webdriver-touch",
+    "innerHeightBefore": 663,
+    "innerHeightAfter": 663,
+    "addressBarCollapsed": false,
+    "scrolled": 0,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/12-sheet-scrolled.jpg",
+    "elapsedMs": 4475
+  },
+  {
+    "action": "tap",
+    "name": "added",
+    "selector": "#sheet .btn--primary, #sheet button.add, #sheet button[data-act=add]",
+    "error": "WebDriverError: no element matches #sheet .btn--primary, #sheet button.add, #sheet button[data-act=add]",
+    "shot": "shots/13-added-error.jpg"
+  },
+  {
+    "action": "wait",
+    "name": "after-add",
+    "ms": 1000,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "tour",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 659,
+          "position": "fixed",
+          "id": "tourSpot",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "",
+          "top": 595,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 585,
+          "position": "fixed",
+          "id": "tourCard",
+          "coveredBelowVisualViewport": 0,
+          "tag": "section",
+          "text": "STEP 1 OF 4\nFind the item\nTap Scan and p",
+          "top": 380,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/14-after-add.jpg",
+    "elapsedMs": 3284
+  },
+  {
+    "action": "tap",
+    "name": "scan-pressed",
+    "selector": "#scanBtn",
+    "method": "touch",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "scanClose",
+        "inputmode": null,
+        "type": "button",
+        "tag": "button"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "scanner",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Center the barcode in the frame\nEnter th",
+          "top": 0,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/15-scan-pressed.jpg",
+    "elapsedMs": 16507
+  },
+  {
+    "action": "wait",
+    "name": "scanner",
+    "ms": 2500,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "https://sfb-barcode.forgetraining.workers.dev/",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 663,
+      "title": "SFB Value",
+      "focused": {
+        "id": "scanClose",
+        "inputmode": null,
+        "type": "button",
+        "tag": "button"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 61,
+          "position": "fixed",
+          "id": "top",
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "SFB Value\n\nPrices Oct 21",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 131,
+          "position": "fixed",
+          "id": "stale",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Price list may be out of date\nPrices fro",
+          "top": 61,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "dock",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Scan",
+          "top": 590,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 590,
+          "position": "fixed",
+          "id": "main",
+          "coveredBelowVisualViewport": 0,
+          "tag": "main",
+          "text": "SFB Value, Strongsville Emergency Food B",
+          "top": 131,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "scanner",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Zoomed in for a small barcode. Hold it 4",
+          "top": 0,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/16-scanner.jpg",
+    "elapsedMs": 49168
+  }
+]

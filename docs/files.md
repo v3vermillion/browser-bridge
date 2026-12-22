@@ -212,6 +212,14 @@ Then the page's own Save button, with `download`: the file that came out is byte
 Save button, byte for byte. The public run log of that session contains neither the file's name, the field,
 nor the site (searched); no branch was created for it.
 
+**Signed in**, on the practice sign-in site (`https://the-internet.herokuapp.com/login`, whose name and password
+are published on the page itself), in real Edge, as part of the weekly self-check:
+
+- with public results, a file of the site fetched after signing in was described (name, 132,435 bytes, type,
+  checksum) and **not published**: no `downloads` folder was written;
+- with private results, the same file was returned;
+- neither the name nor the password is in any file either session wrote.
+
 ### Nothing that should stay private is published
 
 `engine/selftest-files.mjs` runs these against a local site, in Chromium, Firefox, WebKit and real Edge:

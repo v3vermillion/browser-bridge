@@ -27,6 +27,8 @@ Commands:
   session do ACTION [ARGS]      act in the live browser and get a screenshot back
                                 several at once: session do "tap 4" "swipe left" "zoom 7"
                                 motion: session do watch load | watch hover 7 | watch 3s
+                                files: session do download "Export" | save | upload "Choose file" backup.json
+                                (what a page downloads comes back with the step; docs/files.md)
   session end                   close the live browser
   --os windows                  (run, session start) real Microsoft Edge on a real Windows desktop: Windows
                                 scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md)
@@ -1373,6 +1375,45 @@ def print_windows(res):
         print("  IMPORTANT: the text you sent is in the session's command branch. If it was a real password, change that password.")
 
 
+def _size(n):
+    return f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{round(n / 1024)} KB" if n >= 1024 else f"{n} bytes"
+
+
+def print_files(res, saved):
+    """Files in and out (docs/files.md): what the page downloaded, what was put into it, what it is waiting for."""
+    for d in res.get("downloads") or []:
+        what = f"{d.get('name')}" + (f" ({_size(d['bytes'])}, {d.get('type')})" if "bytes" in d else "")
+        if d.get("file"):
+            local = next((p for p in saved if p.replace(os.sep, "/").endswith("/" + d["file"])), None)
+            print(f"  downloaded: {what} -> {local or d['file']}")
+        elif d.get("failed"):
+            print(f"  download FAILED: {what}: {d['failed']}")
+        elif d.get("notReturned"):
+            print(f"  downloaded but NOT returned: {what}: {d['notReturned']}" + (f"  (sha256 {d['sha256'][:16]}...)" if d.get("sha256") else ""))
+        else:
+            print(f"  download: {what}: {d.get('state')}; {d.get('note') or ''}")
+        if d.get("how"):
+            print(f"    how: {d['how']}")
+    if res.get("downloadError"):
+        print(f"  downloads could not be collected: {res['downloadError']}")
+    if res.get("downloadsPanel"):
+        print(f"  on the screen: {res['downloadsPanel']}")
+    up = res.get("upload")
+    if up:
+        got = up.get("received")
+        print(f"  uploaded: {', '.join(f['name'] + ' (' + _size(f['bytes']) + ')' for f in up.get('files', []))} into {up.get('into') or 'the target'} ({up.get('how')})"
+              + (f"; the page's field now holds: {', '.join(g['name'] for g in got) or 'nothing'}" if got is not None else ""))
+        for k in ("note", "approximation"):
+            if up.get(k):
+                print(f"    {'approximation' if k == 'approximation' else 'note'}: {up[k]}")
+    if res.get("notSent"):
+        print(f"  NOT SENT: {res['notSent']['note']}")
+    if res.get("fileChooser"):
+        print(f"  file chooser: {res['fileChooser']['note']}")
+    if res.get("shows"):
+        print(f"  the window shows a file ({res['shows']['type']}): {res['shows']['note']}")
+
+
 def print_result(res, saved):
     if res.get("action") == "batch":
         print(f"[{res['seq']}] batch: {res['steps']} of {res['of']} steps run, {'all ok' if res['ok'] else 'stopped at a failure'}")
@@ -1438,6 +1479,7 @@ def print_result(res, saved):
     if res.get("watch"):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
+    print_files(res, saved)
     if "value" in res:
         print(f"  value: {json.dumps(res['value'])[:500]}")
     els = res.get("elements")
@@ -1509,9 +1551,11 @@ def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
                     if want_frames:
                         wanted += [f"{k}/{f}" for f in sub.get("frameFiles", [])]
                 for f in wanted:
+                    dest = os.path.normpath(os.path.join(local, f))
+                    if not dest.startswith(os.path.normpath(local) + os.sep):
+                        continue   # a file name in a result never leads outside the step's folder
                     data = get_raw(token, repo, f"{seq_dir}/{f}", sha)
                     if data is not None:
-                        dest = os.path.join(local, f)
                         os.makedirs(os.path.dirname(dest), exist_ok=True)
                         open(dest, "wb").write(data)
                         saved.append(dest)
@@ -1535,7 +1579,9 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # Windows + Edge sessions (docs/windows.md)
            "screen", "keys", "browserzoom", "theme", "contrast", "window", "restart",
            # signing in with values kept in repository secrets (docs/signin.md)
-           "signin", "save-signin"}
+           "signin", "save-signin",
+           # files in and out (docs/files.md)
+           "download", "save", "upload"}
 
 
 def remember_fields(st, res):
@@ -1634,6 +1680,32 @@ def parse_action(tokens, args):
             cmd.update(target(rest[1]))
     elif a == "goto" and rest:
         cmd["url"] = rest[0]
+    elif a == "download" and rest:
+        # download 7 | download "Export" | download https://... : click and wait for the file, or fetch the address
+        words = [t for t in rest if "=" not in t or t.startswith("http")]
+        if words and re.match(r"https?://", words[0]):
+            cmd["url"] = words[0]
+        elif words:
+            cmd.update(target(words[0] if words[0].isdigit() else " ".join(words)))
+    elif a == "upload":
+        # upload [target] FILE [FILE...] [drop=1]: the files are on this side (or web addresses); they are sent with the step
+        files, where = [], []
+        for tok in rest:
+            if re.match(r"https?://", tok) or os.path.isfile(tok):
+                files.append(tok)
+            elif "=" in tok:
+                continue
+            elif files:
+                raise BridgeError(f"upload: '{tok}' is not a file here. The target comes first, then the files: upload 7 report.pdf")
+            else:
+                where.append(tok)
+        if not files:
+            raise BridgeError("upload needs a file: upload [target] FILE [FILE...]. The target is an element number, its text, or selector=...; "
+                              "leave it out when the page has one file field or has just opened a file chooser.")
+        if where:
+            cmd.update(target(where[0] if where[0].isdigit() else " ".join(where)))
+        cmd["files"] = files
+        rest = [t for t in rest if t not in files]
     elif a == "press" and rest:
         cmd["key"] = rest[0]
     elif a == "device" and rest:
@@ -1708,6 +1780,42 @@ def parse_action(tokens, args):
     if args.no_shot:
         cmd["shot"] = False
     return cmd
+
+
+UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+
+
+def take_uploads(cmd, seq):
+    """The files of this command's "upload" steps that are on this side: {name they are sent under: bytes}.
+
+    In the command each is replaced by that name (up/<step>/<file name>), so the machine never sees a path of
+    this computer, and can't be given one of its own."""
+    send = {}
+    for c in cmd.get("actions", [cmd]):
+        if c.get("action") != "upload":
+            continue
+        given = c.pop("file", None)
+        files = c.get("files") or ([given] if given else [])
+        files = [files] if isinstance(files, str) else list(files)
+        for i, f in enumerate(files):
+            f = str(f)
+            if re.match(r"https?://", f) or (re.match(r"(files|up/\d+)/", f) and not os.path.isfile(f)):
+                continue   # a web address, or a file already sent with the session
+            if not os.path.isfile(f):
+                raise BridgeError(f"upload: no file '{f}' here. Nothing was sent.")
+            name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
+            if not name.strip(". "):
+                raise BridgeError(f"upload: '{f}' is not a usable file name. Nothing was sent.")
+            sent, k = f"up/{seq}/{name}", 1
+            while sent in send:
+                k += 1
+                sent = f"up/{seq}/{k}_{name}"[:140]
+            send[sent] = open(f, "rb").read()
+            files[i] = sent
+        c["files"] = files
+    if sum(len(d) for d in send.values()) > UPLOAD_MAX_BYTES:
+        raise BridgeError(f"The files to upload are larger than {UPLOAD_MAX_BYTES // (1024 * 1024)} MB together. Nothing was sent.")
+    return send
 
 
 def build_command(tokens, args):
@@ -1810,6 +1918,9 @@ def cmd_session(token, repo, args):
         send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
+        if args.allow_writes:
+            config["blockWrites"] = False
+            print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
         if not args.whole_window:
             config["changes"] = True   # a step is answered with the part of the window that changed (observe: the whole)
         if args.hide:
@@ -1986,15 +2097,23 @@ def cmd_session(token, repo, args):
     st["seq"] += 1
     seq = st["seq"]
     save_session(st)
-    slow = {"device", "theme", "contrast", "restart", "print"} & {c.get("action") for c in cmd.get("actions", [cmd])}
-    timeout = max(args.timeout, 240) if slow else args.timeout
+    steps = cmd.get("actions", [cmd])
+    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload"} & {c.get("action") for c in steps}
+    waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
+    timeout = max(args.timeout, 240, max(waits or [0]) + 120) if slow else args.timeout
+    uploads = take_uploads(cmd, seq)
+    for name, data in uploads.items():
+        print(f"sent {name.split('/')[-1]} ({len(data)} bytes) with this step " + ("through the private relay" if link else
+              f"(it sits on branch bs-{st['id']}-cmd until the session is ended with --cleanup; anyone who can read the repo can read it there)"))
     if link:
         def send():
-            link.send({"t": "cmd", "seq": seq, "cmd": cmd, "frames": bool(getattr(args, "frames", False))})
+            link.send({"t": "cmd", "seq": seq, "cmd": cmd, "frames": bool(getattr(args, "frames", False))}, list(uploads.items()))
         send()
         res, saved = relay_wait(link, st, seq, timeout, send, where=lambda: where_is_run(token, repo, st.get("run") or st["id"]))
     else:
         channel = CommandBranch(token, repo, st["id"], st)
+        for name, data in uploads.items():   # before the command, so the machine finds them when it reads it
+            channel.add(name, data, f"file for step {seq}")
         channel.add(f"cmd/{seq:04d}.json", json.dumps(cmd).encode(), f"cmd {seq}: {cmd['action']}")
         save_session(st)
         res, saved = wait_result(token, repo, st, seq, timeout_s=timeout, want_frames=getattr(args, "frames", False))
@@ -2166,6 +2285,9 @@ def main():
     st.add_argument("--minutes", type=int, default=30, help="max session length (cap 60)")
     st.add_argument("--idle", type=int, default=10, help="auto-close after this many idle minutes")
     st.add_argument("--hide", action="append", help="CSS selector to hide (cookie banners...)")
+    st.add_argument("--allow-writes", action="store_true",
+                    help="really send what pages send (forms, uploads). By default every request that sends data is "
+                         "blocked and nothing leaves the browser; use this only when a real submission is wanted")
     st.add_argument("--no-prescroll", action="store_true",
                     help="don't pre-scroll the page at load (keeps one-time scroll effects for the first real scroll)")
     st.add_argument("--id")

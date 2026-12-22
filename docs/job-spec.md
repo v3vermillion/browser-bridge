@@ -90,6 +90,8 @@ Optional fields on any step: `optional` (fail fast, 3s, without noise), `timeout
 | `tabWalk` | count (max 60), screenshots (default true) | Presses Tab repeatedly; records focused element and whether a focus indicator is visible. |
 | `goto` | url | Navigates elsewhere (then continues). A web address, like every target: never a file of the machine. |
 | `setViewport` | width, height | Resizes mid-run (e.g. to test a breakpoint). |
+| `download` | selector / text, wait? (seconds, default 30) | Clicks and waits for a file to download. Every download during the steps is kept under `downloads/` and listed in `summary.md` ([files.md](files.md)). |
+| `upload` | selector / text?, file or files (web addresses), drop? | Puts files into a file field, the chooser a button opens, or (with `drop`) an area files are dropped on. A batch job brings no files of its own: each file is a web address. With `blockWrites` (the default) the file stays in the browser. |
 | `evaluate` | script | Runs JavaScript in the page; the return value is saved in `steps.json`. |
 
 ## Windows + Edge jobs

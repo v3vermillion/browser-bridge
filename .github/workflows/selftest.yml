@@ -97,6 +97,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-compare.mjs
+      - name: Files in and out (downloads caught and returned, files put into a page, nothing of the machine or of a signed-in account published)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-files.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -143,6 +148,9 @@ jobs:
       - name: Before/after comparison, in real Edge
         working-directory: engine
         run: node selftest-compare.mjs
+      - name: Files in and out, in real Edge
+        working-directory: engine
+        run: node selftest-files.mjs
 
   client:
     runs-on: ubuntu-24.04

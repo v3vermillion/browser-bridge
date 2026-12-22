@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
 import { assertAddress, refusal } from './addresses.mjs';
+import { Downloads, putFiles, readUploads, sizeInWords, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -369,7 +370,8 @@ function shotOpts(cap, extra = {}) {
 // ---------------------------------------------------------------------------
 // Steps (scripted interaction)
 // ---------------------------------------------------------------------------
-async function runSteps(page, steps, cap, dir, files) {
+// `io` (optional) carries what files in and out need: { downloads, chooser() } (files.mjs).
+async function runSteps(page, steps, cap, dir, files, io = {}) {
   const log = [];
   let shotN = 0;
   const ext = cap.format === 'png' ? 'png' : 'jpg';
@@ -441,6 +443,21 @@ async function runSteps(page, steps, cap, dir, files) {
             entry.focus.push(info);
           }
           break;
+        }
+        case 'download': {
+          if (!io.downloads) throw new Error('Downloads are not caught in this kind of run.');
+          const had = io.downloads.count, seconds = Math.min(Math.max(Number(s.wait) || FILE_LIMITS.startSeconds, 1), 300);
+          const from = page.url();
+          await loc(s).click({ timeout: to });
+          await awaitDownload({ page, context: page.context(), downloads: io.downloads, had, seconds, from });
+          break;
+        }
+        case 'upload': {
+          // A batch job is public and brings no files of its own: the file is a web address.
+          const given = await readUploads(s.files ?? s.file, null);
+          entry.upload = await putFiles({ page, loc: loc(s), chooser: io.chooser ? io.chooser() : null, files: given, drop: !!s.drop, asked: () => (io.chooser ? io.chooser() : null), forget: () => io.forget && io.forget() });
+          if (io.forget) io.forget();
+          await sleep(s.waitMs ?? 500); break;
         }
         case 'evaluate': entry.result = await page.evaluate(s.script); break;
         default: throw new Error(`Unknown step action "${s.action}"`);
@@ -625,8 +642,15 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     // Scripted interaction (global steps, then target steps)
     const steps = [...(job.steps || []), ...(target.steps || [])];
     if (steps.length) {
-      const log = await runSteps(page, steps, cap, dir, files);
+      // Files in and out (files.mjs): only a run with steps can make a page download or take a file.
+      const caught = new Downloads();
+      let asked = null;
+      caught.watch(context);
+      page.on('filechooser', (fc) => { asked = fc; });
+      const log = await runSteps(page, steps, cap, dir, files, { downloads: caught, chooser: () => asked, forget: () => { asked = null; } });
       facts.steps = log; await writeJson(path.join(dir, 'steps.json'), log); files.push(path.join(dir, 'steps.json'));
+      const got = await caught.collect(dir).catch(() => null);
+      if (got) { facts.downloads = got.list; files.push(...got.files.map((f) => path.join(dir, f))); }
     }
 
     // Lighthouse: once per target per form factor, chromium only
@@ -709,6 +733,7 @@ function variantSummary(f, cap) {
     else L.push(`- Lighthouse: ${f.lighthouse.skipped || f.lighthouse.error}`);
   }
   if (f.steps) L.push(`- Steps: ${f.steps.length} run, ${f.steps.filter((s) => !s.ok).length} failed`);
+  for (const d of f.downloads || []) L.push(`- Downloaded: ${d.name}${d.bytes !== undefined ? ` (${sizeInWords(d.bytes)}, ${d.type})` : ''}${d.file ? ` -> ${d.file}` : d.failed ? `: failed (${d.failed})` : d.notReturned ? `: not returned, ${d.notReturned}` : `: ${d.state || ''}`}`);
   const n = f.network;
   L.push(`- Network: ${n.httpErrors.length} HTTP errors, ${n.failedRequests.length} failed requests, ${n.consoleErrors.length + n.pageErrors.length} JS errors from the site${n.errorsCausedByBlocking ? ` (+${n.errorsCausedByBlocking} caused by write-blocking, ignored)` : ''}`);
   if (n.blockedWrites.length) {

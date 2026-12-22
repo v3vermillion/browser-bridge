@@ -113,7 +113,14 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 ## Safety and respect
 
 - Write requests are blocked by default: forms can be filled and "submitted" without sending anything.
-  Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner.
+  Only turn that off if the user explicitly wants a real submission and understands it reaches the site owner
+  (`session start --allow-writes`; `capture.blockWrites: false` in a batch job). A file put into a page with
+  `upload` stays in the browser unless the session was started that way; the result says `NOT SENT` when the
+  page tried to send it.
+- A file for `upload` is one on the user's computer (the client sends it) or a web address, never a path on the
+  machine. On the public channel a sent file is readable on the session's command branch until
+  `session end --cleanup`: use `--private` for a file that must not be public. A signed-in session with public
+  results gets a download's description only; do not try to get the content out another way.
 - No credentials in jobs or commands, ever: they are readable by anyone who can read the repo. If a review needs a
   sign-in, the user stores it as a line `NAME=value` in the repository secret `BRIDGE_SECRETS` and you type it by name:
   `session do signin NAME`, or `session do type 4 secret:NAME` for one field (docs/signin.md). Never ask the user to paste a password into the chat.
@@ -173,5 +180,6 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/signin.md` - signing in by name from repository secrets; saved sign-ins
 - `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `docs/compare.md` - before/after comparison: what it reports, what it does not count, what it cannot do
+- `docs/files.md` - files in and out: downloads returned with the step, `download`, `save`, `upload`; what is never returned
 - `templates/` - brief and findings templates; `playbooks/` - shared expert knowledge
 - `examples/` - ready-to-edit batch jobs

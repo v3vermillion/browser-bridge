@@ -25,7 +25,7 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `tap N` / `tap "Donate"` | Touch tap (phones) at an element. Falls back to a click on desktop. |
 | `click N` / `click "text"` | Mouse click. |
 | `hover N` | Hover (menus, hover states). |
-| `type N some text [--submit]` | Fill a field (writes are blocked: nothing is actually sent). |
+| `type N some text [--submit]` | Fill a field (writes are blocked: nothing is actually sent, unless the session was started with `--allow-writes`). |
 | `press Enter` | Keyboard key. |
 | `human click N` / `hover N` / `type N text` / `drag N to M` / `scroll 1200` / `move N` | The same intent carried out at a person's pace on the machine: see "At a person's pace" below. |
 | `scroll [px\|top\|bottom\|N]` / `scroll to 1316` | `scroll 600` scrolls *by* 600px with the wheel; `scroll to 1316`, `scroll top`, `scroll bottom` jump to an exact position (instantly, even on smooth-scrolling sites); `scroll N` brings element N into view. |
@@ -43,6 +43,9 @@ local paths of the screenshots it downloaded. Open them with your image tool.
 | `device mobile\|desktop\|tablet\|...` | Switch device, same page. |
 | `goto URL` / `back` / `wait ms` | Navigation and timing. |
 | `print [paper=a4] [landscape=1] [background=1] [headers=0] [margins=none] [scale=80]` | The page as the browser's print engine lays it out (Chromium, Chrome, Edge): `print.pdf`, each page as `print/page-NN.jpg`, and the text per page. Defaults are the print dialog's. |
+| `download N` / `download "Export"` / `download URL` | Click and wait for a file to download, or fetch an address with the session's cookies. Any step that makes the browser download something returns the file with the step (`downloads/`). See [files.md](files.md). |
+| `save` | The file the window is showing instead of a page (a PDF in Edge's viewer). |
+| `upload [N \| "label"] FILE... [drop=1]` | Put files from your computer (or web addresses) into a file field, the chooser a button opens, or an area files are dropped on. The file stays in the browser unless the session was started with `--allow-writes`. See [files.md](files.md). |
 | `end` | Close the session. |
 
 Every result carries `conditions`: the browser and system versions, window size, scale, scrollbar width and contrast

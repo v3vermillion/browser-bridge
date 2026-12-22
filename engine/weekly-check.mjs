@@ -172,6 +172,84 @@ ITEMS.push({
     await show('before-after', path.join(dir, v.dir, 'after-marked.jpg'));
   },
 });
+// Files in and out (docs/files.md): the known cases on this machine, then a public page that offers a file to
+// download and a public page that takes a file (it is read inside the browser there and sent nowhere).
+ITEMS.push({
+  id: 'files', name: 'Files in and out: a page\'s downloads are returned, a file is put into a page', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-files.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`downloads and uploads on a test page with known files (${results.length} checks)`, results.length > 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    for (const m of out.matchAll(/^NOTE  (.+)$/gm)) note(m[1]);
+
+    // The page, what to click on the way (here: the newest release), and last the link that is a file.
+    const [downPage, ...downPath] = (process.env.CHECK_DOWNLOAD || 'https://www.iana.org/time-zones|a[href*="/time-zones/releases/"]|a[href*="tzdata"][href$=".tar.gz"]').split('|');
+    const downLink = downPath.pop();
+    const [upPage, upField, upSign] = (process.env.CHECK_UPLOAD || 'https://mozilla.github.io/pdf.js/web/viewer.html|#fileInput|sample.pdf').split('|');
+    const dir = path.join(OUT, 'files');
+    let s;
+    try { s = await startLocal({ url: downPage, outDir: dir, filesDir: path.join(dirHere, 'test-pages', 'files'), device: 'desktop', ...(here === 'windows' ? { os: 'windows' } : {}) }); }
+    catch (e) { check('the public page with a file to download opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r;
+      for (const sel of downPath) await run({ action: 'click', selector: sel, waitMs: 1500 });
+      r = await run({ action: 'download', selector: downLink, wait: 60 });
+      const d = (r.downloads || [])[0] || {};
+      const size = d.file ? await fs.stat(path.join(dir, String(seq).padStart(4, '0'), d.file)).then((st) => st.size, () => 0) : 0;
+      note(`Public download: ${downPage}: ${d.name || 'nothing'}${d.bytes ? ` (${d.bytes} bytes, ${d.type})` : ''}. Conditions: ${r.conditions?.line}`);
+      check('a file offered by a public page is downloaded and returned whole', r.ok && size > 1000 && size === d.bytes && /^[0-9a-f]{64}$/.test(d.sha256 || ''), r.error || JSON.stringify(r.downloads));
+      check('...and described by what its bytes are', !!d.type && !/^(empty file|binary data)$/.test(d.type), d.type);
+      r = await run({ action: 'goto', url: upPage });
+      r = await run({ action: 'upload', selector: upField, files: ['files/sample.pdf'] });
+      await run({ action: 'wait', ms: 2500 });
+      r = { ...await run({ action: 'observe' }), upload: r.upload, uploadError: r.error };
+      note(`Public upload: ${upPage}: ${r.upload ? `${r.upload.how}, into ${r.upload.into}` : r.uploadError}; the page is now titled "${r.title}"`);
+      check('a file is put into a public page, which then shows it', !!r.upload && r.upload.received?.[0]?.name === 'sample.pdf' && (r.title || '').includes(upSign), r.uploadError || `title: ${r.title}`);
+      await show('files', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+
+    // Signed in on a public practice site (its name and password are published on the page itself): what the site
+    // then gives is the account's, so public results describe it and only private results carry it.
+    const [inPage, inUser, inPass] = (process.env.CHECK_SIGNED || 'https://the-internet.herokuapp.com/login|tomsmith|SuperSecretPassword!').split('|');
+    for (const channel of ['git', 'relay']) {
+      const sdir = path.join(OUT, `files-signed-${channel}`);
+      try { s = await startLocal({ url: inPage, outDir: sdir, device: 'desktop', channel, ...(here === 'windows' ? { os: 'windows' } : {}), secrets: { values: { DEMO_USER: inUser, DEMO_PASS: inPass }, sites: { DEMO: [new URL(inPage).hostname] } } }); }
+      catch (e) { check('the public practice sign-in page opens', false, String(e.message || e).split('\n')[0]); return; }
+      seq = 0;
+      try {
+        let r = await run({ action: 'signin', name: 'DEMO' });
+        const signedIn = r.ok && r.signin?.passwordFieldStillShown === false;
+        // A file of the site's own that the signed-in page uses, whichever it is.
+        const file = await s.page().evaluate(() => [...document.querySelectorAll('link[rel=stylesheet][href], script[src], img[src]')].map((e) => e.href || e.src).find((u) => u.startsWith(location.origin + '/')));
+        r = await run({ action: 'download', url: file });
+        const d = (r.downloads || [])[0] || {};
+        const written = [];
+        const walk = async (dd) => { for (const e of await fs.readdir(dd, { withFileTypes: true })) { const p = path.join(dd, e.name); if (e.isDirectory()) await walk(p); else written.push(p); } };
+        await walk(sdir);
+        const kept = written.filter((f) => /[\\/]downloads[\\/]/.test(f));
+        if (channel === 'git') {
+          note(`Signed in at ${inPage}, public results: ${d.name} (${d.bytes} bytes, ${d.type}) was described and not published.`);
+          check('signed in with public results: a download is described, with its checksum, and not published', signedIn && r.ok && d.bytes > 0 && /^[0-9a-f]{64}$/.test(d.sha256 || '') && !d.file && /--private/.test(d.notReturned || '') && kept.length === 0, r.error || JSON.stringify(r.downloads || r.signin));
+        } else {
+          check('signed in with private results: the same download is returned', signedIn && r.ok && !!d.file && kept.length === 1 && (await fs.stat(kept[0])).size === d.bytes, r.error || JSON.stringify(r.downloads || r.signin));
+        }
+        const needles = [inUser, inPass].map((v) => Buffer.from(v));
+        const leaks = [];
+        for (const f of written) { const b = await fs.readFile(f); if (needles.some((n) => b.includes(n))) leaks.push(path.relative(sdir, f)); }
+        check(`...and neither the name nor the password is in any of the ${written.length} files written`, written.length > 2 && leaks.length === 0, leaks.join(', '));
+      } catch (e) {
+        check('the signed-in check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally { await s.close().catch(() => {}); }
+    }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

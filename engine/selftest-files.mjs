@@ -146,8 +146,9 @@ try {
 
   r = await run({ action: 'click', selector: '#newtab' });
   data = await returned(r);
-  await new Promise((ok) => setTimeout(ok, 500));
-  check('a download that opens in a new window is caught, and the empty window it leaves is closed', data && data.equals(zip) && s.page().context().pages().length === 1, `${JSON.stringify(r.downloads || r.error)}; windows open: ${s.page().context().pages().length}`);
+  for (const until = Date.now() + 5000; s.page().context().pages().length > 1 && Date.now() < until;) await new Promise((ok) => setTimeout(ok, 250));
+  const openNow = await Promise.all(s.page().context().pages().map(async (p) => `${p === s.page() ? 'the session\'s: ' : ''}"${p.url()}"${(await p.opener().catch(() => null)) ? ' (opened by a page)' : ''}`));
+  check('a download that opens in a new window is caught, and the empty window it leaves is closed', data && data.equals(zip) && openNow.length === 1, `${JSON.stringify(r.downloads || r.error)}; windows open: ${openNow.join(', ')}`);
 
   r = await run({ action: 'click', selector: '#later' });
   const none = !r.downloads;

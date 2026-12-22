@@ -134,10 +134,12 @@ export class Downloads {
     // A link that opens a new window only to download leaves a window behind that never showed anything: close
     // it, as the browser does for a person. (The download is reported on that window in some browsers and on the
     // one that opened it in others.)
-    const at = Date.now();
-    item.finished.then(async () => {
-      try { for (const p of page.context().pages()) if (this.blank.has(p) && at - this.blank.get(p) < 15000 && await p.opener()) await p.close(); } catch {}
-    });
+    const at = Date.now(), ctx = page.context();
+    const sweep = async () => {
+      try { for (const p of ctx.pages()) if (this.blank.has(p) && Math.abs(at - this.blank.get(p)) < 15000 && await p.opener()) { this.blank.delete(p); await p.close(); } } catch {}
+    };
+    // In a real window the new tab can arrive after a small file has already finished: look again for a moment.
+    item.finished.then(async () => { await sweep(); for (const ms of [400, 1200, 3000]) setTimeout(sweep, ms).unref?.(); });
     this.items.push(item);
   }
 

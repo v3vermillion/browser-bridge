@@ -1452,6 +1452,16 @@ def print_app(res):
             print(f"      - {n}")
 
 
+def print_gesture(res):
+    """A long press, pinch, pull, drag or back (docs/gestures.md): what happened, and what a phone would show."""
+    g = res.get("gesture")
+    if not g:
+        return
+    print(f"  {g.get('line')}")
+    for n in g.get("notes") or []:
+        print(f"    - {n}")
+
+
 def print_keyboard(res):
     """The on-screen keyboard at phone sizes (docs/keyboard.md): which one is up, what it covers, what to know."""
     k = res.get("keyboard")
@@ -1637,6 +1647,7 @@ def print_result(res, saved):
     print_files(res, saved)
     print_live(res)
     print_app(res)
+    print_gesture(res)
     print_keyboard(res)
     print_camera(res)
     print_between(res)
@@ -1750,6 +1761,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
+           # what a finger does beyond tap and swipe (docs/gestures.md); "back" says what it did
+           "longpress", "pinch", "pull", "drag", "edgeswipe",
            # a page opened as an installed web app (docs/installed.md)
            "app",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
@@ -1928,6 +1941,36 @@ def parse_action(tokens, args):
         if words:
             cmd["value"] = words[0].lower()
         rest = [t for t in rest if "=" in t]
+    elif a in GESTURES:
+        # What a finger does beyond tap and swipe, and what back does (docs/gestures.md):
+        #   longpress 5 | longpress "Some words" [hold=900]      pinch out|in|reset [TARGET] [factor=3]
+        #   pull                                                 drag 5 to 9 | drag 100,200 to 100,500 [hold=500]
+        #   back                                                 edgeswipe
+        words = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+
+        def place(tok, what):
+            m = re.fullmatch(r"(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)", tok)
+            if m:
+                return {"x": float(m.group(1)), "y": float(m.group(2))}
+            if not tok:
+                raise BridgeError(f"{a} needs {what}: an element number from observe, text in quotes, or x,y.")
+            return target(tok)
+        if a == "longpress":
+            cmd.update(place(" ".join(words), "what to press"))
+        elif a == "pinch":
+            if not words or words[0].lower() not in ("out", "in", "reset"):
+                raise BridgeError("pinch takes: out (fingers apart, to enlarge), in (fingers together), or reset; then, if wanted, where: pinch out 5")
+            cmd["direction"] = words[0].lower()
+            if len(words) > 1:
+                cmd.update(place(" ".join(words[1:]), "where"))
+        elif a == "drag":
+            if "to" not in words or words.index("to") in (0, len(words) - 1):
+                raise BridgeError('drag needs where the finger goes down and where it lifts: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500')
+            at = words.index("to")
+            cmd["from"], cmd["to"] = place(" ".join(words[:at]), "a start"), place(" ".join(words[at + 1:]), "an end")
+        elif words:
+            raise BridgeError(f"{a} takes no words.")
+        rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
     elif a == "keyboard":
         # keyboard: which on-screen keyboard is up. keyboard hide: the person closes it (docs/keyboard.md).
         words = [t for t in rest if "=" not in t]
@@ -2027,6 +2070,10 @@ def parse_action(tokens, args):
 
 
 UPLOAD_MAX_BYTES = 25 * 1024 * 1024
+
+
+# What a finger does beyond tap and swipe, and what back does (docs/gestures.md)
+GESTURES = ("longpress", "pinch", "pull", "drag", "edgeswipe")
 
 
 # Conditions that can be changed at any point of a session, and what each takes (docs/conditions-live.md).

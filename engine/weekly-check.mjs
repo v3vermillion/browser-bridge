@@ -531,6 +531,54 @@ ITEMS.push({
   },
 });
 ITEMS.push({
+  id: 'gestures', name: 'Long press, pinch, pull to refresh, drag, and what back does with something open', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-gestures.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`gestures on test pages (${results.length} checks)`, results.length >= 34 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page on an Android phone: hold a link, enlarge the page, pull it down, follow a link and go back.
+    const [url, link] = (process.env.CHECK_GESTURES || 'https://en.m.wikipedia.org/wiki/Barcode|#bodyContent p a[href^="/wiki/"]').split('|');
+    const dir = path.join(OUT, 'gestures');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'android' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${url}. Conditions: ${r.conditions?.line}`);
+      const first = s.page().url();
+      r = await run({ action: 'longpress', selector: link });
+      note(r.gesture?.line || r.error);
+      check('a long press on a link of a public page does not follow it, and the result says what the phone shows', r.ok && s.page().url() === first && r.gesture?.on === 'link' && /Chrome's menu for the link/.test(r.gesture.phoneShows), JSON.stringify(r.gesture || r.error));
+      r = await run({ action: 'pinch', direction: 'out', selector: link });
+      note(r.gesture?.line || r.error);
+      const scale = await s.page().evaluate(() => visualViewport.scale);
+      check('a pinch enlarges it, or the result says what forbids that; the stamp says when the page is enlarged', r.ok && (r.gesture.zoomed ? scale > 1.5 && /page enlarged to \d+% by a pinch/.test(r.conditions?.line || '') : scale === 1 && /does not zoom|took the two fingers/.test(r.gesture.line)), JSON.stringify([scale, r.gesture || r.error, r.conditions?.line]));
+      await show('gestures-pinch', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'pinch', direction: 'reset' });
+      check('pinch reset puts it back', r.ok && (await s.page().evaluate(() => visualViewport.scale)) === 1 && !/by a pinch/.test(r.conditions?.line || ''), JSON.stringify(r.gesture || r.error));
+      r = await run({ action: 'pull' });
+      note(r.gesture?.line || r.error);
+      check('a pull down from the top says what refreshes: the browser, the page, or nothing', r.ok && r.gesture?.atTop === true && typeof r.gesture.reloaded === 'boolean' && /the browser's own refresh: /.test(r.gesture.line), JSON.stringify(r.gesture || r.error));
+      r = await run({ action: 'tap', selector: link });
+      const second = s.page().url();
+      r = await run({ action: 'back' });
+      note(r.gesture?.line || r.error);
+      check('after following a link, back returns to the page before, said in words', r.ok && second !== first && s.page().url() === first && r.gesture?.did === 'went to the page before', JSON.stringify([first, second, s.page().url(), r.gesture || r.error]));
+      r = await run({ action: 'back' });
+      note(r.gesture?.line || r.error);
+      check('on the first page of the tab, back says that it leaves the site', r.ok && r.gesture?.did === 'left the site' && s.page().url() === first, JSON.stringify(r.gesture || r.error));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
+ITEMS.push({
   id: 'installed', name: 'A page opened as an installed web app: its own window, display-mode standalone, the service worker and its updates', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');

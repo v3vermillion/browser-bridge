@@ -132,6 +132,10 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-keyboard.mjs
+      - name: What a finger does beyond tap and swipe (long press, pinch, pull to refresh, drag) and what back does with a dialog or sheet open
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-gestures.mjs
       - name: A page opened as an installed web app (Chromium's own installer, display-mode standalone, a new version deployed, "Update now", close and reopen)
         if: matrix.browser == 'chromium'
         working-directory: engine

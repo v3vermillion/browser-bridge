@@ -141,6 +141,15 @@ try {
   check('a service worker that does not wait: the new version takes over at once, and the result says so', r.ok && r.app?.update?.found === true && r.app.update.waiting === false && /took over at once/.test(r.app.line), JSON.stringify(r.app?.update || r.error));
 } finally { await s.close(); }
 
+// Gestures in an installed app (gestures.mjs): an iPhone's has no pull-to-refresh, and back on its first page closes it.
+await openAt('gestures', '/');
+try {
+  let r = await run({ action: 'pull' });
+  check('a pull in an installed app on an iPhone: there is no pull-to-refresh, nothing reloads, and the result says what a person can do', r.ok && r.gesture?.reloaded === false && /an installed web app on an iPhone has no pull-to-refresh/.test(r.gesture.line) && r.gesture.notes.some((x) => /close the app and open it again/.test(x)), JSON.stringify(r.gesture || r.error));
+  r = await run({ action: 'back' });
+  check('back on the first page of an installed app: it says that the app closes', r.ok && r.gesture?.did === 'left the site' && /an installed app closes/.test(r.gesture.line), JSON.stringify(r.gesture || r.error));
+} finally { await s.close(); }
+
 await openAt('android', '/', { device: 'android' });
 try {
   const r = await run({ action: 'observe' });

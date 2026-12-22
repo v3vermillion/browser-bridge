@@ -1,0 +1,247 @@
+{
+  "seq": 27,
+  "action": "batch",
+  "ok": true,
+  "steps": 2,
+  "of": 2,
+  "results": [
+    {
+      "seq": "27.1",
+      "action": "human",
+      "ok": true,
+      "files": [
+        "print.pdf",
+        "print/page-01.jpg",
+        "print.txt",
+        "changed.jpg"
+      ],
+      "human": {
+        "did": "click",
+        "ms": 657,
+        "from": {
+          "x": 1239,
+          "y": 94
+        },
+        "to": {
+          "x": 806,
+          "y": 439
+        },
+        "distance": 554,
+        "heldMs": 76
+      },
+      "printRequested": "the page called window.print(); instead of opening the print dialog (which would stop the page), the printed pages were made and are attached",
+      "print": {
+        "by": "Microsoft Edge's own print engine (the one behind its print preview and \"Save as PDF\")",
+        "settings": {
+          "paper": "letter",
+          "orientation": "portrait",
+          "margins": "default",
+          "scale": 100,
+          "headersAndFooters": true,
+          "backgroundGraphics": false,
+          "pages": "all"
+        },
+        "bytes": 67839,
+        "pages": 1,
+        "sheet": "US Letter, portrait",
+        "shown": 1,
+        "text": [
+          "Strongsville Emergency Food Bank: Donation Finished December 22, 2026 at 12:45 AM · price list last updated November 1, 2026 Product Quantity Each Total Tuna 5 "
+        ],
+        "notes": [
+          "page images are drawn from the PDF with pdf.js; the PDF itself is exactly what the browser produced"
+        ]
+      },
+      "screen": {
+        "changed": "part",
+        "box": [
+          672,
+          384,
+          264,
+          104
+        ],
+        "of": [
+          1358,
+          636
+        ],
+        "since": "26.3",
+        "note": "changed.jpg is the part of the window that changed since step 26.3 (x, y, width, height in picture pixels: 672, 384, 264, 104); \"observe\" gives the whole window"
+      },
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 739,
+      "pageWidth": 1343,
+      "layoutViewport": [
+        1358,
+        636
+      ],
+      "clientWidth": 1343,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1358,
+        636
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "device": "laptop-hd",
+      "ms": 2026
+    },
+    {
+      "seq": "27.2",
+      "action": "wait",
+      "ok": true,
+      "files": [],
+      "screen": {
+        "changed": "nothing",
+        "since": "27.1",
+        "note": "the window looks the same as after step 27.1, so no picture is attached"
+      },
+      "url": "https://sfb-value.forgetraining.workers.dev/",
+      "title": "SEFB Donation Inventory",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 739,
+      "pageWidth": 1343,
+      "layoutViewport": [
+        1358,
+        636
+      ],
+      "clientWidth": 1343,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1358,
+        636
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "device": "laptop-hd",
+      "ms": 1546
+    }
+  ]
+}

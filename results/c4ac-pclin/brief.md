@@ -1,0 +1,4 @@
+# Brief: caringforacauseindy.org, PC audit (shortened: no exemplar captures)
+Context: small Central Indiana nonprofit; audiences: families in hardship seeking help, donors, volunteers/partners, the founder. Intent: premium, warm, trustworthy. Owner reviews on iPhone, so PC is the least-checked surface.
+Panel: UX lead; accessibility specialist; nonprofit development director; brand/visual designer; performance engineer.
+Criteria: (1) WCAG 2.2 AA contrast 1.4.3, focus visible 2.4.7, target size 2.5.8, reflow/zoom 1.4.10, names 4.1.2, errors 3.3.1. (2) Primary actions visible above the fold at 1920x1080@100 and @125, and 1366x768. (3) Wide screens use space well; line length readable. (4) Help and donation paths finish on a PC, including one with no mail app set up. (5) Dignified, accurate, consistent copy. (6) Images sharp at PC sizes. (7) LCP < 2.5 s, CLS < 0.1 (web.dev). (8) Links resolve; keyboard and contrast themes work.

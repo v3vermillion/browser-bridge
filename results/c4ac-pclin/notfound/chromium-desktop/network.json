@@ -1,0 +1,18 @@
+{
+  "failedRequests": [],
+  "httpErrors": [
+    {
+      "status": 404,
+      "url": "https://caringforacauseindy.org/this-page-does-not-exist"
+    }
+  ],
+  "blockedWrites": [
+    {
+      "method": "POST",
+      "url": "https://caringforacauseindy.org/cdn-cgi/rum?"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "errorsCausedByBlocking": 2
+}

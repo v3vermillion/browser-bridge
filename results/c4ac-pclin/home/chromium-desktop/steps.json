@@ -1,0 +1,276 @@
+[
+  {
+    "index": 0,
+    "action": "tabWalk",
+    "ok": true,
+    "focus": [
+      {
+        "tag": "a",
+        "name": "Skip to content",
+        "href": "#main",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "",
+        "href": "/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "About",
+        "href": "/#about",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Programs",
+        "href": "/#programs",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Get involved",
+        "href": "/#get-involved",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Contact",
+        "href": "/#contact",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Donate",
+        "href": "/donate/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Help me",
+        "href": "/apply/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Donate",
+        "href": "/donate/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Holiday Meals",
+        "href": "/#holiday-assistance",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Gifts",
+        "href": "/#holiday-assistance",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Diapers",
+        "href": "/#diaper-drive",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "School Supplies",
+        "href": "/#back-to-school",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Holiday Assistance Thanksgiving, Christmas, Easter",
+        "href": "#holiday-assistance",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Diaper Drive Diapers every month",
+        "href": "#diaper-drive",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Back-to-School Care Packages Hygiene and school supplies",
+        "href": "#back-to-school",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Free Haircuts & Styles Cuts, styles, face painting",
+        "href": "#haircuts",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Start an application",
+        "href": "/apply/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Call (317) 886-0724",
+        "href": "tel:+13178860724",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Email us",
+        "href": "mailto:caringforacause2015@gmail.com?subject=Application%20request",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Sponsor a family",
+        "href": "/#sponsor",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Partner on the Diaper Drive",
+        "href": "/#partner",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "summary",
+        "name": "See what we're collecting",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Offer your skills at a haircut event",
+        "href": "/#partner",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Play video: Free haircuts and styles outreach program",
+        "href": "https://www.youtube.com/watch?v=Z5USx1xFF58",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "button",
+        "name": "Sponsor a family",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Email us to sponsor",
+        "href": "mailto:caringforacause2015@gmail.com?subject=Sponsoring%20a%20family%20for%20the%20holidays",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Watch her story",
+        "href": "https://www.youtube.com/watch?v=7smWzJwY9kA",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "button",
+        "name": "Previous photos",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "button",
+        "name": "Next photos",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "ul",
+        "name": "",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Caring for a Cause Supportive Services, home",
+        "href": "/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Donate",
+        "href": "/donate/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Help me",
+        "href": "/apply/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "About",
+        "href": "/#about",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Programs",
+        "href": "/#programs",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Get involved",
+        "href": "/#get-involved",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "(317) 886-0724",
+        "href": "tel:+13178860724",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "caringforacause2015@gmail.com",
+        "href": "mailto:caringforacause2015@gmail.com",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Facebook (opens in a new tab)",
+        "href": "https://www.facebook.com/caringforacausesupportiveservices",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "body"
+      },
+      {
+        "tag": "a",
+        "name": "Skip to content",
+        "href": "#main",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "",
+        "href": "/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "About",
+        "href": "/#about",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Programs",
+        "href": "/#programs",
+        "focusIndicatorDetected": true
+      }
+    ]
+  }
+]

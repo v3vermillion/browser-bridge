@@ -1,0 +1,862 @@
+{
+  "label": "c4ac-pclin",
+  "createdAt": "2026-12-22T21:33:32.753Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "home",
+      "url": "https://caringforacauseindy.org/",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "home/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:33:32.938Z",
+      "httpStatus": 200,
+      "finalUrl": "https://caringforacauseindy.org/",
+      "loadSeconds": 3.4,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 9,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "lighthouse": {
+        "formFactor": "desktop",
+        "scores": {
+          "performance": 99,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 66
+        },
+        "metrics": {
+          "LCP": "0.9 s",
+          "CLS": "0",
+          "TBT": "0 ms",
+          "FCP": "0.6 s",
+          "SpeedIndex": "0.6 s"
+        },
+        "failingAudits": [
+          {
+            "id": "is-crawlable",
+            "title": "Page is blocked from indexing",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "network-dependency-tree-insight",
+            "title": "Network dependency tree",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "uses-long-cache-ttl",
+            "title": "Serve static assets with an efficient cache policy",
+            "score": 0.5,
+            "displayValue": "1 resource found"
+          },
+          {
+            "id": "uses-responsive-images",
+            "title": "Properly size images",
+            "score": 0.5,
+            "displayValue": "Est savings of 61 KiB"
+          },
+          {
+            "id": "legacy-javascript",
+            "title": "Avoid serving legacy JavaScript to modern browsers",
+            "score": 0.5,
+            "displayValue": "Est savings of 10 KiB"
+          },
+          {
+            "id": "dom-size",
+            "title": "Avoid an excessive DOM size",
+            "score": 0.5,
+            "displayValue": "962 elements"
+          },
+          {
+            "id": "cache-insight",
+            "title": "Use efficient cache lifetimes",
+            "score": 0.5,
+            "displayValue": "Est savings of 4 KiB"
+          },
+          {
+            "id": "image-delivery-insight",
+            "title": "Improve image delivery",
+            "score": 0.5,
+            "displayValue": "Est savings of 33 KiB"
+          }
+        ]
+      },
+      "finishedAt": "2026-12-22T21:34:12.883Z",
+      "files": [
+        {
+          "path": "home/chromium-desktop/full.jpg",
+          "bytes": 2846034
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-01.jpg",
+          "bytes": 244981
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-02.jpg",
+          "bytes": 274859
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-03.jpg",
+          "bytes": 344716
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-04.jpg",
+          "bytes": 421737
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-05.jpg",
+          "bytes": 317775
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-06.jpg",
+          "bytes": 303621
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-07.jpg",
+          "bytes": 260955
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-08.jpg",
+          "bytes": 478716
+        },
+        {
+          "path": "home/chromium-desktop/tiles/tile-09.jpg",
+          "bytes": 177524
+        },
+        {
+          "path": "home/chromium-desktop/meta.json",
+          "bytes": 4007
+        },
+        {
+          "path": "home/chromium-desktop/text.md",
+          "bytes": 3186
+        },
+        {
+          "path": "home/chromium-desktop/page.html",
+          "bytes": 408315
+        },
+        {
+          "path": "home/chromium-desktop/links.json",
+          "bytes": 13113
+        },
+        {
+          "path": "home/chromium-desktop/images.json",
+          "bytes": 13386
+        },
+        {
+          "path": "home/chromium-desktop/styles.json",
+          "bytes": 4596
+        },
+        {
+          "path": "home/chromium-desktop/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "home/chromium-desktop/a11y.json",
+          "bytes": 441
+        },
+        {
+          "path": "home/chromium-desktop/aria.yaml",
+          "bytes": 10126
+        },
+        {
+          "path": "home/chromium-desktop/steps.json",
+          "bytes": 6687
+        },
+        {
+          "path": "home/chromium-desktop/lighthouse.json",
+          "bytes": 1541
+        },
+        {
+          "path": "home/chromium-desktop/network.json",
+          "bytes": 242
+        },
+        {
+          "path": "home/chromium-desktop/health.json",
+          "bytes": 1775
+        },
+        {
+          "path": "home/chromium-desktop/summary.md",
+          "bytes": 2325
+        }
+      ]
+    },
+    {
+      "target": "donate",
+      "url": "https://caringforacauseindy.org/donate/",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "donate/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:12.887Z",
+      "httpStatus": 200,
+      "finalUrl": "https://caringforacauseindy.org/donate/",
+      "loadSeconds": 2.2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 2,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "lighthouse": {
+        "formFactor": "desktop",
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 63
+        },
+        "metrics": {
+          "LCP": "0.7 s",
+          "CLS": "0",
+          "TBT": "0 ms",
+          "FCP": "0.6 s",
+          "SpeedIndex": "0.6 s"
+        },
+        "failingAudits": [
+          {
+            "id": "is-crawlable",
+            "title": "Page is blocked from indexing",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "network-dependency-tree-insight",
+            "title": "Network dependency tree",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "uses-long-cache-ttl",
+            "title": "Serve static assets with an efficient cache policy",
+            "score": 0.5,
+            "displayValue": "1 resource found"
+          },
+          {
+            "id": "legacy-javascript",
+            "title": "Avoid serving legacy JavaScript to modern browsers",
+            "score": 0.5,
+            "displayValue": "Est savings of 10 KiB"
+          },
+          {
+            "id": "cache-insight",
+            "title": "Use efficient cache lifetimes",
+            "score": 0.5,
+            "displayValue": "Est savings of 4 KiB"
+          }
+        ]
+      },
+      "finishedAt": "2026-12-22T21:34:32.893Z",
+      "files": [
+        {
+          "path": "donate/chromium-desktop/full.jpg",
+          "bytes": 529769
+        },
+        {
+          "path": "donate/chromium-desktop/tiles/tile-01.jpg",
+          "bytes": 323071
+        },
+        {
+          "path": "donate/chromium-desktop/tiles/tile-02.jpg",
+          "bytes": 205227
+        },
+        {
+          "path": "donate/chromium-desktop/meta.json",
+          "bytes": 2858
+        },
+        {
+          "path": "donate/chromium-desktop/text.md",
+          "bytes": 1196
+        },
+        {
+          "path": "donate/chromium-desktop/page.html",
+          "bytes": 248917
+        },
+        {
+          "path": "donate/chromium-desktop/links.json",
+          "bytes": 8886
+        },
+        {
+          "path": "donate/chromium-desktop/images.json",
+          "bytes": 39
+        },
+        {
+          "path": "donate/chromium-desktop/styles.json",
+          "bytes": 3365
+        },
+        {
+          "path": "donate/chromium-desktop/forms.json",
+          "bytes": 2668
+        },
+        {
+          "path": "donate/chromium-desktop/a11y.json",
+          "bytes": 440
+        },
+        {
+          "path": "donate/chromium-desktop/aria.yaml",
+          "bytes": 3663
+        },
+        {
+          "path": "donate/chromium-desktop/steps.json",
+          "bytes": 3899
+        },
+        {
+          "path": "donate/chromium-desktop/lighthouse.json",
+          "bytes": 1086
+        },
+        {
+          "path": "donate/chromium-desktop/network.json",
+          "bytes": 242
+        },
+        {
+          "path": "donate/chromium-desktop/health.json",
+          "bytes": 1786
+        },
+        {
+          "path": "donate/chromium-desktop/summary.md",
+          "bytes": 2267
+        }
+      ]
+    },
+    {
+      "target": "apply",
+      "url": "https://caringforacauseindy.org/apply/",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "apply/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:32.894Z",
+      "httpStatus": 200,
+      "finalUrl": "https://caringforacauseindy.org/apply/",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 3,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "lighthouse": {
+        "formFactor": "desktop",
+        "scores": {
+          "performance": 99,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 66
+        },
+        "metrics": {
+          "LCP": "0.8 s",
+          "CLS": "0",
+          "TBT": "0 ms",
+          "FCP": "0.6 s",
+          "SpeedIndex": "0.6 s"
+        },
+        "failingAudits": [
+          {
+            "id": "lcp-lazy-loaded",
+            "title": "Largest Contentful Paint image was lazily loaded",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "is-crawlable",
+            "title": "Page is blocked from indexing",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "lcp-discovery-insight",
+            "title": "LCP request discovery",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "network-dependency-tree-insight",
+            "title": "Network dependency tree",
+            "score": 0,
+            "displayValue": null
+          },
+          {
+            "id": "uses-long-cache-ttl",
+            "title": "Serve static assets with an efficient cache policy",
+            "score": 0.5,
+            "displayValue": "1 resource found"
+          },
+          {
+            "id": "legacy-javascript",
+            "title": "Avoid serving legacy JavaScript to modern browsers",
+            "score": 0.5,
+            "displayValue": "Est savings of 10 KiB"
+          },
+          {
+            "id": "cache-insight",
+            "title": "Use efficient cache lifetimes",
+            "score": 0.5,
+            "displayValue": "Est savings of 4 KiB"
+          }
+        ]
+      },
+      "finishedAt": "2026-12-22T21:34:52.846Z",
+      "files": [
+        {
+          "path": "apply/chromium-desktop/full.jpg",
+          "bytes": 612990
+        },
+        {
+          "path": "apply/chromium-desktop/tiles/tile-01.jpg",
+          "bytes": 303616
+        },
+        {
+          "path": "apply/chromium-desktop/tiles/tile-02.jpg",
+          "bytes": 196543
+        },
+        {
+          "path": "apply/chromium-desktop/tiles/tile-03.jpg",
+          "bytes": 113868
+        },
+        {
+          "path": "apply/chromium-desktop/meta.json",
+          "bytes": 2891
+        },
+        {
+          "path": "apply/chromium-desktop/text.md",
+          "bytes": 1061
+        },
+        {
+          "path": "apply/chromium-desktop/page.html",
+          "bytes": 265142
+        },
+        {
+          "path": "apply/chromium-desktop/links.json",
+          "bytes": 7871
+        },
+        {
+          "path": "apply/chromium-desktop/images.json",
+          "bytes": 499
+        },
+        {
+          "path": "apply/chromium-desktop/styles.json",
+          "bytes": 3734
+        },
+        {
+          "path": "apply/chromium-desktop/forms.json",
+          "bytes": 15081
+        },
+        {
+          "path": "apply/chromium-desktop/a11y.json",
+          "bytes": 440
+        },
+        {
+          "path": "apply/chromium-desktop/aria.yaml",
+          "bytes": 3400
+        },
+        {
+          "path": "apply/chromium-desktop/steps.json",
+          "bytes": 3563
+        },
+        {
+          "path": "apply/chromium-desktop/lighthouse.json",
+          "bytes": 1376
+        },
+        {
+          "path": "apply/chromium-desktop/network.json",
+          "bytes": 242
+        },
+        {
+          "path": "apply/chromium-desktop/health.json",
+          "bytes": 1784
+        },
+        {
+          "path": "apply/chromium-desktop/summary.md",
+          "bytes": 2278
+        }
+      ]
+    },
+    {
+      "target": "notfound",
+      "url": "https://caringforacauseindy.org/this-page-does-not-exist",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "notfound/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:52.849Z",
+      "httpStatus": 404,
+      "finalUrl": "https://caringforacauseindy.org/this-page-does-not-exist",
+      "loadSeconds": 2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 2,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "lighthouse": {
+        "error": "Command failed: npx --yes lighthouse@12 https://caringforacauseindy.org/this-page-does-not-exist --output=json --output-path=/home/runner/work/browser-bridge/browser-bridge/out/notfound/chromium-desktop/lighthouse-full.json --quiet --chrome-flags=--headless=new --no-sandbox --only-categories=performance,accessibility,best-practices,seo --preset=desktop"
+      },
+      "finishedAt": "2026-12-22T21:35:02.380Z",
+      "files": [
+        {
+          "path": "notfound/chromium-desktop/full.jpg",
+          "bytes": 309423
+        },
+        {
+          "path": "notfound/chromium-desktop/tiles/tile-01.jpg",
+          "bytes": 239098
+        },
+        {
+          "path": "notfound/chromium-desktop/tiles/tile-02.jpg",
+          "bytes": 70922
+        },
+        {
+          "path": "notfound/chromium-desktop/meta.json",
+          "bytes": 2585
+        },
+        {
+          "path": "notfound/chromium-desktop/text.md",
+          "bytes": 552
+        },
+        {
+          "path": "notfound/chromium-desktop/page.html",
+          "bytes": 212529
+        },
+        {
+          "path": "notfound/chromium-desktop/links.json",
+          "bytes": 7110
+        },
+        {
+          "path": "notfound/chromium-desktop/images.json",
+          "bytes": 39
+        },
+        {
+          "path": "notfound/chromium-desktop/styles.json",
+          "bytes": 3019
+        },
+        {
+          "path": "notfound/chromium-desktop/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "notfound/chromium-desktop/a11y.json",
+          "bytes": 440
+        },
+        {
+          "path": "notfound/chromium-desktop/aria.yaml",
+          "bytes": 2011
+        },
+        {
+          "path": "notfound/chromium-desktop/lighthouse.json",
+          "bytes": 371
+        },
+        {
+          "path": "notfound/chromium-desktop/network.json",
+          "bytes": 350
+        },
+        {
+          "path": "notfound/chromium-desktop/health.json",
+          "bytes": 1998
+        },
+        {
+          "path": "notfound/chromium-desktop/summary.md",
+          "bytes": 2440
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "deep",
+    "targets": [
+      {
+        "url": "https://caringforacauseindy.org/",
+        "name": "home",
+        "steps": [
+          {
+            "action": "tabWalk",
+            "count": 45,
+            "screenshots": false
+          }
+        ]
+      },
+      {
+        "url": "https://caringforacauseindy.org/donate/",
+        "name": "donate",
+        "steps": [
+          {
+            "action": "tabWalk",
+            "count": 25,
+            "screenshots": false
+          }
+        ]
+      },
+      {
+        "url": "https://caringforacauseindy.org/apply/",
+        "name": "apply",
+        "steps": [
+          {
+            "action": "tabWalk",
+            "count": 25,
+            "screenshots": false
+          }
+        ]
+      },
+      {
+        "url": "https://caringforacauseindy.org/this-page-does-not-exist",
+        "name": "notfound"
+      }
+    ],
+    "browsers": [
+      "chromium"
+    ],
+    "devices": [
+      {
+        "name": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    ],
+    "capture": {
+      "screenshot": "full",
+      "tiles": true,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 2,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "meta": true,
+      "html": true,
+      "links": true,
+      "checkLinks": true,
+      "images": true,
+      "styles": true,
+      "forms": true,
+      "a11y": true,
+      "health": true,
+      "aria": true,
+      "lighthouse": true
+    },
+    "steps": [],
+    "notes": null,
+    "brief": "(saved as brief.md)"
+  },
+  "finishedAt": "2026-12-22T21:35:02.405Z"
+}

@@ -1,0 +1,51 @@
+{
+  "url": "https://caringforacauseindy.org/this-page-does-not-exist",
+  "conditions": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git",
+  "since": "the page was opened",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "httpErrors": [
+    {
+      "status": 404,
+      "method": "GET",
+      "url": "https://caringforacauseindy.org/this-page-does-not-exist",
+      "type": "document"
+    }
+  ],
+  "counts": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 0,
+    "httpErrors": 1
+  },
+  "notCounted": {
+    "causedByBlocking": 2,
+    "saidTwice": 1
+  },
+  "load": {
+    "address": "https://caringforacauseindy.org/this-page-does-not-exist",
+    "how": "navigate",
+    "firstByteMs": 74,
+    "domReadyMs": 136,
+    "loadMs": 148,
+    "firstPaintMs": 220,
+    "largestPaintMs": 220,
+    "requests": 8,
+    "transferredBytes": 153573,
+    "status": 404,
+    "note": "times are this browser's own record of the load, on the machine that ran it (a GitHub machine in a data centre, on a fast connection, with an empty cache): they compare one version of a page with another, and are not what a person on a phone connection waits"
+  },
+  "accessibility": {
+    "rulesBroken": 0,
+    "elements": 0,
+    "byImpact": {},
+    "rules": [],
+    "needsReview": 1,
+    "rulesPassed": 38,
+    "scanner": "axe-core 4.13.0",
+    "note": "Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.",
+    "scanned": "the page as it loaded, before any step"
+  },
+  "line": "1 HTTP error (2 caused by the tool stopping a request that sends data, not counted); loaded in 148 ms (first byte 74 ms, first paint 220 ms, largest paint 220 ms, 8 requests, 150 KB); accessibility: no rule broken that a scan can find (1 to check by hand)"
+}

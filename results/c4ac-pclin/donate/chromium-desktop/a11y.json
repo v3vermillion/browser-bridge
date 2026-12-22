@@ -1,0 +1,14 @@
+{
+  "scanner": "axe-core 4.13.0",
+  "rules": "WCAG 2.0, 2.1 and 2.2 levels A and AA, and best practices",
+  "note": "Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.",
+  "violations": [],
+  "incompleteNeedsReview": [
+    {
+      "id": "color-contrast",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "count": 45
+    }
+  ],
+  "passesCount": 41
+}

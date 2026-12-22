@@ -1,0 +1,156 @@
+[
+  {
+    "index": 0,
+    "action": "tabWalk",
+    "ok": true,
+    "focus": [
+      {
+        "tag": "a",
+        "name": "Skip to content",
+        "href": "#main",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "",
+        "href": "/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "About",
+        "href": "/#about",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Programs",
+        "href": "/#programs",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Get involved",
+        "href": "/#get-involved",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Contact",
+        "href": "/#contact",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Donate",
+        "href": "/donate/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "input",
+        "name": "once",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "input",
+        "name": "50",
+        "href": null,
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "input",
+        "name": "otherAmount",
+        "href": null,
+        "focusIndicatorDetected": false
+      },
+      {
+        "tag": "a",
+        "name": "Donate $50 by email",
+        "href": "mailto:caringforacause2015@gmail.com?subject=Donation%3A%20%2450&body=Hello%2C%0D%0A%0D%0AI'd%20like%20to%20make%20a%20one-time%20gift%20of%20%2450%20to%20Caring%20for%20a%20Cause.%20What's%20the%20best%20way%20to%20send%20it%3F%0D%0A%0D%0AThank%20you%2C%0D%0A",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Holiday Meals Food boxes for local families.",
+        "href": "/#holiday-assistance",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Gifts Toys and clothes from a child's wish list.",
+        "href": "/#holiday-assistance",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Diapers A reliable supply, every month.",
+        "href": "/#diaper-drive",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "School Supplies Care packages for the new school year.",
+        "href": "/#back-to-school",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Caring for a Cause Supportive Services, home",
+        "href": "/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Donate",
+        "href": "/donate/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Help me",
+        "href": "/apply/",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "About",
+        "href": "/#about",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Programs",
+        "href": "/#programs",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Get involved",
+        "href": "/#get-involved",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "(317) 886-0724",
+        "href": "tel:+13178860724",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "caringforacause2015@gmail.com",
+        "href": "mailto:caringforacause2015@gmail.com",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "a",
+        "name": "Facebook (opens in a new tab)",
+        "href": "https://www.facebook.com/caringforacausesupportiveservices",
+        "focusIndicatorDetected": true
+      },
+      {
+        "tag": "body"
+      }
+    ]
+  }
+]

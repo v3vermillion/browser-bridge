@@ -1,0 +1,22 @@
+{
+  "id": "s1222003959-9203",
+  "state": "starting",
+  "channel": "git",
+  "config": {
+    "device": "laptop-hd",
+    "browser": "edge",
+    "detail": 2,
+    "idleMinutes": 10,
+    "maxMinutes": 30,
+    "hide": [],
+    "blockWrites": true,
+    "prescroll": true,
+    "url": "https://sfb-value.forgetraining.workers.dev/",
+    "changes": true,
+    "os": "windows"
+  },
+  "startedAt": "2026-12-22T00:40:24.930Z",
+  "endsAt": "2026-12-22T01:10:24.930Z",
+  "lastSeq": -1,
+  "updatedAt": "2026-12-22T00:40:25.783Z"
+}

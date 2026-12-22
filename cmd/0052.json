@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "goto", "url": "https://sfb-value.forgetraining.workers.dev/"}, {"action": "wait", "ms": 800}, {"action": "observe"}]}

@@ -112,6 +112,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-layout.mjs
+      - name: Nothing missed between steps (toasts, spinners, texts shown only in between, layout jumps; no picture once a secret is in use)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-between.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -167,6 +172,9 @@ jobs:
       - name: Layout check, in real Edge
         working-directory: engine
         run: node selftest-layout.mjs
+      - name: Nothing missed between steps, in real Edge
+        working-directory: engine
+        run: node selftest-between.mjs
 
   client:
     runs-on: ubuntu-24.04

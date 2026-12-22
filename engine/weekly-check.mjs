@@ -336,6 +336,49 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'between', name: 'Nothing missed between steps: what came and went, with a picture of each', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-between.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`toasts, spinners, texts shown only in between and layout jumps on test pages where they are known in advance (${results.length} checks)`, results.length >= 18 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public practice page that shows "Loading..." for about 5 s after a tap, then "Hello World!".
+    const [waits, start, loading, done] = (process.env.CHECK_BETWEEN || 'https://the-internet.herokuapp.com/dynamic_loading/2|Start|Loading|Hello World!').split('|');
+    const dir = path.join(OUT, 'between');
+    let s;
+    try { s = await startLocal({ url: waits, outDir: dir, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    const has = (r, kind) => (r.between?.events || []).find((e) => e.kind === kind && e.text.includes(loading));
+    try {
+      await run({ action: 'observe' });
+      // One step that ends when the awaited words are there: the loading sign came and went inside it.
+      let r = await run({ action: 'tap', text: start, until: done, within: 20 });
+      const inside = has(r, 'came-and-went');
+      note(`${waits}: tap "${start}" until "${done}": ${r.between?.line || 'nothing reported'}. Conditions: ${r.conditions?.line}`);
+      for (const e of r.between?.events || []) note(`  ${e.words}`);
+      check('a loading sign on a public page that came and went within one step is reported, with how long it was there', r.ok && !!inside && inside.shownMs > 1500 && inside.shownMs < 15000, r.error || r.betweenError || JSON.stringify(r.between));
+      const pic = inside?.picture ? await fs.readFile(path.join(dir, String(seq).padStart(4, '0'), inside.picture)).catch(() => null) : null;
+      check('...with a picture of it, taken while it was there', !!pic && pic.length > 2000, inside?.noPicture || 'no picture');
+      if (inside?.picture) await show('between', path.join(dir, String(seq).padStart(4, '0'), inside.picture));
+      // Two steps: the loading sign is in the first picture and goes by itself before the second.
+      await run({ action: 'goto', url: waits });
+      await run({ action: 'tap', text: start });
+      await new Promise((ok) => setTimeout(ok, 7000));
+      r = await run({ action: 'observe' });
+      const went = has(r, 'went');
+      for (const e of r.between?.events || []) note(`  ${e.words}`);
+      check('...and when it is in one picture and has gone by itself before the next, that is reported too', r.ok && !!went && went.byItself === true && went.shownMs > 1500, r.error || r.betweenError || JSON.stringify(r.between));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

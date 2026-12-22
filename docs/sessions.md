@@ -15,7 +15,9 @@ python3 bridge.py session end --cleanup
 ```
 
 Each result prints the action outcome, page state, any layout issue (e.g. horizontal overflow), and the
-local paths of the screenshots it downloaded. Open them with your image tool.
+local paths of the screenshots it downloaded. Open them with your image tool. When something came and went
+that the picture does not show (a toast, a spinner, a text shown only in between, a layout jump), the result
+says so in a `between:` line with a picture of it; see [between.md](between.md).
 
 ## Actions
 

@@ -948,6 +948,20 @@ class FilesInAndOut(unittest.TestCase):
 
 
 class LayoutTourZoomUntil(unittest.TestCase):
+
+    def test_quoted_names_inside_a_step_written_as_one_string(self):
+        ns = argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+        build = lambda *t: bridge.build_command(list(t), ns)
+        # The quotes mark where the name begins and ends; they are not part of it.
+        self.assertEqual(build('tap "Add to basket"'), {"action": "tap", "text": "Add to basket"})
+        self.assertEqual(build('tap "Start" until "Hello World!" within=20'),
+                         {"action": "tap", "until": "Hello World!", "within": 20, "text": "Start"})
+        self.assertEqual(build('tap "Start"', 'wait 500', 'observe')["actions"][0], {"action": "tap", "text": "Start"})
+        self.assertEqual(build('watch tap "Open menu"')["after"], {"action": "tap", "text": "Open menu"})
+        # Text to type keeps its quotes; so do quotes inside a word, and a quote that never closes.
+        self.assertEqual(build('type 3 He said "yes"')["value"], 'He said "yes"')
+        self.assertEqual(build('click selector=a[href="x"]')["selector"], 'a[href="x"]')
+        self.assertEqual(build('tap "unclosed')["text"], '"unclosed')
     """The layout check's output, tour, zoom by place and until (docs/layout.md): what is sent and what is printed."""
 
     def test_zoom_by_place_and_by_element(self):
@@ -1005,6 +1019,38 @@ class LayoutTourZoomUntil(unittest.TestCase):
             bridge.print_layout({"layoutError": "page closed", "until": {"text": "Saving", "met": True, "afterMs": 300, "waitedFor": "the words to go"}})
         self.assertIn("layout could not be checked: page closed", out.getvalue())
         self.assertIn('until: "Saving" gone after 0.3 s', out.getvalue())
+
+
+
+class BetweenSteps(unittest.TestCase):
+    """Nothing missed between steps (docs/between.md): what is printed."""
+
+    def test_a_result_prints_the_line_each_event_and_the_notes(self):
+        import contextlib
+        import io
+        res = {"between": {"line": "1 thing came and went, the layout jumped once", "since": 4,
+                           "events": [{"words": 'came and went: "Added. Undo" (message, div.toast) at 16,597, 361x46 px, on the screen for 2.2 s, 1.2 s after step 4; picture: between/01.jpg'},
+                                      {"words": "the layout jumped without being touched (shift score 0.07), during this step"}],
+                           "notes": ["layout jumps are not measured in this browser (it does not report them)"]}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between(res)
+        text = out.getvalue()
+        for part in ("between: 1 thing came and went, the layout jumped once", '- came and went: "Added. Undo"', "picture: between/01.jpg",
+                     "- the layout jumped without being touched", "note: layout jumps are not measured"):
+            self.assertIn(part, text)
+
+    def test_nothing_is_printed_when_nothing_happened(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between({"ok": True})
+        self.assertEqual(out.getvalue(), "")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between({"betweenError": "page closed"})
+        self.assertIn("between steps could not be read: page closed", out.getvalue())
 
 
 class PageHealth(unittest.TestCase):

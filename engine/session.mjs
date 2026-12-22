@@ -44,6 +44,7 @@ import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
+import { Between } from './between.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -128,6 +129,25 @@ function startHealth() {
   health = new Health({ isBlocked: (url) => blocked.some((b) => b.url === String(url).slice(0, 300)) });
   healthSeen = { reports: 0, reported: 0, origin: null, address: null, scan: null, scanStep: null, scanError: null };
 }
+// Nothing missed between steps (between.mjs): what came and went before a step's picture, or between two steps.
+// On unless the session was started with "between": false. No picture is taken between steps once a secret or a
+// saved sign-in is in use: what happened is then told in words only (and those go through scrub() like all results).
+let between = null;
+function startBetween() {
+  between = cfg.between === false ? null : new Between({
+    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css' })),
+  });
+}
+async function reportBetween(c, dir, res) {
+  const found = await between.report(page, c.seq, {
+    write: async (name, buf) => { await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true }); await fs.writeFile(path.join(dir, name), buf); },
+  });
+  if (!found) return;
+  const { files, ...rest } = found;
+  res.between = rest;
+  res.files.push(...files);
+}
+
 function watchFiles(ctx) {
   if (health) health.watch(ctx);
   downloads.watch(ctx);
@@ -208,6 +228,7 @@ async function openWindows(url, change = {}) {
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
+  if (between) await between.watch(context);
   await blockWrites();
   await restoreSignin();
   // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
@@ -373,6 +394,7 @@ async function openContext(deviceName, url) {
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
   watchFiles(context);
+  if (between) await between.watch(context);
   await blockWrites();
   await restoreSignin();
   page = await context.newPage();
@@ -1672,6 +1694,7 @@ async function withhold(dir, res, hits) {
   await drop(dir);
   res.files = res.files.filter((f) => !pics.test(f));
   if (res.frameFiles) res.frameFiles = [];
+  for (const e of res.between?.events || []) if (e.picture) { delete e.picture; e.words = e.words.replace(/; picture: \S+$/, '; its picture was not published'); }
   lastScreen = null; delete res.screen;   // the next picture is a whole one: nobody received this one to compare with
   res.withheld = `Pictures of this step were not published: the page shows ${[...new Set(hits.map((h) => `secret ${h.name} in ${h.where}`))].join(', ')} as readable text. Text results have it replaced by [secret NAME].`;
 }
@@ -1809,6 +1832,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
     if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
+    if (between) { between.stepStarts(); between.pause(['watch', 'livescroll', 'frames', 'tour', 'fullpage', 'print'].includes(c.action) || (c.action === 'human' && c.clip)); }
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
     switch (c.action) {
@@ -2097,6 +2121,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
     }
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
+    if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
     await measure();
     Object.assign(res, await page.evaluate(pageState));
     const vp = await viewport();
@@ -2428,6 +2453,7 @@ async function main() {
     readSentFile = channel.readSent;
     await prepareConfig(channel.readSent);
     if (cfg.health) startHealth();
+    startBetween();
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
@@ -2562,6 +2588,8 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   health = null; healthSeen = null; lastLayout = null;
   if (overrides.layout === undefined) delete cfg.layout;
   if (cfg.health) startHealth();
+  if (overrides.between === undefined) delete cfg.between;
+  startBetween();
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);

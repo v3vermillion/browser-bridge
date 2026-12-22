@@ -111,7 +111,7 @@ const canary = { path: 'private-page-' + crypto.randomBytes(5).toString('hex'), 
 const site = http.createServer((req, res) => {
   if (req.url === '/export') { res.writeHead(200, { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="export.csv"' }); return res.end(`id,value\n1,${canary.download}\n`); }
   res.writeHead(200, { 'content-type': 'text/html' });
-  res.end(`<!doctype html><title>${canary.title}</title><body style="font:16px sans-serif"><h1>${canary.text}</h1><p>Requested ${req.url}</p><label>Note <input id="note" name="note"></label> <button onclick="document.querySelector('h1').textContent='clicked'">Go</button> <a id="export" href="/export">Export</a> <input type="file" id="cv" onchange="this.files[0].text().then((t) => { document.querySelector('#got').textContent = this.files[0].name + ': ' + t; })"><p id="got"></p><div style="height:3000px"></div></body>`);
+  res.end(`<!doctype html><title>${canary.title}</title><body style="font:16px sans-serif"><h1>${canary.text}</h1><p>Requested ${req.url}</p><label>Note <input id="note" name="note"></label> <button onclick="document.querySelector('h1').textContent='clicked'">Go</button><div style="height:3000px"></div><a id="export" href="/export">Export</a> <input type="file" id="cv" onchange="this.files[0].text().then((t) => { document.querySelector('#got').textContent = this.files[0].name + ': ' + t; })"><p id="got"></p></body>`);
 });
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const pageUrl = `http://127.0.0.1:${site.address().port}/${canary.path}`;

@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
 import { assertAddress, refusal } from './addresses.mjs';
-import { Downloads, putFiles, readUploads, sizeInWords, LIMITS as FILE_LIMITS } from './files.mjs';
+import { Downloads, putFiles, readUploads, sizeInWords, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -447,9 +447,9 @@ async function runSteps(page, steps, cap, dir, files, io = {}) {
         case 'download': {
           if (!io.downloads) throw new Error('Downloads are not caught in this kind of run.');
           const had = io.downloads.count, seconds = Math.min(Math.max(Number(s.wait) || FILE_LIMITS.startSeconds, 1), 300);
+          const from = page.url();
           await loc(s).click({ timeout: to });
-          for (const until = Date.now() + seconds * 1000; io.downloads.count === had && Date.now() < until;) await sleep(150);
-          if (io.downloads.count === had) throw new Error(`Nothing started downloading within ${seconds} s of clicking this.`);
+          await awaitDownload({ page, context: page.context(), downloads: io.downloads, had, seconds, from });
           break;
         }
         case 'upload': {

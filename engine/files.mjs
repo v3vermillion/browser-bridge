@@ -11,6 +11,7 @@
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import path from 'node:path';
 
 const MB = 1024 * 1024;
@@ -317,4 +318,42 @@ export async function putFiles({ page, loc, chooser, files, drop = false, asked,
   if (files.length > 1 && !fc.isMultiple()) throw new Error(`The file chooser takes one file, and ${files.length} were given.`);
   await fc.setFiles(files, { timeout: 15000 });
   return finish(fc.element(), 'the file chooser that the target opened');
+}
+
+// "download <address>" and "save": the file is fetched with the browser's cookies, without opening it in the window.
+export async function fetchFile({ context, downloads, url, seconds = LIMITS.startSeconds, how = 'fetched with the browser\'s cookies, without opening it in the window (a second request when the window already shows it)' }) {
+  const r = await context.request.get(url, { timeout: seconds * 1000, maxRedirects: 10, failOnStatusCode: false });
+  try {
+    if (!r.ok()) throw new Error(`The file could not be fetched: HTTP ${r.status()}.`);
+    const h = r.headers();
+    if (Number(h['content-length']) > 8 * LIMITS.download) throw new Error(`The file is ${sizeInWords(Number(h['content-length']))}: too large to fetch this way.`);
+    const cd = h['content-disposition'] || '';
+    let name = (cd.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/) || [])[1];
+    try { name = name ? decodeURIComponent(name.trim()) : null; } catch { name = null; }
+    name ||= (cd.match(/filename\s*=\s*"([^"]*)"/) || cd.match(/filename\s*=\s*([^;]+)/) || [])[1];
+    if (!name) { const last = new URL(r.url()).pathname.split('/').pop() || ''; try { name = decodeURIComponent(last); } catch { name = last; } }
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-file-'));
+    const file = path.join(tmp, safeName(name || 'download'));
+    await fs.writeFile(file, await r.body());
+    downloads.add({ name: path.basename(file), from: r.url(), file, how });
+  } finally { await r.dispose().catch(() => {}); }
+}
+
+// After a click that should download: waits for a download to start. Some browsers show a file in the window where
+// others download it (a PDF in Edge and Chrome; a text or data file in WebKit, even when the site says
+// "attachment"). Then no download ever starts, and the file the window came to show is fetched instead.
+export async function awaitDownload({ page, context, downloads, had, seconds, from = page.url() }) {
+  let shownSince = 0;
+  for (const until = Date.now() + seconds * 1000; downloads.count === had && Date.now() < until;) {
+    await new Promise((r) => setTimeout(r, 150));
+    const now = page.url();
+    const type = now !== from && /^https?:/i.test(now) ? await page.evaluate(() => (document.readyState === 'loading' ? '' : document.contentType)).catch(() => '') : '';
+    if (!type || /^(text\/html|application\/xhtml\+xml)$/i.test(type)) { shownSince = 0; continue; }
+    shownSince ||= Date.now();
+    if (Date.now() - shownSince < 1200) continue;   // a download that is only just starting still counts as one
+    if (downloads.count !== had) return;
+    await fetchFile({ context, downloads, url: now, seconds, how: `this browser showed the file in the window instead of downloading it (${type}), and the window is still on it; the file was fetched with the browser's cookies, in a second request` });
+    return;
+  }
+  if (downloads.count === had) throw new Error(`Nothing started downloading within ${seconds} s of clicking this. If the browser shows the file in the window instead (Edge shows PDFs in its own viewer), "save" returns it.`);
 }

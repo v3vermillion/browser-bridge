@@ -42,7 +42,7 @@ import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
-import { Downloads, putFiles, readUploads, safeName, sizeInWords, LIMITS as FILE_LIMITS } from './files.mjs';
+import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
@@ -1692,29 +1692,14 @@ async function doDownload(c, res) {
       const type = await page.evaluate(() => document.contentType).catch(() => '');
       if (/^(text\/html|application\/xhtml\+xml)$/i.test(type)) throw new Error('"save" is for a file the browser shows by itself (a PDF, a picture, a text or data file). This is a web page: use fullpage, print or text for it.');
     }
-    const r = await context.request.get(url, { timeout: seconds * 1000, maxRedirects: 10, failOnStatusCode: false });
-    try {
-      if (!r.ok()) throw new Error(`The file could not be fetched: HTTP ${r.status()}.`);
-      const h = r.headers();
-      if (Number(h['content-length']) > 8 * FILE_LIMITS.download) throw new Error(`The file is ${sizeInWords(Number(h['content-length']))}: too large to fetch this way.`);
-      const cd = h['content-disposition'] || '';
-      let name = (cd.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/) || [])[1];
-      try { name = name ? decodeURIComponent(name.trim()) : null; } catch { name = null; }
-      name ||= (cd.match(/filename\s*=\s*"([^"]*)"/) || cd.match(/filename\s*=\s*([^;]+)/) || [])[1];
-      if (!name) { const last = new URL(r.url()).pathname.split('/').pop() || ''; try { name = decodeURIComponent(last); } catch { name = last; } }
-      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-file-'));
-      const file = path.join(tmp, safeName(name || 'download'));
-      await fs.writeFile(file, await r.body());
-      downloads.add({ name: path.basename(file), from: r.url(), file, how: 'fetched with the browser\'s cookies, without opening it in the window (a second request when the window already shows it)' });
-    } finally { await r.dispose().catch(() => {}); }
+    await fetchFile({ context, downloads, url, seconds });
     return;
   }
-  const had = downloads.count;
+  const had = downloads.count, from = page.url();
   const loc = locatorFor(c);
   if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
   else { const p = await pointFor(c); if (!p) throw new Error('download needs something to click (ref, selector or text) or a web address.'); await mouse.click(p.x, p.y); }
-  for (const until = Date.now() + seconds * 1000; downloads.count === had && Date.now() < until;) await sleep(150);
-  if (downloads.count === had) throw new Error(`Nothing started downloading within ${seconds} s of clicking this. If the browser shows the file in the window instead (Edge shows PDFs in its own viewer), "save" returns it.`);
+  await awaitDownload({ page, context, downloads, had, seconds, from });
 }
 
 // Whatever was downloaded since the last step is returned with this one, under downloads/. A signed-in session

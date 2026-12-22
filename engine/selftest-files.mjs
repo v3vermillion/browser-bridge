@@ -170,6 +170,8 @@ try {
   check('a file over the size limit is described (size, kind, checksum) and not returned, with the reason', r.downloads && r.downloads[0].bytes === big.length && r.downloads[0].sha256 === sha(big) && /returned up to 25\.0 MB/.test(r.downloads[0].notReturned || '') && !r.downloads[0].file && !(await walk(dirOf(r))).some((f) => /big/.test(f)), JSON.stringify(r.downloads || r.error));
 
   r = await run({ action: 'click', selector: '#odd' });
+  // WebKit shows this one in the window (it does not take the header for an attachment): "save" then returns it.
+  if (!r.downloads && r.shows) { r = await run({ action: 'save' }); await run({ action: 'goto', url: `${base}/index.html` }); }
   const listed = (await walk(dirOf(r))).map((f) => path.relative(dirOf(r), f).replace(/\\/g, '/'));
   check('an awkward file name cannot put a file anywhere but the step\'s downloads folder', r.downloads && r.downloads[0].file && /^downloads\/[^/\\]+\.txt$/.test(r.downloads[0].file) && listed.includes(r.downloads[0].file) && listed.every((f) => !f.split('/').includes('..')) && listed.filter((f) => f.startsWith('downloads/')).length === 1, `${JSON.stringify(r.downloads)} ${listed.join(', ')}`);
 
@@ -203,6 +205,11 @@ try {
     data = await returned(r);
     check('..."save" returns the PDF the window shows, byte for byte', r.ok && data && data.equals(pdf) && r.downloads[0].name === 'sample.pdf', JSON.stringify(r.downloads || r.error));
   }
+  await run({ action: 'goto', url: `${base}/` });
+  // "download" on that link returns the file whichever of the two this browser does.
+  r = await run({ action: 'download', selector: '#pdf' });
+  data = await returned(r);
+  check('"download" on a link the browser may show in the window returns the file either way, and says how', r.ok && data && data.equals(pdf) && (!/sample\.pdf$/.test(s.page().url()) || /showed the file in the window/.test(r.downloads[0].how || '')), JSON.stringify(r.downloads || r.error));
   await run({ action: 'goto', url: `${base}/` });
 
   // ---- in
@@ -264,6 +271,7 @@ for (const channel of ['git', 'relay']) {
     } else {
       const data = await returned(r);
       check('signed in, private session: the download is returned', r.ok && data && data.toString().includes(EXPORT_MARK), JSON.stringify(r.downloads || r.error));
+      if (!/\/account$/.test(s.page().url())) await run({ action: 'goto', url: `${base}/account` });   // where the browser showed the export in the window
       r = await run({ action: 'download', selector: '#leaky' });
       const l = (r.downloads || [])[0] || {};
       const now = (await Promise.all((await walk(out)).map((f) => read(f)))).map((b) => b.toString('latin1')).join('\n');

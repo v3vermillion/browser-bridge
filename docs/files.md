@@ -155,9 +155,10 @@ Said in the result where it applies:
 - **A shown file is fetched a second time.** `save`, and `download` when the browser shows the file, ask the
   site again. A link that works once, or an export that is different every time, gives the second answer.
 - **Edge's Downloads panel.** In real Edge a download opens Edge's own panel over the top right of the
-  window, and it stays open. It names the file by a temporary name, because the tool saves it and not Edge.
-  The page's own pictures do not show it; a picture of the whole screen does, until `keys Escape` closes it.
-  The result says so.
+  window. It names the file by a temporary name, because the tool saves it and not Edge. The page's own
+  pictures do not show it; a picture of the whole screen does. For a person it closes at the next click in
+  the page; the tool's clicks do not go through Windows, so the tool closes it at the next step that acts on
+  the page. The result says so.
 - **Two downloads at once.** Browsers ask a person before a page may download several files in a row. The
   ones the browser lets through are returned.
 - **No virus scan and no opening.** A file is returned as it is. Its type is told from its first bytes;

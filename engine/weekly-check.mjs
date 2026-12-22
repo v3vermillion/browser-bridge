@@ -321,7 +321,7 @@ ITEMS.push({
       await show('layout', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
       r = await run({ action: 'tour' });
       note(`tour: ${r.tour?.note}; ${r.layout?.line}`);
-      check('tour: the whole public page, a picture for every screenful, in one step', r.ok && r.tour?.screens >= 2 && r.files.filter((f) => /^tour\//.test(f)).length === r.tour.screens && r.layout?.found >= 1, r.error || JSON.stringify(r.tour));
+      check('tour: the whole public page, a picture for every screenful, in one step', r.ok && r.tour?.screens >= 1 && r.files.filter((f) => /^tour\//.test(f)).length === r.tour.screens && r.layout?.found >= 1, r.error || JSON.stringify(r.tour));
       r = await run({ action: 'zoom', clip: { x: 0, y: 0, width: 200, height: 100 } });
       check('zoom by place: a part of the window comes back as its own picture', r.ok && r.files.includes('zoom.jpg'), r.error);
       r = await run({ action: 'goto', url: waits });

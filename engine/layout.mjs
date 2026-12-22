@@ -14,7 +14,7 @@
 // It looks at what is on the screen now (not the whole page), in one pass in the page, and is shared by live
 // sessions and batch runs in every mode. It measures and reports; it does not change the page.
 
-export const LIMITS = { listed: 6, elements: 6000, text: 48 };
+export const LIMITS = { listed: 6, listedWholePage: 8, elements: 6000, text: 48 };
 export const DEFAULTS = { touchTarget: 44, pointerTarget: 24, minText: 12 };
 
 // Runs in the page.
@@ -49,12 +49,14 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
   };
   const own = (n) => n.tagName.toLowerCase() + (n.id ? `#${n.id}` : '') + (typeof n.className === 'string' && n.className.trim() ? `.${n.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '');
   const tag = (n) => { const host = n.getRootNode && n.getRootNode().host; return (host ? `${own(host)} >> ` : '') + own(n); };
-  const label = (n) => short(n.getAttribute('aria-label') || (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' ? n.value || n.placeholder : '') || n.innerText || n.getAttribute('alt') || n.getAttribute('title') || '');
+  const label = (n) => short(n.getAttribute('aria-label') || (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' ? n.value || n.placeholder : '') || n.innerText || n.getAttribute('alt') || n.getAttribute('title') || (n.querySelector && n.querySelector('img[alt]') ? `picture: ${n.querySelector('img[alt]').alt}` : '') || '');
   const box = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   const entry = (n, r, more) => {
     const e = { element: tag(n), text: label(n), box: box(r), ...more };
     const ref = within(n, '[data-bridge-ref]');
     if (ref) e.ref = Number(ref.getAttribute('data-bridge-ref'));
+    // A bar that stays in place while the page scrolls is on every screen; it is one thing, not one per screen.
+    for (let a = n; a && a !== root; a = up(a)) { const pos = style(a).position; if (pos === 'fixed' || pos === 'sticky') { e.pinned = true; break; } }
     return e;
   };
   const onScreen = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < Math.max(vw, innerWidth);
@@ -305,10 +307,10 @@ export function inWords(e) {
 // The check on one page, as a result carries it.
 //   covered: [{ name: 'the on-screen keyboard', box: [x, y, w, h] }] in the page's own pixels, from the mode
 //   knows:   what this mode can say about the notch, the home bar and the keyboard (a sentence), when it has none
-export async function checkLayout(page, { touch = false, covered = [], knows = null, minTarget, minText = DEFAULTS.minText } = {}) {
+export async function checkLayout(page, { touch = false, covered = [], knows = null, minTarget, minText = DEFAULTS.minText, listed = LIMITS.listed } = {}) {
   const target = minTarget || (touch ? DEFAULTS.touchTarget : DEFAULTS.pointerTarget);
   const t0 = Date.now();
-  const r = await page.evaluate(layoutInPage, { touch, minTarget: target, minText, covered, listed: LIMITS.listed, maxElements: LIMITS.elements, textLength: LIMITS.text });
+  const r = await page.evaluate(layoutInPage, { touch, minTarget: target, minText, covered, listed, maxElements: LIMITS.elements, textLength: LIMITS.text });
   const said = sayCounts(r.counts, target, minText, r.issues);
   const total = Object.values(r.counts).reduce((a, b) => a + b, 0);
   const out = {
@@ -325,7 +327,7 @@ export async function checkLayout(page, { touch = false, covered = [], knows = n
   if (!covered.length) notes.push(knows || 'nothing is checked against a notch, home bar or on-screen keyboard: this mode draws none');
   if (r.notMeasured.frames) notes.push(`${r.notMeasured.frames} embedded frame${r.notMeasured.frames === 1 ? '' : 's'} (a page inside the page) ${r.notMeasured.frames === 1 ? 'was' : 'were'} not looked into`);
   if (r.tooMany) notes.push(`the page has more than ${LIMITS.elements} elements; the first ${LIMITS.elements} were looked at`);
-  for (const [k, n] of Object.entries(r.counts)) if (n > LIMITS.listed) notes.push(`${n - LIMITS.listed} more of "${NAMES[k][1].replace('NN', k === 'tap-target' ? target : minText)}" are not listed`);
+  for (const [k, n] of Object.entries(r.counts)) if (n > listed) notes.push(`${n - listed} more of "${NAMES[k][1].replace('NN', k === 'tap-target' ? target : minText)}" are not listed`);
   if (notes.length) out.notes = notes;
   return out;
 }
@@ -339,33 +341,43 @@ export const sameFindings = (a, b) => !!a && !!b && JSON.stringify(a.issues.map(
 export async function checkLayoutWholePage(page, opts = {}, { screens = 12, each = null, settleMs = 0 } = {}) {
   const start = await page.evaluate(() => ({ y: scrollY, h: innerHeight, total: document.documentElement.scrollHeight }));
   const steps = Math.min(Math.max(Math.ceil(start.total / Math.max(start.h, 1)), 1), screens);
-  const seen = new Map(), counts = {}, notes = new Set();
-  let first = null, ms = 0;
+  const PER_SCREEN = 150;
+  const seen = new Map(), notes = new Set();
+  let first = null, ms = 0, done = 0, atLeast = false;
   for (let i = 0; i < steps; i++) {
     const y = await page.evaluate((to) => { scrollTo({ top: to, behavior: 'instant' }); return scrollY; }, i * start.h);
     if (i && y < i * start.h - start.h + 1) break;   // the page ended sooner than its height said
-    if (settleMs) await new Promise((done) => setTimeout(done, settleMs));
+    if (settleMs) await new Promise((ok) => setTimeout(ok, settleMs));
     if (each) await each(i, y, steps);
-    const r = await checkLayout(page, opts);
-    first = first || r; ms += r.ms;
+    const r = await checkLayout(page, { ...opts, listed: PER_SCREEN });
+    first = first || r; ms += r.ms; done++;
+    if (Object.values(r.counts).some((n) => n > PER_SCREEN)) atLeast = true;
     for (const e of r.issues) {
-      const key = `${e.kind}|${e.element}|${e.text}`;
+      // The same thing seen again on the next screen (the last screen overlaps the one before; a pinned bar is on all).
+      const key = e.pinned || e.kind === 'shrunk' ? `${e.kind}|${e.element}|${e.text}|${e.box[0]}|pinned` : `${e.kind}|${e.element}|${e.text}|${e.box[0]}|${e.box[1] + y}`;
       if (seen.has(key)) continue;
       const placed = { ...e, box: [e.box[0], e.box[1] + y, e.box[2], e.box[3]], screen: i + 1 };
-      seen.set(key, { ...placed, words: inWords(placed).replace(/\(at (\d+),(\d+),/, '(at $1,$2 from the top of the page,') });
+      seen.set(key, { ...placed, words: inWords(placed).replace(/\(at (\d+),(\d+),/, e.pinned ? '(stays in place while scrolling; at $1,$2,' : '(at $1,$2 from the top of the page,') });
     }
-    for (const n of r.notes || []) if (!/more of "/.test(n)) notes.add(n.replace(/^contrast of \d+ texts?/, 'contrast of some text').replace(/^\d+ links? inside sentences (is|are)/, 'links inside sentences are'));
+    for (const n of r.notes || []) if (!/more of "/.test(n)) notes.add(n.replace(/^contrast of \d+ texts?/, 'contrast of some text').replace(/^\d+ links? inside sentences (is|are)/, 'links inside sentences are').replace(/^\d+ embedded frames? \(a page inside the page\) (was|were)/, 'embedded frames (a page inside the page) were'));
   }
   await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), start.y);
-  const issues = [...seen.values()];
-  for (const e of issues) counts[e.kind] = (counts[e.kind] || 0) + 1;
   const target = opts.minTarget || (opts.touch ? DEFAULTS.touchTarget : DEFAULTS.pointerTarget), minText = opts.minText || DEFAULTS.minText;
+  const byKind = {}, counts = {}, issues = [];
+  for (const e of seen.values()) (byKind[e.kind] = byKind[e.kind] || []).push(e);
+  const worst = { 'low-contrast': (e) => e.ratio, 'small-text': (e) => e.shown ?? e.size, 'tap-target': (e) => Math.min(...(e.shown || e.size)) };
+  for (const [kind, list] of Object.entries(byKind)) {
+    counts[kind] = list.length;
+    if (worst[kind]) list.sort((a, b) => worst[kind](a) - worst[kind](b) || a.box[1] - b.box[1]);
+    issues.push(...list.slice(0, LIMITS.listedWholePage));
+    if (list.length > LIMITS.listedWholePage) notes.add(`${list.length - LIMITS.listedWholePage} more of "${NAMES[kind][1].replace('NN', kind === 'tap-target' ? target : minText)}" are not listed (the worst are)`);
+  }
   const said = sayCounts(counts, target, minText, issues);
-  if (steps * start.h < start.total - 2) notes.add(`the first ${steps} screens of the page were looked at, not what is below them`);
-  notes.add(`at most ${LIMITS.listed} of each kind are listed for each screen`);
+  if (done * start.h < start.total - 2) notes.add(`the first ${done} screens of the page were looked at, not what is below them`);
+  if (atLeast) notes.add('one screen held more than 150 of a kind; the numbers are then "at least"');
   return {
-    line: issues.length ? said.join(', ') : first.line.replace('on this screen', `on ${steps === 1 ? 'the page' : `the page's ${steps} screens`}`),
-    found: issues.length, counts, issues, screens: steps, pageHeight: start.total, screenHeight: start.h, allOfIt: steps * start.h >= start.total - 2,
+    line: seen.size ? said.join(', ') : first.line.replace('on this screen', `on ${done === 1 ? 'the page' : `the page's ${done} screens`}`),
+    found: seen.size, counts, issues, screens: done, pageHeight: start.total, screenHeight: start.h, allOfIt: done * start.h >= start.total - 2,
     checked: first.checked.replace(/^what is on the screen now \(([^)]+)\), not the rest of the page/, `the page, one screen ($1) after another`), ms, notes: [...notes],
   };
 }

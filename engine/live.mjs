@@ -20,7 +20,7 @@
 //
 // They stay until changed back, across page loads and a change of device, and plug into the shared stamp
 // (conditions.mjs setCondition), so every mode says them the same way.
-import { setCondition, setting, EMULATED } from './conditions.mjs';
+import { setCondition, setting, EMULATED, APPROXIMATE } from './conditions.mjs';
 
 // Down and up in bytes a second, delay in ms. 3g and 4g are Lighthouse's mobile figures; slow is Chrome's "Slow 3G".
 export const NETWORKS = {
@@ -28,7 +28,36 @@ export const NETWORKS = {
   '3g': { latency: 300, downloadThroughput: 0.7e6 / 8, uploadThroughput: 0.35e6 / 8, words: '3G: 0.7 Mbit/s down, 0.35 up, 0.3 s delay' },
   '4g': { latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 0.75e6 / 8, words: '4G: 1.6 Mbit/s down, 0.75 up, 0.15 s delay' },
 };
-export const KINDS = ['network', 'orientation', 'colors', 'motion', 'cpu'];
+export const KINDS = ['network', 'orientation', 'colors', 'motion', 'cpu', 'textsize'];
+
+// Runs in every document: the text, and only the text, is enlarged, as by the text-size setting of a phone's
+// browser. The newest setting wins (each change adds this script again with a higher number).
+const textSizeInPage = ({ v, pct }) => {
+  if (window.__bridgeTextSize && window.__bridgeTextSize.v >= v) return;
+  window.__bridgeTextSize = { v, pct };
+  const put = () => {
+    let st = document.getElementById('__bridge_textsize');
+    if (window.__bridgeTextSize.pct === 100) { if (st) st.remove(); return; }
+    if (!st) { st = document.createElement('style'); st.id = '__bridge_textsize'; (document.head || document.documentElement).appendChild(st); }
+    st.textContent = `html{-webkit-text-size-adjust:${window.__bridgeTextSize.pct}% !important;text-size-adjust:${window.__bridgeTextSize.pct}% !important}`;
+  };
+  if (document.documentElement) put();
+  else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
+};
+// Runs in the page: how many pieces of text keep their size (they set text-size-adjust themselves).
+const fixedTextInPage = () => {
+  let n = 0;
+  const w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let t = w.nextNode(); t; t = w.nextNode()) {
+    const el = t.parentElement;
+    if (!el || seen.has(el) || !t.textContent.trim()) continue;
+    seen.add(el);
+    const a = getComputedStyle(el).textSizeAdjust || getComputedStyle(el).webkitTextSizeAdjust;
+    if (a && a !== 'auto' && a !== `${window.__bridgeTextSize ? window.__bridgeTextSize.pct : 100}%`) n++;
+  }
+  return n;
+};
 
 // Runs in a document: the page is told that it is hidden (or visible again), as when the app goes to the
 // background. Only what the page is told changes: its timers and requests run on.
@@ -72,6 +101,7 @@ export class Live {
     setCondition('orientation', s.orientation ? setting(s.orientation, EMULATED) : null);
     setCondition('motion', s.motion ? setting(s.motion, EMULATED) : null);
     setCondition('cpu', s.cpu ? setting(`${s.cpu}x slower`, EMULATED) : null);
+    setCondition('textsize', s.textsize ? setting(s.textsize, APPROXIMATE) : null);
     // Colours are already in every stamp, as measured in the page.
   }
 
@@ -169,6 +199,17 @@ export class Live {
       this.state.cpu = rate === 1 ? undefined : rate;
       await e.cdp.send('Emulation.setCPUThrottlingRate', { rate });
       said = rate === 1 ? 'the processor is at full speed' : `the processor is ${rate} times slower: scripts, layout and drawing take that much longer`;
+    } else if (kind === 'textsize') {
+      const v = String(value ?? '').toLowerCase().trim();
+      const pct = v === 'normal' ? 100 : v === 'larger' ? 130 : v === 'largest' ? 200 : Number(v.replace(/%$/, ''));
+      if (!(pct >= 50 && pct <= 300)) throw new Error('textsize takes a percentage from 50 to 300 (an iPhone\'s Safari offers 50 to 300), or larger (130), largest (200), normal.');
+      if (!e.touch || !e.cdp || e.windows) throw new Error('textsize enlarges only the text, as the text-size setting of a phone\'s browser does. That works here on a phone or tablet device in Chromium. On other devices the whole page is enlarged instead: zoom (Windows: browserzoom).');
+      this.state.textsize = pct === 100 ? undefined : pct;
+      await this.textSize();
+      await new Promise((ok) => setTimeout(ok, 150));
+      const fixed = pct === 100 ? 0 : await e.page.evaluate(fixedTextInPage).catch(() => 0);
+      said = pct === 100 ? 'text is at its normal size again'
+        : `text is ${pct < 100 ? 'reduced' : 'enlarged'} to ${pct}%, and only the text: boxes, pictures and the window keep their size, as with the text-size setting ("aA") of Safari on an iPhone${fixed ? `. ${fixed} piece${fixed === 1 ? '' : 's'} of text on this page keep${fixed === 1 ? 's' : ''} its size (the page sets text-size-adjust there)` : ''}. Chrome on Android enlarges the whole page instead, which is kinder to layouts`;
     } else throw new Error(`"${kind}" is not a condition that can be changed here. Known: ${KINDS.join(', ')}.`);
     this.stamp();
     return said;
@@ -188,6 +229,13 @@ export class Live {
     for (const p of e.context.pages()) await p.emulateMedia({ ...(s.colors ? { colorScheme: s.colors } : {}), reducedMotion: s.motion === 'reduced' ? 'reduce' : 'no-preference' }   /* not null: that hands the choice to the machine's own setting, which is "reduce" for WebKit on Linux */).catch(() => {});
   }
 
+  // The text size reaches every document of this browser context, now and after each page load.
+  async textSize() {
+    const e = this.env(), arg = { v: (this.textVersion = (this.textVersion || 0) + 1), pct: this.state.textsize || 100 };
+    await e.context.addInitScript(textSizeInPage, arg);
+    for (const p of e.context.pages()) for (const f of p.frames()) await f.evaluate(textSizeInPage, arg).catch(() => {});
+  }
+
   async turn(v) {
     const e = this.env(), now = e.page.viewportSize();
     if (!now) throw new Error('This window has no size that can be turned.');
@@ -204,6 +252,7 @@ export class Live {
     if (s.network) await this.network(s.network).catch(() => {});
     if (s.colors || s.motion) await this.media();
     if (s.cpu && e.cdp) await e.cdp.send('Emulation.setCPUThrottlingRate', { rate: s.cpu }).catch(() => {});
+    if (s.textsize) { if (e.touch && e.cdp && !e.windows) await this.textSize().catch(() => {}); else s.textsize = undefined; }
     // A new page is not in the background, and a new browser has its normal storage.
     this.hiddenSince = null; setCondition('background', null);
     if (s.orientation) {

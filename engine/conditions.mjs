@@ -58,6 +58,7 @@ const TEXT = {
   camera: (s) => `camera ${s.value}${mark(s)}`,
   location: (s) => `location ${s.value}${mark(s)}`,
   notifications: (s) => `notifications ${s.value}${mark(s)}`,
+  textsize: (s) => `text size ${s.value}%${mark(s)}`,
   background: (s) => `${s.value}${mark(s)}`,
   pinch: (s) => `page enlarged to ${s.value}% by a pinch${mark(s)}`,
   keyboard: (s) => `on-screen keyboard: ${s.value}`,

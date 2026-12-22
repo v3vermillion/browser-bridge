@@ -18,15 +18,14 @@
   },
   "startedAt": "2026-12-22T00:40:24.930Z",
   "endsAt": "2026-12-22T01:10:24.930Z",
-  "lastSeq": 51,
-  "updatedAt": "2026-12-22T00:50:11.497Z",
+  "lastSeq": 52,
+  "updatedAt": "2026-12-22T00:50:24.379Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
     "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
     "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
   ],
-  "url": "https://ntp.msn.com/edge/ntp?locale=en-US&title=New%20tab&dsp=1&sp=Bing&feed_dis=peek&en_widget_reg=false&PC=U531",
   "conditions": {
     "mode": "windows",
     "os": {

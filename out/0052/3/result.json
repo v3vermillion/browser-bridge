@@ -1,0 +1,11 @@
+{
+  "seq": "52.3",
+  "action": "observe",
+  "ok": false,
+  "files": [],
+  "error": "page.evaluate: Target page, context or browser has been closed",
+  "stateError": "page.screenshot: Target page, context or browser has been closed",
+  "blockedWrites": 7,
+  "device": "laptop-hd",
+  "ms": 2
+}

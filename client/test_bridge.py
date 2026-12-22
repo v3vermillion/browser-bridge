@@ -1053,6 +1053,63 @@ class BetweenSteps(unittest.TestCase):
         self.assertIn("between steps could not be read: page closed", out.getvalue())
 
 
+
+class CameraWords(unittest.TestCase):
+    """The camera stand-in (docs/camera.md): what `camera ...` sends, and what a result prints."""
+
+    def test_what_it_shows_and_how_it_is_held(self):
+        self.assertEqual(build("camera", "barcode", "4006381333931", "tilted", "blurred=2"),
+                         {"action": "camera", "barcode": "4006381333931", "look": {"tilted": True, "blurred": 2.0}})
+        self.assertEqual(build("camera", "barcode", "4006381333931", "96385074")["barcode"], ["4006381333931", "96385074"])
+        self.assertEqual(build("camera", "plain"), {"action": "camera", "look": {}})
+        self.assertEqual(build("camera", "https://example.org/code.png", "far"),
+                         {"action": "camera", "files": ["https://example.org/code.png"], "look": {"far": True}})
+        self.assertEqual(build("camera"), {"action": "camera"})
+
+    def test_the_answer_to_the_browsers_question(self):
+        for answer in ("allow", "deny", "ask", "none", "busy"):
+            self.assertEqual(build("camera", answer), {"action": "camera", "answer": answer})
+        self.assertEqual(build("camera", "allow", "until", "Scanned", "within=5"),
+                         {"action": "camera", "answer": "allow", "until": "Scanned", "within": 5})
+
+    def test_what_is_neither_is_refused_in_words(self):
+        for words in (("camera", "no-such-file.png"), ("camera", "barcode"), ("camera", "barcode", "4006381333931", "https://example.org/a.png"),
+                      ("camera", "blurred=lots")):
+            with self.assertRaises(bridge.BridgeError):
+                build(*words)
+
+    def test_a_file_on_this_side_is_sent_under_a_name_not_a_path(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "code.png")
+            with open(f, "wb") as fh:
+                fh.write(b"\x89PNG....")
+            cmd = build("camera", f, "dim")
+            send = bridge.take_uploads(cmd, 7)
+            self.assertEqual(cmd["files"], ["up/7/code.png"])
+            self.assertEqual(list(send), ["up/7/code.png"])
+            self.assertNotIn(d, json.dumps(cmd))
+
+    def test_a_result_prints_what_changed_and_what_the_page_did(self):
+        import contextlib
+        import io
+        res = {"cameraSaid": ["the camera shows a made EAN-13 barcode 4006381333931, tilted"],
+               "camera": {"line": "the page is allowed the camera; it shows a made EAN-13 barcode 4006381333931, tilted; the page is filming (480x640)",
+                          "did": ["the page asked for the back camera", "it got Back Camera, 480x640 at 30 frames a second"],
+                          "notes": ["the page is waiting for an answer to the camera question"]}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_camera(res)
+        text = out.getvalue()
+        for part in ("the camera shows a made EAN-13 barcode 4006381333931, tilted", "camera: the page is allowed the camera", "- the page asked for the back camera",
+                     "- it got Back Camera", "note: the page is waiting"):
+            self.assertIn(part, text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_camera({"ok": True})
+        self.assertEqual(out.getvalue(), "")
+
+
 class PageHealth(unittest.TestCase):
     """--health and the health command (docs/health.md): what is sent, and what a step's result prints."""
 

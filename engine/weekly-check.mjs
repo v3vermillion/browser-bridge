@@ -379,6 +379,49 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'camera', name: 'A camera for pages that ask for one: a made barcode read by a public scanner page; a page denied the camera', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-camera.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`the stand-in camera on a test page that reads what it films (${results.length} checks)`, results.length >= 36 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public scanner page (the demonstration page of an open-source barcode library): it must read the code that
+    // was made here, through its own request for a camera.
+    const [scanner, start, code] = (process.env.CHECK_CAMERA || 'https://zxing-js.github.io/library/examples/barcode-camera/|Start|4006381333931').split('|');
+    const dir = path.join(OUT, 'camera');
+    let s;
+    try { s = await startLocal({ url: scanner, outDir: dir, camera: { barcode: code }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    catch (e) { check('the public scanner page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${scanner}. Conditions: ${r.conditions?.line}`);
+      r = await run({ action: 'tap', text: start, until: code, within: 20 });
+      note(`tap "${start}" until "${code}": ${r.until?.met ? `read after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error}`);
+      note(`camera: ${r.camera?.line}`);
+      for (const d of r.camera?.did || []) note(`  ${d}`);
+      check('a public scanner page reads the barcode that the camera shows', r.ok && r.until?.met === true && !r.until.alreadyThere && r.camera?.filming?.length >= 1, r.error || JSON.stringify({ u: r.until, cam: r.camera }));
+      await show('camera', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      // The same page, denied the camera: it must be refused, and the result must say so.
+      await run({ action: 'camera', answer: 'deny' });
+      await run({ action: 'goto', url: scanner });
+      const tapped = await run({ action: 'tap', text: start });
+      await new Promise((ok) => setTimeout(ok, 1500));
+      r = await run({ action: 'camera' });
+      const all = [...(tapped.camera?.did || []), ...(r.camera?.did || [])].join('; ');
+      note(`denied: ${r.camera?.line}; ${all}`);
+      check('the same page, denied the camera, is refused and films nothing', r.ok && r.camera?.filming?.length === 0 && /refused: denied/.test(all) && /camera denied/.test(r.conditions?.line || ''), JSON.stringify({ tapped: tapped.camera, now: r.camera }));
+      await show('camera-denied', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

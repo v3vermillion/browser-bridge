@@ -35,7 +35,7 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
 import { compareImages } from './imagediff.mjs';
@@ -45,6 +45,7 @@ import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
+import { Camera } from './camera.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -132,7 +133,7 @@ function startHealth() {
 // Nothing missed between steps (between.mjs): what came and went before a step's picture, or between two steps.
 // On unless the session was started with "between": false. No picture is taken between steps once a secret or a
 // saved sign-in is in use: what happened is then told in words only (and those go through scrub() like all results).
-let between = null;
+let between = null, cameraNow = false;
 function startBetween() {
   between = cfg.between === false ? null : new Between({
     shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css' })),
@@ -146,6 +147,16 @@ async function reportBetween(c, dir, res) {
   const { files, ...rest } = found;
   res.between = rest;
   res.files.push(...files);
+}
+
+// A camera for pages that ask for one (camera.mjs): a stand-in stream that shows a picture, a video or a made
+// barcode. Only in sessions that ask for it (started with "camera", or by the first `camera` step).
+let camera = null;
+async function useCamera(c) {
+  if (!camera) camera = new Camera({ readFiles: (files) => readUploads(files, readSentFile), phone: touchDevice });
+  const said = await camera.set(c);
+  setCondition('camera', setting(camera.stamp(), EMULATED));
+  return said;
 }
 
 function watchFiles(ctx) {
@@ -229,6 +240,7 @@ async function openWindows(url, change = {}) {
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
   if (between) await between.watch(context);
+  if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(context); }
   await blockWrites();
   await restoreSignin();
   // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
@@ -395,6 +407,7 @@ async function openContext(deviceName, url) {
   context = await browser.newContext(opts);
   watchFiles(context);
   if (between) await between.watch(context);
+  if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(context); }
   await blockWrites();
   await restoreSignin();
   page = await context.newPage();
@@ -1832,6 +1845,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
     if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
+    cameraNow = false;
     if (between) { between.stepStarts(); between.pause(['watch', 'livescroll', 'frames', 'tour', 'fullpage', 'print'].includes(c.action) || (c.action === 'human' && c.clip)); }
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
@@ -2088,6 +2102,29 @@ async function execute(c, dir = outDirFor(c.seq)) {
         askedChooser = null; filePutIn = true;
         await sleep(Number(c.waitMs) || 700); break;
       }
+      case 'camera': {
+        // camera FILE [FILE] | camera barcode DIGITS | camera allow|deny|ask|none|busy, each with ways to hold it
+        // (blurred, dim, glare, tilted, curved, damaged, moving, far). With nothing: what the camera is doing now.
+        if (c.files !== undefined || c.file !== undefined || c.barcode !== undefined || c.look !== undefined || c.answer !== undefined || !camera) {
+          const before = camera ? camera.state : null;
+          const said = await useCamera({ files: c.files ?? c.file, barcode: c.barcode, look: c.look, answer: c.answer });
+          await camera.install(context);
+          await camera.push(context.pages());
+          const bad = camera.unreadable();
+          if (bad) {
+            // What was given cannot be shown in this browser: back to what the camera showed, and say so.
+            camera.state = { ...(before || { ...camera.state, sources: [] }), v: camera.state.v + 1 };
+            setCondition('camera', setting(camera.stamp(), EMULATED));
+            await camera.push(context.pages());
+            camera.unreadable();
+            await sleep(300);
+            throw new Error(bad);
+          }
+          if (said.length) res.cameraSaid = said;
+          await sleep(Number(c.waitMs) || 400);   // a few frames, so that the page has seen the change before the picture
+        }
+        cameraNow = true; break;
+      }
       case 'evaluate': res.value = await page.evaluate(c.script); break;
       case 'signin': await signIn(c, res); break;
       case 'save-signin': await saveSignin(c, res); autoShot = false; break;
@@ -2152,6 +2189,11 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.notSent = { requests: tried.length, to, note: `the page tried to send ${tried.length === 1 ? 'a request' : `${tried.length} requests`} (${[...new Set(tried.map((b) => b.method))].join(', ')} to ${to.join(', ')}) and ${tried.length === 1 ? 'it was' : 'they were'} blocked, as in every session unless it is started otherwise: a file put into the page has not left the browser. A session started with --allow-writes really sends, to the site and its owner.` };
   }
   await lookAtLayout(c, res).catch((e) => { res.layoutError = String(e.message || e).split('\n')[0]; });
+  // The camera: said with every `camera` step, and with any step in which the page did something with it.
+  if (camera) {
+    const cam = await camera.report(context.pages()).catch(() => null);
+    if (cam && (cameraNow || cam.did || cam.waiting)) res.camera = cam;
+  }
   if (health) await pageHealth(c, dir, res, scanNow).catch((e) => { res.healthError = String(e.message || e).split('\n')[0]; });
   // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
   // them may appear in a text result (a script reading document.cookie, a listed request header...).
@@ -2454,6 +2496,7 @@ async function main() {
     await prepareConfig(channel.readSent);
     if (cfg.health) startHealth();
     startBetween();
+    if (cfg.camera) await useCamera(cfg.camera);
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
@@ -2590,6 +2633,9 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (cfg.health) startHealth();
   if (overrides.between === undefined) delete cfg.between;
   startBetween();
+  camera = null; setCondition('camera', null);
+  if (overrides.camera === undefined) delete cfg.camera;
+  if (cfg.camera) await useCamera(cfg.camera);
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);

@@ -1054,6 +1054,31 @@ class BetweenSteps(unittest.TestCase):
 
 
 
+class LiveConditions(unittest.TestCase):
+    """Conditions changed mid-session (docs/conditions-live.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_each_condition_is_one_word(self):
+        for words, want in ((["network", "offline"], {"action": "network", "value": "offline"}),
+                            (["orientation", "Landscape"], {"action": "orientation", "value": "landscape"}),
+                            (["colours", "dark"], {"action": "colors", "value": "dark"}),
+                            (["motion", "reduced"], {"action": "motion", "value": "reduced"}),
+                            (["cpu", "4"], {"action": "cpu", "value": "4"})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want)
+
+    def test_until_can_follow(self):
+        cmd = bridge.build_command(["network", "online", "until", "Back online", "within=20"], self.ns())
+        self.assertEqual(cmd, {"action": "network", "value": "online", "until": "Back online", "within": 20})
+
+    def test_wrong_words_are_refused_with_the_right_ones(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "offline, slow, 3g, 4g, online"):
+            bridge.build_command(["network", "5g"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "orientation takes one word"):
+            bridge.build_command(["orientation"], self.ns())
+
+
 class CameraWords(unittest.TestCase):
     """The camera stand-in (docs/camera.md): what `camera ...` sends, and what a result prints."""
 

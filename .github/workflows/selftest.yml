@@ -122,6 +122,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-camera.mjs
+      - name: Conditions changed mid-session (the connection cut, slowed and restored; a phone turned; dark colours; less motion; a slow processor)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-live.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -183,6 +188,9 @@ jobs:
       - name: A camera for pages that ask for one, in real Edge
         working-directory: engine
         run: node selftest-camera.mjs
+      - name: Conditions changed mid-session, in real Edge
+        working-directory: engine
+        run: node selftest-live.mjs
 
   client:
     runs-on: ubuntu-24.04

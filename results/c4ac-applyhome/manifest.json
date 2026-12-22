@@ -1,0 +1,202 @@
+{
+  "label": "c4ac-applyhome",
+  "createdAt": "2026-12-22T21:18:35.904Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "caringforacauseindy-org-apply",
+      "url": "https://caringforacauseindy.org/apply/",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "caringforacauseindy-org-apply/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:18:36.133Z",
+      "httpStatus": 200,
+      "finalUrl": "https://caringforacauseindy.org/apply/",
+      "loadSeconds": 2.9,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 5,
+        "tileHeight": 659,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T21:18:39.614Z",
+      "files": [
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/full.jpg",
+          "bytes": 130689
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/tiles/tile-01.jpg",
+          "bytes": 42981
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/tiles/tile-02.jpg",
+          "bytes": 20526
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/tiles/tile-03.jpg",
+          "bytes": 32000
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/tiles/tile-04.jpg",
+          "bytes": 29784
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/tiles/tile-05.jpg",
+          "bytes": 7289
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/meta.json",
+          "bytes": 2891
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/text.md",
+          "bytes": 1110
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/page.html",
+          "bytes": 265142
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/links.json",
+          "bytes": 7343
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/images.json",
+          "bytes": 503
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/styles.json",
+          "bytes": 3700
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/forms.json",
+          "bytes": 15081
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/network.json",
+          "bytes": 242
+        },
+        {
+          "path": "caringforacauseindy-org-apply/chromium-mobile/summary.md",
+          "bytes": 1828
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "standard",
+    "targets": [
+      {
+        "url": "https://caringforacauseindy.org/apply/",
+        "name": "caringforacauseindy-org-apply"
+      }
+    ],
+    "browsers": [
+      "chromium"
+    ],
+    "devices": [
+      {
+        "name": "mobile",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
+        "viewport": {
+          "width": 393,
+          "height": 659
+        },
+        "screen": {
+          "width": 393,
+          "height": 852
+        },
+        "deviceScaleFactor": 3,
+        "isMobile": true,
+        "hasTouch": true,
+        "defaultBrowserType": "webkit"
+      }
+    ],
+    "capture": {
+      "screenshot": "full",
+      "tiles": true,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "meta": true,
+      "html": true,
+      "links": true,
+      "checkLinks": false,
+      "images": true,
+      "styles": true,
+      "forms": true,
+      "a11y": false,
+      "health": false,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "No brief: first-impression trust check for the owner, not a design critique",
+    "brief": null
+  },
+  "finishedAt": "2026-12-22T21:18:39.645Z"
+}

@@ -1,0 +1,92 @@
+{
+  "seq": "21.2",
+  "action": "screen",
+  "ok": true,
+  "files": [
+    "screen.jpg"
+  ],
+  "url": "https://caringforacauseindy.org/",
+  "title": "Caring for a Cause Supportive Services | Central Indiana",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 7226,
+  "pageWidth": 756,
+  "layoutViewport": [
+    764,
+    366
+  ],
+  "clientWidth": 756,
+  "scrollbarWidth": 8,
+  "viewport": [
+    764,
+    366
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "764x366",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 200,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)",
+      "mouseScale": 1
+    },
+    "pixelRatio": {
+      "value": 2.5,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 8,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 764x366 maximized | scale 125% | zoom 200% | pixel ratio 2.5 | scrollbar 8px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 3,
+  "device": "laptop",
+  "ms": 245
+}

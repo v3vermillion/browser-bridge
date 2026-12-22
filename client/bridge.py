@@ -1434,6 +1434,20 @@ def session_detail(value):
     raise BridgeError("--detail is 1, 2, 3 or device.")
 
 
+def print_between(res):
+    """Nothing missed between steps (docs/between.md): what came and went before this step's picture."""
+    if res.get("betweenError"):
+        print(f"  between steps could not be read: {res['betweenError']}")
+    b = res.get("between")
+    if not b:
+        return
+    print(f"  between: {b.get('line')}")
+    for e in b.get("events") or []:
+        print(f"    - {e.get('words')}")
+    for n in b.get("notes") or []:
+        print(f"    note: {n}")
+
+
 def print_layout(res):
     """The layout check (docs/layout.md): what a person would notice at a glance on this screen, in words."""
     if res.get("layoutError"):
@@ -1562,6 +1576,7 @@ def print_result(res, saved):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
+    print_between(res)
     print_layout(res)
     print_health(res)
     if "value" in res:
@@ -2037,6 +2052,8 @@ def cmd_session(token, repo, args):
             config["health"] = True   # page health with every result (docs/health.md)
         if args.no_layout:
             config["layout"] = False  # no layout check with each picture (docs/layout.md)
+        if args.no_between:
+            config["between"] = False  # do not watch for what comes and goes between steps (docs/between.md)
         if args.allow_writes:
             config["blockWrites"] = False
             print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
@@ -2411,6 +2428,9 @@ def main():
                     help="page health with every result: console and script errors, failed requests, how each new page "
                          "loaded, and an accessibility scan of it (docs/health.md). Off, nothing is watched or scanned; "
                          "the command 'health' switches it on later")
+    st.add_argument("--no-between", action="store_true",
+                    help="do not watch the page between steps for what comes and goes (toasts, spinners, texts shown only "
+                         "in between, layout jumps; docs/between.md)")
     st.add_argument("--no-layout", action="store_true",
                     help="leave out the layout check that comes with every picture (text cut off or overlapping, wider "
                          "than the screen, small tap targets, small text, low contrast; docs/layout.md)")

@@ -1007,6 +1007,38 @@ class LayoutTourZoomUntil(unittest.TestCase):
         self.assertIn('until: "Saving" gone after 0.3 s', out.getvalue())
 
 
+
+class BetweenSteps(unittest.TestCase):
+    """Nothing missed between steps (docs/between.md): what is printed."""
+
+    def test_a_result_prints_the_line_each_event_and_the_notes(self):
+        import contextlib
+        import io
+        res = {"between": {"line": "1 thing came and went, the layout jumped once", "since": 4,
+                           "events": [{"words": 'came and went: "Added. Undo" (message, div.toast) at 16,597, 361x46 px, on the screen for 2.2 s, 1.2 s after step 4; picture: between/01.jpg'},
+                                      {"words": "the layout jumped without being touched (shift score 0.07), during this step"}],
+                           "notes": ["layout jumps are not measured in this browser (it does not report them)"]}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between(res)
+        text = out.getvalue()
+        for part in ("between: 1 thing came and went, the layout jumped once", '- came and went: "Added. Undo"', "picture: between/01.jpg",
+                     "- the layout jumped without being touched", "note: layout jumps are not measured"):
+            self.assertIn(part, text)
+
+    def test_nothing_is_printed_when_nothing_happened(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between({"ok": True})
+        self.assertEqual(out.getvalue(), "")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_between({"betweenError": "page closed"})
+        self.assertIn("between steps could not be read: page closed", out.getvalue())
+
+
 class PageHealth(unittest.TestCase):
     """--health and the health command (docs/health.md): what is sent, and what a step's result prints."""
 

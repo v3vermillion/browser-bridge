@@ -283,7 +283,7 @@ export async function putFiles({ page, loc, chooser, files, drop = false, asked,
     if (!n) throw new Error('This page has no file field. Name the button or area that takes the file: upload <target> <file>.');
     const facts = [];
     for (let i = 0; i < Math.min(n, 8); i++) facts.push(await all.nth(i).evaluate(fieldFacts).then((f) => f.field + (f.label ? ` ("${f.label}")` : '')).catch(() => '?'));
-    throw new Error(`This page has ${n} file fields; say which: ${facts.join(', ')}. For example: upload "${facts[0].split(' ')[0]}" <file>.`);
+    throw new Error(`This page has ${n} file fields; say which: ${facts.join(', ')}. For example: upload selector=${facts[0].split(' ')[0]} <file>.`);
   }
 
   const kind = await loc.evaluate((el) => {

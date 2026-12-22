@@ -185,7 +185,9 @@ ITEMS.push({
     check(`downloads and uploads on a test page with known files (${results.length} checks)`, results.length > 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
     for (const m of out.matchAll(/^NOTE  (.+)$/gm)) note(m[1]);
 
-    const [downPage, downLink] = (process.env.CHECK_DOWNLOAD || 'https://www.iana.org/time-zones|a[href*="tzdata"][href$=".tar.gz"]').split('|');
+    // The page, what to click on the way (here: the newest release), and last the link that is a file.
+    const [downPage, ...downPath] = (process.env.CHECK_DOWNLOAD || 'https://www.iana.org/time-zones|a[href*="/time-zones/releases/"]|a[href*="tzdata"][href$=".tar.gz"]').split('|');
+    const downLink = downPath.pop();
     const [upPage, upField, upSign] = (process.env.CHECK_UPLOAD || 'https://mozilla.github.io/pdf.js/web/viewer.html|#fileInput|sample.pdf').split('|');
     const dir = path.join(OUT, 'files');
     let s;
@@ -194,7 +196,9 @@ ITEMS.push({
     let seq = 0;
     const run = (c) => s.execute({ ...c, seq: ++seq });
     try {
-      let r = await run({ action: 'download', selector: downLink, wait: 60 });
+      let r;
+      for (const sel of downPath) await run({ action: 'click', selector: sel, waitMs: 1500 });
+      r = await run({ action: 'download', selector: downLink, wait: 60 });
       const d = (r.downloads || [])[0] || {};
       const size = d.file ? await fs.stat(path.join(dir, String(seq).padStart(4, '0'), d.file)).then((st) => st.size, () => 0) : 0;
       note(`Public download: ${downPage}: ${d.name || 'nothing'}${d.bytes ? ` (${d.bytes} bytes, ${d.type})` : ''}. Conditions: ${r.conditions?.line}`);

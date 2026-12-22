@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "(()=>{document.querySelector('[name=consent]').click();document.querySelector('[name=consent]').scrollIntoView({block:'center'});return [...document.querySelectorAll('form button,form a')].filter(b=>b.offsetParent).map(b=>b.tagName+'|'+b.textContent.trim()+'|'+(b.href||b.type)).join('\\n')\n})()"}

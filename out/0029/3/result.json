@@ -1,0 +1,348 @@
+{
+  "seq": "29.3",
+  "action": "observe",
+  "ok": true,
+  "files": [
+    "shot.jpg",
+    "marks.jpg"
+  ],
+  "elements": [
+    {
+      "ref": 1,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Home",
+      "href": null,
+      "box": [
+        1257,
+        5,
+        66,
+        35
+      ],
+      "covered": false
+    },
+    {
+      "ref": 2,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Add an item",
+      "href": null,
+      "box": [
+        20,
+        121,
+        159,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 3,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Print the list",
+      "href": null,
+      "box": [
+        191,
+        121,
+        150,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 4,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Save a backup copy",
+      "href": null,
+      "box": [
+        353,
+        121,
+        218,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 5,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Load a backup copy",
+      "href": null,
+      "box": [
+        583,
+        121,
+        220,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 6,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Instructions",
+      "href": null,
+      "box": [
+        815,
+        121,
+        147,
+        49
+      ],
+      "covered": false
+    },
+    {
+      "ref": 7,
+      "tag": "input",
+      "role": null,
+      "type": "text",
+      "name": "",
+      "href": null,
+      "box": [
+        20,
+        211,
+        520,
+        56
+      ],
+      "covered": false
+    },
+    {
+      "ref": 8,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Air freshener",
+      "href": null,
+      "box": [
+        1121,
+        332,
+        99,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 9,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Air freshener",
+      "href": null,
+      "box": [
+        1226,
+        332,
+        89,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 10,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 1-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1121,
+        410,
+        99,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 11,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 1-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1226,
+        410,
+        89,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 12,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 6-pack 4 oz",
+      "href": null,
+      "box": [
+        1121,
+        473,
+        99,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 13,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 6-pack 4 oz",
+      "href": null,
+      "box": [
+        1226,
+        473,
+        89,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 14,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 12-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1121,
+        536,
+        99,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 15,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 12-Squeeze Pouch",
+      "href": null,
+      "box": [
+        1226,
+        536,
+        89,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 16,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Change Applesauce 24 oz",
+      "href": null,
+      "box": [
+        1121,
+        599,
+        99,
+        41
+      ],
+      "covered": false
+    },
+    {
+      "ref": 17,
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "name": "Delete Applesauce 24 oz",
+      "href": null,
+      "box": [
+        1226,
+        599,
+        89,
+        41
+      ],
+      "covered": false
+    }
+  ],
+  "url": "https://sfb-value.forgetraining.workers.dev/",
+  "title": "SEFB Donation Inventory",
+  "scrollY": 0,
+  "scrollX": 0,
+  "pageHeight": 9517,
+  "pageWidth": 1343,
+  "layoutViewport": [
+    1358,
+    636
+  ],
+  "clientWidth": 1343,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1358,
+    636
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop-hd",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1366x768",
+      "how": "real"
+    },
+    "window": {
+      "value": "1358x636",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 100,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "device": "laptop-hd",
+  "ms": 70
+}

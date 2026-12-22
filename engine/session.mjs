@@ -1890,7 +1890,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
           const x = Math.max(0, Number(c.clip.x) || 0), y = Math.max(0, Number(c.clip.y) || 0);
           const w = Math.min(Number(c.clip.width) || 0, win.w - x), h = Math.min(Number(c.clip.height) || 0, win.h - y);
           if (!(w >= 1 && h >= 1)) throw new Error(`zoom X Y W H: that place is outside the window, which is ${win.w}x${win.h} px in the page's own pixels (scroll first if it is further down the page)`);
-          await page.screenshot({ ...opts, clip: { x: x * win.k, y: y * win.k, width: w * win.k, height: h * win.k } });
+          // (Cut from a picture of the whole window there: the browser's own clipping mixes the two kinds of pixels.)
+          if (Math.abs(win.k - 1) > 0.03) await cropShot(opts.path, null, { x, y, width: w, height: h });
+          else await page.screenshot({ ...opts, clip: { x, y, width: w, height: h } });
           if (w < Number(c.clip.width) || h < Number(c.clip.height)) res.zoomNote = `the part of that place inside the window: ${Math.round(w)}x${Math.round(h)} px`;
           if (Math.abs(win.k - 1) > 0.03) res.zoomNote = `${res.zoomNote ? `${res.zoomNote}; ` : ''}the page is shown at ${Math.round(win.k * 100)}% of its size, so this spot is ${Math.round(w * win.k)}x${Math.round(h * win.k)} px on the screen`;
         }

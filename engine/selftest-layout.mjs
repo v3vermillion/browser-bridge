@@ -68,7 +68,7 @@ const PAGES = {
   '/good': `${head('Nothing wrong')}<main><h1>Nothing wrong</h1><p>Plain words that fit on any screen.</p><button id="go" style="min-height:48px;min-width:48px;font-size:16px">Go on</button><p>See the <a href="#a">notes</a> in this sentence, as usual.</p><p><a id="more" href="/tall" style="display:inline-block;padding:14px 0;min-width:48px">More</a></p></main></body></html>`,
   '/tall': `${head('A long page')}<div id="bar" style="position:sticky;top:0;background:#fff"><button id="menu" style="height:20px;padding:0;font-size:12px">Menu</button></div><h1>A long page</h1><p>The top is fine.</p><p><a href="#one" id="pic1" style="display:inline-block"><img alt="First picture" width="30" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></p><div style="height:300px"></div><p><a href="#two" id="pic2" style="display:inline-block"><img alt="First picture" width="30" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></p><div style="height:1500px"></div><p id="deep" style="font-size:8px">Small print far down the page</p><div style="height:900px"></div><button id="last" style="height:18px;padding:0;font-size:12px">End</button></body></html>`,
   '/form': `${head('A form')}<h1>A form</h1><div style="height:420px"></div><label for="name" style="display:block">Name</label><input id="name" style="height:44px;width:200px;font-size:16px"><button id="send" style="display:block;margin-top:60px;min-height:48px;min-width:120px;font-size:16px">Send</button></body></html>`,
-  '/desktop-only': `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Made for a desktop</title></head><body style="font:14px Arial,sans-serif;margin:16px;color:#111;background:#fff"><h1>Made for a desktop</h1><p id="body14">Words at 14 px, which is fine on a desk.</p><button id="wide" style="width:100px;height:40px;font-size:14px">Order</button></body></html>`,
+  '/desktop-only': `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Made for a desktop</title></head><body style="font:14px Arial,sans-serif;margin:16px;color:#111;background:#fff"><h1>Made for a desktop</h1><p id="body14">Words at 14 px, which is fine on a desk.</p><button id="wide" style="width:100px;height:40px;font-size:14px">Order</button><div style="position:absolute;left:700px;top:300px;width:200px;height:100px;background:#c00000"></div></body></html>`,
   '/component': `${head('A web component')}<h1>A web component</h1><basket-card></basket-card><iframe title="inner" srcdoc="<p style='font-size:8px'>inside a frame</p>" style="width:200px;height:80px;border:0"></iframe>
 <script>customElements.define('basket-card', class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = '<style>.fine{font-size:9px}.btn{height:20px;padding:0;font-size:12px}</style><p class="fine" id="fine">Small print inside a component</p><button class="btn" id="inner">Remove</button>'; } });</script></body></html>`,
   '/shop': `${head('A shop')}<h1>A shop</h1><p id="status">Nothing in the basket</p>
@@ -89,6 +89,23 @@ const base = `http://127.0.0.1:${server.address().port}`;
   check('an issue is one sentence: what, which element (with its number when it has one), how big, where', w === 'tap target 30x18 px, under 44: "OK" (button#ok, number 7) (at 10,20, 30x18 px)', w);
   const a = { issues: [{ kind: 'x', element: 'p', text: 't', box: [1, 2, 3, 4] }], counts: { x: 1 } };
   check('two looks that found the same are recognised as the same', sameFindings(a, JSON.parse(JSON.stringify(a))) && !sameFindings(a, { issues: [{ kind: 'x', element: 'p', text: 't', box: [1, 9, 3, 4] }], counts: { x: 1 } }) && !sameFindings(null, a));
+}
+
+// The colour of a few points of a picture (each given as a share of its width and height), read in a browser.
+async function pixels(jpg, points) {
+  const pw = await import('playwright');
+  const b = await pw[browserName === 'edge' ? 'chromium' : browserName].launch();
+  try {
+    const p = await b.newPage();
+    return await p.evaluate(async ({ data, points }) => {
+      const img = new Image();
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = `data:image/jpeg;base64,${data}`; });
+      const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      return points.map(([x, y]) => [...g.getImageData(Math.floor(x * (c.width - 1)), Math.floor(y * (c.height - 1)), 1, 1).data].slice(0, 3));
+    }, { data: jpg.toString('base64'), points });
+  } finally { await b.close(); }
 }
 
 // ---------------------------------------------------------------------------- sessions
@@ -145,8 +162,10 @@ if (phone) {
     }
     if (browserName !== 'firefox') {
       // ...and a place given in the page's own pixels is found on the shrunk page: the far right of a 980 px layout.
-      r = await run({ action: 'zoom', clip: { x: 700, y: 0, width: 200, height: 100 } });
-      check('zoom by place on a shrunk page takes the place as the layout check gives it, and says how big it is on the screen', r.ok && r.files.includes('zoom.jpg') && /shown at \d+% of its size, so this spot is \d+x\d+ px on the screen/.test(r.zoomNote || ''), JSON.stringify({ e: r.error, n: r.zoomNote }));
+      r = await run({ action: 'zoom', clip: { x: 700, y: 300, width: 200, height: 100 } });
+      const zoomed = await read(path.join(out, String(seq).padStart(4, '0'), 'zoom.jpg'));
+      const colours = zoomed ? await pixels(zoomed, [[0.5, 0.5], [0.05, 0.1], [0.95, 0.9]]) : [];
+      check('zoom by place on a shrunk page takes the place as the layout check gives it (a red box at 700,300 fills the picture), and says how big it is on the screen', r.ok && colours.length === 3 && colours.every(([red, green, blue]) => red > 150 && green < 60 && blue < 60) && /shown at \d+% of its size, so this spot is \d+x\d+ px on the screen/.test(r.zoomNote || ''), JSON.stringify({ e: r.error, n: r.zoomNote, colours }));
     }
     r = await run({ action: 'zoom', clip: { x: 5000, y: 0, width: 200, height: 100 } });
     check('a place outside the window is refused in words, with the window\'s size', r.ok === false && /that place is outside the window, which is \d+x\d+ px/.test(r.error || ''), r.error);

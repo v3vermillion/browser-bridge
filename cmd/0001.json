@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "human", "do": "type", "ref": 1, "secret": "SEFB_USER", "submit": false}, {"action": "type", "ref": 2, "secret": "SEFB_USER", "submit": false}, {"action": "human", "do": "click", "ref": 4}, {"action": "wait", "ms": 1200}]}

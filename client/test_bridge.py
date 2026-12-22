@@ -968,6 +968,10 @@ class LayoutTourZoomUntil(unittest.TestCase):
         self.assertEqual(build("scroll", "600", "until", "gone"), {"action": "scroll", "dy": 600, "until": "gone"})
         with self.assertRaises(bridge.BridgeError):
             build("tap", "5", "until")
+        both = build('tap Start until "Hello World!" within=20', 'wait 100 until gone "Loading"')
+        self.assertEqual(both["actions"][0], {"action": "tap", "text": "Start", "until": "Hello World!", "within": 20})
+        self.assertEqual(both["actions"][1]["until"], {"gone": "Loading"})
+        self.assertEqual(build('tap 5 until "Added"'), {"action": "tap", "ref": 5, "until": "Added"})
 
     def test_until_is_an_option_where_a_step_takes_free_text(self):
         typed = build("type", "4", "wait", "until", "dawn")

@@ -1883,7 +1883,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const opts = { path: path.join(dir, name), type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' };
         if (loc) await elementShot(opts.path, loc);
         else if (c.clip && inputScale !== 1) await cropShot(opts.path, null, c.clip);
-        else if (c.clip) await page.screenshot({ ...opts, clip: c.clip });
+        else if (c.clip) {
+          // The place is given in the page's own pixels, as the layout check and "observe" give them. A page with
+          // no phone layout is shown shrunk (or a pinch has enlarged it): the picture is cut where that place is shown.
+          const win = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, k: window.visualViewport && visualViewport.scale > 0 ? visualViewport.scale : 1 }));
+          const x = Math.max(0, Number(c.clip.x) || 0), y = Math.max(0, Number(c.clip.y) || 0);
+          const w = Math.min(Number(c.clip.width) || 0, win.w - x), h = Math.min(Number(c.clip.height) || 0, win.h - y);
+          if (!(w >= 1 && h >= 1)) throw new Error(`zoom X Y W H: that place is outside the window, which is ${win.w}x${win.h} px in the page's own pixels (scroll first if it is further down the page)`);
+          await page.screenshot({ ...opts, clip: { x: x * win.k, y: y * win.k, width: w * win.k, height: h * win.k } });
+          if (w < Number(c.clip.width) || h < Number(c.clip.height)) res.zoomNote = `the part of that place inside the window: ${Math.round(w)}x${Math.round(h)} px`;
+          if (Math.abs(win.k - 1) > 0.03) res.zoomNote = `${res.zoomNote ? `${res.zoomNote}; ` : ''}the page is shown at ${Math.round(win.k * 100)}% of its size, so this spot is ${Math.round(w * win.k)}x${Math.round(h * win.k)} px on the screen`;
+        }
         else throw new Error('zoom needs ref, selector, text, or clip {x,y,width,height}');
         res.files.push(name); autoShot = false; break;
       }

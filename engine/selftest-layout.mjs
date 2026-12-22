@@ -143,6 +143,13 @@ if (phone) {
       check('a page with no phone layout: said first, with how wide it is laid out and how much it is shrunk', r.ok && !!shrunk && shrunk.layoutWidth >= 900 && shrunk.percent > 30 && shrunk.percent < 50 && r.layout.issues[0].kind === 'shrunk' && /^no phone layout \(the page is shown at \d+% of its size\)/.test(r.layout.line) && /laid out 98\d px wide and shown at \d+% to fit a \d+ px screen/.test(shrunk.words), JSON.stringify(r.layout).slice(0, 600));
       check('...and sizes are judged as they are shown: 14 px text is under 12 px there, and a 100x40 button is under 44', has(r, 'small-text', 'body14') && of(r, 'small-text').find((e) => e.element.includes('#body14')).shown < 7 && /px as shown \(14 px in the page\)/.test(of(r, 'small-text').find((e) => e.element.includes('#body14')).words) && has(r, 'tap-target', 'wide') && /as shown \(100x40 in the page\)/.test(of(r, 'tap-target').find((e) => e.element.includes('#wide')).words), JSON.stringify(r.layout.issues).slice(0, 900));
     }
+    if (browserName !== 'firefox') {
+      // ...and a place given in the page's own pixels is found on the shrunk page: the far right of a 980 px layout.
+      r = await run({ action: 'zoom', clip: { x: 700, y: 0, width: 200, height: 100 } });
+      check('zoom by place on a shrunk page takes the place as the layout check gives it, and says how big it is on the screen', r.ok && r.files.includes('zoom.jpg') && /shown at \d+% of its size, so this spot is \d+x\d+ px on the screen/.test(r.zoomNote || ''), JSON.stringify({ e: r.error, n: r.zoomNote }));
+    }
+    r = await run({ action: 'zoom', clip: { x: 5000, y: 0, width: 200, height: 100 } });
+    check('a place outside the window is refused in words, with the window\'s size', r.ok === false && /that place is outside the window, which is \d+x\d+ px/.test(r.error || ''), r.error);
     r = await run({ action: 'goto', url: `${base}/component` });
     check('inside a web component (its own tree): small text and a small button are found and named with the component', r.ok && of(r, 'small-text').some((e) => e.element === 'basket-card >> p#fine.fine') && of(r, 'tap-target').some((e) => e.element === 'basket-card >> button#inner.btn'), JSON.stringify(r.layout).slice(0, 600));
     check('...and an embedded frame is said to be not looked into', (r.layout.notes || []).some((n) => /1 embedded frame \(a page inside the page\) was not looked into/.test(n)) && !(r.layout.issues || []).some((e) => /inside a frame/.test(e.text)), JSON.stringify(r.layout.notes));

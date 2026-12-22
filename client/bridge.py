@@ -1440,6 +1440,8 @@ def print_layout(res):
         print(f"  layout could not be checked: {res['layoutError']}")
     if res.get("tour"):
         print(f"  tour: {res['tour']['note']}")
+    if res.get("zoomNote"):
+        print(f"  zoom: {res['zoomNote']}")
     u = res.get("until")
     if u and u.get("met"):
         how = "was already there" if u.get("alreadyThere") else f"{'gone' if 'go' in u.get('waitedFor', '') else 'there'} after {u.get('afterMs', 0) / 1000:.1f} s"
@@ -1708,7 +1710,10 @@ def parse_action(tokens, args):
             words = words[1:]
         if not words:
             raise BridgeError('until needs the words to wait for: tap 5 until "Added" (or: until gone "Loading").')
-        cmd["until"] = {"gone": " ".join(words)} if gone else " ".join(words)
+        text = " ".join(words)
+        if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
+            text = text[1:-1]   # quotes that came through inside a quoted step: 'tap 5 until "Added"'
+        cmd["until"] = {"gone": text} if gone else text
         for t in rest[at + 1:]:   # options written after the words (within=20) stay options, not part of a target
             if re.fullmatch(r"[a-z_]+=.*", t):
                 k, v = t.split("=", 1)
@@ -1946,6 +1951,8 @@ def build_command(tokens, args):
         else:              # do "tap 4" "swipe left"
             groups = [t.split() for t in tokens]
         return {"action": "batch", "actions": [parse_action(g, args) for g in groups]}
+    if not args.json and len(tokens) == 1 and " " in tokens[0] and tokens[0].split()[0] in ACTIONS:
+        tokens = tokens[0].split()   # one step written as one quoted string: do 'tap 5 until "Added"'
     cmd = parse_action(tokens, args)
     if isinstance(cmd.get("actions"), list):  # a batch given via --json
         cmd.setdefault("action", "batch")

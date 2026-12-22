@@ -1,0 +1,181 @@
+{
+  "note": "weight = number of text characters rendered with that value",
+  "primaryFontFamilies": [
+    {
+      "value": "Arial",
+      "weight": 1002
+    },
+    {
+      "value": "Times New Roman",
+      "weight": 795
+    },
+    {
+      "value": "-webkit-standard",
+      "weight": 261
+    },
+    {
+      "value": "Verdana",
+      "weight": 148
+    },
+    {
+      "value": "impact",
+      "weight": 41
+    }
+  ],
+  "fontStacks": [
+    {
+      "value": "Arial, Helvetica, sans-serif",
+      "weight": 1002
+    },
+    {
+      "value": "Times New Roman, Times, serif",
+      "weight": 795
+    },
+    {
+      "value": "-webkit-standard",
+      "weight": 261
+    },
+    {
+      "value": "Verdana",
+      "weight": 148
+    },
+    {
+      "value": "impact",
+      "weight": 41
+    }
+  ],
+  "fontSizes": [
+    {
+      "value": "14.4px",
+      "weight": 948
+    },
+    {
+      "value": "15px",
+      "weight": 795
+    },
+    {
+      "value": "16px",
+      "weight": 261
+    },
+    {
+      "value": "13px",
+      "weight": 109
+    },
+    {
+      "value": "10px",
+      "weight": 38
+    },
+    {
+      "value": "28.799999px",
+      "weight": 31
+    },
+    {
+      "value": "18.143999px",
+      "weight": 22
+    },
+    {
+      "value": "24px",
+      "weight": 21
+    },
+    {
+      "value": "20px",
+      "weight": 20
+    },
+    {
+      "value": "9px",
+      "weight": 1
+    },
+    {
+      "value": "11.999999px",
+      "weight": 1
+    }
+  ],
+  "fontWeights": [
+    {
+      "value": "400",
+      "weight": 1908
+    },
+    {
+      "value": "700",
+      "weight": 339
+    }
+  ],
+  "textColors": [
+    {
+      "value": "rgb(0, 0, 0)",
+      "weight": 1625
+    },
+    {
+      "value": "rgb(0, 0, 255)",
+      "weight": 297
+    },
+    {
+      "value": "rgb(255, 255, 255)",
+      "weight": 118
+    },
+    {
+      "value": "rgb(65, 84, 93)",
+      "weight": 69
+    },
+    {
+      "value": "rgb(34, 108, 142)",
+      "weight": 68
+    },
+    {
+      "value": "rgb(34, 34, 34)",
+      "weight": 54
+    },
+    {
+      "value": "rgb(51, 51, 51)",
+      "weight": 16
+    }
+  ],
+  "backgroundColors": [
+    {
+      "value": "rgb(237, 237, 237)",
+      "weight": 16
+    },
+    {
+      "value": "rgb(255, 255, 255)",
+      "weight": 6
+    },
+    {
+      "value": "rgb(238, 238, 238)",
+      "weight": 5
+    },
+    {
+      "value": "rgb(215, 215, 205)",
+      "weight": 3
+    },
+    {
+      "value": "rgb(204, 204, 204)",
+      "weight": 3
+    },
+    {
+      "value": "rgb(204, 0, 0)",
+      "weight": 2
+    },
+    {
+      "value": "rgb(169, 184, 191)",
+      "weight": 2
+    },
+    {
+      "value": "rgb(51, 51, 51)",
+      "weight": 1
+    },
+    {
+      "value": "rgb(68, 119, 0)",
+      "weight": 1
+    },
+    {
+      "value": "rgb(245, 245, 101)",
+      "weight": 1
+    },
+    {
+      "value": "rgb(228, 228, 228)",
+      "weight": 1
+    }
+  ],
+  "loadedWebFonts": [],
+  "uppercaseShare": 0.02
+}

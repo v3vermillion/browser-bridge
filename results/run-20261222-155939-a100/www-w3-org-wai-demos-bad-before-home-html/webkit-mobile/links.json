@@ -1,0 +1,585 @@
+{
+  "links": [
+    {
+      "text": "Skip to inaccessible demo page",
+      "name": "Skip to inaccessible demo page",
+      "href": "#page",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/home.html#page",
+      "kind": "anchor",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "",
+      "name": "W3C logo",
+      "href": "https://www.w3.org/",
+      "resolved": "https://www.w3.org/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "",
+      "name": "Web Accessibility Initiative (WAI) logo",
+      "href": "https://www.w3.org/WAI/",
+      "resolved": "https://www.w3.org/WAI/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Overview",
+      "name": "Overview",
+      "href": "../Overview.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/Overview.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "InaccessibleHome Page",
+      "name": "InaccessibleHome Page",
+      "href": null,
+      "resolved": null,
+      "kind": "no-href",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "goes-nowhere"
+      ]
+    },
+    {
+      "text": "Inaccessible Home Page Report",
+      "name": "Inaccessible Home Page Report",
+      "href": "./reports/home.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/reports/home.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "AccessibleHome Page",
+      "name": "AccessibleHome Page",
+      "href": "../after/home.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/after/home.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Accessible Home Page Report",
+      "name": "Accessible Home Page Report",
+      "href": "../after/reports/home.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/after/reports/home.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Show Annotations",
+      "name": "Show Annotations",
+      "href": "./annotated/home.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/annotated/home.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "News",
+      "name": "News",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Tickets",
+      "name": "Tickets",
+      "href": "tickets.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/tickets.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Survey",
+      "name": "Survey",
+      "href": "survey.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/survey.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Template",
+      "name": "Template",
+      "href": "template.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/template.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "",
+      "name": "Red dot with a white letter 'C' that symbolizes a moon crescent as well as the sun. This logo is followed by a black ban",
+      "href": "home.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "javascript:location.href='home.html';",
+      "resolved": "javascript:location.href='home.html';",
+      "kind": "javascript",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "javascript:location.href='news.html';",
+      "resolved": "javascript:location.href='news.html';",
+      "kind": "javascript",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "javascript:location.href='tickets.html';",
+      "resolved": "javascript:location.href='tickets.html';",
+      "kind": "javascript",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "javascript:location.href='survey.html';",
+      "resolved": "javascript:location.href='survey.html';",
+      "kind": "javascript",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "Heat wave linked to temperatures",
+      "name": "Heat wave linked to temperatures",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Man Gets Nine Months in Violin Case",
+      "name": "Man Gets Nine Months in Violin Case",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Lack of brains hinders research",
+      "name": "Lack of brains hinders research",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "",
+      "name": "",
+      "href": "news.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/news.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": [
+        "no-accessible-name"
+      ]
+    },
+    {
+      "text": "Click here",
+      "name": "Click here",
+      "href": "../offsite.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/offsite.html",
+      "kind": "internal",
+      "target": "_blank",
+      "visible": true,
+      "flags": [
+        "generic-text"
+      ]
+    },
+    {
+      "text": "Click here",
+      "name": "Click here",
+      "href": "../offsite.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/offsite.html",
+      "kind": "internal",
+      "target": "_blank",
+      "visible": true,
+      "flags": [
+        "generic-text"
+      ]
+    },
+    {
+      "text": "Read More...",
+      "name": "Read More...",
+      "href": "tickets.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/tickets.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Read More...",
+      "name": "Read More...",
+      "href": "survey.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/before/survey.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Copyright",
+      "name": "Copyright",
+      "href": "https://www.w3.org/Consortium/Legal/ipr-notice#Copyright",
+      "resolved": "https://www.w3.org/Consortium/Legal/ipr-notice#Copyright",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "W3C",
+      "name": "W3C",
+      "href": "https://www.w3.org/",
+      "resolved": "https://www.w3.org/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "MIT",
+      "name": "MIT",
+      "href": "http://www.csail.mit.edu/",
+      "resolved": "http://www.csail.mit.edu/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "ERCIM",
+      "name": "ERCIM",
+      "href": "http://www.ercim.org/",
+      "resolved": "http://www.ercim.org/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Keio",
+      "name": "Keio",
+      "href": "http://www.keio.ac.jp/",
+      "resolved": "http://www.keio.ac.jp/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "changelog",
+      "name": "changelog",
+      "href": "../changelog.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/changelog.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Shadi Abou-Zahra",
+      "name": "Shadi Abou-Zahra",
+      "href": "https://www.w3.org/People/shadi/",
+      "resolved": "https://www.w3.org/People/shadi/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Education and Outreach Working Group (EOWG)",
+      "name": "Education and Outreach Working Group (EOWG)",
+      "href": "https://www.w3.org/WAI/EO/",
+      "resolved": "https://www.w3.org/WAI/EO/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "WAI-TIES",
+      "name": "WAI-TIES",
+      "href": "https://www.w3.org/WAI/TIES/",
+      "resolved": "https://www.w3.org/WAI/TIES/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "WAI-AGE",
+      "name": "WAI-AGE",
+      "href": "https://www.w3.org/WAI/WAI-AGE/",
+      "resolved": "https://www.w3.org/WAI/WAI-AGE/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Acknowledgements",
+      "name": "Acknowledgements",
+      "href": "../acks.html",
+      "resolved": "https://www.w3.org/WAI/demos/bad/acks.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "WAI Site Map",
+      "name": "WAI Site Map",
+      "href": "https://www.w3.org/WAI/sitemap.html",
+      "resolved": "https://www.w3.org/WAI/sitemap.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Help with WAI Website",
+      "name": "Help with WAI Website",
+      "href": "https://www.w3.org/WAI/sitehelp.html",
+      "resolved": "https://www.w3.org/WAI/sitehelp.html",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Search",
+      "name": "Search",
+      "href": "https://www.w3.org/WAI/search.php",
+      "resolved": "https://www.w3.org/WAI/search.php",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Contacting WAI",
+      "name": "Contacting WAI",
+      "href": "https://www.w3.org/WAI/contacts",
+      "resolved": "https://www.w3.org/WAI/contacts",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "wai-eo-editors@w3.org",
+      "name": "wai-eo-editors@w3.org",
+      "href": "mailto:wai-eo-editors@w3.org",
+      "resolved": "mailto:wai-eo-editors@w3.org",
+      "kind": "mailto",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "wai@w3.org",
+      "name": "wai@w3.org",
+      "href": "mailto:wai@w3.org",
+      "resolved": "mailto:wai@w3.org",
+      "kind": "mailto",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Copyright",
+      "name": "Copyright",
+      "href": "https://www.w3.org/Consortium/Legal/ipr-notice#Copyright",
+      "resolved": "https://www.w3.org/Consortium/Legal/ipr-notice#Copyright",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "W3C",
+      "name": "W3C",
+      "href": "https://www.w3.org/",
+      "resolved": "https://www.w3.org/",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "MIT",
+      "name": "MIT",
+      "href": "http://www.csail.mit.edu/",
+      "resolved": "http://www.csail.mit.edu/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "ERCIM",
+      "name": "ERCIM",
+      "href": "http://www.ercim.org/",
+      "resolved": "http://www.ercim.org/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Keio",
+      "name": "Keio",
+      "href": "http://www.keio.ac.jp/",
+      "resolved": "http://www.keio.ac.jp/",
+      "kind": "external",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "liability",
+      "name": "liability",
+      "href": "https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer",
+      "resolved": "https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "trademark",
+      "name": "trademark",
+      "href": "https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks",
+      "resolved": "https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "document use",
+      "name": "document use",
+      "href": "https://www.w3.org/Consortium/Legal/copyright-documents",
+      "resolved": "https://www.w3.org/Consortium/Legal/copyright-documents",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "software licensing",
+      "name": "software licensing",
+      "href": "https://www.w3.org/Consortium/Legal/copyright-software",
+      "resolved": "https://www.w3.org/Consortium/Legal/copyright-software",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "public",
+      "name": "public",
+      "href": "https://www.w3.org/Consortium/Legal/privacy-statement#Public",
+      "resolved": "https://www.w3.org/Consortium/Legal/privacy-statement#Public",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    },
+    {
+      "text": "Member",
+      "name": "Member",
+      "href": "https://www.w3.org/Consortium/Legal/privacy-statement#Members",
+      "resolved": "https://www.w3.org/Consortium/Legal/privacy-statement#Members",
+      "kind": "internal",
+      "target": null,
+      "visible": true,
+      "flags": []
+    }
+  ],
+  "statuses": "not checked (set capture.checkLinks: true)"
+}

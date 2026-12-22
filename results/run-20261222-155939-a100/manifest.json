@@ -1,0 +1,841 @@
+{
+  "label": "run-20261222-155939-a100",
+  "createdAt": "2026-12-22T16:01:22.265Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:22.438Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.1,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1644",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 3,
+        "tileHeight": 659,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:24.744Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/full.jpg",
+          "bytes": 220759
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/tiles/tile-01.jpg",
+          "bytes": 49158
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/tiles/tile-02.jpg",
+          "bytes": 43301
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/tiles/tile-03.jpg",
+          "bytes": 1548
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/text.md",
+          "bytes": 2717
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/links.json",
+          "bytes": 15498
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/styles.json",
+          "bytes": 2872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/layout.json",
+          "bytes": 8736
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/network.json",
+          "bytes": 447
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-mobile/summary.md",
+          "bytes": 3993
+        }
+      ]
+    },
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:24.747Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 2,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:27.096Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/full.jpg",
+          "bytes": 224742
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/tiles/tile-01.jpg",
+          "bytes": 161715
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/tiles/tile-02.jpg",
+          "bytes": 65488
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/text.md",
+          "bytes": 2718
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/links.json",
+          "bytes": 15498
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/styles.json",
+          "bytes": 2872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/layout.json",
+          "bytes": 6859
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/network.json",
+          "bytes": 447
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/chromium-desktop/summary.md",
+          "bytes": 3194
+        }
+      ]
+    },
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "firefox",
+      "device": "mobile",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:27.542Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.5,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Firefox 155.0 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 3,
+        "tileHeight": 659,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:30.688Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/full.jpg",
+          "bytes": 229735
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/tiles/tile-01.jpg",
+          "bytes": 59254
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/tiles/tile-02.jpg",
+          "bytes": 38685
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/tiles/tile-03.jpg",
+          "bytes": 41429
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/text.md",
+          "bytes": 2484
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/links.json",
+          "bytes": 15498
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/styles.json",
+          "bytes": 2921
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/layout.json",
+          "bytes": 6521
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/network.json",
+          "bytes": 357
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-mobile/summary.md",
+          "bytes": 3238
+        }
+      ]
+    },
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "firefox",
+      "device": "desktop",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:30.689Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Firefox 155.0 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 2,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:33.031Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/full.jpg",
+          "bytes": 242053
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/tiles/tile-01.jpg",
+          "bytes": 168295
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/tiles/tile-02.jpg",
+          "bytes": 74732
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/text.md",
+          "bytes": 2485
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/links.json",
+          "bytes": 15498
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/styles.json",
+          "bytes": 2921
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/layout.json",
+          "bytes": 6879
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/network.json",
+          "bytes": 357
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/firefox-desktop/summary.md",
+          "bytes": 3199
+        }
+      ]
+    },
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "webkit",
+      "device": "mobile",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:33.607Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1643",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 40,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 0.4010204076766968,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | mobile (emulated) | window 980x1643 (emulated) | scale 40% (emulated) | pixel ratio 0.4010204076766968 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 3,
+        "tileHeight": 659,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:36.631Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/full.jpg",
+          "bytes": 224778
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/tiles/tile-01.jpg",
+          "bytes": 47805
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/tiles/tile-02.jpg",
+          "bytes": 41027
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/tiles/tile-03.jpg",
+          "bytes": 1881
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/text.md",
+          "bytes": 2699
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/links.json",
+          "bytes": 15494
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/styles.json",
+          "bytes": 2873
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/layout.json",
+          "bytes": 8872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/network.json",
+          "bytes": 448
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-mobile/summary.md",
+          "bytes": 4120
+        }
+      ]
+    },
+    {
+      "target": "www-w3-org-wai-demos-bad-before-home-html",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "webkit",
+      "device": "desktop",
+      "dir": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T16:01:36.632Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 2,
+        "tileHeight": 900,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T16:01:39.101Z",
+      "files": [
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/full.jpg",
+          "bytes": 230171
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/tiles/tile-01.jpg",
+          "bytes": 160264
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/tiles/tile-02.jpg",
+          "bytes": 68938
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/text.md",
+          "bytes": 2700
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/page.html",
+          "bytes": 25056
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/links.json",
+          "bytes": 15494
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/images.json",
+          "bytes": 16872
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/styles.json",
+          "bytes": 2873
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/forms.json",
+          "bytes": 39
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/layout.json",
+          "bytes": 6875
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/network.json",
+          "bytes": 448
+        },
+        {
+          "path": "www-w3-org-wai-demos-bad-before-home-html/webkit-desktop/summary.md",
+          "bytes": 3244
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "standard",
+    "targets": [
+      {
+        "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+        "name": "www-w3-org-wai-demos-bad-before-home-html"
+      }
+    ],
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "devices": [
+      {
+        "name": "mobile",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
+        "viewport": {
+          "width": 393,
+          "height": 659
+        },
+        "screen": {
+          "width": 393,
+          "height": 852
+        },
+        "deviceScaleFactor": 3,
+        "isMobile": true,
+        "hasTouch": true,
+        "defaultBrowserType": "webkit"
+      },
+      {
+        "name": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    ],
+    "capture": {
+      "screenshot": "full",
+      "tiles": true,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "layout": true,
+      "meta": true,
+      "html": true,
+      "links": true,
+      "checkLinks": false,
+      "images": true,
+      "styles": true,
+      "forms": true,
+      "a11y": false,
+      "health": false,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "No brief: proof run of the layout check in a batch run on a public demonstration page",
+    "brief": null
+  },
+  "finishedAt": "2026-12-22T16:01:39.138Z"
+}

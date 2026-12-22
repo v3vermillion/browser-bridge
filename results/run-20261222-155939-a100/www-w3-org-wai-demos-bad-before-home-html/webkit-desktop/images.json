@@ -1,0 +1,810 @@
+{
+  "images": [
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/img/w3c.png",
+      "alt": "W3C logo",
+      "natural": {
+        "w": 72,
+        "h": 48
+      },
+      "displayed": {
+        "w": 72,
+        "h": 48
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/img/wai.png",
+      "alt": "Web Accessibility Initiative (WAI) logo",
+      "natural": {
+        "w": 194,
+        "h": 48
+      },
+      "displayed": {
+        "w": 194,
+        "h": 48
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_left_top.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_top.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_right_top.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_left.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/top_logo.gif",
+      "alt": "Red dot with a white letter 'C' that symbolizes a moon crescent as well as the sun. This logo is followed by a black banner that says 'CITYLIGHTS' which is the name of this online portal. Finally, the slogan of the portal, 'your access to the city', follows in a turquoise green handwriting style and with a slight slant across the top banner.",
+      "natural": {
+        "w": 443,
+        "h": 86
+      },
+      "displayed": {
+        "w": 443,
+        "h": 86
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/top_logo_next_end.gif",
+      "alt": null,
+      "natural": {
+        "w": 24,
+        "h": 86
+      },
+      "displayed": {
+        "w": 24,
+        "h": 86
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/top_weather.gif",
+      "alt": null,
+      "natural": {
+        "w": 128,
+        "h": 86
+      },
+      "displayed": {
+        "w": 128,
+        "h": 86
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/top_logo_next_start.gif",
+      "alt": null,
+      "natural": {
+        "w": 22,
+        "h": 86
+      },
+      "displayed": {
+        "w": 22,
+        "h": 86
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/mark.gif",
+      "alt": null,
+      "natural": {
+        "w": 158,
+        "h": 7
+      },
+      "displayed": {
+        "w": 158,
+        "h": 7
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/.img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 0,
+        "h": 0
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": null,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "broken"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_t.gif",
+      "alt": null,
+      "natural": {
+        "w": 1,
+        "h": 30
+      },
+      "displayed": {
+        "w": 1,
+        "h": 30
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/nav_home.gif",
+      "alt": null,
+      "natural": {
+        "w": 88,
+        "h": 27
+      },
+      "displayed": {
+        "w": 88,
+        "h": 27
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/nav_news.gif",
+      "alt": null,
+      "natural": {
+        "w": 90,
+        "h": 21
+      },
+      "displayed": {
+        "w": 90,
+        "h": 21
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/nav_facts.gif",
+      "alt": null,
+      "natural": {
+        "w": 105,
+        "h": 23
+      },
+      "displayed": {
+        "w": 105,
+        "h": 23
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/nav_survey.gif",
+      "alt": null,
+      "natural": {
+        "w": 107,
+        "h": 32
+      },
+      "displayed": {
+        "w": 107,
+        "h": 32
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/blank_5x5.gif",
+      "alt": null,
+      "natural": {
+        "w": 5,
+        "h": 5
+      },
+      "displayed": {
+        "w": 20,
+        "h": 5
+      },
+      "naturalToDisplayedRatio": 0.25,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/headline_middle.gif",
+      "alt": null,
+      "natural": {
+        "w": 23,
+        "h": 24
+      },
+      "displayed": {
+        "w": 23,
+        "h": 24
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/headline_middle.gif",
+      "alt": null,
+      "natural": {
+        "w": 23,
+        "h": 24
+      },
+      "displayed": {
+        "w": 23,
+        "h": 24
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/headline_middle.gif",
+      "alt": null,
+      "natural": {
+        "w": 23,
+        "h": 24
+      },
+      "displayed": {
+        "w": 23,
+        "h": 24
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/morearrow.gif",
+      "alt": "",
+      "natural": {
+        "w": 48,
+        "h": 10
+      },
+      "displayed": {
+        "w": 48,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/morearrow.gif",
+      "alt": "",
+      "natural": {
+        "w": 48,
+        "h": 10
+      },
+      "displayed": {
+        "w": 48,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/morearrow.gif",
+      "alt": "",
+      "natural": {
+        "w": 48,
+        "h": 10
+      },
+      "displayed": {
+        "w": 48,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/list_bullets.gif",
+      "alt": "bullet",
+      "natural": {
+        "w": 21,
+        "h": 20
+      },
+      "displayed": {
+        "w": 21,
+        "h": 20
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/list_bullets.gif",
+      "alt": "bullet",
+      "natural": {
+        "w": 21,
+        "h": 20
+      },
+      "displayed": {
+        "w": 21,
+        "h": 20
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": []
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/telefon_white_bg.gif",
+      "alt": "1234 56789",
+      "natural": {
+        "w": 110,
+        "h": 20
+      },
+      "displayed": {
+        "w": 110,
+        "h": 20
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/blank_5x5.gif",
+      "alt": null,
+      "natural": {
+        "w": 5,
+        "h": 5
+      },
+      "displayed": {
+        "w": 20,
+        "h": 5
+      },
+      "naturalToDisplayedRatio": 0.25,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_t.gif",
+      "alt": null,
+      "natural": {
+        "w": 1,
+        "h": 30
+      },
+      "displayed": {
+        "w": 1,
+        "h": 30
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/teaser_right1.jpg",
+      "alt": null,
+      "natural": {
+        "w": 150,
+        "h": 106
+      },
+      "displayed": {
+        "w": 150,
+        "h": 106
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/marker2_w.gif",
+      "alt": null,
+      "natural": {
+        "w": 78,
+        "h": 1
+      },
+      "displayed": {
+        "w": 78,
+        "h": 1
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/teaser_right2.jpg",
+      "alt": null,
+      "natural": {
+        "w": 150,
+        "h": 154
+      },
+      "displayed": {
+        "w": 150,
+        "h": 154
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt",
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_right.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_bottom_left.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_bottom.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/border_bottom_right.gif",
+      "alt": null,
+      "natural": {
+        "w": 10,
+        "h": 10
+      },
+      "displayed": {
+        "w": 10,
+        "h": 10
+      },
+      "naturalToDisplayedRatio": 1,
+      "visible": true,
+      "loading": null,
+      "flags": [
+        "missing-alt"
+      ]
+    }
+  ],
+  "backgrounds": [
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/panda-sm.jpg",
+      "element": "div.image",
+      "natural": {
+        "w": 195,
+        "h": 119
+      },
+      "displayed": {
+        "w": 138,
+        "h": 119
+      },
+      "naturalToDisplayedRatio": 1.41,
+      "backgroundSize": "auto",
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/oldenburgstudentviolin34.jpg",
+      "element": "div.image",
+      "natural": {
+        "w": 195,
+        "h": 119
+      },
+      "displayed": {
+        "w": 138,
+        "h": 119
+      },
+      "naturalToDisplayedRatio": 1.41,
+      "backgroundSize": "auto",
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    },
+    {
+      "src": "https://www.w3.org/WAI/demos/bad/before/img/BrainInJar.jpg",
+      "element": "div.image",
+      "natural": {
+        "w": 195,
+        "h": 119
+      },
+      "displayed": {
+        "w": 138,
+        "h": 119
+      },
+      "naturalToDisplayedRatio": 1.41,
+      "backgroundSize": "auto",
+      "flags": [
+        "below-retina-sharpness"
+      ]
+    }
+  ]
+}

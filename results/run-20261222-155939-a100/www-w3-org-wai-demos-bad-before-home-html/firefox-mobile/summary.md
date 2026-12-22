@@ -1,0 +1,33 @@
+## www-w3-org-wai-demos-bad-before-home-html - firefox / mobile
+- URL: https://www.w3.org/WAI/demos/bad/before/home.html
+- Status: ok, HTTP 200, ready in 2.5s
+- Viewport: 393x659 at 1x detail
+- Conditions: Linux 7.0.0-1020-azure | Firefox 155.0 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Welcome to CityLights! [Inaccessible Home Page]
+- Meta description: (none)
+- H1 count: 1; headings total: 1; page height: 1665px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Images: 42 <img> + 3 large backgrounds; missing alt: 33, empty alt on large: 0, broken: 1, upscaled/blurry: 0, below retina: 14
+- Links: 56; go nowhere: 1, no accessible name: 7, generic text: 2, missing anchor targets: 0
+- Primary font families (by text volume): Arial, Times New Roman, serif, Verdana, impact
+- Text colors in use: 7; font sizes in use: 11; uppercase share of text: 2%
+- Forms: 0; fields: 0; without programmatic label: 0; labels pointing at missing ids: 0
+- Layout: 41 things wider than the screen, 15 tap targets under 44 px
+  - wider than the screen: (img) reaches 410 px past the right edge (at 793,339 from the top of the page, 10x10 px)
+  - wider than the screen: (td) reaches 410 px past the right edge (at 793,349 from the top of the page, 10x846 px)
+  - wider than the screen: (select) reaches 400 px past the right edge (at 627,381 from the top of the page, 166x23 px)
+  - wider than the screen: (td) reaches 400 px past the right edge (at 10,339 from the top of the page, 783x10 px)
+  - wider than the screen: (td) reaches 400 px past the right edge (at 10,435 from the top of the page, 783x7 px)
+  - wider than the screen: "Traffic: Construction work on Main Road Today: …" (td) reaches 400 px past the right edge (at 10,442 from the top of the page, 783x25 px)
+  - wider than the screen: (td) reaches 400 px past the right edge (at 10,467 from the top of the page, 783x1 px)
+  - wider than the screen: (td) reaches 400 px past the right edge (at 10,468 from the top of the page, 783x25 px)
+  - tap target 72x14 px, under 44: "W3C Home" (a) (at 112,58 from the top of the page, 72x14 px)
+  - tap target 194x14 px, under 44: "WAI Home" (a) (at 184,58 from the top of the page, 194x14 px)
+  - tap target 443x15 px, under 44: "picture: Red dot with a white letter 'C' that s…" (a) (at 10,420 from the top of the page, 443x15 px)
+  - tap target 118x15 px, under 44: (a) (at 12,510 from the top of the page, 118x15 px)
+  - tap target 114x15 px, under 44: (a) (at 12,542 from the top of the page, 114x15 px)
+  - tap target 123x15 px, under 44: (a) (at 12,578 from the top of the page, 123x15 px)
+  - tap target 123x15 px, under 44: (a) (at 12,617 from the top of the page, 123x15 px)
+  - tap target 94x20 px, under 44: "Inaccessible Home Page Report" (a.report) (at 343,264 from the top of the page, 94x20 px)
+- Network: 1 HTTP errors, 1 failed requests, 0 JS errors from the site
+- Files: full.jpg, tiles/tile-01.jpg, tiles/tile-02.jpg, tiles/tile-03.jpg, meta.json, text.md, page.html, links.json, images.json, styles.json, forms.json, layout.json, network.json

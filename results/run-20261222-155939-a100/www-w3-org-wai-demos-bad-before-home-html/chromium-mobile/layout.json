@@ -1,0 +1,369 @@
+{
+  "line": "no phone layout (the page is shown at 40% of its size), 20 tap targets under 44 px, 77 texts under 12 px, 2 texts with low contrast",
+  "found": 100,
+  "counts": {
+    "shrunk": 1,
+    "tap-target": 20,
+    "small-text": 77,
+    "low-contrast": 2
+  },
+  "issues": [
+    {
+      "kind": "shrunk",
+      "element": "the whole page",
+      "text": "",
+      "box": [
+        0,
+        0,
+        980,
+        1644
+      ],
+      "layoutWidth": 980,
+      "screenWidth": 393,
+      "percent": 40,
+      "words": "no phone layout: the page is laid out 980 px wide and shown at 40% to fit a 393 px screen, so everything is that much smaller than the page states (a person has to pinch to read it)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "W3C Home",
+      "box": [
+        699,
+        59,
+        72,
+        16
+      ],
+      "size": [
+        72,
+        16
+      ],
+      "needs": 44,
+      "shown": [
+        29,
+        6
+      ],
+      "words": "tap target 29x6 px as shown (72x16 in the page), under 44: \"W3C Home\" (a) (at 699,59 from the top of the page, 72x16 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "WAI Home",
+      "box": [
+        771,
+        59,
+        194,
+        16
+      ],
+      "size": [
+        194,
+        16
+      ],
+      "needs": 44,
+      "shown": [
+        78,
+        6
+      ],
+      "words": "tap target 78x6 px as shown (194x16 in the page), under 44: \"WAI Home\" (a) (at 771,59 from the top of the page, 194x16 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "picture: Red dot with a white letter 'C' that s…",
+      "box": [
+        100,
+        282,
+        443,
+        17
+      ],
+      "size": [
+        443,
+        17
+      ],
+      "needs": 44,
+      "shown": [
+        178,
+        7
+      ],
+      "words": "tap target 178x7 px as shown (443x17 in the page), under 44: \"picture: Red dot with a white letter 'C' that s…\" (a) (at 100,282 from the top of the page, 443x17 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        100,
+        371,
+        118,
+        17
+      ],
+      "size": [
+        118,
+        17
+      ],
+      "needs": 44,
+      "shown": [
+        47,
+        7
+      ],
+      "words": "tap target 47x7 px as shown (118x17 in the page), under 44: (a) (at 100,371 from the top of the page, 118x17 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        100,
+        403,
+        114,
+        17
+      ],
+      "size": [
+        114,
+        17
+      ],
+      "needs": 44,
+      "shown": [
+        46,
+        7
+      ],
+      "words": "tap target 46x7 px as shown (114x17 in the page), under 44: (a) (at 100,403 from the top of the page, 114x17 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        100,
+        439,
+        123,
+        17
+      ],
+      "size": [
+        123,
+        17
+      ],
+      "needs": 44,
+      "shown": [
+        49,
+        7
+      ],
+      "words": "tap target 49x7 px as shown (123x17 in the page), under 44: (a) (at 100,439 from the top of the page, 123x17 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        100,
+        479,
+        123,
+        17
+      ],
+      "size": [
+        123,
+        17
+      ],
+      "needs": 44,
+      "shown": [
+        49,
+        7
+      ],
+      "words": "tap target 49x7 px as shown (123x17 in the page), under 44: (a) (at 100,479 from the top of the page, 123x17 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a.report",
+      "text": "Inaccessible Home Page Report",
+      "box": [
+        342,
+        155,
+        94,
+        20
+      ],
+      "size": [
+        94,
+        20
+      ],
+      "needs": 44,
+      "shown": [
+        38,
+        8
+      ],
+      "words": "tap target 38x8 px as shown (94x20 in the page), under 44: \"Inaccessible Home Page Report\" (a.report) (at 342,155 from the top of the page, 94x20 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "sup",
+      "text": "®",
+      "box": [
+        786,
+        956,
+        6,
+        9
+      ],
+      "size": 8.3,
+      "shown": 3.3,
+      "words": "small text, 3.3 px as shown (8.3 px in the page): \"®\" (sup) (at 786,956 from the top of the page, 6x9 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "font",
+      "text": "Copyright © 2012 W3C® (MIT, ERCIM, Keio)",
+      "box": [
+        689,
+        958,
+        191,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"Copyright © 2012 W3C® (MIT, ERCIM, Keio)\" (font) (at 689,958 from the top of the page, 191x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "a",
+      "text": "Copyright",
+      "box": [
+        689,
+        958,
+        41,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"Copyright\" (a) (at 689,958 from the top of the page, 41x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "acronym",
+      "text": "W3C",
+      "box": [
+        765,
+        958,
+        21,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"W3C\" (acronym) (at 765,958 from the top of the page, 21x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "acronym",
+      "text": "MIT",
+      "box": [
+        798,
+        958,
+        18,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"MIT\" (acronym) (at 798,958 from the top of the page, 18x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "acronym",
+      "text": "ERCIM",
+      "box": [
+        821,
+        958,
+        32,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"ERCIM\" (acronym) (at 821,958 from the top of the page, 32x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "a",
+      "text": "Keio",
+      "box": [
+        857,
+        958,
+        19,
+        11
+      ],
+      "size": 10,
+      "shown": 4,
+      "words": "small text, 4 px as shown (10 px in the page): \"Keio\" (a) (at 857,958 from the top of the page, 19x11 px)",
+      "screen": 1
+    },
+    {
+      "kind": "small-text",
+      "element": "sup",
+      "text": "®",
+      "box": [
+        163,
+        1188,
+        9,
+        14
+      ],
+      "size": 12,
+      "shown": 4.8,
+      "words": "small text, 4.8 px as shown (12 px in the page): \"®\" (sup) (at 163,1188 from the top of the page, 9x14 px)",
+      "screen": 1
+    },
+    {
+      "kind": "low-contrast",
+      "element": "b",
+      "text": "Free Penguins",
+      "box": [
+        733,
+        359,
+        79,
+        15
+      ],
+      "ratio": 3.88,
+      "needs": 4.5,
+      "colours": "rgb(65, 84, 93) on rgb(169, 184, 191)",
+      "words": "low contrast 3.88:1 (needs 4.5:1): \"Free Penguins\" (b), rgb(65, 84, 93) on rgb(169, 184, 191) (at 733,359 from the top of the page, 79x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "low-contrast",
+      "element": "b",
+      "text": "More City Parks",
+      "box": [
+        733,
+        641,
+        93,
+        15
+      ],
+      "ratio": 3.88,
+      "needs": 4.5,
+      "colours": "rgb(65, 84, 93) on rgb(169, 184, 191)",
+      "words": "low contrast 3.88:1 (needs 4.5:1): \"More City Parks\" (b), rgb(65, 84, 93) on rgb(169, 184, 191) (at 733,641 from the top of the page, 93x15 px)",
+      "screen": 1
+    }
+  ],
+  "screens": 1,
+  "pageHeight": 1643,
+  "screenHeight": 1644,
+  "allOfIt": true,
+  "checked": "the page, one screen (980x1644 px) after another; tap targets against 44 px (a touch screen); places and boxes are in the page's own pixels, shown at 40%",
+  "ms": 15,
+  "notes": [
+    "contrast of some text over a picture or gradient is not measured (look at the picture)",
+    "links inside sentences are as small as the text and not listed",
+    "nothing is checked against a notch, home bar or on-screen keyboard: this mode draws none",
+    "12 more of \"tap targets under 44 px\" are not listed (the worst are)",
+    "69 more of \"texts under 12 px\" are not listed (the worst are)"
+  ]
+}

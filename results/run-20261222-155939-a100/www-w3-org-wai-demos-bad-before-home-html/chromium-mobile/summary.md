@@ -1,0 +1,36 @@
+## www-w3-org-wai-demos-bad-before-home-html - chromium / mobile
+- URL: https://www.w3.org/WAI/demos/bad/before/home.html
+- Status: ok, HTTP 200, ready in 2.1s
+- Viewport: 393x659 at 1x detail
+- Conditions: Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Welcome to CityLights! [Inaccessible Home Page]
+- Meta description: (none)
+- H1 count: 1; headings total: 1; page height: 1643px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Images: 42 <img> + 3 large backgrounds; missing alt: 33, empty alt on large: 0, broken: 1, upscaled/blurry: 0, below retina: 14
+- Links: 56; go nowhere: 1, no accessible name: 7, generic text: 2, missing anchor targets: 0
+- Primary font families (by text volume): Times New Roman, Arial, Verdana, impact
+- Text colors in use: 7; font sizes in use: 11; uppercase share of text: 2%
+- Forms: 0; fields: 0; without programmatic label: 0; labels pointing at missing ids: 0
+- Layout: no phone layout (the page is shown at 40% of its size), 20 tap targets under 44 px, 77 texts under 12 px, 2 texts with low contrast
+  - no phone layout: the page is laid out 980 px wide and shown at 40% to fit a 393 px screen, so everything is that much smaller than the page states (a person has to pinch to read it)
+  - tap target 29x6 px as shown (72x16 in the page), under 44: "W3C Home" (a) (at 699,59 from the top of the page, 72x16 px)
+  - tap target 78x6 px as shown (194x16 in the page), under 44: "WAI Home" (a) (at 771,59 from the top of the page, 194x16 px)
+  - tap target 178x7 px as shown (443x17 in the page), under 44: "picture: Red dot with a white letter 'C' that s…" (a) (at 100,282 from the top of the page, 443x17 px)
+  - tap target 47x7 px as shown (118x17 in the page), under 44: (a) (at 100,371 from the top of the page, 118x17 px)
+  - tap target 46x7 px as shown (114x17 in the page), under 44: (a) (at 100,403 from the top of the page, 114x17 px)
+  - tap target 49x7 px as shown (123x17 in the page), under 44: (a) (at 100,439 from the top of the page, 123x17 px)
+  - tap target 49x7 px as shown (123x17 in the page), under 44: (a) (at 100,479 from the top of the page, 123x17 px)
+  - tap target 38x8 px as shown (94x20 in the page), under 44: "Inaccessible Home Page Report" (a.report) (at 342,155 from the top of the page, 94x20 px)
+  - small text, 3.3 px as shown (8.3 px in the page): "®" (sup) (at 786,956 from the top of the page, 6x9 px)
+  - small text, 4 px as shown (10 px in the page): "Copyright © 2012 W3C® (MIT, ERCIM, Keio)" (font) (at 689,958 from the top of the page, 191x11 px)
+  - small text, 4 px as shown (10 px in the page): "Copyright" (a) (at 689,958 from the top of the page, 41x11 px)
+  - small text, 4 px as shown (10 px in the page): "W3C" (acronym) (at 765,958 from the top of the page, 21x11 px)
+  - small text, 4 px as shown (10 px in the page): "MIT" (acronym) (at 798,958 from the top of the page, 18x11 px)
+  - small text, 4 px as shown (10 px in the page): "ERCIM" (acronym) (at 821,958 from the top of the page, 32x11 px)
+  - small text, 4 px as shown (10 px in the page): "Keio" (a) (at 857,958 from the top of the page, 19x11 px)
+  - small text, 4.8 px as shown (12 px in the page): "®" (sup) (at 163,1188 from the top of the page, 9x14 px)
+  - low contrast 3.88:1 (needs 4.5:1): "Free Penguins" (b), rgb(65, 84, 93) on rgb(169, 184, 191) (at 733,359 from the top of the page, 79x15 px)
+  - low contrast 3.88:1 (needs 4.5:1): "More City Parks" (b), rgb(65, 84, 93) on rgb(169, 184, 191) (at 733,641 from the top of the page, 93x15 px)
+- Network: 1 HTTP errors, 0 failed requests, 1 JS errors from the site
+- Files: full.jpg, tiles/tile-01.jpg, tiles/tile-02.jpg, tiles/tile-03.jpg, meta.json, text.md, page.html, links.json, images.json, styles.json, forms.json, layout.json, network.json

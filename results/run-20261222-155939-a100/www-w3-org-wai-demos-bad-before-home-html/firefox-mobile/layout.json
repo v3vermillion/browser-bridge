@@ -1,0 +1,279 @@
+{
+  "line": "41 things wider than the screen, 15 tap targets under 44 px",
+  "found": 56,
+  "counts": {
+    "wider-than-screen": 41,
+    "tap-target": 15
+  },
+  "issues": [
+    {
+      "kind": "wider-than-screen",
+      "element": "img",
+      "text": "",
+      "box": [
+        793,
+        339,
+        10,
+        10
+      ],
+      "beyond": 410,
+      "words": "wider than the screen: (img) reaches 410 px past the right edge (at 793,339 from the top of the page, 10x10 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "",
+      "box": [
+        793,
+        349,
+        10,
+        846
+      ],
+      "beyond": 410,
+      "words": "wider than the screen: (td) reaches 410 px past the right edge (at 793,349 from the top of the page, 10x846 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "select",
+      "text": "",
+      "box": [
+        627,
+        381,
+        166,
+        23
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: (select) reaches 400 px past the right edge (at 627,381 from the top of the page, 166x23 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "",
+      "box": [
+        10,
+        339,
+        783,
+        10
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: (td) reaches 400 px past the right edge (at 10,339 from the top of the page, 783x10 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "",
+      "box": [
+        10,
+        435,
+        783,
+        7
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: (td) reaches 400 px past the right edge (at 10,435 from the top of the page, 783x7 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "Traffic: Construction work on Main Road Today: …",
+      "box": [
+        10,
+        442,
+        783,
+        25
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: \"Traffic: Construction work on Main Road Today: …\" (td) reaches 400 px past the right edge (at 10,442 from the top of the page, 783x25 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "",
+      "box": [
+        10,
+        467,
+        783,
+        1
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: (td) reaches 400 px past the right edge (at 10,467 from the top of the page, 783x1 px)",
+      "screen": 1
+    },
+    {
+      "kind": "wider-than-screen",
+      "element": "td",
+      "text": "",
+      "box": [
+        10,
+        468,
+        783,
+        25
+      ],
+      "beyond": 400,
+      "words": "wider than the screen: (td) reaches 400 px past the right edge (at 10,468 from the top of the page, 783x25 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "W3C Home",
+      "box": [
+        112,
+        58,
+        72,
+        14
+      ],
+      "size": [
+        72,
+        14
+      ],
+      "needs": 44,
+      "words": "tap target 72x14 px, under 44: \"W3C Home\" (a) (at 112,58 from the top of the page, 72x14 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "WAI Home",
+      "box": [
+        184,
+        58,
+        194,
+        14
+      ],
+      "size": [
+        194,
+        14
+      ],
+      "needs": 44,
+      "words": "tap target 194x14 px, under 44: \"WAI Home\" (a) (at 184,58 from the top of the page, 194x14 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "picture: Red dot with a white letter 'C' that s…",
+      "box": [
+        10,
+        420,
+        443,
+        15
+      ],
+      "size": [
+        443,
+        15
+      ],
+      "needs": 44,
+      "words": "tap target 443x15 px, under 44: \"picture: Red dot with a white letter 'C' that s…\" (a) (at 10,420 from the top of the page, 443x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        12,
+        510,
+        118,
+        15
+      ],
+      "size": [
+        118,
+        15
+      ],
+      "needs": 44,
+      "words": "tap target 118x15 px, under 44: (a) (at 12,510 from the top of the page, 118x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        12,
+        542,
+        114,
+        15
+      ],
+      "size": [
+        114,
+        15
+      ],
+      "needs": 44,
+      "words": "tap target 114x15 px, under 44: (a) (at 12,542 from the top of the page, 114x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        12,
+        578,
+        123,
+        15
+      ],
+      "size": [
+        123,
+        15
+      ],
+      "needs": 44,
+      "words": "tap target 123x15 px, under 44: (a) (at 12,578 from the top of the page, 123x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "",
+      "box": [
+        12,
+        617,
+        123,
+        15
+      ],
+      "size": [
+        123,
+        15
+      ],
+      "needs": 44,
+      "words": "tap target 123x15 px, under 44: (a) (at 12,617 from the top of the page, 123x15 px)",
+      "screen": 1
+    },
+    {
+      "kind": "tap-target",
+      "element": "a.report",
+      "text": "Inaccessible Home Page Report",
+      "box": [
+        343,
+        264,
+        94,
+        20
+      ],
+      "size": [
+        94,
+        20
+      ],
+      "needs": 44,
+      "words": "tap target 94x20 px, under 44: \"Inaccessible Home Page Report\" (a.report) (at 343,264 from the top of the page, 94x20 px)",
+      "screen": 1
+    }
+  ],
+  "screens": 3,
+  "pageHeight": 1665,
+  "screenHeight": 659,
+  "allOfIt": true,
+  "checked": "the page, one screen (393x659 px) after another; tap targets against 44 px (a touch screen)",
+  "ms": 28,
+  "notes": [
+    "contrast of some text over a picture or gradient is not measured (look at the picture)",
+    "nothing is checked against a notch, home bar or on-screen keyboard: this mode draws none",
+    "links inside sentences are as small as the text and not listed",
+    "33 more of \"things wider than the screen\" are not listed (the worst are)",
+    "7 more of \"tap targets under 44 px\" are not listed (the worst are)"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "failedRequests": [
+    {
+      "url": "https://www.w3.org/analytics/piwik/piwik.js",
+      "error": "NS_ERROR_CORRUPTED_CONTENT"
+    }
+  ],
+  "httpErrors": [
+    {
+      "status": 404,
+      "url": "https://www.w3.org/analytics/piwik/piwik.js"
+    }
+  ],
+  "blockedWrites": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "errorsCausedByBlocking": 0
+}

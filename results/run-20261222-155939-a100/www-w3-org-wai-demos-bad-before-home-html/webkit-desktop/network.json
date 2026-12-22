@@ -1,0 +1,16 @@
+{
+  "failedRequests": [],
+  "httpErrors": [
+    {
+      "status": 404,
+      "url": "https://www.w3.org/analytics/piwik/piwik.js"
+    }
+  ],
+  "blockedWrites": [],
+  "consoleErrors": [
+    "Refused to execute https://www.w3.org/analytics/piwik/piwik.js as script because \"X-Content-Type-Options: nosniff\" was given and its Content-Type is not a script MIME type."
+  ],
+  "pageErrors": [],
+  "errorsCausedByBlocking": 0,
+  "cancelledRequests": 1
+}

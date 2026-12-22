@@ -32,9 +32,10 @@ const ORDER = ['os', 'browser', 'device', 'screen', 'window', 'scale', 'zoom', '
 
 // Which way a result travels to the person who asked for it. Every stamp says so, in every mode:
 //   public git                      through the repository's branches and run results, which anyone can read
-//   private relay                   through the relay, encrypted end to end (engine/channel.mjs)
+//   private relay                   through the relay, encrypted end to end (engine/channel.mjs); "session key"
+//                                   when the client held a key for this one session and not the relay key
 // A session that wanted the relay and could not reach it says "public git (the private relay could not be reached)".
-export const CHANNELS = { git: 'public git', relay: 'private relay (encrypted end to end)', fallback: 'public git (the private relay could not be reached)' };
+export const CHANNELS = { git: 'public git', relay: 'private relay (encrypted end to end)', 'relay-session': 'private relay (encrypted end to end, session key)', fallback: 'public git (the private relay could not be reached)' };
 let channel = CHANNELS.git;
 export const setChannel = (name) => { channel = CHANNELS[name] || name; };
 // Conditions that a session changes while it runs, in any mode (a camera stand-in; later the network, the way the

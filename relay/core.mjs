@@ -18,6 +18,17 @@
 //   DELETE /v1/s/<sid>                            forget everything for this session now
 //   GET    /v1/health                             {"ok": true}
 //
+// Who may call: the holder of the relay's token (every request above), or the holder of a SESSION PASS: a note
+// signed with a key derived from the token that names one session and a time it runs out. A pass opens the
+// mailboxes of its own session only (POST and GET), and only while the machine that issued it is serving the
+// session: the machine says so every few seconds, and when it stops (the session ended, or the machine died)
+// the pass opens nothing.
+//
+//   POST   /v1/s/<sid>?serve=1                    (token only) passes for this session are welcome for 90 s more
+//   DELETE /v1/s/<sid>?close=1                    (token only) forget everything, and refuse passes from now on
+//
+// Checking a pass needs no storage and no list of passes: the signature, the time and the session's name.
+//
 // "epoch" names this copy of the mailboxes. If the relay is restarted its memory is gone and the epoch changes:
 // both ends see that and send again whatever had not been answered. A confirmation from before a restart is
 // ignored (its "epoch" does not match), so it can never delete a newer frame.
@@ -38,6 +49,8 @@ export class Mailboxes {
     this.epoch = hex(crypto.getRandomValues(new Uint8Array(8)));
     this.boxes = new Map();
     this.bytes = 0;
+    this.servedUntil = 0;     // passes are let in until then (the machine says "serve" every few seconds)
+    this.closed = false;      // the session was closed: passes are refused
   }
 
   box(name) {
@@ -158,12 +171,64 @@ export function authorized(header, token) {
   return diff === 0;
 }
 
+// ---------------------------------------------------------------------------- session passes
+// pass = "bp1.<sid>.<runs out, seconds since 1970>.<signature>"
+// signature = HMAC-SHA-256(pass key, "browser-bridge pass v1|<sid>|<runs out>"), pass key = HMAC-SHA-256(token,
+// "browser-bridge pass v1"): the token itself is only ever used to be let in, never to sign.
+// (engine/channel.mjs makes passes with Node's own crypto; this file checks them with WebCrypto, which the
+// Worker has. engine/selftest-relay.mjs checks that the two agree.)
+export const PASS_LABEL = 'browser-bridge pass v1';
+export const PASS_FORM = /^bp1\.([a-f0-9]{16,64})\.(\d{10})\.([A-Za-z0-9_-]{43})$/;
+export const SERVE_SECONDS = 90;
+const text = new TextEncoder();
+const fromBase64Url = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const passKeys = new Map();
+async function passKey(token) {
+  let k = passKeys.get(token);
+  if (!k) {
+    const hmacKey = (raw, uses) => crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, uses);
+    k = await hmacKey(await crypto.subtle.sign('HMAC', await hmacKey(text.encode(token), ['sign']), text.encode(PASS_LABEL)), ['verify']);
+    passKeys.clear();
+    passKeys.set(token, k);
+  }
+  return k;
+}
+
+// Who is calling? `p` is the parsed path. -> { as: 'master' } | { as: 'pass', sid, until } | { as: null, why }
+export async function admit(header, token, p, now = Date.now()) {
+  if (!token) return { as: null, why: 'not allowed' };
+  if (authorized(header, token)) return { as: 'master' };
+  const m = PASS_FORM.exec(String(header || '').replace(/^Bearer\s+/i, ''));
+  if (!m) return { as: null, why: 'not allowed' };
+  const good = await crypto.subtle.verify('HMAC', await passKey(token), fromBase64Url(m[3]), text.encode(`${PASS_LABEL}|${m[1]}|${m[2]}`));
+  if (!good) return { as: null, why: 'not allowed' };
+  if (Number(m[2]) * 1000 <= now) return { as: null, why: 'pass ran out' };
+  // A pass opens the mailboxes of its own session, and nothing else (not another session, not "health").
+  if (!p || p.sid !== m[1] || !p.box) return { as: null, why: 'not allowed' };
+  return { as: 'pass', sid: m[1], until: Number(m[2]) * 1000 };
+}
+
 const JSON_HEADERS = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 export const json = (status, body) => ({ status, headers: JSON_HEADERS, body: JSON.stringify(body) });
 
 // One request for one session's mailboxes. `params` is a URLSearchParams; `body` a Uint8Array (POST).
-export async function handle(boxes, { method, box, params, body, signal }) {
-  if (method === 'DELETE' && !box) { boxes.wipe(); return json(200, { ok: true }); }
+// `as`: 'master' (the relay's token) or 'pass' (a session pass, already checked by admit()).
+export async function handle(boxes, { method, box, params, body, signal, as = 'master' }) {
+  if (as !== 'master') {
+    if (boxes.closed) return json(410, { error: 'session closed' });
+    if (!(boxes.servedUntil > boxes.now())) return json(403, { error: 'nobody is serving this session' });
+    if (!box || (method !== 'GET' && method !== 'POST')) return json(403, { error: 'not for a session pass' });
+  }
+  if (method === 'DELETE' && !box) {
+    boxes.wipe();
+    if (params.get('close') === '1') { boxes.closed = true; boxes.servedUntil = 0; }
+    return json(200, { ok: true, ...(boxes.closed ? { closed: true } : {}) });
+  }
+  if (method === 'POST' && !box && params.get('serve') === '1') {
+    if (boxes.closed) return json(410, { error: 'session closed' });
+    boxes.servedUntil = boxes.now() + SERVE_SECONDS * 1000;
+    return json(200, { ok: true, served: SERVE_SECONDS });
+  }
   if (!box) return json(404, { error: 'no such address' });
   if (method === 'POST') {
     const r = boxes.post(box, body, { ifWaiting: params.get('ifwaiting') === '1' });

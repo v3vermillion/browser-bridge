@@ -8,19 +8,21 @@
 
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { Mailboxes, LIMITS, handle, parsePath, authorized, json } from './core.mjs';
+import { Mailboxes, LIMITS, handle, parsePath, admit, json } from './core.mjs';
 
 export async function startLocalRelay({ token, port = 0 } = {}) {
   const sessions = new Map();
-  const state = { down: false, requests: 0, seen: [] };   // seen: every body that passed through, for the tests
+  // seen: every body that passed through, for the tests; now: the relay's clock (the tests move it)
+  const state = { down: false, requests: 0, seen: [], now: () => Date.now() };
   const server = http.createServer(async (req, res) => {
     const send = (r) => { res.writeHead(r.status, r.headers); res.end(typeof r.body === 'string' ? r.body : Buffer.from(r.body)); };
     try {
       state.requests++;
       if (state.down) { res.destroy(); return; }
-      if (!authorized(req.headers.authorization, token)) return send(json(401, { error: 'not allowed' }));
       const url = new URL(req.url, 'http://relay');
       const p = parsePath(url.pathname);
+      const who = await admit(req.headers.authorization, token, p, state.now());
+      if (!who.as) return send(json(401, { error: who.why }));
       if (!p) return send(json(404, { error: 'no such address' }));
       if (p.health) return send(json(200, { ok: true, relay: 'browser-bridge', v: 1 }));
       let body = null;
@@ -31,11 +33,12 @@ export async function startLocalRelay({ token, port = 0 } = {}) {
         body = new Uint8Array(Buffer.concat(parts));
         state.seen.push(Buffer.from(body));
       }
-      if (!sessions.has(p.sid)) sessions.set(p.sid, new Mailboxes());
+      if (!sessions.has(p.sid)) sessions.set(p.sid, new Mailboxes({ now: () => state.now() }));
       const gone = new AbortController();
       res.on('close', () => { if (!res.writableEnded) gone.abort(); });
-      const r = await handle(sessions.get(p.sid), { method: req.method, box: p.box, params: url.searchParams, body, signal: gone.signal });
-      if (req.method === 'DELETE') sessions.delete(p.sid);
+      const r = await handle(sessions.get(p.sid), { method: req.method, box: p.box, params: url.searchParams, body, signal: gone.signal, as: who.as });
+      // (A closed session's object is kept, as the Worker's is while it stays in memory: it is what refuses.)
+      if (req.method === 'DELETE' && r.status === 200 && !sessions.get(p.sid).closed) sessions.delete(p.sid);
       send(r);
     } catch { try { send(json(500, { error: 'relay error' })); } catch {} }
   });

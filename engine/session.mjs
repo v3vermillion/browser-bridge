@@ -6,7 +6,7 @@
 // Channel: git by default (public, works everywhere), or the private relay when the client asks for it:
 //   git    commands: the client commits cmd/NNNN.json to branch  bs-<id>-cmd
 //          results:  this runner commits out/NNNN/* + status.json to branch bs-<id>-out
-//   relay  SESSION_CONFIG holds only { channel: "relay", os, windows, browser }; everything else (the address,
+//   relay  SESSION_CONFIG holds only { channel: "relay", os, windows, browser, key }; everything else (the address,
 //          options, files, commands, results) passes through the relay, sealed (channel.mjs), and this run's
 //          log says only that steps happened
 //
@@ -36,7 +36,7 @@ import {
 } from './capture.mjs';
 import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
-import { RelayLink, RelayError, parseRelay } from './channel.mjs';
+import { RelayLink, RelayError, parseRelay, sessionOffer } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
 import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
@@ -3065,8 +3065,32 @@ async function resultFiles(res, dir, withFrames) {
 export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
+// A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
+// for the client go on the branch bs-<id>-key, the one thing a session-key session writes to the repository.
+// Nothing in it is secret, and nothing in it says what the session is for.
+const KEY_BRANCH = `bs-${ID}-key`;
+async function publishOffer(offer) {
+  const file = path.join(os.tmpdir(), `bridge-offer-${process.pid}.json`), index = `${file}.index`;
+  await fs.writeFile(file, JSON.stringify(offer));
+  try {
+    const env = { ...process.env, GIT_INDEX_FILE: index };
+    const out = async (args) => (await execFileP('git', args, { cwd: REPO_DIR, env })).stdout.trim();
+    const blob = await out(['hash-object', '-w', file]);
+    await out(['update-index', '--add', '--cacheinfo', `100644,${blob},offer.json`]);
+    const commit = await out(['commit-tree', await out(['write-tree']), '-m', 'a key for this session (public halves only)']);
+    for (let i = 0; ; i++) {
+      try { await git(['push', '-q', '--force', 'origin', `${commit}:refs/heads/${KEY_BRANCH}`]); break; }
+      catch (e) { if (i === 2) throw e; await sleep(1000); }
+    }
+  } finally { await fs.rm(file, { force: true }); await fs.rm(index, { force: true }); }
+}
+const withdrawOffer = () => git(['push', '-q', 'origin', `:refs/heads/${KEY_BRANCH}`]).catch(() => {});
+
 function relayChannel() {
-  let link;
+  let link, serving = null, keyed = false, sayServed = false;
+  // A session with a key of its own is over: the relay refuses its pass and forgets what it held, and the note
+  // on the branch goes. The key dies with this process.
+  const endKeyed = async () => { clearInterval(serving); await link.shut(); await withdrawOffer(); };
   const dir = path.join(os.tmpdir(), `bridge-private-${process.pid}`);
   const sent = new Map();          // seq -> the command it answered (to send a lost result again)
   let lastStatus = null, sentFiles = new Map();
@@ -3085,7 +3109,22 @@ function relayChannel() {
       await fs.rm(dir, { recursive: true, force: true });
       await fs.mkdir(dir, { recursive: true });
       outDirFor = (seq) => path.join(dir, String(seq).padStart(4, '0'));
-      if (cfg.warm) {
+      if (cfg.key) {
+        // The client holds no relay key (an AI chat, say): agree on a key for this one session, and hand the
+        // client a pass the relay takes for this session only, while this machine serves it.
+        try {
+          const made = sessionOffer(parseRelay(process.env.BRIDGE_RELAY), ID, cfg.key);
+          link = made.link; keyed = true;
+          await link.retrying(() => link.serve());
+          serving = setInterval(() => link.serve().catch(() => {}), 20000);
+          serving.unref?.();
+          await publishOffer(made.offer);
+        } catch (e) { throw Object.assign(e, { public: `A key for this session could not be agreed: ${e instanceof RelayError ? e.message : 'the note for the client could not be published (the run needs to be able to push a branch)'}` }); }
+        delete cfg.key;
+        setChannel('relay-session');
+        say('agreed a key for this session; waiting for the client at the private relay');
+      }
+      if (cfg.warm && !keyed) {
         // A machine started ahead of need: it waits at a meeting point for its kind until a client claims it,
         // and from then on is that client's session like any other. Unclaimed, it stops by itself.
         const pool = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: poolName(cfg), me: 'machine' });
@@ -3101,7 +3140,7 @@ function relayChannel() {
         link = new RelayLink({ ...parseRelay(process.env.BRIDGE_RELAY), id: sessionId, me: 'machine' });
         say('claimed by a client');
       }
-      say('connected to the private relay; waiting for the client');
+      if (!keyed) say('connected to the private relay; waiting for the client');
       await link.send({ t: 'hello', run: ID });
       // The client sends what to open (address, options, files) here, not through anything public.
       for (const until = Date.now() + 240000; Date.now() < until;) {
@@ -3110,17 +3149,26 @@ function relayChannel() {
           const { os: _os, windows: _w, channel: _c, ...wanted } = start.header.config || {};
           Object.assign(cfg, wanted);
           sentFiles = new Map(start.files.map((f) => [f.name, f.data]));
+          if (keyed) withdrawOffer();     // the client has it; nobody else has a use for it
           return;
         }
-        if (link.restarted) { link.restarted = false; await link.send({ t: 'hello', run: ID }); }
+        if (link.restarted) { link.restarted = false; if (keyed) await link.serve().catch(() => {}); await link.send({ t: 'hello', run: ID }); }
       }
+      if (keyed) await endKeyed();
       throw Object.assign(new Error('no client'), { public: 'No client told this machine what to open within four minutes.' });
     },
     readSent: async (file) => { if (!sentFiles.has(file)) throw new Error(`${file} was not sent with the session.`); return sentFiles.get(file); },
     async status(message, status) { lastStatus = status; if (link) await link.send({ t: 'status', status }); },
     async commands(done) {
       const out = [];
-      for (const m of await link.receive(25)) {
+      // A relay that lost its memory no longer knows that this session is served, and the client's pass is
+      // refused until it is told again. Signs of that: a poll that failed, or one that came back empty early.
+      if (keyed && sayServed) { try { await link.serve(); sayServed = false; } catch {} }
+      const asked = Date.now();
+      let arrived;
+      try { arrived = await link.receive(25); } catch (e) { sayServed = true; throw e; }
+      if (keyed && !arrived.length && Date.now() - asked < 20000) { sayServed = false; await link.serve().catch(() => { sayServed = true; }); }
+      for (const m of arrived) {
         const h = m.header;
         if (h.t === 'cmd' && Number.isInteger(h.seq)) {
           if (sent.has(h.seq)) await sendResult(h.seq);                 // asked again: the answer was lost on the way
@@ -3134,6 +3182,7 @@ function relayChannel() {
       if (link.restarted) {
         // The relay lost its memory: say again where things stand, and send the newest result again.
         link.restarted = false;
+        if (keyed) await link.serve().catch(() => {});      // and that this session's pass is welcome again
         await link.send({ t: 'status', status: lastStatus });
         if (sent.size) await sendResult(Math.max(...sent.keys()));
       }
@@ -3145,7 +3194,17 @@ function relayChannel() {
       await sendResult(res.seq);
     },
     log: (seq, res) => say(`step ${seq} ${res.ok ? 'done' : 'did not succeed'}`),
-    async close() { await fs.rm(dir, { recursive: true, force: true }).catch(() => {}); },
+    async close() {
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      if (!keyed) return;
+      // The client reads the last result and says so ("bye"); then, or after fifteen seconds without a word, the
+      // session is closed at the relay.
+      for (const until = Date.now() + 15000; Date.now() < until;) {
+        try { if ((await link.receive(Math.max(1, Math.ceil((until - Date.now()) / 1000)))).some((m) => m.header.t === 'bye')) break; }
+        catch { break; }
+      }
+      await endKeyed();
+    },
   };
 }
 

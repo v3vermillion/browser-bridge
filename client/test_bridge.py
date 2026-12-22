@@ -1,5 +1,6 @@
 """Unit tests for the client's command parsing (no network). Run: python3 -m unittest client/test_bridge.py"""
 import argparse
+import base64
 import re
 import json
 import os
@@ -1446,6 +1447,91 @@ class PageHealth(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             bridge.print_health({"ok": True})
         self.assertEqual(out.getvalue(), "")
+
+
+class SessionKey(unittest.TestCase):
+    """A key per session (docs/relay.md): the client's X25519 against RFC 7748's test vectors, and the offer."""
+    h = staticmethod(bytes.fromhex)
+
+    def test_rfc7748_5_2_vectors(self):
+        self.assertEqual(bridge.x25519(self.h("a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4"),
+                                       self.h("e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c")).hex(),
+                         "c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552")
+        # this u has its top bit set, which must be ignored
+        self.assertEqual(bridge.x25519(self.h("4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d"),
+                                       self.h("e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493")).hex(),
+                         "95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957")
+
+    def test_rfc7748_5_2_iterated(self):
+        k = u = bridge.X25519_BASE
+        for i in range(1000):
+            k, u = bridge.x25519(k, u), k
+            if i == 0:
+                self.assertEqual(k.hex(), "422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079")
+        self.assertEqual(k.hex(), "684cf59ba83309552800ef566f2f4d3c1c3887c49360e3875f2eb94d99532c51")
+
+    def test_rfc7748_6_1_key_agreement(self):
+        a = self.h("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")
+        b = self.h("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb")
+        A, B = bridge.x25519(a, bridge.X25519_BASE), bridge.x25519(b, bridge.X25519_BASE)
+        self.assertEqual(A.hex(), "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+        self.assertEqual(B.hex(), "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")
+        self.assertEqual(bridge.shared_secret(a, B).hex(), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
+        self.assertEqual(bridge.shared_secret(b, A), bridge.shared_secret(a, B))
+
+    def test_public_halves_that_give_everyone_the_same_secret_are_refused(self):
+        # the points of small order (RFC 7748, section 6.1 asks for the all-zero result to be checked)
+        for u in ("00" * 32, "01" + "00" * 31, "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                  "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800",
+                  "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157"):
+            with self.assertRaisesRegex(bridge.RelayError, "cannot be used for a key agreement"):
+                bridge.shared_secret(os.urandom(32), self.h(u))
+
+    def offer(self, sid="p0123456789abcdef"):
+        """What a machine would publish for this client (made here the way engine/channel.mjs makes it)."""
+        mine, theirs = os.urandom(32), os.urandom(32)
+        A, B = bridge.x25519(mine, bridge.X25519_BASE), bridge.x25519(theirs, bridge.X25519_BASE)
+        key = bridge.session_key(bridge.x25519(theirs, A), sid, A, B)
+        note = bridge.seal(bridge.relay_keys(key, sid, "offer"), {"t": "offer", "relay": "https://relay.example", "sid": "ab" * 20,
+                                                                  "pass": "bp1." + "ab" * 20 + ".1900000000." + "x" * 43, "runsOut": 1900000000})
+        return mine, sid, key, {"v": 1, "machine": B.hex(), "note": base64.b64encode(note).decode()}
+
+    def test_an_offer_opens_with_the_agreed_key_and_no_other(self):
+        mine, sid, key, offer = self.offer()
+        got = bridge.accept_offer(mine, sid, offer)
+        self.assertEqual((got["url"], got["sid"], base64.b64decode(got["k"])), ("https://relay.example", "ab" * 20, key))
+        with self.assertRaisesRegex(bridge.RelayError, "does not open with the key agreed"):
+            bridge.accept_offer(os.urandom(32), sid, offer)            # someone else's private half
+        with self.assertRaisesRegex(bridge.RelayError, "does not open with the key agreed"):
+            bridge.accept_offer(mine, "p-another-session", offer)      # an offer made for another session
+        swapped = dict(offer, machine=bridge.x25519(os.urandom(32), bridge.X25519_BASE).hex())
+        with self.assertRaisesRegex(bridge.RelayError, "does not open with the key agreed"):
+            bridge.accept_offer(mine, sid, swapped)                    # the machine's public half replaced on the way
+        with self.assertRaisesRegex(bridge.RelayError, "not in a form this version reads"):
+            bridge.accept_offer(mine, sid, {"v": 1, "machine": "zz", "note": "?"})
+
+    def test_a_session_with_its_own_key_uses_its_pass_and_seals_with_its_key(self):
+        mine, sid, key, offer = self.offer()
+        st = {}
+        link = bridge.RelayLink(None, sid, st, session=bridge.accept_offer(mine, sid, offer))
+        self.assertTrue(link.keyed)
+        self.assertEqual((link.url, link.sid), ("https://relay.example", "ab" * 20))
+        self.assertTrue(link.token.startswith("bp1."))
+        self.assertEqual(link.send_keys, bridge.relay_keys(key, sid, "c>m"))
+
+    def test_the_session_file_is_readable_by_its_owner_only(self):
+        if os.name == "nt":
+            self.skipTest("file modes are not POSIX on Windows")
+        with tempfile.TemporaryDirectory() as d:
+            old = bridge.SESSION_FILE
+            bridge.SESSION_FILE = os.path.join(d, "s.json")
+            try:
+                open(bridge.SESSION_FILE, "w").write("{}")
+                os.chmod(bridge.SESSION_FILE, 0o644)
+                bridge.save_session({"id": "x"})
+                self.assertEqual(os.stat(bridge.SESSION_FILE).st_mode & 0o777, 0o600)
+            finally:
+                bridge.SESSION_FILE = old
 
 
 if __name__ == "__main__":

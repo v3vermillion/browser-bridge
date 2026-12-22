@@ -107,12 +107,27 @@ const ITEMS = [
 ];
 
 // The private channel (docs/relay.md): the whole path on this machine, then the deployed relay if this repository has one.
+// (One run of the self-test serves both items below.)
+let relaySelfTest = null;
+const relayChecks = async () => {
+  const { execFile } = await import('node:child_process');
+  relaySelfTest = relaySelfTest || new Promise((resolve) => execFile(process.execPath, ['selftest-relay.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 900000 }, (err, stdout, stderr) => resolve(String(stdout) + String(stderr))));
+  const out = await relaySelfTest;
+  // [section heading, PASS|FAIL, what was checked]
+  const rows = [];
+  let section = '';
+  for (const line of out.split('\n')) {
+    const m = /^  (PASS|FAIL)  (.+)$/.exec(line);
+    if (m) rows.push([section, m[1], m[2]]); else if (/^\S/.test(line)) section = line.trim();
+  }
+  return { out, rows };
+};
+const KEYED = /^(Session passes|A key per session|A session with a key of its own)/;
 ITEMS.push({
   id: 'private-channel', name: 'Private channel: sessions through the relay, nothing public', where: 'any',
   run: async (check, note) => {
-    const { execFile } = await import('node:child_process');
-    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-relay.mjs'], { cwd: path.dirname(fileURLToPath(import.meta.url)), maxBuffer: 16 * 1024 * 1024, timeout: 600000 }, (err, stdout, stderr) => resolve(String(stdout) + String(stderr))));
-    const results = [...out.matchAll(/^  (PASS|FAIL)  (.+)$/gm)];
+    const { out, rows } = await relayChecks();
+    const results = rows.filter((r) => !KEYED.test(r[0]));
     const failed = results.filter((m) => m[1] === 'FAIL');
     check(`client, relay and machine on this runner (${results.length} checks)`, results.length > 30 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
     if (!process.env.BRIDGE_RELAY) { note('This repository has no BRIDGE_RELAY secret, so no deployed relay was checked.'); return; }
@@ -130,6 +145,40 @@ ITEMS.push({
       check('the deployed relay passes a sealed message from one end to the other', got.length === 1 && got[0].files[0].data.length === 200000);
       await a.forget();
     } catch (e) { check('the deployed relay can be reached with this repository\'s key', false, String(e.message || e).split('\n')[0]); }
+  },
+});
+
+// A key per session (docs/relay.md): a client with no relay key, such as an AI chat.
+ITEMS.push({
+  id: 'session-key', name: 'A key per session: a private session for a client that holds no relay key; its pass ends with the session', where: 'any',
+  run: async (check, note) => {
+    const { out, rows } = await relayChecks();
+    const results = rows.filter((r) => KEYED.test(r[0]));
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`the key agreement (against RFC 7748 and Node's own X25519), passes, and a whole session with a key of its own on this runner (${results.length} checks)`, results.length >= 45 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    if (!process.env.BRIDGE_RELAY) { note('This repository has no BRIDGE_RELAY secret, so no deployed relay was checked.'); return; }
+    const { parseRelay, newKeyPair, sessionOffer, acceptOffer } = await import('./channel.mjs');
+    try {
+      // Both ends of the agreement run here; the deployed relay is the part under test.
+      const id = `p${Date.now().toString(16).padStart(16, '0')}`, mine = newKeyPair();
+      const machine = sessionOffer(parseRelay(process.env.BRIDGE_RELAY), id, mine.public.toString('hex'), { lifeSeconds: 300 });
+      const client = acceptOffer(mine, id, machine.offer);
+      const refusal = async (run) => { try { await run(); return ''; } catch (e) { return String(e.message || e); } };
+      const before = await refusal(() => client.link.receive(0));
+      check('the deployed relay refuses a session\'s pass while no machine serves the session', /no machine is serving/.test(before), before || 'it was let in');
+      await machine.link.serve();
+      const t0 = Date.now();
+      const waiting = machine.link.receive(20);
+      await client.link.send({ t: 'check', text: 'with a pass' });
+      const got = await waiting;
+      await machine.link.send({ t: 'check', text: 'and back' });
+      const back = await client.link.receive(10);
+      note(`Deployed relay: a sealed message crossed with a session pass, and its answer came back, in ${Date.now() - t0} ms.`);
+      check('with the pass, a sealed message crosses the deployed relay and the answer comes back', got[0]?.header.text === 'with a pass' && back[0]?.header.text === 'and back');
+      await machine.link.shut();
+      const after = await refusal(() => client.link.receive(0));
+      check('after the session is closed, the deployed relay refuses its pass', /has been closed|no machine is serving/.test(after), after || 'it was still let in');
+    } catch (e) { check('the deployed relay knows session passes', false, String(e.message || e).split('\n')[0]); }
   },
 });
 

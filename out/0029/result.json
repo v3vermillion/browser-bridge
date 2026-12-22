@@ -1,0 +1,95 @@
+{
+  "seq": 29,
+  "action": "evaluate",
+  "ok": true,
+  "files": [],
+  "value": "HELP ME\nApply\nfor help\n\nHouseholds with children and seniors are our focus, but anyone who is struggling right now can apply.\n\nFour short steps. Your answers go straight to us by email, and we'll follow up from there.\n\nApplication form\n1\nStep 1 of 4:\nAbout you\n2\nStep 2 of 4:\nYour household\n3\nStep 3 of 4:\nWhat you need\n4\nStep 4 of 4:\nReview and send\n\nStep 4 of 4, Review and send\n\nSTEP 4 OF 4\nReview and send\nCheck your answers\nAbout you\nChange\nabout you\nName\nTest Example\nPhone\n(317) 555-0100\nBest way to reach you\nCall\nYour household\nChange\nyour household\nAddress\n1 Test St, Indianapolis 46204 (Marion County)\nAdults\n1\nChildren\n0\nWhat you need\nChange\nwhat you need\nHelp requested\nDiapers\nDiaper sizes\nSize 1\nMy answers are accurate, and Caring for a Cause may contact me to arrange help.\n\nNothing you enter is stored on this website. Your application goes to us by email, and we use it only to arrange help for you.\n\nBack\nSend my application by email\nPrefer to talk?\nCall (317) 886-0724\nEmail us\n\nNothing you enter is stored on this website. Your application goes to us by email, and we use it only to arrange help for you.",
+  "screen": {
+    "changed": "nothing",
+    "since": "28.1",
+    "note": "the window looks the same as after step 28.1, so no picture is attached"
+  },
+  "url": "https://caringforacauseindy.org/apply/",
+  "title": "Apply for help | Caring for a Cause",
+  "scrollY": 1279,
+  "scrollX": 0,
+  "pageHeight": 2670,
+  "pageWidth": 1513,
+  "layoutViewport": [
+    1528,
+    732
+  ],
+  "clientWidth": 1513,
+  "scrollbarWidth": 15,
+  "viewport": [
+    1528,
+    732
+  ],
+  "conditions": {
+    "mode": "windows",
+    "os": {
+      "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+      "how": "real"
+    },
+    "browser": {
+      "value": "Microsoft Edge 159.0.4402.55",
+      "how": "real"
+    },
+    "device": {
+      "value": "laptop",
+      "how": "real"
+    },
+    "screen": {
+      "value": "1920x1080",
+      "how": "real"
+    },
+    "window": {
+      "value": "1528x732",
+      "how": "real",
+      "state": "maximized",
+      "unit": "CSS px the page is drawn in"
+    },
+    "scale": {
+      "value": 125,
+      "how": "real",
+      "by": "Windows display settings"
+    },
+    "zoom": {
+      "value": 100,
+      "how": "real",
+      "by": "Edge (Ctrl +/-)"
+    },
+    "pixelRatio": {
+      "value": 1.25,
+      "how": "real"
+    },
+    "scrollbar": {
+      "value": 15,
+      "how": "real",
+      "unit": "CSS px taken from the window"
+    },
+    "contrast": {
+      "value": "off",
+      "how": "real",
+      "by": "Windows"
+    },
+    "colours": {
+      "value": "light",
+      "how": "real",
+      "theme": "Windows (light)"
+    },
+    "textSmoothing": {
+      "value": "cleartype",
+      "how": "real"
+    },
+    "channel": {
+      "value": "public git",
+      "how": "real"
+    },
+    "allReal": true,
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+  },
+  "blockedWrites": 8,
+  "device": "laptop",
+  "ms": 130
+}

@@ -1,0 +1,874 @@
+[
+  {
+    "action": "screenshot",
+    "name": "loaded",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/01-loaded.jpg",
+    "elapsedMs": 7674
+  },
+  {
+    "action": "keyboard",
+    "name": "keyboard-number",
+    "selector": "#price",
+    "attempts": [
+      {
+        "strategy": "webdriver-tap",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 70,
+          "fps": 30,
+          "motionStartMs": 372,
+          "motionEndMs": 1272,
+          "motionMs": 900,
+          "filmstrip": "keyboard-02-1/filmstrip.jpg",
+          "picked": [
+            -428,
+            338,
+            372,
+            405,
+            1105,
+            1138,
+            1172,
+            1205,
+            1238,
+            1272,
+            1872
+          ]
+        },
+        "video": "keyboard-02-1/keyboard.mp4",
+        "shot": "shots/02-keyboard-webdriver-tap.jpg",
+        "fixedElements": [
+          {
+            "bottom": 47,
+            "position": "sticky",
+            "id": null,
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "Price check",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "bar",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Total: $0.00",
+            "top": 616,
+            "visibleInVisualViewport": true
+          }
+        ]
+      },
+      {
+        "strategy": "send-keys",
+        "focused": {
+          "id": "price",
+          "inputmode": "decimal",
+          "type": "number",
+          "tag": "input"
+        },
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 76,
+          "fps": 30,
+          "motionStartMs": 290,
+          "motionEndMs": 290,
+          "motionMs": 0,
+          "filmstrip": "keyboard-03-2/filmstrip.jpg",
+          "picked": [
+            -544,
+            256,
+            290,
+            1956
+          ]
+        },
+        "video": "keyboard-03-2/keyboard.mp4",
+        "shot": "shots/03-keyboard-send-keys.jpg",
+        "fixedElements": [
+          {
+            "bottom": 47,
+            "position": "sticky",
+            "id": null,
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "Price check",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "bar",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Total: $0.00",
+            "top": 616,
+            "visibleInVisualViewport": true
+          }
+        ]
+      },
+      {
+        "strategy": "simulator-app+webdriver-tap",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 89,
+          "fps": 30,
+          "motionStartMs": 221,
+          "motionEndMs": 1088,
+          "motionMs": 867,
+          "filmstrip": "keyboard-04-3/filmstrip.jpg",
+          "picked": [
+            -545,
+            188,
+            221,
+            255,
+            288,
+            888,
+            955,
+            988,
+            1021,
+            1088,
+            2388
+          ]
+        },
+        "video": "keyboard-04-3/keyboard.mp4",
+        "shot": "shots/04-keyboard-simulator-app-webdriver-tap.jpg",
+        "fixedElements": [
+          {
+            "bottom": 47,
+            "position": "sticky",
+            "id": null,
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "Price check",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "bar",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Total: $0.00",
+            "top": 616,
+            "visibleInVisualViewport": true
+          }
+        ]
+      }
+    ],
+    "keyboardOpen": false,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "elapsedMs": 33933
+  },
+  {
+    "action": "type",
+    "name": "typed-price",
+    "selector": "#price",
+    "value": "3.49",
+    "valueAfter": "",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": {
+        "id": "price",
+        "inputmode": "decimal",
+        "type": "number",
+        "tag": "input"
+      },
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/05-typed-price.jpg",
+    "elapsedMs": 3355
+  },
+  {
+    "action": "blur",
+    "name": "keyboard-dismissed",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/06-keyboard-dismissed.jpg",
+    "elapsedMs": 3289
+  },
+  {
+    "action": "keyboard",
+    "name": "keyboard-text",
+    "selector": "#name",
+    "attempts": [
+      {
+        "strategy": "webdriver-tap",
+        "focused": null,
+        "visualViewportBefore": 663,
+        "visualViewportAfter": 663,
+        "innerHeightBefore": 663,
+        "innerHeightAfter": 663,
+        "keyboardOpen": false,
+        "pageLog": [],
+        "motion": {
+          "frames": 70,
+          "fps": 30,
+          "motionStartMs": 216,
+          "motionEndMs": 1049,
+          "motionMs": 833,
+          "filmstrip": "keyboard-07-1/filmstrip.jpg",
+          "picked": [
+            -518,
+            182,
+            216,
+            249,
+            282,
+            916,
+            949,
+            982,
+            1016,
+            1049,
+            1782
+          ]
+        },
+        "video": "keyboard-07-1/keyboard.mp4",
+        "shot": "shots/07-keyboard-webdriver-tap.jpg",
+        "fixedElements": [
+          {
+            "bottom": 47,
+            "position": "sticky",
+            "id": null,
+            "coveredBelowVisualViewport": 0,
+            "tag": "header",
+            "text": "Price check",
+            "top": 0,
+            "visibleInVisualViewport": true
+          },
+          {
+            "bottom": 663,
+            "position": "fixed",
+            "id": "bar",
+            "coveredBelowVisualViewport": 0,
+            "tag": "div",
+            "text": "Total: $0.00",
+            "top": 616,
+            "visibleInVisualViewport": true
+          }
+        ]
+      }
+    ],
+    "keyboardOpen": false,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "elapsedMs": 7834
+  },
+  {
+    "action": "blur",
+    "name": "dismissed-2",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/08-dismissed-2.jpg",
+    "elapsedMs": 3238
+  },
+  {
+    "action": "tap",
+    "name": "picker-select",
+    "selector": "#unit",
+    "error": "WebDriverError: click intercepted: ",
+    "shot": "shots/09-picker-select-error.jpg"
+  },
+  {
+    "action": "blur",
+    "name": "picker-closed",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/10-picker-closed.jpg",
+    "elapsedMs": 2746
+  },
+  {
+    "action": "tap",
+    "name": "picker-date",
+    "selector": "#when",
+    "method": "webdriver",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 384,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/11-picker-date.jpg",
+    "elapsedMs": 2253
+  },
+  {
+    "action": "blur",
+    "name": "date-closed",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 384,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/12-date-closed.jpg",
+    "elapsedMs": 2828
+  },
+  {
+    "action": "scroll",
+    "name": "top",
+    "to": "top",
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "elapsedMs": 729
+  },
+  {
+    "action": "swipe",
+    "name": "swipe-up",
+    "direction": "up",
+    "method": "webdriver-touch",
+    "innerHeightBefore": 663,
+    "innerHeightAfter": 663,
+    "addressBarCollapsed": false,
+    "scrolled": 0,
+    "state": {
+      "innerWidth": 390,
+      "safeArea": {
+        "bottom": 0,
+        "top": 0,
+        "right": 0,
+        "left": 0
+      },
+      "dpr": 3,
+      "scrollY": 0,
+      "outerHeight": 844,
+      "innerHeight": 663,
+      "screen": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://localhost:8765/keyboard.html",
+      "visualViewport": {
+        "offsetTop": 0,
+        "width": 390,
+        "height": 663,
+        "scale": 1
+      },
+      "docHeight": 2251,
+      "title": "Keyboard fixture",
+      "focused": null,
+      "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1",
+      "fixedElements": [
+        {
+          "bottom": 47,
+          "position": "sticky",
+          "id": null,
+          "coveredBelowVisualViewport": 0,
+          "tag": "header",
+          "text": "Price check",
+          "top": 0,
+          "visibleInVisualViewport": true
+        },
+        {
+          "bottom": 663,
+          "position": "fixed",
+          "id": "bar",
+          "coveredBelowVisualViewport": 0,
+          "tag": "div",
+          "text": "Total: $0.00",
+          "top": 616,
+          "visibleInVisualViewport": true
+        }
+      ]
+    },
+    "keyboardOpen": false,
+    "shot": "shots/13-swipe-up.jpg",
+    "elapsedMs": 3904
+  }
+]

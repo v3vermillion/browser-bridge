@@ -530,6 +530,46 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'installed', name: 'A page opened as an installed web app: its own window, display-mode standalone, the service worker and its updates', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-installed.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`a test app installed, updated and reopened (${results.length} checks)`, results.length >= 22 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public installable web app (a documentation example).
+    const url = process.env.CHECK_INSTALLED || 'https://mdn.github.io/pwa-examples/js13kpwa/';
+    const dir = path.join(OUT, 'installed');
+    let s;
+    const t0 = Date.now();
+    try { s = await startLocal({ url, outDir: dir, device: 'mobile', installed: true }); }
+    catch (e) { check('the public web app is installed and opened', false, String(e.message || e).split('\n')[0]); return; }
+    const startMs = Date.now() - t0;
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${url}: installed and opened in ${(startMs / 1000).toFixed(1)} s. Conditions: ${r.conditions?.line}`);
+      note(r.app?.line || '');
+      for (const l of r.app?.install || []) note(`  ${l}`);
+      for (const l of r.app?.notes || []) note(`  - ${l}`);
+      const told = await s.page().evaluate(() => ({ standalone: matchMedia('(display-mode: standalone)').matches, h: innerHeight }));
+      check('a public web app runs as an installed app: display-mode standalone, the phone\'s whole screen, said in the stamp', r.ok && told.standalone && told.h === 852 && r.app?.displayMode === 'standalone' && /installed web app, display-mode standalone/.test(r.conditions?.line || ''), JSON.stringify({ told, app: r.app?.line, e: r.error }));
+      check('its manifest and service worker are read', !!r.app?.manifest?.name && r.app.worker && !r.app.worker.none, JSON.stringify({ m: r.app?.manifest, w: r.app?.worker }));
+      await show('installed', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'app', value: 'update' });
+      note(`app update: ${r.app?.update?.words || r.error}`);
+      check('app update asks the server for a new version and says what it found', r.ok && r.app?.update?.asked === true && !r.app.update.error, JSON.stringify(r.app?.update || r.error));
+      r = await run({ action: 'app', value: 'relaunch' });
+      check('app relaunch closes the app and opens it again, still standalone', r.ok && r.app?.displayMode === 'standalone', JSON.stringify(r.app?.line || r.error));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

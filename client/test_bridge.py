@@ -1054,6 +1054,22 @@ class BetweenSteps(unittest.TestCase):
 
 
 
+class AppStep(unittest.TestCase):
+    """A page opened as an installed web app (docs/installed.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_app_update_relaunch(self):
+        self.assertEqual(bridge.build_command(["app"], self.ns()), {"action": "app"})
+        self.assertEqual(bridge.build_command(["app", "update"], self.ns()), {"action": "app", "value": "update"})
+        self.assertEqual(bridge.build_command(["app", "Relaunch"], self.ns()), {"action": "app", "value": "relaunch"})
+
+    def test_other_words_are_refused(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "app takes 'update'"):
+            bridge.build_command(["app", "install"], self.ns())
+
+
 class KeyboardStep(unittest.TestCase):
     """The on-screen keyboard at phone sizes (docs/keyboard.md)."""
 

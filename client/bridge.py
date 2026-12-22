@@ -1434,6 +1434,22 @@ def session_detail(value):
     raise BridgeError("--detail is 1, 2, 3 or device.")
 
 
+def print_app(res):
+    """A page opened as an installed web app (docs/installed.md)."""
+    a = res.get("app")
+    if not a:
+        return
+    print(f"  {a.get('line')}")
+    for line in a.get("install") or []:
+        print(f"    {line}")
+    for n in a.get("notes") or []:
+        print(f"    - {n}")
+    if a.get("cannotShow"):
+        print("    cannot be shown here:")
+        for n in a["cannotShow"]:
+            print(f"      - {n}")
+
+
 def print_keyboard(res):
     """The on-screen keyboard at phone sizes (docs/keyboard.md): which one is up, what it covers, what to know."""
     k = res.get("keyboard")
@@ -1618,6 +1634,7 @@ def print_result(res, saved):
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
     print_live(res)
+    print_app(res)
     print_keyboard(res)
     print_camera(res)
     print_between(res)
@@ -1731,6 +1748,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
+           # a page opened as an installed web app (docs/installed.md)
+           "app",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
            "health",
            # the whole page, screen by screen, in one step (docs/layout.md)
@@ -1898,6 +1917,14 @@ def parse_action(tokens, args):
                 cmd["value"] = float(words[0]) if "." in words[0] else int(words[0])
         elif words:
             raise BridgeError("foreground takes no words.")
+        rest = [t for t in rest if "=" in t]
+    elif a == "app":
+        # app: the installed web app as it runs. app update: look for a new version. app relaunch: close and reopen.
+        words = [t for t in rest if "=" not in t]
+        if len(words) > 1 or (words and words[0].lower() not in ("update", "relaunch")):
+            raise BridgeError("app takes 'update' (look for a new version now), 'relaunch' (close the app and open it again) or nothing (say how it runs).")
+        if words:
+            cmd["value"] = words[0].lower()
         rest = [t for t in rest if "=" in t]
     elif a == "keyboard":
         # keyboard: which on-screen keyboard is up. keyboard hide: the person closes it (docs/keyboard.md).
@@ -2233,6 +2260,8 @@ def cmd_session(token, repo, args):
             config["health"] = True   # page health with every result (docs/health.md)
         if args.no_layout:
             config["layout"] = False  # no layout check with each picture (docs/layout.md)
+        if args.installed:
+            config["installed"] = True  # the page as an installed web app (docs/installed.md)
         if args.no_keyboard:
             config["keyboard"] = False  # no stand-in for the on-screen keyboard (docs/keyboard.md)
         if args.no_between:
@@ -2632,6 +2661,10 @@ def main():
                          "'barcode 4006381333931'; then how it is held (blurred dim glare tilted curved damaged moving far) "
                          "or the answer to the browser's question (allow deny ask none busy). The step 'camera ...' changes "
                          "it at any moment (docs/camera.md)")
+    st.add_argument("--installed", action="store_true",
+                    help="open the page as an installed web app: Chromium's own installer, its own app window with no "
+                         "browser bars, the device's whole screen, display-mode standalone. Steps: app, app update, "
+                         "app relaunch (docs/installed.md)")
     st.add_argument("--no-keyboard", action="store_true",
                     help="at phone and tablet sizes, do not draw the space the on-screen keyboard takes while a text "
                          "field is in use (docs/keyboard.md)")

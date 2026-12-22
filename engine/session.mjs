@@ -35,7 +35,7 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
 import { compareImages } from './imagediff.mjs';
@@ -48,6 +48,7 @@ import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS } from './live.mjs';
 import { Keyboard, inWords as keyboardInWords } from './keyboard.mjs';
+import { Installed, installInWords } from './installed.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -120,7 +121,7 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const covered = keyboard ? keyboard.covered() : [];
+  const covered = [...(keyboard ? keyboard.covered() : []), ...(installed ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
   const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar' } : {}) });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
@@ -150,6 +151,17 @@ async function reportBetween(c, dir, res) {
   const { files, ...rest } = found;
   res.between = rest;
   res.files.push(...files);
+}
+
+// A page opened as an installed web app (installed.mjs): Chromium's own installer, its own app window, on the
+// emulated phone's whole screen. Only in a session started with "installed": true.
+let installed = null, appSaid = false;
+async function appFacts(res, extra = {}) {
+  const f = await installed.facts();
+  const first = !appSaid;
+  appSaid = true;
+  res.app = { line: `installed web app, display-mode ${f ? f.displayMode : '?'}, window ${f ? f.window.join('x') : '?'}${f && f.safeAreas ? `, ${installed.screen.topName} ${f.safeAreas.top} px and ${installed.screen.bottomName} ${f.safeAreas.bottom} px` : ''}; ${f ? f.workerInWords : ''}`, ...(first ? { install: installInWords(installed.said), manifest: installed.said.manifest } : {}), ...extra, ...(f || {}) };
+  if (first) res.app.cannotShow = ['the browser\'s own "Add to Home Screen" or "Install app" menu and sheet, the icon on the home screen and the launch screen: there is no home screen here', 'beforeinstallprompt (the page\'s own "Install" button): Chromium does not fire it in this window', 'what iOS does differently with an installed app (separate storage from Safari, no push without permission, its own back gesture): that needs the iPhone mode'];
 }
 
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
@@ -444,8 +456,32 @@ async function openContext(deviceName, url) {
   hand.forget();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
+  if (installed) { await installed.close(); installed = null; context = null; }
   if (context) await context.close().catch(() => {});
   const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice('linux', deviceName);
+  if (cfg.installed) {
+    if (cfg.browser !== 'chromium') throw new Error(`An installed web app is opened with Chromium's own installer; ${cfg.browser === 'firefox' ? 'Firefox has no installed web apps' : 'this browser has none here (Safari\'s "Add to Home Screen" belongs to the iPhone mode)'}. Start the session with the default browser.`);
+    if (!url) throw new Error('An installed web app needs the address of the page to install.');
+    const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
+    touchDevice = !!dev.hasTouch; touchEnabled = !!o.hasTouch;
+    const app = new Installed({ engine: ENGINES.chromium, contextOptions: o, device: dev, deviceName, prepare: async (ctx) => {
+      context = ctx;
+      watchFiles(ctx);
+      if (between) await between.watch(ctx);
+      if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(ctx); }
+      await blockWrites();
+      await restoreSignin();
+    } });
+    await app.open(url);
+    installed = app; appSaid = false;
+    context = app.context; page = app.page; cdp = app.cdp; browser = app.context.browser();
+    cfg.device = deviceName;
+    setCondition('app', setting('standalone', REAL, { by: "Chromium's own web-app installer; the phone around it is emulated" }));
+    if (health) await health.noteLoad(page);
+    await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
+    return;
+  }
+  setCondition('app', null);
   // "detail": "device" keeps the pixel ratio of the device itself (3 on most phones), so a page picks the pictures
   // it would pick there and a zoom crop has every pixel the device has.
   const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
@@ -2024,6 +2060,24 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await sleep(Number(c.waitMs) || 500);
         break;
       }
+      case 'app': {
+        // app: the installed app as it runs now. app update: look for a new version now. app relaunch: the person
+        // closes the app and opens it again from the home screen.
+        if (!installed) throw new Error('This session does not run an installed web app. Start one with: session start URL --installed');
+        const what = String(c.value ?? c.name ?? '').toLowerCase();
+        if (what === 'update') { const u = await installed.update(); await appFacts(res, { update: u }); res.app.line = `${u.words}. ${res.app.line}`; }
+        else if (what === 'relaunch') {
+          const r = await installed.relaunch();
+          page = installed.page; cdp = installed.cdp;
+          if (keyboard) keyboard.forget();
+          if (live) await live.apply();
+          await appFacts(res, { relaunched: r });
+          res.app.line = `the app was closed and opened again at ${r.startedAt}${r.waitingBefore ? '; a version that was waiting could take over' : ''}. ${res.app.line}`;
+        } else if (!what) await appFacts(res);
+        else throw new Error('app takes "update" (look for a new version now), "relaunch" (close the app and open it again) or nothing (say how it runs).');
+        await sleep(Number(c.waitMs) || 400);
+        break;
+      }
       case 'keyboard': {
         // keyboard: what is up now. keyboard hide: the person closes it (the cursor leaves the field).
         const what = String(c.value ?? c.name ?? '').toLowerCase();
@@ -2250,6 +2304,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
+    if (installed && !appSaid && res.ok) await appFacts(res).catch(() => {});
     await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
@@ -2640,6 +2695,7 @@ async function main() {
 }
 
 async function shutdown() {
+  if (installed) { await installed.close(); installed = null; browser = null; setCondition('app', null); }
   if (pc) await context?.close().catch(() => {});
   await toolBrowser?.close().catch(() => {});
   await browser?.close().catch(() => {});
@@ -2700,6 +2756,7 @@ async function prepareConfig(readSent) {
 // proprietary codecs (H.264/AAC) most site videos use, which Playwright's own Chromium build doesn't have.
 async function launchBrowser() {
   if (isWindows()) return null;   // Edge is started by openWindows, as a real window with its own profile
+  if (cfg.installed) return null;  // an installed web app runs in a browser of its own, started by openContext
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, or edge with --os windows)`);
@@ -2733,6 +2790,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (keyboard) keyboard.forget();
   keyboard = null; setCondition('keyboard', null);
   if (overrides.keyboard === undefined) delete cfg.keyboard;
+  if (overrides.installed === undefined) delete cfg.installed;
   if (overrides.camera === undefined) delete cfg.camera;
   if (cfg.camera) await useCamera(cfg.camera);
   browser = await launchBrowser();

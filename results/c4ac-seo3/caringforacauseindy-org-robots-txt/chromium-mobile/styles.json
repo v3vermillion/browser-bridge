@@ -1,0 +1,36 @@
+{
+  "note": "weight = number of text characters rendered with that value",
+  "primaryFontFamilies": [
+    {
+      "value": "monospace",
+      "weight": 258
+    }
+  ],
+  "fontStacks": [
+    {
+      "value": "monospace",
+      "weight": 258
+    }
+  ],
+  "fontSizes": [
+    {
+      "value": "13px",
+      "weight": 258
+    }
+  ],
+  "fontWeights": [
+    {
+      "value": "400",
+      "weight": 258
+    }
+  ],
+  "textColors": [
+    {
+      "value": "rgb(0, 0, 0)",
+      "weight": 258
+    }
+  ],
+  "backgroundColors": [],
+  "loadedWebFonts": [],
+  "uppercaseShare": 0
+}

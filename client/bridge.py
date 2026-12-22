@@ -27,6 +27,8 @@ Commands:
   session do ACTION [ARGS]      act in the live browser and get a screenshot back
                                 several at once: session do "tap 4" "swipe left" "zoom 7"
                                 motion: session do watch load | watch hover 7 | watch 3s
+                                files: session do download "Export" | save | upload "Choose file" backup.json
+                                (what a page downloads comes back with the step; docs/files.md)
   session end                   close the live browser
   --os windows                  (run, session start) real Microsoft Edge on a real Windows desktop: Windows
                                 scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md)

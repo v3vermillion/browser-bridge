@@ -1,0 +1,122 @@
+{
+  "what": "holding still",
+  "zero": "recording start",
+  "realMs": 3000,
+  "pageMs": 3000,
+  "slowmo": 1,
+  "conditions": [
+    "reduced motion"
+  ],
+  "url": "https://caringforacauseindy.org/",
+  "viewport": {
+    "width": 1528,
+    "height": 732
+  },
+  "scale": 1.25,
+  "clock": "ms relative to t = 0 on the page clock; frames use the compositor swap time",
+  "frames": {
+    "source": "screencast (frames as Chromium paints them)",
+    "received": 2,
+    "inWindow": 2,
+    "picked": 2,
+    "pageFrames": 191,
+    "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+  },
+  "motion": {
+    "startsAt": 47,
+    "endsAt": 47,
+    "stillMovingAtEnd": false,
+    "biggestChangeAt": 47
+  },
+  "region": {
+    "x": 0,
+    "y": 0,
+    "w": 1528,
+    "h": 342
+  },
+  "explained": {
+    "animatedElements": 0,
+    "media": 0,
+    "elsewhere": 100
+  },
+  "animations": [
+    {
+      "id": 1,
+      "type": "CSSAnimation",
+      "name": "bar-lift",
+      "target": "header.site-header",
+      "text": "About Programs Get involved Contact Dona",
+      "startedAt": null,
+      "firstSeen": 32,
+      "activeUntil": 3000,
+      "duration": 0,
+      "delay": 0,
+      "endDelay": 0,
+      "iterations": 1,
+      "direction": "normal",
+      "fill": "both",
+      "easing": "linear",
+      "timeline": "ScrollTimeline",
+      "changes": [
+        {
+          "property": "box-shadow",
+          "from": "rgba(27, 15, 46, 0) 0px 9.55px 28.65px 0px",
+          "to": "rgba(27, 15, 46, 0.35) 0px 9.55px 28.65px 0px",
+          "keyframes": 2
+        }
+      ],
+      "boxStart": [
+        0,
+        0,
+        1513,
+        87
+      ],
+      "boxEnd": [
+        0,
+        0,
+        1513,
+        87
+      ],
+      "playState": "running",
+      "visible": true
+    }
+  ],
+  "webFontsLoaded": [],
+  "animationsNotRunning": 0,
+  "layoutShifts": [],
+  "longTasks": [],
+  "load": null,
+  "media": {
+    "libraries": [],
+    "videos": [],
+    "canvases": [],
+    "iframes": [],
+    "gifs": []
+  },
+  "notes": [],
+  "motionMeasuredIn": "the cropped area",
+  "frameMeta": [
+    {
+      "file": "frames/001_m00006ms.jpg",
+      "t": -6,
+      "y": 0,
+      "why": "first · before motion"
+    },
+    {
+      "file": "frames/002_00047ms.jpg",
+      "t": 47,
+      "y": 0,
+      "why": "motion starts · biggest change · motion ends · last"
+    }
+  ],
+  "changeSeries": [
+    [
+      -6,
+      0
+    ],
+    [
+      47,
+      0.0189
+    ]
+  ]
+}

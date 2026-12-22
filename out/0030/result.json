@@ -1,0 +1,278 @@
+{
+  "seq": 30,
+  "action": "batch",
+  "ok": true,
+  "steps": 2,
+  "of": 2,
+  "results": [
+    {
+      "seq": "30.1",
+      "action": "goto",
+      "ok": true,
+      "files": [
+        "shot.jpg"
+      ],
+      "screen": {
+        "changed": "most of the window"
+      },
+      "url": "https://caringforacauseindy.org/",
+      "title": "Caring for a Cause Supportive Services | Central Indiana",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 8038,
+      "pageWidth": 1513,
+      "layoutViewport": [
+        1528,
+        732
+      ],
+      "clientWidth": 1513,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1528,
+        732
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "blockedWrites": 9,
+      "device": "laptop",
+      "ms": 3856
+    },
+    {
+      "seq": "30.2",
+      "action": "watch",
+      "ok": true,
+      "files": [
+        "filmstrip.jpg",
+        "watch.json"
+      ],
+      "frameFiles": [
+        "frames/001_m00006ms.jpg",
+        "frames/002_00047ms.jpg"
+      ],
+      "watch": {
+        "what": "holding still",
+        "zero": "recording start",
+        "realMs": 3000,
+        "slowmo": 1,
+        "conditions": [
+          "reduced motion"
+        ],
+        "frames": {
+          "source": "screencast (frames as Chromium paints them)",
+          "received": 2,
+          "inWindow": 2,
+          "picked": 2,
+          "pageFrames": 191,
+          "note": "a screencast sends a frame only when something repaints, so a still page sends few"
+        },
+        "motion": {
+          "startsAt": 47,
+          "endsAt": 47,
+          "stillMovingAtEnd": false,
+          "biggestChangeAt": 47
+        },
+        "region": {
+          "x": 0,
+          "y": 0,
+          "w": 1528,
+          "h": 342
+        },
+        "explained": {
+          "animatedElements": 0,
+          "media": 0,
+          "elsewhere": 100
+        },
+        "animations": [
+          {
+            "id": 1,
+            "type": "CSSAnimation",
+            "name": "bar-lift",
+            "target": "header.site-header",
+            "text": "About Programs Get involved Contact Dona",
+            "startedAt": null,
+            "firstSeen": 32,
+            "activeUntil": 3000,
+            "duration": 0,
+            "delay": 0,
+            "endDelay": 0,
+            "iterations": 1,
+            "direction": "normal",
+            "fill": "both",
+            "easing": "linear",
+            "timeline": "ScrollTimeline",
+            "changes": [
+              {
+                "property": "box-shadow",
+                "from": "rgba(27, 15, 46, 0) 0px 9.55px 28.65px 0px",
+                "to": "rgba(27, 15, 46, 0.35) 0px 9.55px 28.65px 0px",
+                "keyframes": 2
+              }
+            ],
+            "playState": "running",
+            "visible": true
+          }
+        ],
+        "animationCount": 1,
+        "onScreen": 1,
+        "webFontsLoaded": [],
+        "layoutShifts": 0,
+        "layoutShiftTotal": 0,
+        "longTasks": 0,
+        "load": null,
+        "media": {
+          "libraries": [],
+          "videos": 0,
+          "canvases": 0,
+          "iframes": [],
+          "gifs": 0
+        },
+        "notes": []
+      },
+      "url": "https://caringforacauseindy.org/",
+      "title": "Caring for a Cause Supportive Services | Central Indiana",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 8038,
+      "pageWidth": 1513,
+      "layoutViewport": [
+        1528,
+        732
+      ],
+      "clientWidth": 1513,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1528,
+        732
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "blockedWrites": 9,
+      "device": "laptop",
+      "ms": 3489
+    }
+  ]
+}

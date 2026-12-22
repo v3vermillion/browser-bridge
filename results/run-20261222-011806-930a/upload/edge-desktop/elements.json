@@ -1,0 +1,272 @@
+[
+  {
+    "ref": 1,
+    "tag": "body",
+    "role": null,
+    "type": null,
+    "name": "Manage pages Find Previous Next of ⁨14⁩ Zoom Out Zoom In Automatic Zoo",
+    "href": null,
+    "box": [
+      0,
+      0,
+      1912,
+      948
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Manage pages",
+    "href": null,
+    "box": [
+      9,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Find",
+    "href": null,
+    "box": [
+      69,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Previous",
+    "href": null,
+    "box": [
+      98,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 5,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Next",
+    "href": null,
+    "box": [
+      129,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 6,
+    "tag": "input",
+    "role": null,
+    "type": "number",
+    "name": "1",
+    "href": null,
+    "box": [
+      158,
+      2,
+      56,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 7,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Zoom Out",
+    "href": null,
+    "box": [
+      875,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 8,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Zoom In",
+    "href": null,
+    "box": [
+      906,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 9,
+    "tag": "select",
+    "role": null,
+    "type": null,
+    "name": "Automatic Zoom Actual Size Page Fit Page Width ⁨0⁩% ⁨50⁩% ⁨75⁩% ⁨100⁩%",
+    "href": null,
+    "box": [
+      935,
+      2,
+      140,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 10,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Highlight",
+    "href": null,
+    "box": [
+      1697,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 11,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Text",
+    "href": null,
+    "box": [
+      1726,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 12,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Draw",
+    "href": null,
+    "box": [
+      1755,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 13,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Add or edit images",
+    "href": null,
+    "box": [
+      1784,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 14,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Print",
+    "href": null,
+    "box": [
+      1819,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 15,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Save",
+    "href": null,
+    "box": [
+      1848,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 16,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "Tools",
+    "href": null,
+    "box": [
+      1883,
+      2,
+      28,
+      28
+    ],
+    "covered": false
+  },
+  {
+    "ref": 17,
+    "tag": "div",
+    "role": null,
+    "type": null,
+    "name": "Trace-based Just-in-Time Type Specialization for Dynamic Languages And",
+    "href": null,
+    "box": [
+      0,
+      32,
+      1912,
+      916
+    ],
+    "covered": false
+  },
+  {
+    "ref": 18,
+    "tag": "div",
+    "role": null,
+    "type": null,
+    "name": "Trace-based Just-in-Time Type Specialization for Dynamic Languages And",
+    "href": null,
+    "box": [
+      439,
+      32,
+      1019,
+      1319
+    ],
+    "covered": false
+  }
+]

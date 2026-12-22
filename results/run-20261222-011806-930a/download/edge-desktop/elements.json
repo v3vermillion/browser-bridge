@@ -1,0 +1,242 @@
+[
+  {
+    "ref": 1,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Homepage",
+    "href": "/",
+    "box": [
+      399,
+      80,
+      234,
+      22
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Domains",
+    "href": "/domains",
+    "box": [
+      1186,
+      37,
+      79,
+      30
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Protocols",
+    "href": "/protocols",
+    "box": [
+      1269,
+      37,
+      82,
+      30
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Numbers",
+    "href": "/numbers",
+    "box": [
+      1355,
+      37,
+      82,
+      30
+    ],
+    "covered": false
+  },
+  {
+    "ref": 5,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "About",
+    "href": "/about",
+    "box": [
+      1441,
+      37,
+      57,
+      30
+    ],
+    "covered": false
+  },
+  {
+    "ref": 6,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "2026f Released last month Cuba will not fall back 2026-11-01; stays on",
+    "href": "/time-zones/releases/2026f",
+    "box": [
+      649,
+      478,
+      603,
+      225
+    ],
+    "covered": false
+  },
+  {
+    "ref": 7,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Release History An index of all past releases of the Time Zone Databas",
+    "href": "/time-zones/releases",
+    "box": [
+      649,
+      785,
+      270,
+      206
+    ],
+    "covered": false
+  },
+  {
+    "ref": 8,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Contributing How to propose changes to the database, subscribe to the ",
+    "href": "/time-zones/contributing",
+    "box": [
+      939,
+      785,
+      270,
+      206
+    ],
+    "covered": false
+  },
+  {
+    "ref": 9,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Sources and Links An overview of the database with links to software, ",
+    "href": "/time-zones/tz-link",
+    "box": [
+      1229,
+      785,
+      270,
+      206
+    ],
+    "covered": false
+  },
+  {
+    "ref": 10,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Overview",
+    "href": "/time-zones",
+    "box": [
+      410,
+      270,
+      61,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 11,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Releases",
+    "href": "/time-zones/releases",
+    "box": [
+      410,
+      292,
+      53,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 12,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Contributing",
+    "href": "/time-zones/contributing",
+    "box": [
+      410,
+      314,
+      78,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 13,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Sources and Links",
+    "href": "/time-zones/tz-link",
+    "box": [
+      410,
+      336,
+      109,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 14,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Theory and Pragmatics",
+    "href": "/time-zones/theory",
+    "box": [
+      410,
+      358,
+      141,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 15,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "How to Read the Database",
+    "href": "/time-zones/tz-how-to",
+    "box": [
+      410,
+      380,
+      162,
+      18
+    ],
+    "covered": false
+  },
+  {
+    "ref": 16,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Time and the Arts",
+    "href": "/time-zones/tz-art",
+    "box": [
+      410,
+      402,
+      108,
+      18
+    ],
+    "covered": false
+  }
+]

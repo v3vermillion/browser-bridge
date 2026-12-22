@@ -1,0 +1,328 @@
+{
+  "label": "run-20261222-011806-930a",
+  "createdAt": "2026-12-22T01:18:42.680Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "download",
+      "url": "https://www.iana.org/time-zones",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "download/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:18:42.681Z",
+      "files": [
+        {
+          "path": "download/edge-desktop/shot.jpg",
+          "bytes": 140216
+        },
+        {
+          "path": "download/edge-desktop/screen.jpg",
+          "bytes": 190435
+        },
+        {
+          "path": "download/edge-desktop/marks.jpg",
+          "bytes": 152528
+        },
+        {
+          "path": "download/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "download/edge-desktop/text.md",
+          "bytes": 2255
+        },
+        {
+          "path": "download/edge-desktop/full.jpg",
+          "bytes": 195660
+        },
+        {
+          "path": "download/edge-desktop/steps/01-shot.jpg",
+          "bytes": 115206
+        },
+        {
+          "path": "download/edge-desktop/steps/02-shot.jpg",
+          "bytes": 115043
+        },
+        {
+          "path": "download/edge-desktop/steps/02-downloads-tzdata2026f.tar.gz",
+          "bytes": 483310
+        },
+        {
+          "path": "download/edge-desktop/steps/03-shot.jpg",
+          "bytes": 115043
+        },
+        {
+          "path": "download/edge-desktop/steps/03-downloads-compressed.tracemonkey-pldi-09.pdf",
+          "bytes": 1016315
+        },
+        {
+          "path": "download/edge-desktop/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "download/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://www.iana.org/time-zones",
+      "title": "Time Zones",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    },
+    {
+      "target": "upload",
+      "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "upload/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:19:00.808Z",
+      "files": [
+        {
+          "path": "upload/edge-desktop/shot.jpg",
+          "bytes": 252066
+        },
+        {
+          "path": "upload/edge-desktop/screen.jpg",
+          "bytes": 313591
+        },
+        {
+          "path": "upload/edge-desktop/marks.jpg",
+          "bytes": 273365
+        },
+        {
+          "path": "upload/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "upload/edge-desktop/text.md",
+          "bytes": 11837
+        },
+        {
+          "path": "upload/edge-desktop/full.jpg",
+          "bytes": 237482
+        },
+        {
+          "path": "upload/edge-desktop/steps/01-shot.jpg",
+          "bytes": 34589
+        },
+        {
+          "path": "upload/edge-desktop/steps/02-shot.jpg",
+          "bytes": 34589
+        },
+        {
+          "path": "upload/edge-desktop/steps/03-shot.jpg",
+          "bytes": 34589
+        },
+        {
+          "path": "upload/edge-desktop/steps/03-marks.jpg",
+          "bytes": 56146
+        },
+        {
+          "path": "upload/edge-desktop/steps.json",
+          "bytes": 0
+        },
+        {
+          "path": "upload/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "title": "compressed.tracemonkey-pldi-09.pdf",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "devices": [
+      "desktop"
+    ],
+    "notes": "files in and out: proof run in real Edge | No brief: proof run for files in and out",
+    "targets": [
+      {
+        "url": "https://www.iana.org/time-zones",
+        "name": "download",
+        "steps": [
+          {
+            "action": "click",
+            "selector": "a[href*=\"/time-zones/releases/\"]",
+            "waitMs": 1500
+          },
+          {
+            "action": "download",
+            "selector": "a[href*=\"tzdata\"][href$=\".tar.gz\"]"
+          },
+          {
+            "action": "download",
+            "url": "https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
+          }
+        ]
+      },
+      {
+        "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+        "name": "upload",
+        "steps": [
+          {
+            "action": "upload",
+            "selector": "#fileInput",
+            "files": [
+              "https://raw.githubusercontent.com/v3vermillion/browser-bridge/claude/sweet-brown-qckume/engine/test-pages/files/sample.pdf"
+            ]
+          },
+          {
+            "action": "wait",
+            "ms": 2000
+          },
+          {
+            "action": "observe"
+          }
+        ]
+      }
+    ],
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-22T01:19:11.897Z"
+}

@@ -948,6 +948,20 @@ class FilesInAndOut(unittest.TestCase):
 
 
 class LayoutTourZoomUntil(unittest.TestCase):
+
+    def test_quoted_names_inside_a_step_written_as_one_string(self):
+        ns = argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+        build = lambda *t: bridge.build_command(list(t), ns)
+        # The quotes mark where the name begins and ends; they are not part of it.
+        self.assertEqual(build('tap "Add to basket"'), {"action": "tap", "text": "Add to basket"})
+        self.assertEqual(build('tap "Start" until "Hello World!" within=20'),
+                         {"action": "tap", "until": "Hello World!", "within": 20, "text": "Start"})
+        self.assertEqual(build('tap "Start"', 'wait 500', 'observe')["actions"][0], {"action": "tap", "text": "Start"})
+        self.assertEqual(build('watch tap "Open menu"')["after"], {"action": "tap", "text": "Open menu"})
+        # Text to type keeps its quotes; so do quotes inside a word, and a quote that never closes.
+        self.assertEqual(build('type 3 He said "yes"')["value"], 'He said "yes"')
+        self.assertEqual(build('click selector=a[href="x"]')["selector"], 'a[href="x"]')
+        self.assertEqual(build('tap "unclosed')["text"], '"unclosed')
     """The layout check's output, tour, zoom by place and until (docs/layout.md): what is sent and what is printed."""
 
     def test_zoom_by_place_and_by_element(self):

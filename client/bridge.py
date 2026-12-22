@@ -1946,6 +1946,35 @@ def take_uploads(cmd, seq):
     return send
 
 
+def split_step(step):
+    """The words of one step written as one string: 'tap "Add to basket" until "Added"'.
+
+    Words in double quotes stay together and lose the quotes, as a shell would have done had the step been
+    written without the outer quotes. Only a quote that opens a word counts (until="Added" and
+    selector=a[href="x"] stay as written), and steps whose words are text to type are left alone, so that
+    'type 3 He said "yes"' types the quotes.
+    """
+    words = step.split()
+    if not words or words[0] in UNTIL_AS_OPTION or '"' not in step:
+        return words
+    out, i = [], 0
+    while i < len(words):
+        w = words[i]
+        if w.startswith('"'):
+            for j in range(i, len(words)):
+                if words[j].endswith('"') and (j > i or len(w) > 1):
+                    out.append(" ".join(words[i:j + 1])[1:-1])
+                    i = j + 1
+                    break
+            else:   # a quote that never closes: leave the words as they are
+                out.append(w)
+                i += 1
+        else:
+            out.append(w)
+            i += 1
+    return out
+
+
 def build_command(tokens, args):
     """One action, or a batch: `do tap 4 ; swipe left` or `do "tap 4" "swipe left"`.
 
@@ -1962,12 +1991,12 @@ def build_command(tokens, args):
                         groups.append(cur)
                     cur = []
                 else:
-                    cur.extend(t.split())  # allow "scroll 600" ; inject ... mixed styles
+                    cur.extend(split_step(t) if " " in t else [t])  # allow "scroll 600" ; inject ... mixed styles
         else:              # do "tap 4" "swipe left"
-            groups = [t.split() for t in tokens]
+            groups = [split_step(t) if " " in t else [t] for t in tokens]
         return {"action": "batch", "actions": [parse_action(g, args) for g in groups]}
     if not args.json and len(tokens) == 1 and " " in tokens[0] and tokens[0].split()[0] in ACTIONS:
-        tokens = tokens[0].split()   # one step written as one quoted string: do 'tap 5 until "Added"'
+        tokens = split_step(tokens[0])   # one step written as one quoted string: do 'tap 5 until "Added"'
     cmd = parse_action(tokens, args)
     if isinstance(cmd.get("actions"), list):  # a batch given via --json
         cmd.setdefault("action", "batch")

@@ -83,7 +83,21 @@ pictures: only to you in a private session, public in a `--channel git` session.
 
 ## Proof on a public page
 
-PROOF
+On GitHub's machines, 22 December 2026, on a public practice page that shows "Loading..." for five seconds after a
+tap and then "Hello World!" (`https://the-internet.herokuapp.com/dynamic_loading/2`):
+
+- **Live session, phone size, Chromium** (started from this change's branch):
+  `session do 'tap "Start" until "Hello World!" within=20'` returned after 5.1 s with
+  `between: 1 thing came and went` / `came and went: "Loading..." (loading indicator, div#loading) at 16,269,
+  361x19 px, on the screen for 5.0 s, during this step; picture: between/01.jpg`. The picture shows the page with
+  "Loading..." on it; the step's own picture shows "Hello World!".
+- **Two steps instead of one**: `tap "Start"`, then a look seven seconds later:
+  `between: 1 thing from the last picture has gone` / `went by itself: "Loading..." ... was in the picture of
+  step 6.2 and has gone, 5.0 s after it appeared`.
+- **Real Edge on Windows** (Edge 159 on Windows Server 2025, the weekly self-check's line): the same two reports,
+  `on the screen for 5.1 s`, with the picture.
+- The 23 checks on pages whose toasts, spinners, in-between texts and layout jumps are known in advance pass in
+  Chromium, Firefox, WebKit and real Edge on Windows Server 2022 and 2025.
 
 ## Start time
 

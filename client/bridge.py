@@ -2100,6 +2100,10 @@ def cmd_session(token, repo, args):
               f"Then: session start --private{' --os windows' if windows else ''} --url ...")
         return
     if args.session_cmd == "start":
+        if args.address:   # "session start URL" and "session start --url URL" are the same
+            if args.url:
+                raise BridgeError("Give the address once: either first, or with --url.")
+            args.url = args.address
         brief = load_brief(args)  # decide before creating anything
         sid = args.id or default_name("s", "%m%d%H%M%S")
         # Which way the session travels: the private relay when one is set up and answers, else the public git channel.
@@ -2518,6 +2522,7 @@ def main():
     se = sub.add_parser("session", help="live browser session")
     ss = se.add_subparsers(dest="session_cmd", required=True)
     st = ss.add_parser("start")
+    st.add_argument("address", nargs="?", help="the page to open (the same as --url)")
     st.add_argument("--url")
     st.add_argument("--device", default="desktop", help="desktop | laptop | tablet | mobile | android | Playwright device name. "
                     "With --os windows, a PC: desktop (1920x1080, 100%%) | laptop (125%%) | laptop-150 | laptop-hd (1366x768) | WxH[@scale]")

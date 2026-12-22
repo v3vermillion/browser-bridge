@@ -7,10 +7,10 @@ the page is filming.
 
 ```bash
 python3 client/bridge.py session start https://example.org/scan --device mobile --camera barcode 4006381333931
-python3 client/bridge.py session do <id> 'tap "Scan" until "4006381333931"'      # the page films and reads it
-python3 client/bridge.py session do <id> 'camera label.jpg'                      # a picture of yours instead
-python3 client/bridge.py session do <id> 'camera barcode 4006381333931 blurred'  # the same code, out of focus
-python3 client/bridge.py session do <id> 'camera deny'                           # the person says no
+python3 client/bridge.py session do 'tap "Scan" until "4006381333931"'      # the page films and reads it
+python3 client/bridge.py session do 'camera label.jpg'                      # a picture of yours instead
+python3 client/bridge.py session do 'camera barcode 4006381333931 blurred'  # the same code, out of focus
+python3 client/bridge.py session do 'camera deny'                           # the person says no
 ```
 
 It works the same in Chromium, Firefox, WebKit and real Edge on Windows. Sessions that do not use it are not

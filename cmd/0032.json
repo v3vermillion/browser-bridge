@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "JSON.stringify([...document.querySelectorAll(\"a[href*=facebook],a[href^=tel]\")].map(e=>e.href))"}

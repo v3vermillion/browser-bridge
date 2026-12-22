@@ -217,7 +217,7 @@ try {
   r = await run({ action: 'upload', selector: '#one', files: ['files/dot.png'] });
   check('a file goes into a file field, and the page receives its name, size, type and bytes', r.ok && (await text('got')).startsWith(`dot.png | ${png.length} bytes | image/png | `) && r.upload.received[0].bytes === png.length && r.upload.how === 'the file field' && /input#one \("One picture/.test(r.upload.into), JSON.stringify(r.upload || r.error));
   r = await run({ action: 'upload', text: 'One picture', files: ['up/7/report.csv'] });
-  check('...through its label too; a file the field does not ask for is put in, with a note that a person\'s chooser would hide it', r.ok && (await text('got')).startsWith('report.csv | 38 bytes') && r.upload.how === 'the file field behind this label' && /asks for "image\/\*"/.test(r.upload.note || ''), JSON.stringify(r.upload || r.error));
+  check('...through its label too; a file the field does not ask for is put in, with a note that a person\'s chooser would hide it', r.ok && (await text('got')).startsWith(`report.csv | ${csv.length} bytes`) && r.upload.how === 'the file field behind this label' && /asks for "image\/\*"/.test(r.upload.note || ''), JSON.stringify(r.upload || r.error));
   r = await run({ action: 'upload', selector: '#many', files: ['files/dot.png', 'files/notes.txt'] });
   check('several files go into a field that takes several', r.ok && (await text('got2')).split('\n').length === 2 && r.upload.received.length === 2, JSON.stringify(r.upload || r.error));
   r = await run({ action: 'upload', selector: '#one', files: ['files/dot.png', 'files/notes.txt'] });
@@ -230,7 +230,7 @@ try {
   r = await run({ action: 'click', selector: '#pick' });
   check('a file chooser the page opens by itself is held, and the step says the page is waiting for a file', r.ok && r.fileChooser && /upload <file>/.test(r.fileChooser.note), JSON.stringify(r.fileChooser || r.error));
   r = await run({ action: 'upload', files: ['files/report.csv'] });
-  check('..."upload <file>" then answers that chooser', r.ok && (await text('got3')).startsWith('report.csv | 38 bytes') && /chooser the page had opened/.test(r.upload.how), JSON.stringify(r.upload || r.error));
+  check('..."upload <file>" then answers that chooser', r.ok && (await text('got3')).startsWith(`report.csv | ${csv.length} bytes`) && /chooser the page had opened/.test(r.upload.how), JSON.stringify(r.upload || r.error));
 
   r = await run({ action: 'upload', selector: '#zone', files: ['files/dot.png'] });
   check('an area that holds a file field takes the file through that field', r.ok && (await text('got4')).startsWith('dot.png') && /inside the target/.test(r.upload.how), JSON.stringify(r.upload || r.error));

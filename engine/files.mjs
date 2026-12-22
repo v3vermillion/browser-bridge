@@ -106,12 +106,22 @@ function cameFrom(url) {
 
 // Catches every download of a browser context, in every window it has or opens.
 export class Downloads {
-  constructor() { this.items = []; this.count = 0; this.watched = new WeakSet(); }
+  constructor() { this.items = []; this.count = 0; this.watched = new WeakSet(); this.blank = new WeakMap(); }
 
   watch(context) {
-    const onPage = (p) => { if (this.watched.has(p)) return; this.watched.add(p); p.on('download', (d) => this.started(d, p)); };
-    for (const p of context.pages()) onPage(p);
-    context.on('page', onPage);
+    const onPage = (p, opened) => {
+      if (this.watched.has(p)) return;
+      this.watched.add(p);
+      p.on('download', (d) => this.started(d, p));
+      if (!opened) return;
+      // A window that has shown nothing yet, and since when; forgotten as soon as it shows a page.
+      const real = () => !/^(|about:blank)$/.test(p.url());
+      if (real()) return;
+      this.blank.set(p, Date.now());
+      p.on('framenavigated', (f) => { if (f === p.mainFrame() && real()) this.blank.delete(p); });
+    };
+    for (const p of context.pages()) onPage(p, false);
+    context.on('page', (p) => onPage(p, true));
   }
 
   started(d, page) {
@@ -121,10 +131,12 @@ export class Downloads {
       .catch((e) => { item.failure = oneLine(e); })
       .then(() => { item.done = true; });
     item.drop = () => d.delete().catch(() => {});
-    // A link that opens a new window only to download leaves a window behind that never showed anything (it has
-    // no address at all): close it, as the browser does for a person.
+    // A link that opens a new window only to download leaves a window behind that never showed anything: close
+    // it, as the browser does for a person. (The download is reported on that window in some browsers and on the
+    // one that opened it in others.)
+    const at = Date.now();
     item.finished.then(async () => {
-      try { for (const p of page.context().pages()) if (p !== page && p.url() === '' && await p.opener()) await p.close(); } catch {}
+      try { for (const p of page.context().pages()) if (this.blank.has(p) && at - this.blank.get(p) < 15000 && await p.opener()) await p.close(); } catch {}
     });
     this.items.push(item);
   }

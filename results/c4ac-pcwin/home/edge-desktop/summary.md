@@ -1,0 +1,11 @@
+## home - edge / desktop
+- URL: https://caringforacauseindy.org/
+- Title: Caring for a Cause Supportive Services | Central Indiana
+- Conditions: Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git - all real
+- Page area: 1912x948 CSS px; usable width 1897px (a 15px scrollbar takes the rest); page height 8598px
+- Page health: no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 1.3 s (first byte 656 ms, first paint 1.2 s, largest paint 1.2 s, 32 requests, 823 KB); accessibility: no rule broken that a scan can find (1 to check by hand)
+- Reaches under the scrollbar: img (absolute; 14px of its right end hidden)
+- Reaches under the scrollbar: img (absolute; 14px of its right end hidden)
+- Reaches under the scrollbar: img (absolute; 14px of its right end hidden)
+- Reaches under the scrollbar: img (absolute; 14px of its right end hidden)
+- Files: health.json, shot.jpg, screen.jpg, marks.jpg, elements.json, text.md, full.jpg

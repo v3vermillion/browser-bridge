@@ -1,0 +1,137 @@
+[
+  {
+    "ref": 1,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "",
+    "href": "/",
+    "box": [
+      76,
+      13,
+      362,
+      60
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "About",
+    "href": "/#about",
+    "box": [
+      817,
+      17,
+      85,
+      53
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Programs",
+    "href": "/#programs",
+    "box": [
+      907,
+      17,
+      120,
+      53
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Get involved",
+    "href": "/#get-involved",
+    "box": [
+      1032,
+      17,
+      144,
+      53
+    ],
+    "covered": false
+  },
+  {
+    "ref": 5,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Contact",
+    "href": "/#contact",
+    "box": [
+      1181,
+      17,
+      102,
+      53
+    ],
+    "covered": false
+  },
+  {
+    "ref": 6,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Donate",
+    "href": "/donate/",
+    "box": [
+      1312,
+      17,
+      124,
+      53
+    ],
+    "covered": false
+  },
+  {
+    "ref": 7,
+    "tag": "input",
+    "role": null,
+    "type": "number",
+    "name": "Other",
+    "href": null,
+    "box": [
+      1282,
+      449,
+      79,
+      26
+    ],
+    "covered": false
+  },
+  {
+    "ref": 8,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Donate $50 by email",
+    "href": "mailto:caringforacause2015@gmail.com?subject=Donation%3A%20%2450&body=Hello%2C%0D%0A%0D%0AI'd%20like%20to%20make%20a%20one-time%20gift%20of%20%2450%20to%20Caring%20for%20a%20Cause.%20What's%20the%20best%20way%20to%20send%20it%3F%0D%0A%0D%0AThank%20you%2C%0D%0A",
+    "box": [
+      835,
+      520,
+      277,
+      57
+    ],
+    "covered": false
+  },
+  {
+    "ref": 9,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Holiday Meals Food boxes for local families.",
+    "href": "/#holiday-assistance",
+    "box": [
+      124,
+      721,
+      501,
+      70
+    ],
+    "covered": false
+  }
+]

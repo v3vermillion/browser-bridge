@@ -1,0 +1,1074 @@
+{
+  "label": "c4ac-pcwin",
+  "createdAt": "2026-12-22T21:33:43.715Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "home",
+      "url": "https://caringforacauseindy.org/",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "home/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:33:43.717Z",
+      "files": [
+        {
+          "path": "home/edge-desktop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-desktop/shot.jpg",
+          "bytes": 135916
+        },
+        {
+          "path": "home/edge-desktop/screen.jpg",
+          "bytes": 223539
+        },
+        {
+          "path": "home/edge-desktop/marks.jpg",
+          "bytes": 152453
+        },
+        {
+          "path": "home/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-desktop/text.md",
+          "bytes": 3103
+        },
+        {
+          "path": "home/edge-desktop/full.jpg",
+          "bytes": 1390921
+        },
+        {
+          "path": "home/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 1.3 s (first byte 656 ms, first paint 1.2 s, largest paint 1.2 s, 32 requests, 823 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/",
+      "title": "Caring for a Cause Supportive Services | Central Indiana",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    },
+    {
+      "target": "home",
+      "url": "https://caringforacauseindy.org/",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "home/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:10.466Z",
+      "files": [
+        {
+          "path": "home/edge-laptop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-laptop/shot.jpg",
+          "bytes": 133324
+        },
+        {
+          "path": "home/edge-laptop/screen.jpg",
+          "bytes": 230575
+        },
+        {
+          "path": "home/edge-laptop/marks.jpg",
+          "bytes": 152233
+        },
+        {
+          "path": "home/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-laptop/text.md",
+          "bytes": 3103
+        },
+        {
+          "path": "home/edge-laptop/full.jpg",
+          "bytes": 1738685
+        },
+        {
+          "path": "home/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 248 ms (first byte 50 ms, first paint 392 ms, largest paint 392 ms, 31 requests, 935 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/",
+      "title": "Caring for a Cause Supportive Services | Central Indiana",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    },
+    {
+      "target": "home",
+      "url": "https://caringforacauseindy.org/",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "home/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:26.136Z",
+      "files": [
+        {
+          "path": "home/edge-laptop-hd/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-laptop-hd/shot.jpg",
+          "bytes": 82116
+        },
+        {
+          "path": "home/edge-laptop-hd/screen.jpg",
+          "bytes": 141631
+        },
+        {
+          "path": "home/edge-laptop-hd/marks.jpg",
+          "bytes": 94467
+        },
+        {
+          "path": "home/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "home/edge-laptop-hd/text.md",
+          "bytes": 3103
+        },
+        {
+          "path": "home/edge-laptop-hd/full.jpg",
+          "bytes": 1039074
+        },
+        {
+          "path": "home/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 370 ms (first byte 219 ms, first paint 440 ms, largest paint 440 ms, 31 requests, 819 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/",
+      "title": "Caring for a Cause Supportive Services | Central Indiana",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 636
+      },
+      "approximations": []
+    },
+    {
+      "target": "donate",
+      "url": "https://caringforacauseindy.org/donate/",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "donate/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:41.718Z",
+      "files": [
+        {
+          "path": "donate/edge-desktop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-desktop/shot.jpg",
+          "bytes": 171566
+        },
+        {
+          "path": "donate/edge-desktop/screen.jpg",
+          "bytes": 224341
+        },
+        {
+          "path": "donate/edge-desktop/marks.jpg",
+          "bytes": 185311
+        },
+        {
+          "path": "donate/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-desktop/text.md",
+          "bytes": 1108
+        },
+        {
+          "path": "donate/edge-desktop/full.jpg",
+          "bytes": 276443
+        },
+        {
+          "path": "donate/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 230 ms (first byte 41 ms, first paint 328 ms, largest paint 328 ms, 10 requests, 182 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/donate/",
+      "title": "Donate | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    },
+    {
+      "target": "donate",
+      "url": "https://caringforacauseindy.org/donate/",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "donate/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:34:53.252Z",
+      "files": [
+        {
+          "path": "donate/edge-laptop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-laptop/shot.jpg",
+          "bytes": 165853
+        },
+        {
+          "path": "donate/edge-laptop/screen.jpg",
+          "bytes": 225583
+        },
+        {
+          "path": "donate/edge-laptop/marks.jpg",
+          "bytes": 178238
+        },
+        {
+          "path": "donate/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-laptop/text.md",
+          "bytes": 1108
+        },
+        {
+          "path": "donate/edge-laptop/full.jpg",
+          "bytes": 337661
+        },
+        {
+          "path": "donate/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 297 ms (first byte 53 ms, first paint 320 ms, largest paint 320 ms, 10 requests, 182 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/donate/",
+      "title": "Donate | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    },
+    {
+      "target": "donate",
+      "url": "https://caringforacauseindy.org/donate/",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "donate/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:35:03.720Z",
+      "files": [
+        {
+          "path": "donate/edge-laptop-hd/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-laptop-hd/shot.jpg",
+          "bytes": 102262
+        },
+        {
+          "path": "donate/edge-laptop-hd/screen.jpg",
+          "bytes": 141274
+        },
+        {
+          "path": "donate/edge-laptop-hd/marks.jpg",
+          "bytes": 108103
+        },
+        {
+          "path": "donate/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "donate/edge-laptop-hd/text.md",
+          "bytes": 1108
+        },
+        {
+          "path": "donate/edge-laptop-hd/full.jpg",
+          "bytes": 207756
+        },
+        {
+          "path": "donate/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 374 ms (first byte 46 ms, first paint 252 ms, largest paint 252 ms, 10 requests, 182 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/donate/",
+      "title": "Donate | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 636
+      },
+      "approximations": []
+    },
+    {
+      "target": "apply",
+      "url": "https://caringforacauseindy.org/apply/",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "apply/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:35:15.982Z",
+      "files": [
+        {
+          "path": "apply/edge-desktop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-desktop/shot.jpg",
+          "bytes": 152582
+        },
+        {
+          "path": "apply/edge-desktop/screen.jpg",
+          "bytes": 204574
+        },
+        {
+          "path": "apply/edge-desktop/marks.jpg",
+          "bytes": 164070
+        },
+        {
+          "path": "apply/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-desktop/text.md",
+          "bytes": 974
+        },
+        {
+          "path": "apply/edge-desktop/full.jpg",
+          "bytes": 305119
+        },
+        {
+          "path": "apply/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 309 ms (first byte 87 ms, first paint 336 ms, largest paint 336 ms, 12 requests, 204 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/apply/",
+      "title": "Apply for help | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    },
+    {
+      "target": "apply",
+      "url": "https://caringforacauseindy.org/apply/",
+      "browser": "edge",
+      "device": "laptop",
+      "dir": "apply/edge-laptop",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:35:26.316Z",
+      "files": [
+        {
+          "path": "apply/edge-laptop/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-laptop/shot.jpg",
+          "bytes": 169217
+        },
+        {
+          "path": "apply/edge-laptop/screen.jpg",
+          "bytes": 226994
+        },
+        {
+          "path": "apply/edge-laptop/marks.jpg",
+          "bytes": 180601
+        },
+        {
+          "path": "apply/edge-laptop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-laptop/text.md",
+          "bytes": 974
+        },
+        {
+          "path": "apply/edge-laptop/full.jpg",
+          "bytes": 393020
+        },
+        {
+          "path": "apply/edge-laptop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 235 ms (first byte 55 ms, first paint 312 ms, largest paint 432 ms, 12 requests, 237 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/apply/",
+      "title": "Apply for help | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1528x732",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 125,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1.25,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1528,
+        "height": 732
+      },
+      "approximations": []
+    },
+    {
+      "target": "apply",
+      "url": "https://caringforacauseindy.org/apply/",
+      "browser": "edge",
+      "device": "laptop-hd",
+      "dir": "apply/edge-laptop-hd",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:35:37.062Z",
+      "files": [
+        {
+          "path": "apply/edge-laptop-hd/health.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-laptop-hd/shot.jpg",
+          "bytes": 97671
+        },
+        {
+          "path": "apply/edge-laptop-hd/screen.jpg",
+          "bytes": 135945
+        },
+        {
+          "path": "apply/edge-laptop-hd/marks.jpg",
+          "bytes": 104040
+        },
+        {
+          "path": "apply/edge-laptop-hd/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "apply/edge-laptop-hd/text.md",
+          "bytes": 974
+        },
+        {
+          "path": "apply/edge-laptop-hd/full.jpg",
+          "bytes": 232043
+        },
+        {
+          "path": "apply/edge-laptop-hd/summary.md",
+          "bytes": 0
+        }
+      ],
+      "health": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 526 ms (first byte 121 ms, first paint 296 ms, largest paint 404 ms, 12 requests, 204 KB); accessibility: no rule broken that a scan can find (1 to check by hand)",
+      "finalUrl": "https://caringforacauseindy.org/apply/",
+      "title": "Apply for help | Caring for a Cause",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x636",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1358,
+        "height": 636
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "devices": [
+      "desktop",
+      "laptop",
+      "laptop-hd"
+    ],
+    "health": true,
+    "targets": [
+      {
+        "url": "https://caringforacauseindy.org/",
+        "name": "home"
+      },
+      {
+        "url": "https://caringforacauseindy.org/donate/",
+        "name": "donate"
+      },
+      {
+        "url": "https://caringforacauseindy.org/apply/",
+        "name": "apply"
+      }
+    ],
+    "brief": "(saved as brief.md)"
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-22T21:35:49.694Z"
+}

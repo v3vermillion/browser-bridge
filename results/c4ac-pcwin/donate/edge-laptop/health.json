@@ -1,0 +1,43 @@
+{
+  "url": "https://caringforacauseindy.org/donate/",
+  "conditions": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git",
+  "since": "the page was opened",
+  "counts": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 0,
+    "httpErrors": 0
+  },
+  "notCounted": {
+    "causedByBlocking": 2
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "httpErrors": [],
+  "load": {
+    "address": "https://caringforacauseindy.org/donate/",
+    "how": "navigate",
+    "firstByteMs": 53,
+    "domReadyMs": 242,
+    "loadMs": 297,
+    "firstPaintMs": 320,
+    "largestPaintMs": 320,
+    "requests": 10,
+    "transferredBytes": 186053,
+    "status": 200,
+    "note": "times are this browser's own record of the load, on the machine that ran it (a GitHub machine in a data centre, on a fast connection, with an empty cache): they compare one version of a page with another, and are not what a person on a phone connection waits"
+  },
+  "accessibility": {
+    "rulesBroken": 0,
+    "elements": 0,
+    "byImpact": {},
+    "needsReview": 1,
+    "rulesPassed": 40,
+    "scanner": "axe-core 4.13.0",
+    "rules": [],
+    "note": "Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.",
+    "scanned": "this step"
+  },
+  "line": "no errors (2 caused by the tool stopping a request that sends data, not counted); loaded in 297 ms (first byte 53 ms, first paint 320 ms, largest paint 320 ms, 10 requests, 182 KB); accessibility: no rule broken that a scan can find (1 to check by hand)"
+}

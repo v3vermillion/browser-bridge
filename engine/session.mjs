@@ -1975,6 +1975,14 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'livescroll': await liveScroll(c, dir, res); autoShot = true; break;
       case 'watch': await watch(c, dir, res); autoShot = false; if (live) await live.apply(); break;   // a recording may set its own conditions and put them back: restore the session's
+      case 'background': res.live = { said: [await liveNow().background(c.value ?? c.seconds)], now: live.now() }; await sleep(300); break;
+      case 'foreground': res.live = { said: [await liveNow().foreground()], now: live.now() }; await sleep(Number(c.waitMs) || 600); break;
+      case 'storage': {
+        const r = await liveNow().storage(c.value ?? c.name);
+        res.live = { said: [r.said], now: live.now(), ...(r.cleared ? { cleared: r.cleared } : {}) };
+        await sleep(Number(c.waitMs) || 500);
+        break;
+      }
       case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': {
         const kind = c.action === 'colours' ? 'colors' : c.action;
         // On a real Windows machine the colours are Windows' own setting (the theme step), not an emulation.

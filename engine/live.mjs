@@ -10,6 +10,14 @@
 //   motion reduced | normal                       the system's "reduce motion" setting
 //   cpu 4 | normal                                a processor that many times slower
 //
+// And life interrupting:
+//
+//   background [SECONDS] | foreground             the app is sent to the background or the phone is locked, then
+//                                                 comes back (the page is told; a stand-in)
+//   storage clear                                 the browser removes the site's data, as Safari does for a site
+//                                                 not opened for seven days; then the page is opened again
+//   storage full | normal                         the site's storage is nearly full: writes fail (Chromium, Edge)
+//
 // They stay until changed back, across page loads and a change of device, and plug into the shared stamp
 // (conditions.mjs setCondition), so every mode says them the same way.
 import { setCondition, setting, EMULATED } from './conditions.mjs';
@@ -21,6 +29,34 @@ export const NETWORKS = {
   '4g': { latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 0.75e6 / 8, words: '4G: 1.6 Mbit/s down, 0.75 up, 0.15 s delay' },
 };
 export const KINDS = ['network', 'orientation', 'colors', 'motion', 'cpu'];
+
+// Runs in a document: the page is told that it is hidden (or visible again), as when the app goes to the
+// background. Only what the page is told changes: its timers and requests run on.
+const tellHidden = (hidden) => {
+  try {
+    if (hidden) {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    } else { delete document.visibilityState; delete document.hidden; }
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    window.dispatchEvent(new Event(hidden ? 'blur' : 'focus'));
+    return document.visibilityState;
+  } catch (e) { return `failed: ${e.message}`; }
+};
+
+// Runs in the page: remove what a script can store for this site, and say what was there.
+const clearInPage = async () => {
+  const out = { localStorage: 0, sessionStorage: 0, databases: [], caches: [], workers: 0, failed: [] };
+  try { out.localStorage = localStorage.length; localStorage.clear(); } catch (e) { out.failed.push('localStorage'); }
+  try { out.sessionStorage = sessionStorage.length; } catch {}
+  try {
+    const dbs = indexedDB.databases ? await indexedDB.databases() : [];
+    for (const d of dbs) { out.databases.push(d.name); await new Promise((ok) => { const r = indexedDB.deleteDatabase(d.name); r.onsuccess = r.onerror = r.onblocked = ok; setTimeout(ok, 1500); }); }
+  } catch (e) { out.failed.push('IndexedDB'); }
+  try { if (self.caches) for (const k of await caches.keys()) { out.caches.push(k); await caches.delete(k); } } catch (e) { out.failed.push('caches'); }
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) { out.workers++; await r.unregister(); } } catch (e) { out.failed.push('service workers'); }
+  return out;
+};
 const one = (kind, value, list) => { const v = String(value ?? '').toLowerCase().trim(); if (!list.includes(v)) throw new Error(`${kind} takes one of: ${list.join(', ')}${v ? ` (not "${v.slice(0, 30)}")` : ''}.`); return v; };
 
 export class Live {
@@ -39,7 +75,60 @@ export class Live {
     // Colours are already in every stamp, as measured in the page.
   }
 
-  forget() { this.state = {}; this.upright = null; this.stamp(); }
+  forget() { this.state = {}; this.upright = null; this.hiddenSince = null; setCondition('background', null); setCondition('storage', null); this.stamp(); }
+
+  // The app goes to the background (or the phone is locked). seconds: come back by itself after that long.
+  async background(seconds) {
+    const e = this.env();
+    if (this.hiddenSince) throw new Error('The app is already in the background. Bring it back with: foreground');
+    const n = seconds === undefined || seconds === '' ? null : Number(seconds);
+    if (n !== null && !(n > 0 && n <= 60)) throw new Error('background takes how many seconds the app stays away, up to 60, or nothing (it stays away until "foreground").');
+    for (const f of e.page.frames()) await f.evaluate(tellHidden, true).catch(() => {});
+    this.hiddenSince = Date.now();
+    setCondition('background', setting('the app is in the background', EMULATED));
+    const told = 'the page is told that it is hidden (visibilitychange, blur), as when a person switches to another app or locks the phone';
+    if (n === null) return `${told}; it stays so until "foreground". Its timers and requests run on here; a real phone stops them after a few seconds`;
+    await new Promise((ok) => setTimeout(ok, n * 1000));
+    return `${told}; ${await this.foreground()}`;
+  }
+
+  async foreground() {
+    const e = this.env();
+    if (!this.hiddenSince) throw new Error('The app is not in the background.');
+    const away = Math.round((Date.now() - this.hiddenSince) / 100) / 10;
+    for (const f of e.page.frames()) await f.evaluate(tellHidden, false).catch(() => {});
+    this.hiddenSince = null;
+    setCondition('background', null);
+    return `after ${away} s the page is told that it is visible again (visibilitychange, focus). Its timers and requests ran on meanwhile; a real phone stops them, and after a long time away may load the page anew`;
+  }
+
+  // storage clear | full | normal
+  async storage(value) {
+    const e = this.env(), v = one('storage', value, ['clear', 'full', 'normal']);
+    const origin = (() => { try { return new URL(e.page.url()).origin; } catch { return null; } })();
+    if (!origin || origin === 'null') throw new Error('This page has no site whose storage could be changed (it was not opened from a web address).');
+    if (v === 'clear') {
+      const was = await e.page.evaluate(clearInPage);
+      // Cookies a script can read go too; cookies only the server can read (HttpOnly) stay, as with Safari.
+      const cookies = await e.context.cookies(e.page.url()).catch(() => []);
+      const gone = cookies.filter((c) => !c.httpOnly);
+      for (const c of gone) await e.context.clearCookies({ name: c.name, domain: c.domain, path: c.path }).catch(() => {});
+      await e.page.reload({ waitUntil: 'load', timeout: 45000 }).catch(() => {});
+      const bits = [`${was.localStorage} localStorage entr${was.localStorage === 1 ? 'y' : 'ies'}`, `${was.databases.length} IndexedDB database${was.databases.length === 1 ? '' : 's'}`, `${was.caches.length} cache${was.caches.length === 1 ? '' : 's'}`, `${was.workers} service worker${was.workers === 1 ? '' : 's'}`, `${gone.length} cookie${gone.length === 1 ? '' : 's'} that scripts can read`];
+      return { said: `the site's stored data was removed (${bits.join(', ')}; ${cookies.length - gone.length} cookie${cookies.length - gone.length === 1 ? '' : 's'} that only the server can read ${cookies.length - gone.length === 1 ? 'was' : 'were'} kept), as Safari does for a site not opened for seven days unless it is installed on the home screen; then the page was opened again${was.failed.length ? `; could not be cleared: ${was.failed.join(', ')}` : ''}`, cleared: { ...was, cookiesRemoved: gone.length, cookiesKept: cookies.length - gone.length } };
+    }
+    if (!e.cdp) throw new Error('Only Chromium and Edge can make a site\'s storage full. In this browser: storage clear.');
+    if (v === 'normal') {
+      await e.cdp.send('Storage.overrideQuotaForOrigin', { origin });
+      setCondition('storage', null);
+      return { said: 'the site\'s storage has its normal room again' };
+    }
+    const usage = await e.page.evaluate(() => (navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then((x) => x.usage || 0) : 0)).catch(() => 0);
+    const quota = usage + 16 * 1024;
+    await e.cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: quota });
+    setCondition('storage', setting('nearly full', EMULATED));
+    return { said: `the site's storage is nearly full: ${Math.round(usage / 1024)} KB are in use and 16 KB are left, so larger writes to IndexedDB and the Cache API fail (QuotaExceededError), as on a phone with no room; localStorage has its own limit and is not affected, and navigator.storage.estimate() may still report the old room`, usage, quota };
+  }
 
   // One step. Returns what was done, in words.
   async set(kind, value) {
@@ -115,6 +204,8 @@ export class Live {
     if (s.network) await this.network(s.network).catch(() => {});
     if (s.colors || s.motion) await this.media();
     if (s.cpu && e.cdp) await e.cdp.send('Emulation.setCPUThrottlingRate', { rate: s.cpu }).catch(() => {});
+    // A new page is not in the background, and a new browser has its normal storage.
+    this.hiddenSince = null; setCondition('background', null);
     if (s.orientation) {
       this.upright = null;
       if (e.touch && !e.windows && s.orientation === 'landscape') await this.turn('landscape').catch(() => {});

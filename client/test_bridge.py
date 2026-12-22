@@ -1072,6 +1072,16 @@ class LiveConditions(unittest.TestCase):
         cmd = bridge.build_command(["network", "online", "until", "Back online", "within=20"], self.ns())
         self.assertEqual(cmd, {"action": "network", "value": "online", "until": "Back online", "within": 20})
 
+    def test_life_interrupting(self):
+        self.assertEqual(bridge.build_command(["background"], self.ns()), {"action": "background"})
+        self.assertEqual(bridge.build_command(["background", "10"], self.ns()), {"action": "background", "value": 10})
+        self.assertEqual(bridge.build_command(["foreground"], self.ns()), {"action": "foreground"})
+        self.assertEqual(bridge.build_command(["storage", "clear"], self.ns()), {"action": "storage", "value": "clear"})
+        with self.assertRaisesRegex(bridge.BridgeError, "storage takes one of"):
+            bridge.build_command(["storage", "empty"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "background takes how many seconds"):
+            bridge.build_command(["background", "long"], self.ns())
+
     def test_wrong_words_are_refused_with_the_right_ones(self):
         with self.assertRaisesRegex(bridge.BridgeError, "offline, slow, 3g, 4g, online"):
             bridge.build_command(["network", "5g"], self.ns())

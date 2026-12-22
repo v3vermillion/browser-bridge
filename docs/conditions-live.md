@@ -15,7 +15,15 @@ then on.
 | `motion reduced` \| `normal` | The system's "reduce motion" setting. |
 | `cpu 4` \| `cpu normal` | A processor that many times slower (2 to 20; 4 is a mid-range phone, 6 an old one). Chromium and Edge. |
 
-They stay until changed back: across page loads, a change of device (`device android` after `orientation landscape`
+And life interrupting:
+
+| Step | What it does |
+|---|---|
+| `background` \| `background 10` \| `foreground` | The app is sent to the background or the phone is locked, then comes back: the page is told that it is hidden (`visibilitychange`, `blur`) and later visible again. With seconds, away for that long and back in one step. |
+| `storage clear` | The browser removes what the site stored (localStorage, IndexedDB, caches, service workers, cookies that scripts can read; cookies only the server reads are kept), as Safari does for a site not opened for seven days unless it is installed on the home screen. Then the page is opened again: the picture shows what a person finds when they return. |
+| `storage full` \| `storage normal` | The site's storage is nearly full (16 KB left): larger writes to IndexedDB and the Cache API fail with `QuotaExceededError`. Chromium and Edge. |
+
+The conditions stay until changed back: across page loads, a change of device (`device android` after `orientation landscape`
 gives an Android phone on its side), a recording (`watch`), and on Windows a restart of Edge. They combine with
 everything else in the same command: `network offline` then `tap 5 until "No connection"`.
 
@@ -43,8 +51,12 @@ nothing runs until the first such step.
 | `motion` | `prefers-reduced-motion`. | Only pages that honour it change. |
 | `cpu` | Scripts, layout and drawing take that many times longer (measured in the self-test). | Only Chromium and Edge. A slowed desktop processor is not a phone's: memory, graphics and heat are not reproduced. |
 
+| `background` | What the page is told: `document.visibilityState`, `document.hidden`, `visibilitychange`, `blur` and `focus`. That is what pages use to save a draft, stop a camera, or refresh on return. | **A stand-in: only what the page is told changes.** Its timers, requests and videos run on; a real phone stops them after a few seconds, and after a long time away may throw the page out and load it anew on return. Measured: Chromium's own "freeze" command does nothing in these browsers. |
+| `storage clear` | The page starts again with nothing a script stored, the server-only cookies kept. | When Safari does it (seven days of browser use without a visit to the site) is not reproduced, only the result. Other browsers remove data under storage pressure instead, with the same result for the page. |
+| `storage full` | Real: Chromium refuses the writes itself. | Only Chromium and Edge. `localStorage` has its own limit (about 5 MB) and is not affected; `navigator.storage.estimate()` may still report the old room. |
+
 Not here yet, because an emulated browser has no such setting: the phone's larger-text and bold-text settings (they
-belong to the real iPhone and Android modes), battery saver, and a locked or backgrounded phone.
+belong to the real iPhone and Android modes) and battery saver.
 
 ## Start time and cost
 
@@ -56,8 +68,9 @@ of the change before the picture is taken).
 `engine/selftest-live.mjs` runs on every change, in Chromium, Firefox, WebKit and real Edge, against a page that
 reports what it is told: the offline and online events, failing and working requests, measured download times on
 3g, slow and 4g, the window of a turned phone, colours, motion, a measured slowdown of the processor, that each
-holds across a page load, a change of device and a recording, and that each is refused in words where a browser
-cannot do it. The weekly check (`live`) runs the same and then a public page: dark colours, the phone turned,
+holds across a page load, a change of device and a recording, that each is refused in words where a browser
+cannot do it, the app in the background and back, the site's data removed (and the server-only cookie kept), and
+writes failing with the storage full. The weekly check (`live`) runs the same and then a public page: dark colours, the phone turned,
 the connection cut (a page load fails and says why), restored, and slowed.
 
 ## Proof on a public page

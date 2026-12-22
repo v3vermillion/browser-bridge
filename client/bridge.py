@@ -1706,7 +1706,7 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
            "camera",
            # conditions changed mid-session (docs/conditions-live.md)
-           "network", "orientation", "colors", "colours", "motion", "cpu",
+           "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
            "health",
            # the whole page, screen by screen, in one step (docs/layout.md)
@@ -1860,6 +1860,21 @@ def parse_action(tokens, args):
             cmd.update(target(where[0] if where[0].isdigit() else " ".join(where)))
         cmd["files"] = files
         rest = [t for t in rest if t not in files]
+    elif a in ("background", "foreground", "storage"):
+        # Life interrupting (docs/conditions-live.md): background [SECONDS], foreground, storage clear|full|normal
+        words = [t for t in rest if "=" not in t]
+        if a == "storage":
+            if len(words) != 1 or words[0].lower() not in ("clear", "full", "normal"):
+                raise BridgeError("storage takes one of: clear (the browser removes the site's data, then the page is opened again), full, normal.")
+            cmd["value"] = words[0].lower()
+        elif a == "background":
+            if len(words) > 1 or (words and not re.fullmatch(r"\d+(\.\d+)?", words[0])):
+                raise BridgeError("background takes how many seconds the app stays away (up to 60), or nothing (until 'foreground').")
+            if words:
+                cmd["value"] = float(words[0]) if "." in words[0] else int(words[0])
+        elif words:
+            raise BridgeError("foreground takes no words.")
+        rest = [t for t in rest if "=" in t]
     elif a in LIVE_CONDITIONS:
         # network offline | orientation landscape | colors dark | motion reduced | cpu 4 (docs/conditions-live.md)
         words = [t for t in rest if "=" not in t]

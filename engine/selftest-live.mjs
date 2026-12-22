@@ -41,6 +41,10 @@ window.told = () => ({ online: navigator.onLine, w: innerWidth, h: innerHeight, 
 const fetchIt = async (url) => { const t = performance.now(), got = document.getElementById('got'); got.textContent = 'fetching'; try { const r = await fetch(url + '?' + Math.random()); const b = await r.arrayBuffer(); got.textContent = 'got ' + b.byteLength + ' bytes in ' + Math.round(performance.now() - t) + ' ms'; } catch (e) { got.textContent = 'failed after ' + Math.round(performance.now() - t) + ' ms'; } };
 document.getElementById('get').onclick = () => fetchIt('/data');
 document.getElementById('big').onclick = () => fetchIt('/slow');
+document.addEventListener('visibilitychange', () => events.push('visibility:' + document.visibilityState)); addEventListener('blur', () => events.push('blur')); addEventListener('focus', () => events.push('focus'));
+window.store = async () => { localStorage.setItem('basket', '3 items'); document.cookie = 'theme=dark; path=/'; const d = indexedDB.open('shop'); await new Promise((ok) => { d.onsuccess = ok; }); d.result.close(); if (self.caches) { const c = await caches.open('pages'); await c.put('/kept', new Response('x')); } return 'stored'; };
+window.stored = async () => ({ basket: localStorage.getItem('basket'), cookie: document.cookie, dbs: indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : null, caches: self.caches ? await caches.keys() : null });
+window.bigWrite = async () => { try { const c = await caches.open('big'); await c.put('/big?' + Math.random(), new Response(new Uint8Array(2e6))); return 'stored'; } catch (e) { return e.name; } };
 window.work = () => { const t = performance.now(); let x = 0; for (let i = 0; i < 6e6; i++) x += Math.sqrt(i) % 7; return performance.now() - t; };
 </script></body></html>`;
 const server = http.createServer((req, res) => {
@@ -52,7 +56,7 @@ const server = http.createServer((req, res) => {
     let n = 0; const t = setInterval(() => { if (res.destroyed || ++n > 20) { clearInterval(t); res.end(); return; } res.write(Buffer.alloc(20000, 100)); }, 200);
     return undefined;
   }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'set-cookie': 'session=abc; HttpOnly; Path=/' });
   return res.end(PAGE);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -178,6 +182,40 @@ try {
   } else {
     r = await run({ action: 'cpu', value: '4' });
     check('where the browser cannot slow the processor, the step says so', r.ok === false && /Only Chromium and Edge can slow the processor down/.test(r.error), r.error);
+  }
+
+  // Life interrupting: the app in the background, the site's data removed, storage full.
+  await run({ action: 'goto', url: `${base}/` });
+  r = await run({ action: 'background' });
+  t = await told();
+  check('background: the page is told that it is hidden, and the stamp says that the app is in the background', r.ok && t.events.includes('visibility:hidden') && t.events.includes('blur') && (await s.page().evaluate(() => document.hidden)) === true && /the app is in the background \(emulated\)/.test(r.conditions.line) && /a real phone stops them after a few seconds/.test(r.live.said[0]), JSON.stringify({ ev: t.events, line: r.conditions?.line, e: r.error }));
+  r = await run({ action: 'foreground' });
+  t = await told();
+  check('foreground: the page is told that it is visible again, after how long, and the stamp no longer says so', r.ok && t.events.includes('visibility:visible') && t.events.includes('focus') && (await s.page().evaluate(() => document.hidden)) === false && /after [\d.]+ s the page is told that it is visible again/.test(r.live.said[0]) && !/background/.test(r.conditions.line), JSON.stringify({ ev: t.events, said: r.live?.said, line: r.conditions?.line }));
+  let t1 = Date.now();
+  r = await run({ action: 'background', value: 1.5 });
+  t = await told();
+  check('background 1.5: away for that long and back in one step', r.ok && Date.now() - t1 >= 1500 && t.events.filter((x) => x === 'visibility:hidden').length === 2 && t.events.filter((x) => x === 'visibility:visible').length === 2 && !/background/.test(r.conditions.line), JSON.stringify({ ev: t.events, ms: Date.now() - t1, e: r.error }));
+  r = await run({ action: 'foreground' });
+  check('foreground when the app is not in the background says so', r.ok === false && /The app is not in the background/.test(r.error), r.error);
+
+  await s.page().evaluate(() => window.store());
+  const had = await s.page().evaluate(() => window.stored());
+  r = await run({ action: 'storage', value: 'clear' });
+  const left = await s.page().evaluate(() => window.stored());
+  const kept = (await s.page().context().cookies()).map((c) => c.name);
+  check('storage clear: what scripts stored for the site is gone (localStorage, IndexedDB, caches, readable cookies), the server-only cookie is kept, and the page was opened again', r.ok && had.basket === '3 items' && /theme=dark/.test(had.cookie) && left.basket === null && !/theme=dark/.test(left.cookie) && (!left.dbs || !left.dbs.includes('shop')) && (!left.caches || !left.caches.includes('pages')) && kept.includes('session') && !kept.includes('theme') && (await told()).events.length <= 2, JSON.stringify({ had, left, kept, e: r.error }));
+  check('...and the result counts what was removed and says whose behaviour this is', r.live?.cleared?.localStorage === 1 && r.live.cleared.cookiesRemoved === 1 && r.live.cleared.cookiesKept === 1 && /as Safari does for a site not opened for seven days unless it is installed on the home screen; then the page was opened again/.test(r.live.said[0]), JSON.stringify(r.live));
+  if (canSlow) {
+    r = await run({ action: 'storage', value: 'full' });
+    const w = await s.page().evaluate(() => window.bigWrite());
+    check('storage full: a larger write fails with QuotaExceededError, as on a phone with no room, and the stamp says so', r.ok && w === 'QuotaExceededError' && /storage nearly full \(emulated\)/.test(r.conditions.line) && /localStorage has its own limit and is not affected/.test(r.live.said[0]), JSON.stringify({ w, line: r.conditions?.line, e: r.error }));
+    r = await run({ action: 'storage', value: 'normal' });
+    const w2 = await s.page().evaluate(() => window.bigWrite());
+    check('storage normal: writes work again', r.ok && w2 === 'stored' && !/storage/.test(r.conditions.line), JSON.stringify({ w2, line: r.conditions?.line }));
+  } else {
+    r = await run({ action: 'storage', value: 'full' });
+    check('where the browser cannot fill the storage, the step says so', r.ok === false && /Only Chromium and Edge can make a site's storage full/.test(r.error), r.error);
   }
 } finally { await s.close(); }
 

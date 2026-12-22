@@ -56,6 +56,7 @@ const TEXT = {
   colours: (s) => `${s.value} colours${mark(s)}`,
   textSmoothing: (s) => `text smoothing ${s.value}`,
   camera: (s) => `camera ${s.value}${mark(s)}`,
+  background: (s) => `${s.value}${mark(s)}`,
   channel: (s) => `sent through ${s.value}`,
 };
 

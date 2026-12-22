@@ -1404,6 +1404,8 @@ def print_files(res, saved):
         for k in ("note", "approximation"):
             if up.get(k):
                 print(f"    {'approximation' if k == 'approximation' else 'note'}: {up[k]}")
+    if res.get("notSent"):
+        print(f"  NOT SENT: {res['notSent']['note']}")
     if res.get("fileChooser"):
         print(f"  file chooser: {res['fileChooser']['note']}")
     if res.get("shows"):
@@ -1914,6 +1916,9 @@ def cmd_session(token, repo, args):
         send = {"brief.md": brief.encode()} if brief else {}
         config = {"url": args.url, "device": args.device, "browser": browser, "detail": args.detail,
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
+        if args.allow_writes:
+            config["blockWrites"] = False
+            print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
         if not args.whole_window:
             config["changes"] = True   # a step is answered with the part of the window that changed (observe: the whole)
         if args.hide:
@@ -2278,6 +2283,9 @@ def main():
     st.add_argument("--minutes", type=int, default=30, help="max session length (cap 60)")
     st.add_argument("--idle", type=int, default=10, help="auto-close after this many idle minutes")
     st.add_argument("--hide", action="append", help="CSS selector to hide (cookie banners...)")
+    st.add_argument("--allow-writes", action="store_true",
+                    help="really send what pages send (forms, uploads). By default every request that sends data is "
+                         "blocked and nothing leaves the browser; use this only when a real submission is wanted")
     st.add_argument("--no-prescroll", action="store_true",
                     help="don't pre-scroll the page at load (keeps one-time scroll effects for the first real scroll)")
     st.add_argument("--id")

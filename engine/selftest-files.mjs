@@ -51,6 +51,14 @@ const server = http.createServer(async (req, res) => {
     for (let i = 0; i < 4; i++) { res.write(Buffer.alloc(1000, 0x62)); await new Promise((r) => setTimeout(r, Number(u.searchParams.get('wait')) || 900)); }
     return res.end();
   }
+  // A page that sends a file to its server, and the server's side of it.
+  if (u.pathname === '/send') return send(200, html('Send a file', '<h1>Send a file</h1><form method="post" action="/receive" enctype="multipart/form-data"><input type="file" id="tosend" name="f"><button id="sendit">Send</button></form>'), { 'content-type': 'text/html' });
+  if (u.pathname === '/receive' && req.method === 'POST') {
+    const parts = [];
+    req.on('data', (d) => parts.push(d));
+    req.on('end', () => { arrived.push(Buffer.concat(parts)); send(200, html('Received', `<h1 id="ok">Received ${Buffer.concat(parts).length} bytes</h1>`), { 'content-type': 'text/html' }); });
+    return;
+  }
   if (u.pathname === '/login' && req.method === 'GET') return send(200, html('Sign in', '<h1>Sign in</h1><form method="post" action="/login"><label>Password <input id="pw" name="password" type="password"></label><button id="go">Sign in</button></form>'), { 'content-type': 'text/html' });
   if (u.pathname === '/login' && req.method === 'POST') {
     let body = '';
@@ -107,6 +115,7 @@ for (const f of ['dot.png', 'report.csv', 'sample.pdf']) await fs.copyFile(path.
 await fs.writeFile(path.join(sent, 'notes.txt'), 'second file\n');
 const kind = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'desktop' };
 let seq = 0, s = null, out = null;
+const arrived = [];   // what the test server was sent
 const open = async (name, url, extra = {}) => {
   out = path.join(tmp, name); seq = 0;
   s = await startLocal({ url, outDir: out, filesDir: sent, detail: 1, ...kind, ...extra });
@@ -253,6 +262,20 @@ try {
 } finally { await s.close().catch(() => {}); }
 
 // ---------------------------------------------------------------------------- signed in
+// Sending a file to a site's server: blocked like every request that sends data, unless the session is started to
+// really send. Either way the result says which of the two happened.
+for (const allowed of [false, true]) {
+  await open(`send-${allowed ? 'allowed' : 'blocked'}`, `${base}/send`, { blockWrites: !allowed });
+  try {
+    arrived.length = 0;
+    let r = await run({ action: 'upload', selector: '#tosend', files: ['files/report.csv'] });
+    r = await run({ action: 'click', selector: '#sendit', waitMs: 800 });
+    if (!allowed) check('a page that sends the file to its server: the request is blocked by default, and the step says the file went nowhere', r.notSent && r.notSent.requests === 1 && /has not left the browser/.test(r.notSent.note) && /--allow-writes/.test(r.notSent.note) && arrived.length === 0, JSON.stringify(r.notSent || r.error));
+    else check('...in a session started to really send, the server receives the file, and nothing is reported as blocked', !r.notSent && arrived.length === 1 && arrived[0].includes(await read(path.join(sent, 'report.csv'))) && /Received/.test(await text('ok')), `${arrived.length} ${JSON.stringify(r.notSent || r.error)}`);
+  } finally { await s.close().catch(() => {}); }
+}
+kind.blockWrites = true;   // the engine keeps a session's settings for the next one in the same process
+
 // A signed-in session's download is the account's own data. On the public channel it is described, not published;
 // on the private channel it is returned, unless it holds the password or the sign-in itself in readable form.
 for (const channel of ['git', 'relay']) {

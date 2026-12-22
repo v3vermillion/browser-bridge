@@ -95,6 +95,7 @@ const writeJson = async (file, data) => {
 let browser, context, page, cdp = null;
 let touchEnabled = false;
 const blocked = [];
+let filePutIn = false;         // a file has been put into a page in this session (see notSent)
 const writeHosts = new Set();   // sites a typed secret belongs to: forms may be sent there (see blockWrites)
 // Windows + Edge: the PC (screen, scale, theme, the real window), Edge's own zoom, and how far mouse positions
 // must be stretched to land where the page thinks they are when Edge is zoomed.
@@ -1723,7 +1724,7 @@ async function returnDownloads(c, dir, res) {
 async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
-  const t0 = Date.now();
+  const t0 = Date.now(), blockedBefore = blocked.length;
   let autoShot = c.shot !== false;
   let exposed = [];
   try {
@@ -1951,7 +1952,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const files = await readUploads(c.files ?? c.file, readSentFile);
         const held = askedChooser && askedChooser.url === page.url() ? askedChooser.fc : null;
         res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: () => (askedChooser ? askedChooser.fc : null), forget: () => { askedChooser = null; } });
-        askedChooser = null;
+        askedChooser = null; filePutIn = true;
         await sleep(Number(c.waitMs) || 700); break;
       }
       case 'evaluate': res.value = await page.evaluate(c.script); break;
@@ -2008,6 +2009,12 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (env.approximations.length) res.approximations = [...env.approximations, ...(res.approximations || [])];
   }
   if (blocked.length) res.blockedWrites = blocked.length;
+  // A file was put into the page and the page then tried to send something: say plainly that it went nowhere.
+  if (filePutIn && blocked.length > blockedBefore) {
+    const tried = blocked.slice(blockedBefore);
+    const to = [...new Set(tried.map((b) => { try { return new URL(b.url).host; } catch { return '?'; } }))].slice(0, 5);
+    res.notSent = { requests: tried.length, to, note: `the page tried to send ${tried.length === 1 ? 'a request' : `${tried.length} requests`} (${[...new Set(tried.map((b) => b.method))].join(', ')} to ${to.join(', ')}) and ${tried.length === 1 ? 'it was' : 'they were'} blocked, as in every session unless it is started otherwise: a file put into the page has not left the browser. A session started with --allow-writes really sends, to the site and its owner.` };
+  }
   // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
   // them may appear in a text result (a script reading document.cookie, a listed request header...).
   if (secrets.used.size || restoredSignin?.restored) {
@@ -2389,7 +2396,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
     secrets = new Secrets(testSecrets.values, testSecrets.sites);
     if (process.env.GITHUB_ACTIONS === 'true') secrets.maskInLogs();
   }
-  secretTyped = false; ownScript = null;
+  secretTyped = false; ownScript = null; filePutIn = false;
   if (overrides.stateKey) { stateKey = overrides.stateKey; delete cfg.stateKey; }
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;

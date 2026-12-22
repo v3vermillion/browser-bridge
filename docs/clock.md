@@ -5,7 +5,7 @@ overnight. A deadline shown in Tokyo. None of it can be seen by waiting for it. 
 page lives in.
 
 ```
-python3 client/bridge.py session do <id> 'clock forward 20m until "signed out"'
+python3 client/bridge.py session do 'clock forward 20m until "signed out"'
   clock: 20 min later: Thu 31 Dec 2026 23:30:04 → Thu 31 Dec 2026 23:50:04 (UTC)
     - timers that came due in that time fired once each (a counter that ticks every second ticked once), as in a tab that nobody looked at for that long
     - 1 cookie ran out in that time and was removed, as the browser does: sess (example.org)

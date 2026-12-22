@@ -1,5 +1,6 @@
 """Unit tests for the client's command parsing (no network). Run: python3 -m unittest client/test_bridge.py"""
 import argparse
+import re
 import json
 import os
 import subprocess
@@ -1110,6 +1111,84 @@ class Prompts(unittest.TestCase):
             bridge.build_command(["notifications", "on"], self.ns())
         with self.assertRaisesRegex(bridge.BridgeError, "share takes: done"):
             bridge.build_command(["share", "send"], self.ns())
+
+
+class DocsCommands(unittest.TestCase):
+    """What the docs tell people to type is what the client accepts (docs/guide.md and every other page)."""
+
+    ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    NEEDS_A_FILE = ("is not a file here", "needs a file")
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    @staticmethod
+    def read(page):
+        with open(page, encoding="utf-8") as f:
+            return f.read()
+
+    def accepted(self, words, where):
+        a, tokens, skip = self.ns(), [], 0
+        for t in words:
+            if skip:
+                skip -= 1
+            elif t == "--submit":
+                a.submit = True
+            elif t in ("--timeout", "--json", "--css", "--css-file", "--html-file"):
+                skip = 1
+            elif t not in ("--frames", "--no-shot", "--cleanup"):
+                tokens.append(t)
+        try:
+            bridge.build_command(tokens, a)
+        except bridge.BridgeError as e:
+            if not any(n in str(e) for n in self.NEEDS_A_FILE):   # an example file that is not on this machine
+                self.fail(f"{where}: {' '.join(words)!r} is refused: {e}")
+
+    def test_every_session_do_line_in_the_docs_is_accepted(self):
+        import glob, shlex
+        pages = sorted(glob.glob(os.path.join(self.ROOT, "docs", "*.md"))) + [os.path.join(self.ROOT, n) for n in ("README.md", "AGENTS.md")]
+        seen = 0
+        for page in pages:
+            for i, line in enumerate(self.read(page).splitlines(), 1):
+                m = re.search(r"(?:bridge\.py|^bridge) session do (.+)$", line.rstrip())
+                if not m:
+                    continue
+                rest = re.sub(r"\s+#\s.*$", "", m.group(1)).split("`")[0].strip()
+                self.accepted(shlex.split(rest), f"{os.path.basename(page)}:{i}")
+                seen += 1
+        self.assertGreater(seen, 40)
+
+    def test_every_step_in_the_guide_is_accepted(self):
+        import shlex
+        text = self.read(os.path.join(self.ROOT, "docs", "guide.md"))
+        steps = text.split("<!-- steps -->")[1].split("<!-- /steps -->")[0]
+        words_only = {"dim", "glare", "tilted", "curved", "damaged", "moving", "--installed"}
+        seen = 0
+        for code in re.findall(r"`([^`]+)`", steps):
+            if code in words_only:
+                continue
+            self.assertIn(code.split()[0], bridge.ACTIONS, f"guide.md: `{code}` is not a step")
+            self.accepted(shlex.split(code), "guide.md")
+            seen += 1
+        self.assertGreater(seen, 60)
+
+    def test_the_client_prints_the_guide(self):
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.cmd_guide()
+        text = out.getvalue()
+        self.assertTrue(text.startswith("# The commands, on one page"))
+        self.assertIn("- `tap 7` or `tap \"Add to basket\"`: tap it.", text)
+        self.assertIn("(docs/tabs.md)", text)
+        self.assertNotIn("<!--", text)
+        self.assertNotIn("](", text)
+
+    def test_the_guide_fits_a_phone(self):
+        text = self.read(os.path.join(self.ROOT, "docs", "guide.md"))
+        for block in re.findall(r"```\n(.*?)```", text, re.S):
+            for line in block.splitlines():
+                self.assertLessEqual(len(line), 48, f"guide.md: a line in a code block is too wide for a phone: {line}")
 
 
 class TabsAndClock(unittest.TestCase):

@@ -197,6 +197,7 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/keyboard.md` - the on-screen keyboard at phone sizes (`keyboard`, `keyboard hide`): what the stand-in shows and what only a real phone does
 - `docs/gestures.md` - `longpress`, `pinch`, `pull`, `drag`, `back`, `edgeswipe`: what is real (the touches), what stands in for the phone's system, and what back does with something open
 - `docs/prompts.md` - `location`, `notifications`, `share`: the phone's own prompts held open and drawn, what the page asked and got, what differs between iPhone and Android
+- `docs/guide.md` - every command on one page, in short lines (`bridge.py guide` prints it); start here when you only need the syntax
 - `docs/tabs.md` - `tabs`, `tab N`, `tab new`, `tab close`: several tabs in one session, what comes to the front, blocked pop-ups
 - `docs/clock.md` - `clock set|forward|sleep|midnight|zone|real`, `--clock`, `--timezone`: the page's clock, and what keeps the real time
 - `docs/matrix.md` - `matrix`, `compat`: one page on several devices side by side with what differs; what an older iOS lacks

@@ -4,7 +4,7 @@ A page that is fine on the phone in your hand can be broken on a smaller one. `m
 is on, once per device, and returns them next to each other.
 
 ```
-python3 client/bridge.py session do <id> matrix
+python3 client/bridge.py session do matrix
   matrix: 4 devices side by side in matrix.jpg: iPhone SE (3rd gen) 375x667, iPhone 15 Pro Max 430x739, Pixel 7 412x839, iPad (gen 7) 810x1080
     iPhone SE (3rd gen) (a small iPhone): 1 thing wider than the screen, 1 tap target under 44 px; the page is 37 px wider than the screen  [matrix/01-iphone-se-3rd-gen.jpg]
     iPhone 15 Pro Max (a large iPhone): 1 tap target under 44 px  [matrix/02-iphone-15-pro-max.jpg]

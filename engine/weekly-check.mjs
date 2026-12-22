@@ -597,6 +597,17 @@ ITEMS.push({
   },
 });
 ITEMS.push({
+  id: 'guide', name: 'The command guide: every command written in it and in the other docs is one the client accepts', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const client = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client');
+    const out = await new Promise((resolve) => execFile('python3', ['-m', 'unittest', '-v', 'test_bridge.DocsCommands'], { cwd: client, maxBuffer: 4 * 1024 * 1024, timeout: 120000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const ran = Number((/Ran (\d+) tests?/.exec(out) || [])[1] || 0);
+    for (const m of out.matchAll(/^(test_\w+) .*\.\.\. (\w+)$/gm)) note(`${m[1].replace(/^test_/, '').replace(/_/g, ' ')}: ${m[2]}`);
+    check(`the guide's commands against the client (${ran} tests)`, ran >= 4 && /\nOK\b/.test(out), out.trim().split('\n').slice(-6).join(' | '));
+  },
+});
+ITEMS.push({
   id: 'tabs', name: 'Several tabs in one session, and the page\'s clock (jump ahead, through midnight, sleep and wake)', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');

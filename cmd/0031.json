@@ -1,0 +1,1 @@
+{"action": "evaluate", "script": "JSON.stringify([...document.querySelectorAll(\"footer *, .hero *\")].filter(e=>e.children.length==0&&e.textContent.trim()&&e.offsetParent&&parseFloat(getComputedStyle(e).fontSize)<14).map(e=>[e.textContent.trim().slice(0,40),getComputedStyle(e).fontSize,getComputedStyle(e).color]))"}

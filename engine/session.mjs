@@ -1776,8 +1776,8 @@ async function waitUntil(u, before, res) {
     if (u.gone && before === 0 && met) out.note = `"${u.text}" was not on the screen before this step either`;
     if (!met) {
       res.ok = false;
-      res.error = u.gone ? `The step was done, but "${u.text}" was still on the screen after ${secs(u.limit)} s. The picture shows the page at that moment.`
-        : `The step was done, but "${u.text}" did not appear within ${secs(u.limit)} s. The picture shows the page at that moment.`;
+      res.error = u.gone ? `The step was done, but "${u.text}" was still on the screen after ${secs(u.limit)} s. The result shows the page as it was then.`
+        : `The step was done, but "${u.text}" did not appear within ${secs(u.limit)} s. The result shows the page as it was then.`;
     }
   }
   res.until = out;

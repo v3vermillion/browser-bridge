@@ -22,6 +22,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { snapshotInPage, compareVersions, report } from './compare.mjs';
+import { typeFor } from './files.mjs';
 import { emulatedDeviceStamp, resolveDevice, MEASURE } from './conditions.mjs';
 
 const run = promisify(execFile);
@@ -70,9 +71,6 @@ export async function fetchSent(label, dest, { repo = process.env.REPO_DIR || pr
   return count;
 }
 
-const TYPES = { html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', json: 'application/json',
-  svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf',
-  otf: 'font/otf', txt: 'text/plain; charset=utf-8', xml: 'application/xml', pdf: 'application/pdf', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wasm: 'application/wasm', webmanifest: 'application/manifest+json' };
 // Serves one of the two sent folders at a time, at one address, so the two versions differ in nothing but content.
 export async function serveSent(root) {
   let side = 'before';
@@ -86,7 +84,7 @@ export async function serveSent(root) {
       if (st?.isDirectory()) { file = path.join(file, 'index.html'); st = await fs.stat(file).catch(() => null); }
       const real = st ? await fs.realpath(file) : null;
       if (!st?.isFile() || !(real === await fs.realpath(base) || real.startsWith(await fs.realpath(base) + path.sep))) { missing.push(`${side}: ${req.url.slice(0, 120)}`); res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not among the sent files'); }
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': typeFor(file), 'cache-control': 'no-store' });
       res.end(await fs.readFile(file));
     } catch { res.writeHead(400); res.end(); }
   });

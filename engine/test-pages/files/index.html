@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Files in and out</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 16px/1.5 Arial, sans-serif; margin: 24px; max-width: 760px; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  h2 { font-size: 18px; margin: 20px 0 6px; }
+  a.btn, button { display: inline-block; font: inherit; padding: 8px 14px; margin: 4px 8px 4px 0; border: 1px solid #345; border-radius: 6px; background: #eef3f8; color: #123; text-decoration: none; cursor: pointer; }
+  #zone { border: 2px dashed #789; border-radius: 8px; padding: 18px; margin: 8px 0; }
+  #zone.over { background: #e8f4e8; }
+  #got, #got2, #got3, #got4 { font-family: Consolas, monospace; background: #f4f4f4; padding: 6px 8px; min-height: 1.5em; white-space: pre-wrap; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Files in and out</h1>
+
+<h2>Out</h2>
+<p>
+  <a class="btn" id="served" href="report.csv" download>Export (served file)</a>
+  <a class="btn" id="attach" href="backup">Backup (the server says "attachment")</a>
+  <button id="made">Export made by the page</button>
+  <a class="btn" id="newtab" href="backup" target="_blank">Backup in a new window</a>
+  <button id="later">Export that starts after 2 seconds</button>
+  <a class="btn" id="slow" href="slow">Slow download</a>
+  <a class="btn" id="slower" href="slow?wait=1800">Slower download</a>
+  <a class="btn" id="pdf" href="sample.pdf">A PDF (plain link)</a>
+  <a class="btn" id="big" href="big">Too large to return</a>
+  <a class="btn" id="odd" href="odd">A file with an awkward name</a>
+  <button id="two">Two files at once</button>
+</p>
+
+<h2>In</h2>
+<p><label for="one">One picture <input type="file" id="one" name="one" accept="image/*"></label></p>
+<div id="got"></div>
+<p><label>Several files <input type="file" id="many" name="many" multiple></label></p>
+<div id="got2"></div>
+<p><button id="pick">Choose a file...</button><input type="file" id="behind" class="hidden"></p>
+<div id="got3"></div>
+<div id="zone">Drop files here <input type="file" id="inzone" class="hidden"></div>
+<div id="droponly" style="border:2px dashed #a66;border-radius:8px;padding:18px">Drop only (no file field)</div>
+<div id="got4"></div>
+
+<script>
+  const save = (name, text, type) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  document.getElementById('made').onclick = () => save('notes.json', JSON.stringify({ made: 'by the page', items: [1, 2, 3] }), 'application/json');
+  document.getElementById('later').onclick = () => setTimeout(() => save('later.txt', 'this one took its time\n', 'text/plain'), 2000);
+  document.getElementById('two').onclick = () => { save('first.txt', 'first\n', 'text/plain'); save('first.txt', 'second, same name\n', 'text/plain'); };
+
+  // What the page received: name, size, type and the first characters, read the way an upload form would.
+  const show = async (files, out) => {
+    const lines = [];
+    for (const f of files) lines.push(`${f.name} | ${f.size} bytes | ${f.type || 'no type'} | ${JSON.stringify((await f.slice(0, 24).text()).replace(/[^\x20-\x7e]/g, '.'))}`);
+    document.getElementById(out).textContent = lines.join('\n');
+  };
+  document.getElementById('one').onchange = (e) => show(e.target.files, 'got');
+  document.getElementById('many').onchange = (e) => show(e.target.files, 'got2');
+  document.getElementById('pick').onclick = () => document.getElementById('behind').click();
+  document.getElementById('behind').onchange = (e) => show(e.target.files, 'got3');
+  document.getElementById('inzone').onchange = (e) => show(e.target.files, 'got4');
+  for (const id of ['zone', 'droponly']) {
+    const z = document.getElementById(id);
+    z.ondragover = (e) => { e.preventDefault(); z.classList.add('over'); };
+    z.ondrop = (e) => { e.preventDefault(); z.classList.remove('over'); show(e.dataTransfer.files, 'got4'); };
+  }
+</script>
+</body>
+</html>

@@ -172,6 +172,46 @@ ITEMS.push({
     await show('before-after', path.join(dir, v.dir, 'after-marked.jpg'));
   },
 });
+// Files in and out (docs/files.md): the known cases on this machine, then a public page that offers a file to
+// download and a public page that takes a file (it is read inside the browser there and sent nowhere).
+ITEMS.push({
+  id: 'files', name: 'Files in and out: a page\'s downloads are returned, a file is put into a page', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-files.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`downloads and uploads on a test page with known files (${results.length} checks)`, results.length > 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    for (const m of out.matchAll(/^NOTE  (.+)$/gm)) note(m[1]);
+
+    const [downPage, downLink] = (process.env.CHECK_DOWNLOAD || 'https://www.iana.org/time-zones|a[href*="tzdata"][href$=".tar.gz"]').split('|');
+    const [upPage, upField, upSign] = (process.env.CHECK_UPLOAD || 'https://mozilla.github.io/pdf.js/web/viewer.html|#fileInput|sample.pdf').split('|');
+    const dir = path.join(OUT, 'files');
+    let s;
+    try { s = await startLocal({ url: downPage, outDir: dir, filesDir: path.join(dirHere, 'test-pages', 'files'), device: 'desktop', ...(here === 'windows' ? { os: 'windows' } : {}) }); }
+    catch (e) { check('the public page with a file to download opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'download', selector: downLink, wait: 60 });
+      const d = (r.downloads || [])[0] || {};
+      const size = d.file ? await fs.stat(path.join(dir, String(seq).padStart(4, '0'), d.file)).then((st) => st.size, () => 0) : 0;
+      note(`Public download: ${downPage}: ${d.name || 'nothing'}${d.bytes ? ` (${d.bytes} bytes, ${d.type})` : ''}. Conditions: ${r.conditions?.line}`);
+      check('a file offered by a public page is downloaded and returned whole', r.ok && size > 1000 && size === d.bytes && /^[0-9a-f]{64}$/.test(d.sha256 || ''), r.error || JSON.stringify(r.downloads));
+      check('...and described by what its bytes are', !!d.type && !/^(empty file|binary data)$/.test(d.type), d.type);
+      r = await run({ action: 'goto', url: upPage });
+      r = await run({ action: 'upload', selector: upField, files: ['files/sample.pdf'] });
+      await run({ action: 'wait', ms: 2500 });
+      r = { ...await run({ action: 'observe' }), upload: r.upload, uploadError: r.error };
+      note(`Public upload: ${upPage}: ${r.upload ? `${r.upload.how}, into ${r.upload.into}` : r.uploadError}; the page is now titled "${r.title}"`);
+      check('a file is put into a public page, which then shows it', !!r.upload && r.upload.received?.[0]?.name === 'sample.pdf' && (r.title || '').includes(upSign), r.uploadError || `title: ${r.title}`);
+      await show('files', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

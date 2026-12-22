@@ -105,10 +105,13 @@ console.log('Sealing (end to end)');
 
 // ------------------------------------------------------------------ a whole private session
 console.log('A private session: client -> relay -> machine and back');
-const canary = { path: 'private-page-' + crypto.randomBytes(5).toString('hex'), title: 'Title-' + crypto.randomBytes(5).toString('hex'), text: 'Body-' + crypto.randomBytes(5).toString('hex'), typed: 'Typed-' + crypto.randomBytes(5).toString('hex'), name: 'customer-' + crypto.randomBytes(4).toString('hex') };
+const canary = { path: 'private-page-' + crypto.randomBytes(5).toString('hex'), title: 'Title-' + crypto.randomBytes(5).toString('hex'), text: 'Body-' + crypto.randomBytes(5).toString('hex'), typed: 'Typed-' + crypto.randomBytes(5).toString('hex'), name: 'customer-' + crypto.randomBytes(4).toString('hex'),
+  // files in and out: what a downloaded file holds, and the name and content of a file put into the page
+  download: 'Export-' + crypto.randomBytes(5).toString('hex'), upload: 'Upload-' + crypto.randomBytes(5).toString('hex'), file: 'cv-' + crypto.randomBytes(4).toString('hex') + '.txt' };
 const site = http.createServer((req, res) => {
+  if (req.url === '/export') { res.writeHead(200, { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="export.csv"' }); return res.end(`id,value\n1,${canary.download}\n`); }
   res.writeHead(200, { 'content-type': 'text/html' });
-  res.end(`<!doctype html><title>${canary.title}</title><body style="font:16px sans-serif"><h1>${canary.text}</h1><p>Requested ${req.url}</p><label>Note <input id="note" name="note"></label> <button onclick="document.querySelector('h1').textContent='clicked'">Go</button><div style="height:3000px"></div></body>`);
+  res.end(`<!doctype html><title>${canary.title}</title><body style="font:16px sans-serif"><h1>${canary.text}</h1><p>Requested ${req.url}</p><label>Note <input id="note" name="note"></label> <button onclick="document.querySelector('h1').textContent='clicked'">Go</button> <a id="export" href="/export">Export</a> <input type="file" id="cv" onchange="this.files[0].text().then((t) => { document.querySelector('#got').textContent = this.files[0].name + ': ' + t; })"><p id="got"></p><div style="height:3000px"></div></body>`);
 });
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const pageUrl = `http://127.0.0.1:${site.address().port}/${canary.path}`;
@@ -194,6 +197,16 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   const status = await bridge(['session', 'status']);
   check('status is asked of the machine itself', status.code === 0 && /"state": "ready"/.test(status.out) && /"lastSeq": 6/.test(status.out), status.out.slice(-300));
 
+  // Files in and out, privately: a download comes back through the relay, a file goes in with its command.
+  const down = await bridge(['session', 'do', 'download', 'selector=#export']);
+  const r7 = down.code === 0 ? await result(7) : {};
+  const got = await fs.readFile(path.join(sd(7), 'downloads', 'export.csv'), 'utf8').catch(() => '');
+  check('a file the page downloads comes back through the relay', r7.ok === true && got.includes(canary.download) && /downloaded: export\.csv/.test(down.out), down.out.slice(-400));
+  await fs.writeFile(path.join(work, canary.file), canary.upload);
+  const up = await bridge(['session', 'do', 'upload', 'selector=#cv', canary.file]);
+  const seen = await bridge(['session', 'do', '--json', JSON.stringify({ action: 'evaluate', script: 'document.querySelector("#got").textContent' })]);
+  check('a file sent with a command goes into the page, through the relay', up.code === 0 && (await result(8)).ok === true && (await result(9)).value === `${canary.file}: ${canary.upload}` && /through the private relay/.test(up.out), up.out.slice(-400) + seen.out.slice(-200));
+
   const end = await bridge(['session', 'end']);
   await Promise.race([machine.done, sleep(WIN ? 120000 : 20000)]);   // a Windows machine first puts its display settings back
   check('the session ends, the machine stops, and the relay forgets it', end.code === 0 && machine.code === 0 && relay.sessions.size <= 1, `${end.out.slice(-200)} code=${machine.code} sessions=${relay.sessions.size}`);
@@ -203,7 +216,7 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   const d = pub.dispatches[0];
   const cfg = JSON.parse(d.inputs.config);
   check('the run is started with only the kind of machine: no address, no options, no name', Object.keys(cfg).sort().join() === (WIN ? 'browser,channel,os' : 'browser,channel') && cfg.channel === 'relay' && /^p[0-9a-f]{16}$/.test(d.inputs.id) && Object.keys(d.inputs).sort().join() === 'config,id', JSON.stringify(d.inputs));
-  const secrets = [canary.path, canary.title, canary.text, canary.typed, canary.name, pageUrl, '127.0.0.1:' + site.address().port, 'evaluate', 'querySelector', '#note'];
+  const secrets = [canary.path, canary.title, canary.text, canary.typed, canary.name, pageUrl, '127.0.0.1:' + site.address().port, 'evaluate', 'querySelector', '#note', canary.download, canary.upload, canary.file, 'export.csv'];
   const inLog = secrets.filter((s) => pub.log.includes(s));
   console.log(pub.log.trim().split('\n').map((l) => '        | ' + l).join('\n'));
   check('the run\'s log (above, complete) says only that steps happened', inLog.length === 0 && /step 1 done/.test(pub.log) && /session ended: ended by client/.test(pub.log), `found: ${inLog.join(', ')}`);

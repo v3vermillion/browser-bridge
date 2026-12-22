@@ -42,6 +42,7 @@ import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
+import { Downloads, putFiles, readUploads, safeName, sizeInWords, LIMITS as FILE_LIMITS } from './files.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
 const require = createRequire(import.meta.url);
@@ -100,6 +101,19 @@ const writeHosts = new Set();   // sites a typed secret belongs to: forms may be
 let pc = null, toolBrowser = null, profileDir = null;
 let zoom = 100, inputScale = 1, startUrl = null;
 let ownFolder = null;   // the folder filled from the files sent with the session: the only files a page may be opened from
+// Files in and out (files.mjs): what the browser downloads is caught in every window; a file chooser a page opens
+// is held (no dialog appears on the machine) until "upload" answers it.
+const downloads = new Downloads();
+let askedChooser = null, readSentFile = null;
+function watchFiles(ctx) {
+  downloads.watch(ctx);
+  const onPage = (p) => p.on('filechooser', (fc) => { askedChooser = { fc, url: p.url(), told: false }; });
+  for (const p of ctx.pages()) onPage(p);
+  ctx.on('page', onPage);
+}
+// Results of a private session reach only the client; everything else a session writes is public.
+const privateResults = () => cfg.channel === 'relay';
+const signedIn = () => secretTyped || secrets.used.size > 0 || !!(restoredSignin && restoredSignin.restored);
 const isWindows = () => cfg.os === 'windows';
 const needPc = (what) => { if (!pc) throw new Error(`"${what}" needs a Windows session (start one with --os windows).`); };
 
@@ -169,6 +183,7 @@ async function openWindows(url, change = {}) {
   profileDir ??= await pc.newProfile();
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
   touchEnabled = false;
+  watchFiles(context);
   await blockWrites();
   await restoreSignin();
   // A page that prints itself (a "Print" button calling window.print()) would open Edge's print dialog and stop
@@ -329,6 +344,7 @@ async function openContext(deviceName, url) {
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
+  watchFiles(context);
   await blockWrites();
   await restoreSignin();
   page = await context.newPage();
@@ -436,7 +452,7 @@ const inspectElement = (target) => {
 
 // clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
 // Windows), which is where "100vw is wider than the page" bugs come from.
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches });
+const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
 
 // Things on screen that reach under a scrollbar that takes up space: the classic cause is width:100vw, which is
 // the window's width including the scrollbar, so the right end of the element is hidden behind it.
@@ -1663,6 +1679,59 @@ async function leaveMachineFiles() {
   if (found) throw new Error(`Stopped: ${found} was showing a file of the machine that runs the browser, outside what was sent with the session. Nothing from it is returned; the window is now on an empty page.`);
 }
 
+// ---------------------------------------------------------------------------- files in and out
+// "download <target>": click it and wait for the browser to start downloading. "download <address>" and "save"
+// (the address of what the window shows): fetch the file with the browser's own cookies, without opening it; that
+// is what the Save button of the browser's PDF viewer does.
+async function doDownload(c, res) {
+  const seconds = Math.min(Math.max(Number(c.wait) || FILE_LIMITS.startSeconds, 1), 300);
+  if (c.url) {
+    const url = String(c.url);
+    if (!/^https?:\/\//i.test(url)) throw new Error(c.shown ? '"save" returns the file the window shows when it came from a web address.' : 'download takes a web address (http:// or https://) or something on the page to click.');
+    if (c.shown) {
+      const type = await page.evaluate(() => document.contentType).catch(() => '');
+      if (/^(text\/html|application\/xhtml\+xml)$/i.test(type)) throw new Error('"save" is for a file the browser shows by itself (a PDF, a picture, a text or data file). This is a web page: use fullpage, print or text for it.');
+    }
+    const r = await context.request.get(url, { timeout: seconds * 1000, maxRedirects: 10, failOnStatusCode: false });
+    try {
+      if (!r.ok()) throw new Error(`The file could not be fetched: HTTP ${r.status()}.`);
+      const h = r.headers();
+      if (Number(h['content-length']) > 8 * FILE_LIMITS.download) throw new Error(`The file is ${sizeInWords(Number(h['content-length']))}: too large to fetch this way.`);
+      const cd = h['content-disposition'] || '';
+      let name = (cd.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/) || [])[1];
+      try { name = name ? decodeURIComponent(name.trim()) : null; } catch { name = null; }
+      name ||= (cd.match(/filename\s*=\s*"([^"]*)"/) || cd.match(/filename\s*=\s*([^;]+)/) || [])[1];
+      if (!name) { const last = new URL(r.url()).pathname.split('/').pop() || ''; try { name = decodeURIComponent(last); } catch { name = last; } }
+      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-file-'));
+      const file = path.join(tmp, safeName(name || 'download'));
+      await fs.writeFile(file, await r.body());
+      downloads.add({ name: path.basename(file), from: r.url(), file, how: 'fetched with the browser\'s cookies, without opening it in the window (a second request when the window already shows it)' });
+    } finally { await r.dispose().catch(() => {}); }
+    return;
+  }
+  const had = downloads.count;
+  const loc = locatorFor(c);
+  if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
+  else { const p = await pointFor(c); if (!p) throw new Error('download needs something to click (ref, selector or text) or a web address.'); await mouse.click(p.x, p.y); }
+  for (const until = Date.now() + seconds * 1000; downloads.count === had && Date.now() < until;) await sleep(150);
+  if (downloads.count === had) throw new Error(`Nothing started downloading within ${seconds} s of clicking this. If the browser shows the file in the window instead (Edge shows PDFs in its own viewer), "save" returns it.`);
+}
+
+// Whatever was downloaded since the last step is returned with this one, under downloads/. A signed-in session
+// on the public channel gets the description only: a backup or an export is the account's own data.
+async function returnDownloads(c, dir, res) {
+  if (!downloads.waiting) return;
+  try {
+    const wait = c.action === 'download' || c.action === 'save' ? Math.max(Number(c.wait) || 0, FILE_LIMITS.finishSeconds) : FILE_LIMITS.finishSeconds;
+    const refuse = () => (signedIn() && !privateResults() ? 'this session is signed in and its results are public, so what the site gave it is not published. A private session returns the file: session start --private (docs/relay.md)' : null);
+    const holds = secrets.values.size || secrets.session.size ? (buf) => { const t = buf.toString('latin1'); return secrets.scrub(t) !== t; } : null;
+    const got = await downloads.collect(dir, { waitMs: wait * 1000, refuse, holds, tell: (t) => secrets.scrub(t) });
+    if (!got) return;
+    res.downloads = got.list;
+    res.files.push(...got.files);
+  } catch (e) { res.downloadError = String(e.message || e).split('\n')[0]; }
+}
+
 async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
@@ -1698,7 +1767,18 @@ async function execute(c, dir = outDirFor(c.seq)) {
         autoShot = false;
         break;
       }
-      case 'goto': await page.goto(assertAddress(c.url, ownFolder), { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
+      case 'goto': {
+        const had = downloads.count;
+        try { await page.goto(assertAddress(c.url, ownFolder), { waitUntil: 'load', timeout: 45000 }); }
+        catch (e) {
+          // An address that is a file to download: the browser keeps the page it had and downloads the file.
+          if (!/download is starting/i.test(String(e.message || e))) throw e;
+          for (const until = Date.now() + 3000; downloads.count === had && Date.now() < until;) await sleep(100);
+          res.note = 'this address is a file, not a page: the browser downloaded it and the window stays where it was';
+          break;
+        }
+        await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
+      }
       case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
@@ -1877,6 +1957,15 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'print': await doPrint(c, dir, res); autoShot = false; break;
       case 'wait': if (c.selector) await page.waitForSelector(c.selector, { timeout: Number(c.ms) || 10000 }); else await sleep(Number(c.ms) || 1000); break;
+      case 'download': await doDownload(c, res); break;
+      case 'save': await doDownload({ ...c, url: page.url(), shown: true }, res); break;
+      case 'upload': {
+        const files = await readUploads(c.files ?? c.file, readSentFile);
+        const held = askedChooser && askedChooser.url === page.url() ? askedChooser.fc : null;
+        res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: () => (askedChooser ? askedChooser.fc : null), forget: () => { askedChooser = null; } });
+        askedChooser = null;
+        await sleep(Number(c.waitMs) || 700); break;
+      }
       case 'evaluate': res.value = await page.evaluate(c.script); break;
       case 'signin': await signIn(c, res); break;
       case 'save-signin': await saveSignin(c, res); autoShot = false; break;
@@ -1893,7 +1982,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await leaveMachineFiles();
   } catch (e) {
     res.ok = false; res.error = String(e.message || e).split('\n')[0]; res.files = []; autoShot = false;
-    for (const k of ['elements', 'text', 'value', 'html', 'watch', 'motion', 'frameFiles']) delete res[k];
+    for (const k of ['elements', 'text', 'value', 'html', 'watch', 'motion', 'frameFiles', 'upload']) delete res[k];
+    downloads.discard();
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
     await fs.mkdir(dir, { recursive: true }).catch(() => {});
   }
@@ -1914,7 +2004,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
     if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
     res.conditions = conditionsNow(res);
-    for (const k of ['pixelRatio', 'forcedColors', 'dark']) delete res[k];
+    if (res.contentType && !/^(text\/html|application\/xhtml\+xml)$/i.test(res.contentType) && /^https?:/i.test(res.url || '')) res.shows = { type: res.contentType, note: 'the browser shows this file in the window instead of downloading it; "save" returns the file itself' };
+    for (const k of ['pixelRatio', 'forcedColors', 'dark', 'contentType']) delete res[k];
     if (!res.scrollbarWidth) delete res.scrollbarWidth;
   } catch (e) { res.stateError = String(e.message || e).split('\n')[0]; }
   try {
@@ -1949,6 +2040,11 @@ async function execute(c, dir = outDirFor(c.seq)) {
       if (secrets.scrub(raw) !== raw) tainted.push(f);
     }
     if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
+  }
+  await returnDownloads(c, dir, res);
+  if (askedChooser && !askedChooser.told && c.action !== 'upload') {
+    askedChooser.told = true;
+    res.fileChooser = { multiple: askedChooser.fc.isMultiple(), note: 'the page opened a file chooser and is waiting for a file (no dialog is shown on the machine); answer it with: upload <file>' };
   }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
@@ -2130,7 +2226,10 @@ function relayChannel() {
         const h = m.header;
         if (h.t === 'cmd' && Number.isInteger(h.seq)) {
           if (sent.has(h.seq)) await sendResult(h.seq);                 // asked again: the answer was lost on the way
-          else if (!done.has(h.seq)) out.push({ ...(h.cmd || { action: 'invalid' }), seq: h.seq, wantFrames: !!h.frames });
+          else if (!done.has(h.seq)) {
+            for (const f of m.files || []) sentFiles.set(f.name, f.data);   // files to put into the page (up/<step>/<name>)
+            out.push({ ...(h.cmd || { action: 'invalid' }), seq: h.seq, wantFrames: !!h.frames });
+          }
         } else if (h.t === 'status?') await link.send({ t: 'status', status: lastStatus });
         else if (h.t === 'start' && sent.has(0)) await sendResult(0);     // the client started twice: answer again
       }
@@ -2177,6 +2276,7 @@ async function main() {
   await channel.status('session starting', status);
 
   try {
+    readSentFile = channel.readSent;
     await prepareConfig(channel.readSent);
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
@@ -2304,7 +2404,8 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   secretTyped = false; ownScript = null;
   if (overrides.stateKey) { stateKey = overrides.stateKey; delete cfg.stateKey; }
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
-  await prepareConfig(filesDir ? (f) => fs.readFile(path.join(filesDir, f.slice(6))) : null);
+  readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
+  await prepareConfig(readSentFile);
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);

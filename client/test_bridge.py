@@ -802,5 +802,150 @@ class BeforeAfter(unittest.TestCase):
                          ["index-html/chromium-desktop/after-marked.jpg", "index-html/chromium-desktop/before-marked.jpg"])
 
 
+class FilesInAndOut(unittest.TestCase):
+    """download, save and upload (docs/files.md): the shorthand, what is sent with a step, and what is printed."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.pdf = os.path.join(self.dir, "my report (final).pdf")
+        self.png = os.path.join(self.dir, "pic=1.png")
+        open(self.pdf, "wb").write(b"%PDF-1.4 test")
+        open(self.png, "wb").write(b"\x89PNG test")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    def test_download_and_save(self):
+        self.assertEqual(build("download", "7"), {"action": "download", "ref": 7})
+        self.assertEqual(build("download", "Export", "my", "data", "wait=60"), {"action": "download", "text": "Export my data", "wait": 60})
+        self.assertEqual(build("download", "https://example.org/a.zip?x=1"), {"action": "download", "url": "https://example.org/a.zip?x=1"})
+        self.assertEqual(build("download", "selector=#export"), {"action": "download", "selector": "#export"})
+        self.assertEqual(build("save"), {"action": "save"})
+
+    def test_upload_shorthand(self):
+        self.assertEqual(build("upload", "7", self.pdf), {"action": "upload", "ref": 7, "files": [self.pdf]})
+        self.assertEqual(build("upload", self.pdf), {"action": "upload", "files": [self.pdf]})
+        self.assertEqual(build("upload", "Choose", "a", "file", self.pdf, self.png), {"action": "upload", "text": "Choose a file", "files": [self.pdf, self.png]})
+        self.assertEqual(build("upload", "selector=#drop", self.png, "https://example.org/b.csv", "drop=1"),
+                         {"action": "upload", "selector": "#drop", "files": [self.png, "https://example.org/b.csv"], "drop": 1})
+        for bad in (["upload"], ["upload", "7"], ["upload", self.pdf, "7"], ["upload", "7", os.path.join(self.dir, "missing.pdf")]):
+            with self.assertRaises(bridge.BridgeError):
+                build(*bad)
+
+    def test_files_are_sent_under_plain_names_and_no_local_path_leaves(self):
+        cmd = {"action": "batch", "actions": [
+            {"action": "upload", "ref": 3, "files": [self.pdf, "https://example.org/b.csv", "files/sent-at-start.html", self.png]},
+            {"action": "tap", "ref": 4},
+            {"action": "upload", "file": self.pdf}]}
+        send = bridge.take_uploads(cmd, 12)
+        self.assertEqual(cmd["actions"][0]["files"], ["up/12/my report (final).pdf", "https://example.org/b.csv", "files/sent-at-start.html", "up/12/pic_1.png"])
+        self.assertEqual(cmd["actions"][2], {"action": "upload", "files": ["up/12/2_my report (final).pdf"]})
+        self.assertEqual({k: v[:4] for k, v in send.items()}, {"up/12/my report (final).pdf": b"%PDF", "up/12/pic_1.png": b"\x89PNG", "up/12/2_my report (final).pdf": b"%PDF"})
+        self.assertNotIn(self.dir, json.dumps(cmd))
+        # every name is one the machine accepts as "sent with the command", and nothing else
+        for name in send:
+            self.assertRegex(name, r"^up/\d{1,6}/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$")
+
+    def test_what_is_refused_before_anything_is_sent(self):
+        with self.assertRaises(bridge.BridgeError) as e:
+            bridge.take_uploads({"action": "upload", "files": [os.path.join(self.dir, "gone.txt")]}, 1)
+        self.assertIn("Nothing was sent", str(e.exception))
+        old = bridge.UPLOAD_MAX_BYTES
+        bridge.UPLOAD_MAX_BYTES = 10
+        try:
+            with self.assertRaises(bridge.BridgeError) as e:
+                bridge.take_uploads({"action": "upload", "files": [self.pdf]}, 1)
+            self.assertIn("Nothing was sent", str(e.exception))
+        finally:
+            bridge.UPLOAD_MAX_BYTES = old
+
+    def _do(self, st, tokens, result):
+        """Runs `session do ...` against stand-ins for the two channels; returns (what was sent, what was printed)."""
+        import contextlib
+        import io
+        sent = []
+
+        class Branch:
+            def __init__(self, *a, **k):
+                pass
+
+            def add(self, path, data, message):
+                sent.append(("git", path, data))
+
+        class Link:
+            def __init__(self, *a, **k):
+                pass
+
+            def send(self, header, files=()):
+                sent.append(("relay", header, list(files)))
+
+        saved = {k: getattr(bridge, k) for k in ("load_session", "save_session", "CommandBranch", "RelayLink", "wait_result", "relay_wait", "load_relay")}
+        bridge.load_session, bridge.save_session = (lambda: dict(st)), (lambda s: None)
+        bridge.CommandBranch, bridge.RelayLink, bridge.load_relay = Branch, Link, (lambda a=None: {"url": "https://relay.test", "key": "k"})
+        bridge.wait_result = lambda *a, **k: (result, [])
+        bridge.relay_wait = lambda *a, **k: (result, [])
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                bridge.cmd_session("tok", "o/r", argparse.Namespace(session_cmd="do", tokens=tokens, json=None, submit=False, css_file=None, css=None,
+                                                                    html_file=None, no_shot=False, timeout=60, frames=False))
+        finally:
+            for k, v in saved.items():
+                setattr(bridge, k, v)
+        return sent, out.getvalue()
+
+    RESULT = {"seq": 5, "action": "upload", "ok": True, "ms": 900, "upload": {"files": [{"name": "my report (final).pdf", "bytes": 13}], "how": "the file field",
+                                                                               "into": 'input#cv ("Your CV")', "received": [{"name": "my report (final).pdf", "bytes": 13}]}}
+
+    def test_public_session_the_file_goes_to_the_command_branch_before_the_command_and_is_called_public(self):
+        sent, said = self._do({"id": "s1", "seq": 4, "out": self.dir}, ["upload", "7", self.pdf], self.RESULT)
+        self.assertEqual([(how, path) for how, path, _ in sent], [("git", "up/5/my report (final).pdf"), ("git", "cmd/0005.json")])
+        self.assertEqual(sent[0][2], b"%PDF-1.4 test")
+        self.assertEqual(json.loads(sent[1][2]), {"action": "upload", "ref": 7, "files": ["up/5/my report (final).pdf"]})
+        self.assertIn("anyone who can read the repo can read it there", said)
+        self.assertIn('uploaded: my report (final).pdf (13 bytes) into input#cv ("Your CV") (the file field)', said)
+
+    def test_private_session_the_file_travels_sealed_with_the_command(self):
+        sent, said = self._do({"id": "p1", "seq": 4, "out": self.dir, "channel": "relay"}, ["upload", self.pdf], self.RESULT)
+        self.assertEqual(len(sent), 1)
+        how, header, files = sent[0]
+        self.assertEqual((how, header["cmd"], files), ("relay", {"action": "upload", "files": ["up/5/my report (final).pdf"]}, [("up/5/my report (final).pdf", b"%PDF-1.4 test")]))
+        self.assertIn("through the private relay", said)
+        self.assertNotIn("anyone who can read", said)
+
+    def test_what_is_said_about_downloads(self):
+        import contextlib
+        import io
+        res = {"seq": 3, "action": "click", "ok": True, "ms": 1200, "downloads": [
+            {"name": "backup.zip", "from": "https://example.org/backup", "bytes": 2 * 1048576, "type": "ZIP archive", "sha256": "ab" * 32, "file": "downloads/backup.zip"},
+            {"name": "my-data.csv", "bytes": 900, "type": "CSV table", "sha256": "cd" * 32, "notReturned": "this session is signed in and its results are public"},
+            {"name": "huge.iso", "state": "still downloading", "note": "it is returned with the step during which it finishes"},
+            {"name": "x.bin", "failed": "canceled"}],
+            "fileChooser": {"note": "the page opened a file chooser"}, "shows": {"type": "application/pdf", "note": '"save" returns the file itself'}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_result(res, [os.path.join(self.dir, "0003", "downloads", "backup.zip")])
+        said = out.getvalue()
+        self.assertIn(f"downloaded: backup.zip (2.0 MB, ZIP archive) -> {os.path.join(self.dir, '0003', 'downloads', 'backup.zip')}", said)
+        self.assertIn("downloaded but NOT returned: my-data.csv (900 bytes, CSV table): this session is signed in", said)
+        self.assertIn("download: huge.iso: still downloading", said)
+        self.assertIn("download FAILED: x.bin: canceled", said)
+        self.assertIn("file chooser: the page opened a file chooser", said)
+        self.assertIn("the window shows a file (application/pdf)", said)
+
+    def test_a_result_on_the_public_channel_cannot_write_outside_its_folder(self):
+        res = {"seq": 2, "action": "click", "ok": True, "files": ["shot.jpg", "downloads/a.zip", "../../escape.txt", "downloads/../../../escape2.txt"]}
+        saved = {k: getattr(bridge, k) for k in ("ref_sha", "get_raw")}
+        bridge.ref_sha = lambda *a: "sha1"
+        bridge.get_raw = lambda token, repo, path, ref: json.dumps(res).encode() if path.endswith("result.json") else b"data"
+        try:
+            st = {"id": "s1", "out": os.path.join(self.dir, "session")}
+            _, files = bridge.wait_result("tok", "o/r", st, 2, timeout_s=5)
+        finally:
+            for k, v in saved.items():
+                setattr(bridge, k, v)
+        self.assertEqual(sorted(os.path.relpath(p, st["out"]).replace(os.sep, "/") for p in files), ["0002/downloads/a.zip", "0002/shot.jpg"])
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "escape.txt")))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "escape2.txt")))
+
+
 if __name__ == "__main__":
     unittest.main()

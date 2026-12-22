@@ -1767,9 +1767,11 @@ const seen = (text) => page.getByText(text).filter({ visible: true }).count().ca
 async function waitUntil(u, before, res) {
   const t0 = Date.now(), secs = (ms) => +(ms / 1000).toFixed(1);
   const out = { text: u.text, waitedFor: u.gone ? 'the words to go' : 'the words to appear' };
-  if (!u.gone && before > 0) {
-    // They were there before the step, so their being there proves nothing; the step is not held up for it.
-    await sleep(300);
+  // They were there before the step. If they are still there after it, their being there proves nothing, and the
+  // step is not held up for it. If the step took them away (a result replaced by "loading"), their coming back is
+  // the change to wait for.
+  await sleep(u.gone || before === 0 ? 0 : 300);
+  if (!u.gone && before > 0 && await seen(u.text) > 0) {
     Object.assign(out, { met: true, alreadyThere: true, afterMs: Date.now() - t0, note: `"${u.text}" was already on the screen before this step, so it does not show that the step worked; wait for something the step adds, or for these words to go first` });
   } else {
     let met = false;
@@ -1779,6 +1781,7 @@ async function waitUntil(u, before, res) {
       await sleep(60);
     }
     Object.assign(out, { met, afterMs: Date.now() - t0 });
+    if (!u.gone && before > 0 && met) out.note = `"${u.text}" was on the screen before this step, went away with it and came back`;
     if (u.gone && before === 0 && met) out.note = `"${u.text}" was not on the screen before this step either`;
     if (!met) {
       res.ok = false;

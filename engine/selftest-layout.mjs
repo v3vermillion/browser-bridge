@@ -214,7 +214,9 @@ if (phone) {
     check('until: a tap goes on the moment the awaited words are on the screen, and says how long that took', r.ok && r.until?.met === true && r.until.afterMs >= 300 && r.until.afterMs < 6000 && Date.now() - t0 < 9500 && !r.until.alreadyThere, JSON.stringify({ u: r.until, e: r.error, ms: Date.now() - t0 }));
     check('...and the picture is of the page with those words', /Added to the basket/.test(await s.page().locator('#status').innerText()) && r.files.some((f) => /\.jpg$/.test(f)));
     r = await run({ action: 'tap', selector: '#add', until: 'Added' });
-    check('words that were already on the screen before the step are said to prove nothing', r.ok && r.until?.alreadyThere === true && /already on the screen before this step/.test(r.until.note), JSON.stringify(r.until));
+    check('words that were on the screen, that the step took away and that came back are waited for: their return is the news', r.ok && r.until?.met === true && !r.until.alreadyThere && r.until.afterMs >= 1500 && /went away with it and came back/.test(r.until.note), JSON.stringify(r.until));
+    r = await run({ action: 'wait', ms: 50, until: 'A shop' });
+    check('words that were on the screen before the step and still are after it are said to prove nothing', r.ok && r.until?.alreadyThere === true && /already on the screen before this step/.test(r.until.note), JSON.stringify(r.until));
     r = await run({ action: 'tap', selector: '#add', until: { gone: 'Saving' }, within: 5 });
     check('until gone: waits for words to leave', r.ok && r.until?.met === true && /to go/.test(r.until.waitedFor), JSON.stringify({ u: r.until, e: r.error }));
     t0 = Date.now();

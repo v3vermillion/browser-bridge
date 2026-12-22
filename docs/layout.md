@@ -51,7 +51,7 @@ In the step's `result.json` it is `layout`: `line`, `found`, `counts`, `issues[]
 |---|---|
 | `tour` | The whole page as a person scrolling it sees it: every screenful as its own picture (`tour/01.jpg`, ...), top to bottom, and the layout check of all of them, each thing once, placed from the top of the page. The page is left where it was. `max=N` screens (15; at most 30), `tall=1` adds the page as one tall picture too. |
 | `zoom X Y W H` | That part of the window as its own picture, at the session's full pixel density. Start the session with `--detail device` for the device's own density (3 on most phones): a 200x60 spot comes back as 600x180 pixels, and the page picks the pictures it would pick on that device. `zoom N` (an element) works as before. |
-| `STEP until "WORDS"` | Any step, then wait until those words are on the screen, instead of a fixed wait: `tap 5 until "Added"`. The result says after how long they came. If they do not come within 10 s (`within=SECONDS`, at most 60) the step is reported as failed, saying so, with the page as it was then, and the steps after it in the same command are not run. `until gone "Loading"` waits for words to leave. Words that were already on the screen before the step are reported as proving nothing. For steps whose own words are free text (`type`, `fill`, `human`) write it as an option: `type 4 hello until="Saved"`. |
+| `STEP until "WORDS"` | Any step, then wait until those words are on the screen, instead of a fixed wait: `tap 5 until "Added"`. The result says after how long they came. If they do not come within 10 s (`within=SECONDS`, at most 60) the step is reported as failed, saying so, with the page as it was then, and the steps after it in the same command are not run. `until gone "Loading"` waits for words to leave. Words that were already on the screen before the step are reported as proving nothing. For steps whose own words are free text (`type`, `fill`, `human`) write it as an option: `type 4 hello until="Saved"` (`human` steps already use `until=` for the element a hover waits for: there it is `until_text="Saved"`). |
 
 ```bash
 python3 client/bridge.py session do tour
@@ -99,6 +99,41 @@ It cannot say:
   many were on the screen. Content inside web components is looked at, except components that are closed to
   the page itself.
 - Only the first 6000 elements of a page are looked at; a result says when a page has more.
+
+## Proof on public pages
+
+Run on GitHub's machines on 22 December 2026, in public sessions at a phone's size (Chromium, 393x659, pixel
+ratio 3; the conditions stamp marks the device as emulated).
+
+**The W3C's demonstration of a badly made page** (`https://www.w3.org/WAI/demos/bad/before/home.html`), first look,
+15 ms:
+
+```
+layout: no phone layout (the page is shown at 40% of its size), 20 tap targets under 44 px, 77 texts under 12 px, 2 texts with low contrast
+  - no phone layout: the page is laid out 980 px wide and shown at 40% to fit a 393 px screen, so everything is that much smaller than the page states (a person has to pinch to read it)
+  - tap target 29x6 px as shown (72x16 in the page), under 44: "W3C Home" (a, number 1) (at 699,60, 72x16 px)
+  - small text, 4 px as shown (10 px in the page): "Copyright © 2012 W3C® (MIT, ERCIM, Keio)" (font) (at 689,958, 191x11 px)
+  - low contrast 3.88:1 (needs 4.5:1): "Free Penguins" (b), rgb(65, 84, 93) on rgb(169, 184, 191) (at 733,359, 79x15 px)
+  note: contrast of 2 texts over a picture or gradient is not measured (look at the picture)
+  note: 35 links inside sentences are as small as the text and not listed
+```
+
+| The look (as a phone shows the page) | `zoom 680 340 290 330`: the spot the low-contrast line points at |
+|---|---|
+| ![the page on a phone](layout/phone-w3c-demo.jpg) | ![the Free Penguins panel](layout/zoom-free-penguins.jpg) |
+
+**A long public page with a phone layout** (`https://the-internet.herokuapp.com/`): `tour` returned 8 screens in
+2.1 s with `74 tap targets under 44 px, 1 text shortened on purpose` for the whole page (the look at the first
+screen alone had said 6).
+
+**Words that come five seconds after a tap** (`https://the-internet.herokuapp.com/dynamic_loading/2`):
+
+```
+$ session do 'tap Start until "Hello World!" within=20' 'wait 100 until "Goodbye" within=3'
+[4.2] tap ok (5117ms)
+  until: "Hello World!" there after 4.3 s
+[4.3] wait ERROR: The step was done, but "Goodbye" did not appear within 3 s. ...
+```
 
 ## Start time
 

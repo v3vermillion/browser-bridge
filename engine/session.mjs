@@ -1751,9 +1751,11 @@ async function returnDownloads(c, dir, res) {
 // "until": a step that waits for what it should lead to, instead of a fixed wait: `tap 5 until "Added"` goes on the
 // moment the words are on the screen, and says so plainly when they do not come. {"until": {"gone": "Loading"}}
 // (or until_gone) waits for words to leave. "within" is the longest wait in seconds (10; at most 60).
+// ("human" steps have an until of their own, the element a hover waits for; there the words go in until_text.)
 const untilOf = (c) => {
-  const gone = c.until_gone ?? (c.until && typeof c.until === 'object' ? c.until.gone : undefined);
-  const text = gone ?? (typeof c.until === 'object' && c.until ? c.until.text : c.until);
+  const own = c.action === 'human';
+  const gone = c.until_gone ?? (!own && c.until && typeof c.until === 'object' ? c.until.gone : undefined);
+  const text = gone ?? c.until_text ?? (own ? undefined : typeof c.until === 'object' && c.until ? c.until.text : c.until);
   if (text === undefined || text === null || String(text).trim() === '') return null;
   return { text: String(text).trim(), gone: gone !== undefined && gone !== null, limit: Math.min(Math.max(Number(c.within) || 10, 0.2), 60) * 1000 };
 };

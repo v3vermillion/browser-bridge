@@ -1,0 +1,73 @@
+# Several windows and tabs in one session
+
+A link opens a new tab. A "Sign in with…" button opens a window and closes it again. A person has the shop open
+twice and signs out in one of them. A session follows all of this the way a person's eyes do: **one tab is in
+front**, the others stay open behind it, and every result is about the one in front.
+
+```
+python3 client/bridge.py session do <id> 'click "Help"'
+  tabs: 2 tabs open; in front: tab 2 "Help" (https://example.org/help); behind: tab 1 "Shop" (https://example.org/)
+    - a new tab opened (tab 2) and is in front now, as a person sees it; tab 1 is behind it and was told that it is hidden. "tab 1" goes back to it, "tab close" closes this one
+```
+
+| Step | |
+|---|---|
+| `tabs` | Which tabs are open (number, title, address, who opened it) and which one is in front. No picture. |
+| `tab 2` | Look at tab 2. The tab that was in front goes behind. |
+| `tab new` \| `tab new ADDRESS` | The person opens another tab: on the address of the tab in front, or on the one given. It has the session's cookies and stored data, as a second tab in one browser has. |
+| `tab close` \| `tab close 3` | Close the tab in front (the one that opened it comes forward), or tab 3. The last tab stays open. |
+
+Numbers are given in the order tabs open and are not used twice. A session keeps at most 8 tabs open.
+
+## What a result tells you, without asking
+
+- **A new tab the page opened** (a link with `target="_blank"`, `window.open()` in a click): it is in front, the
+  picture and the layout check are of it, and the result names the tab behind and how to get back.
+- **A tab that closed itself** (`window.close()`, a sign-in window that is done): said, and which tab is in front again.
+- **A tab that opened and closed again by itself** during one step: said, so a flash of a window is not missed.
+- **A pop-up the page opened without a tap or click** (on load, from a timer): this is what every browser's pop-up
+  blocker stops; a person sees at most a small "pop-up blocked" note. The tab is closed here and the result says
+  what the page tried to open. A browser lets a page open a window for about five seconds after a tap, and only
+  the document that was tapped; the session applies the same rule.
+- **On an iPhone device, a window that opens more than about a second after the tap**: Safari only lets a page open
+  a window while the tap is being handled, so a window opened after waiting for a request may be blocked there.
+  The result warns, with the usual fix (open the window in the tap, fill it when the answer arrives).
+- **While more than one tab is open**, every result carries the `tabs:` line, so it is always clear which tab a
+  picture shows.
+- **What came and went in a tab behind** (a toast, a spinner) is not reported as seen: a person looking at the tab
+  in front did not see it. It is counted in one line.
+
+## What is the same in every tab
+
+Cookies, stored data, sign-in, blocked writes, hidden secrets, the camera stand-in, the phone's prompts, the clock
+and the time zone belong to the session, not to a tab. Conditions set mid-session (dark colours, a slow connection,
+text size) are applied to a tab when it comes to the front. After a secret has been typed, `evaluate` is refused in
+every tab.
+
+A new device (`device`, `matrix`) or a restart is a new browser window: the other tabs are gone, and the result
+says so.
+
+## Faithful, and not
+
+| | |
+|---|---|
+| Tabs opening, closing, sharing cookies and storage, hearing each other (`storage` events, `BroadcastChannel`, `window.opener`) | **Real.** They are tabs of one browser. |
+| Which tab is in front | **The session's choice, following the browser's rules**: a tab the page opens comes forward, as in every desktop and phone browser. |
+| What a tab behind is told | In the Windows mode, **real** (Edge tells it). In the other modes the browser treats every tab as visible, so the session tells the page that it is hidden (`visibilitychange`, `blur`) when it goes behind and visible when it comes back: **emulated**. A tab behind that loads a new page there is not told again. |
+| Timers in a tab behind | **Not slowed.** A browser runs them at most once a second, later once a minute, and a phone stops them; here they run at full speed. The result says so while tabs are open. |
+| The pop-up blocker | **The rule, not the browser's own blocker** (these browsers run with it switched off): opened during a step in which the session taps, clicks or types, or within five seconds after one, in the document that was tapped. A person's settings ("always allow pop-ups from this site") are not reproduced. |
+| The tab strip, the "pop-up blocked" icon, a window with its own size (`window.open(…, "width=400")`) | Not in the pictures, except in the Windows mode's `screen` picture, which shows Edge's own tab strip. A sized pop-up is shown as a tab. |
+| An installed web app (`--installed`) | A window the app opens is followed like any other, and `tab 1` goes back to the app. The stamp says "installed web app" only while the app's own window is in front. |
+
+**Time:** nothing at session start and nothing per step while one tab is open; `tab new` takes about as long as
+`goto`, `tab 2` about 0.3 s.
+
+## Proof on a public page
+
+PROOF
+
+## Self-check
+
+`engine/selftest-tabs.mjs` (22 checks, in every browser on each push; four more in the Windows self-test with the
+clock) and the weekly check's `tabs` line, which runs the test pages and a public page that opens a new window
+(`CHECK_TABS`).

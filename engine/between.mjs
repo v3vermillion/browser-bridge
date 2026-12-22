@@ -294,8 +294,11 @@ export class Between {
     for (let i = 0; i < 20 && this.shooting; i++) await new Promise((ok) => setTimeout(ok, 50));
     // What is still showing is in this step's picture; ask after the events so far have arrived.
     const state = await page.evaluate(() => (window.__bridgeBetween ? window.__bridgeBetween.collect() : null)).catch(() => null);
-    const events = this.events; this.events = [];
-    const shots = this.shots; this.shots = [];
+    // What came and went in a tab that is behind is not what the person saw: counted, not listed (tabs.mjs).
+    const all = this.events; this.events = [];
+    const events = all.filter((e) => !e.page || e.page === page);
+    this.behind = all.length - events.length;
+    const shots = this.shots.filter((x) => !x.page || x.page === page); this.shots = [];
     const since = this.mark;
     const when = (at) => (at >= this.stepStart ? 'during this step' : since.seq === null ? 'before the first step' : `${secs(Math.max(at - since.at, 0))} after step ${since.seq}`);
     const out = [];

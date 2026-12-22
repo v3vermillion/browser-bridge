@@ -1452,6 +1452,24 @@ def print_app(res):
             print(f"      - {n}")
 
 
+def print_tabs(res):
+    """Several tabs in one session (docs/tabs.md) and the page's clock (docs/clock.md)."""
+    t = res.get("tabs")
+    if t:
+        print(f"  tabs: {t.get('line')}")
+        for d in t.get("did") or []:
+            print(f"    - {d}")
+        if t.get("behind"):
+            print(f"    - {t['behind']}")
+        if t.get("note") and res.get("action") in ("tab", "tabs"):
+            print(f"    ({t['note']})")
+    c = res.get("clock")
+    if c:
+        print(f"  clock: {c.get('line')}")
+        for n in c.get("notes") or []:
+            print(f"    - {n}")
+
+
 def print_matrix(res):
     """One page on several devices (docs/matrix.md): each device's findings, what differs, and the older-iOS list."""
     m = res.get("matrix")
@@ -1684,6 +1702,7 @@ def print_result(res, saved):
     print_files(res, saved)
     print_live(res)
     print_app(res)
+    print_tabs(res)
     print_matrix(res)
     print_prompts(res)
     print_gesture(res)
@@ -1802,6 +1821,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "keyboard",
            # one page on several devices, and what an older iPhone lacks (docs/matrix.md)
            "matrix", "compat",
+           # several tabs in one session, and the page's clock (docs/tabs.md, docs/clock.md)
+           "tab", "tabs", "clock",
            # the phone's own prompts (docs/prompts.md)
            "location", "notifications", "share",
            # what a finger does beyond tap and swipe (docs/gestures.md); "back" says what it did
@@ -1984,6 +2005,47 @@ def parse_action(tokens, args):
         if words:
             cmd["value"] = words[0].lower()
         rest = [t for t in rest if "=" in t]
+    elif a in ("tab", "tabs"):
+        # tabs | tab 2 | tab new [ADDRESS] | tab close [N]: several tabs in one session (docs/tabs.md)
+        words = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+        rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
+        cmd["action"] = "tab"
+        if a == "tabs" and words:
+            raise BridgeError("tabs lists the open tabs and takes nothing; 'tab 2' looks at tab 2.")
+        if words:
+            w = words[0].lower()
+            if w == "new" and len(words) <= 2:
+                cmd["value"] = "new"
+                if len(words) == 2:
+                    cmd["url"] = words[1]
+            elif w == "close" and (len(words) == 1 or (len(words) == 2 and words[1].isdigit())):
+                cmd["value"] = "close"
+                if len(words) == 2:
+                    cmd["tab"] = int(words[1])
+            elif w.isdigit() and len(words) == 1:
+                cmd["value"] = w
+            else:
+                raise BridgeError("tab takes a number (tab 2), 'new' with or without an address, or 'close' with or without a number; 'tabs' lists them.")
+    elif a == "clock":
+        # clock | clock set TIME | clock forward 2h | clock sleep 8h | clock midnight | clock zone Europe/Berlin | clock real (docs/clock.md)
+        words = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+        rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
+        if words and words[0] == "until":
+            rest, words = words + rest, []
+        elif "until" in words:
+            i = words.index("until")
+            rest, words = words[i:] + rest, words[:i]
+        if words:
+            w = words[0].lower()
+            if w.startswith("+") and len(words) == 1:
+                w, words = "forward", ["forward", w[1:]]
+            takes = {"set": 1, "forward": 1, "sleep": 1, "zone": 1, "midnight": 0, "real": 0}
+            if w not in takes or (takes[w] == 0 and len(words) != 1) or (takes[w] == 1 and len(words) < 2):
+                raise BridgeError("clock takes: set TIME (23:59, 2026-12-31, 2026-12-31T23:59), forward SPAN (90s, 15m, 2h, 3d), "
+                                  "sleep SPAN, midnight, zone ZONE (Europe/Berlin), real; or nothing (what time the page thinks it is).")
+            cmd["value"] = w
+            if takes[w]:
+                cmd["to"] = (" " if w == "set" else "").join(words[1:])
     elif a == "matrix":
         # matrix | matrix "iPhone 8" "Galaxy S24" tablet [ios=16]: this page on several devices, side by side (docs/matrix.md)
         names = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
@@ -2377,6 +2439,16 @@ def cmd_session(token, repo, args):
                   "maxMinutes": args.minutes, "idleMinutes": args.idle, "prescroll": not args.no_prescroll}
         if args.health:
             config["health"] = True   # page health with every result (docs/health.md)
+        if args.clock:
+            config["clock"] = " ".join(args.clock)   # the page's clock, from before the first page loads (docs/clock.md)
+        if args.timezone:
+            if not re.fullmatch(r"[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}", args.timezone):
+                raise BridgeError("--timezone takes a time zone by its name, e.g. Europe/Berlin, America/New_York, Asia/Tokyo, UTC.")
+            if args.installed:
+                raise BridgeError("--timezone and --clock cannot be combined with --installed yet.")
+            config["timezone"] = args.timezone
+        if args.clock and args.installed:
+            raise BridgeError("--timezone and --clock cannot be combined with --installed yet.")
         if args.no_layout:
             config["layout"] = False  # no layout check with each picture (docs/layout.md)
         if args.installed:
@@ -2804,6 +2876,13 @@ def main():
     st.add_argument("--notifications", choices=["allow", "deny"],
                     help="the answer to \"allow this site to send notifications?\", given before the page asks "
                          "(docs/prompts.md)")
+    st.add_argument("--clock", nargs="+", metavar="TIME",
+                    help="what time the page thinks it is when the session starts: 23:59 (today), 2026-12-31, or "
+                         "2026-12-31T23:59, in the session's time zone. The clock runs on from there; the step "
+                         "'clock' moves it (docs/clock.md)")
+    st.add_argument("--timezone", metavar="ZONE",
+                    help="the time zone the browser is in, by name: Europe/Berlin, America/New_York, Asia/Tokyo "
+                         "(GitHub's machines are in UTC) (docs/clock.md)")
     st.add_argument("--no-prompts", action="store_true",
                     help="at phone and tablet sizes, do not hold the page's requests for location, notifications and "
                          "sharing as a phone does; the browser's own answers apply (docs/prompts.md)")

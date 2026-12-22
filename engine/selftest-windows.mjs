@@ -84,6 +84,18 @@ try {
   await show('desktop-screen', path.join(dirOf(seq), 'screen.jpg'));
   await show('desktop-page', path.join(dirOf(seq), 'shot.jpg'));
   { const r = await run({ action: 'matrix' }); check('matrix (several emulated devices side by side) is refused in words on a real PC', !r.ok && /the Windows mode has one real screen/.test(r.error || ''), r.error); }
+  {
+    // Tabs and the clock work in the Windows mode as in the others.
+    let r = await run({ action: 'tab', value: 'new' });
+    check('tab new: a second tab in the same Edge window, in front', r.ok && r.tabs?.open === 2 && r.tabs.list[1].front, JSON.stringify(r.tabs || r.error));
+    r = await run({ action: 'tab', value: 'close' });
+    check('tab close: back on the first tab', r.ok && r.tabs?.open === 1, JSON.stringify(r.tabs || r.error));
+    r = await run({ action: 'clock', value: 'set', to: '2031-05-05T12:00' });
+    const at = await value('new Date().getFullYear()');
+    check('clock set: the page in Edge is at that time, and the stamp says so', r.ok && at === 2031 && /the page's clock .* ahead \(emulated\)/.test(r.conditions?.line || ''), JSON.stringify([r.clock || r.error, at]));
+    r = await run({ action: 'clock', value: 'real' });
+    check('clock real: back on the real time', r.ok && !r.conditions?.clock, JSON.stringify(r.clock || r.error));
+  }
   onlyReal('Windows fonts: Segoe UI is installed and used', await value(`document.fonts.check('16px "Segoe UI"') && document.fonts.check('16px Calibri')`));
 
   // 2. Typing, and what may not be typed.

@@ -597,6 +597,45 @@ ITEMS.push({
   },
 });
 ITEMS.push({
+  id: 'tabs', name: 'Several tabs in one session, and the page\'s clock (jump ahead, through midnight, sleep and wake)', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    for (const [file, least, what] of [['selftest-tabs.mjs', 18, 'tabs'], ['selftest-clock.mjs', 15, 'the clock']]) {
+      const out = await new Promise((resolve) => execFile(process.execPath, [file], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+      const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+      const failed = results.filter((m) => m[1] === 'FAIL');
+      check(`${what} on test pages (${results.length} checks)`, results.length >= least && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    }
+
+    // A public page with a link that opens a new window, and the clock on it.
+    const [url, link, title] = (process.env.CHECK_TABS || 'https://the-internet.herokuapp.com/windows|a[href="/windows/new"]|New Window').split('|');
+    const dir = path.join(OUT, 'tabs');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'desktop' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'click', selector: link });
+      note(`${url}, click ${link}: ${r.tabs?.line || r.error}`);
+      for (const d of r.tabs?.did || []) note(`  ${d}`);
+      check('a public page opens a new window: it is in front, and the result says so', r.ok && r.tabs?.open === 2 && r.tabs.list[1].front && (r.title || '').includes(title) && r.tabs.did.some((d) => /a new tab opened \(tab 2\) and is in front now/.test(d)), JSON.stringify(r.tabs || r.error).slice(0, 600));
+      if (r.ok) await show('tabs', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'tab', value: '1' });
+      check('tab 1: the first page is in front again', r.ok && r.tabs?.list[0].front && r.url.startsWith(url.split('?')[0]), JSON.stringify(r.tabs || r.error).slice(0, 400));
+      r = await run({ action: 'clock', value: 'set', to: '2031-12-31T23:59:00' });
+      note(`clock set: ${r.clock?.line || r.error}`);
+      r = await run({ action: 'clock', value: 'midnight' });
+      note(`clock midnight: ${r.clock?.line || r.error}. Conditions: ${r.conditions?.line}`);
+      const year = await s.page().evaluate(() => new Date().getFullYear());
+      check('the clock on a public page: through midnight into the new year, and in the stamp', r.ok && /^through midnight: Wed 31 Dec 2031 23:59:5\d → Thu 1 Jan 2032 00:00:0\d/.test(r.clock.line) && year === 2032 && /the page's clock .* ahead \(emulated\)/.test(r.conditions?.line || ''), JSON.stringify(r.clock || r.error).slice(0, 400));
+    } catch (e) {
+      check('the tabs and clock check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
+ITEMS.push({
   id: 'matrix', name: 'One page on several devices side by side, and what an older iPhone lacks', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');

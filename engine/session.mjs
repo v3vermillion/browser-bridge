@@ -46,7 +46,9 @@ import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as F
 import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
-import { Live, KINDS as LIVE_KINDS } from './live.mjs';
+import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
+import { Tabs, tabsLine, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS } from './tabs.mjs';
+import { Clock, readZone } from './clock.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
 import * as gestures from './gestures.mjs';
 import { Prompts, readPlace } from './prompts.mjs';
@@ -124,7 +126,7 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const covered = [...(keyboard ? keyboard.covered() : []), ...(installed ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
+  const covered = [...(keyboard ? keyboard.covered() : []), ...(installed && page === installed.page ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
   const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar' } : {}) });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
@@ -154,6 +156,7 @@ async function reportBetween(c, dir, res) {
     ownLayout: c.action === 'textsize',
     write: async (name, buf) => { await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true }); await fs.writeFile(path.join(dir, name), buf); },
   });
+  if (between.behind && res.tabs) res.tabs.behind = `${between.behind} thing${between.behind === 1 ? '' : 's'} came and went in a tab that is behind; a person looking at this tab did not see ${between.behind === 1 ? 'it' : 'them'}`;
   if (!found) return;
   const { files, ...rest } = found;
   res.between = rest;
@@ -271,6 +274,126 @@ async function settlePrompts(c, res) {
   stampPrompts();
 }
 
+// Several windows and tabs (tabs.mjs). `page` is the tab in front; the others stay open behind it and share the
+// session's cookies and storage. In a real Edge window the browser itself tells a tab that it is hidden; in the
+// other modes every tab counts as visible to the browser, so the session tells the page.
+const tabs = new Tabs();
+let lastGesture = { start: 0, end: 0 }, tabNotes = [];
+const realTabs = () => !!(pc && !pc.standIn);
+const hasCdp = () => (pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
+const tabCdp = new WeakMap();
+async function cdpFor(p) {
+  if (!hasCdp()) return null;
+  if (installed && p === installed.page) return installed.cdp;
+  if (!tabCdp.has(p)) tabCdp.set(p, await context.newCDPSession(p).catch(() => null));
+  return tabCdp.get(p);
+}
+async function tell(p, hidden) { if (!realTabs()) for (const f of p.frames()) await f.evaluate(tellHidden, hidden).catch(() => {}); }
+// Tab t comes to the front: what was in front is told that it is hidden, as when a person changes tabs.
+async function frontTab(t) {
+  if (t.page === page) return;
+  const old = page ? tabs.of(page) : null;
+  if (old && !old.page.isClosed()) { await tell(old.page, true); old.hidden = true; }
+  page = t.page;
+  await page.bringToFront().catch(() => {});
+  if (t.hidden) { await tell(page, false); t.hidden = false; }
+  cdp = await cdpFor(page);
+  hand.forget(); lastScreen = null; lastLayout = null; pinched = true;
+  if (keyboard) keyboard.forget();
+  // The stamp says "installed web app" only while the app's own window is in front.
+  if (installed) setCondition('app', page === installed.page ? setting('standalone', REAL, { by: "Chromium's own web-app installer; the phone around it is emulated" }) : null);
+  if (clock) await clock.zoneFor(cdp);
+  if (live) await live.apply();
+}
+// The tab that comes to the front when the one in front closes: the one that opened it, else the last one.
+async function frontAfter(closed) {
+  const opener = closed && closed.opener ? tabs.list.find((t) => t.page === closed.opener) : null;
+  let next = opener || tabs.list[tabs.list.length - 1];
+  let fresh = false;
+  if (!next) { const p = await context.newPage(); next = tabs.adopt(p); fresh = true; }
+  page = null;
+  await frontTab(next);
+  return { next, fresh };
+}
+// After a step's action and before its picture: tabs that opened or closed since the last step.
+async function settleTabs(c, res, t0) {
+  const gesture = GESTURES.has(c.action);
+  const events = tabs.take();
+  const did = tabNotes; tabNotes = [];
+  let follow = null;
+  for (const e of events.filter((x) => x.kind === 'opened')) {
+    const t = e.t;
+    if (t.by === 'session') continue;
+    t.opener = await t.page.opener().catch(() => null);
+    const from = t.opener && tabs.of(t.opener) ? ` from tab ${tabs.of(t.opener).n}` : '';
+    if (events.some((x) => x.kind === 'closed' && x.t === t) || t.page.isClosed()) { did.push(`a new tab opened${from} and closed again by itself`); continue; }
+    await t.page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
+    // A browser lets a page open a window for about five seconds after a tap, and only the document that was tapped.
+    const g = gesture ? { start: t0, end: Date.now() } : lastGesture;
+    const from1 = (t.opener && tabs.of(t.opener)) || tabs.of(page);
+    const newDocument = from1 && from1.loadedAt > g.start && from1.loadedAt <= t.at;
+    const allowed = t.at >= g.start && t.at - g.end < ACTIVATION_MS && !newDocument;
+    if (!allowed) {
+      const url = t.page.url();
+      await tabs.close(t);
+      did.push(`the page tried to open a new tab (${url})${from} without a tap or click: browsers block such a pop-up, and a person sees at most a small "pop-up blocked" note. It was closed here`);
+      continue;
+    }
+    if (tabs.list.length > MAX_TABS) { await tabs.close(t); did.push(`the page opened one tab more than the ${MAX_TABS} a session keeps open; it was closed`); continue; }
+    const late = t.at - (gesture ? g.start : g.end);
+    t.late = late > SAFARI_MS && (cfg.browser === 'webkit' || (touchDevice && familyOf(cfg.device, cfg.userAgentNow || '') === 'iphone')) ? late : 0;
+    follow = t;
+  }
+  let closedFront = null;
+  for (const e of events.filter((x) => x.kind === 'closed')) {
+    if (events.some((x) => x.kind === 'opened' && x.t === e.t)) continue;
+    if (e.t.page === page) closedFront = e.t; else did.push(`tab ${e.t.n} closed by itself`);
+  }
+  if (page && page.isClosed() && !closedFront) closedFront = { n: '?', page };
+  if (follow) {
+    const before = tabs.of(page);
+    await follow.page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+    if (follow.page.isClosed()) did.push('a new tab opened and closed again by itself');
+    else {
+      if (page.isClosed()) page = null;
+      await frontTab(follow);
+      if (health) await health.noteLoad(page);
+      await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 400 }).catch(() => {});
+      did.push(`a new tab opened (tab ${follow.n}) and is in front now, as a person sees it${before && !before.page.isClosed() ? `; tab ${before.n} is behind it${realTabs() ? '' : ' and was told that it is hidden'}. "tab ${before.n}" goes back to it, "tab close" closes this one` : ''}`);
+      if (follow.late) did.push(`the tab opened about ${(follow.late / 1000).toFixed(1)} s after the tap: Safari only lets a page open a window while the tap is being handled (about a second), so on an iPhone this one may be blocked. Open the window in the tap itself and fill it when the answer arrives`);
+      closedFront = null;
+    }
+  }
+  if (closedFront && (!page || page.isClosed())) {
+    const { next, fresh } = await frontAfter(closedFront);
+    did.push(`${closedFront.n === '?' ? 'the tab in front' : `tab ${closedFront.n}`} was closed by the page; ${fresh ? 'no tab was left, so an empty one was opened' : `tab ${next.n} is in front again`}`);
+  }
+  if (gesture) lastGesture = { start: t0, end: Date.now() };
+  if (tabs.list.length < 2 && !did.length && c.action !== 'tab') return;
+  const list = await tabs.describe(page);
+  res.tabs = { line: tabsLine(list), open: list.length, list, ...(did.length ? { did } : {}) };
+  if (!realTabs() && list.length > 1) res.tabs.note = 'a tab behind is told that it is hidden, and no more: its timers run at full speed here, where a browser slows them down';
+}
+
+// The page's clock (clock.mjs): only in a session that uses it.
+let clock = null;
+const clockNow = () => (clock ??= new Clock(() => ({
+  context, page, pages: tabs.list.map((t) => t.page), cdpFor, realTabs: realTabs(), network: live && live.now().network ? `network ${live.now().network}` : null,
+  reload: async (p) => { await p.reload({ waitUntil: 'load', timeout: 45000 }); if (p === page) { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 400 }); } },
+})));
+// What a session start asks for: "clock": a time, "timezone": a zone. Before the first page loads.
+async function clockAtStart(first) {
+  if (cfg.clock === undefined && !clock) {
+    setCondition('timezone', cfg.timezone ? setting(String(cfg.timezone), EMULATED) : null);
+    return;
+  }
+  const ck = clockNow();
+  ck.startZone = cfg.timezone || null;
+  if (!ck.on && cfg.clock !== undefined) ck.offset = await ck.time(cfg.clock, first) - Date.now();
+  if (ck.on || cfg.clock !== undefined) await ck.follow(context, { time: Date.now() + ck.offset });
+  ck.stamp();
+}
+
 // A style sheet's own text, as the server gives it (for the older-iOS list): only what the page itself links to.
 async function sheetText(url) {
   assertAddress(url, ownFolder);
@@ -361,6 +484,7 @@ async function blockWrites() {
 // Opens Edge on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
 // then a fresh Edge starts maximized, as it would for someone who just switched their PC on.
 async function openWindows(url, change = {}) {
+  tabs.leaving();
   if (context) await context.close().catch(() => {});
   context = null;
   if (!pc) pc = await WindowsPC.start({ standIn: !onWindows });
@@ -373,7 +497,7 @@ async function openWindows(url, change = {}) {
   // The profile (saved data, per-site zoom) survives a restart, as on a PC, unless a new one is asked for.
   if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
   profileDir ??= await pc.newProfile();
-  context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
+  context = await ENGINES.chromium.launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
   if (between) await between.watch(context);
@@ -388,7 +512,11 @@ async function openWindows(url, change = {}) {
       try { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); } catch {}
     };
   });
+  const lostTabs = tabs.watch(context);
+  if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
   page = context.pages()[0] || await context.newPage();
+  tabs.adopt(page);
+  await clockAtStart(page);
   cdp = cfg.cdp !== false ? await context.newCDPSession(page) : null;
   pc.window = 'maximized';
   zoom = 100; inputScale = 1;
@@ -528,9 +656,15 @@ async function setWindow(spec) {
   return pc.window;
 }
 
+// The session's time zone, for a new browser window: the one a `clock zone` step chose, else the one it started with.
+function zoneOption() {
+  const zone = (clock && clock.zone) || cfg.timezone;
+  return zone ? { timezoneId: readZone(zone, 'timezone') } : {};
+}
 async function openContext(deviceName, url) {
   assertAddress(url, ownFolder);
   hand.forget();
+  tabs.leaving();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (installed) { await installed.close(); installed = null; context = null; }
@@ -539,7 +673,7 @@ async function openContext(deviceName, url) {
   if (cfg.installed) {
     if (cfg.browser !== 'chromium') throw new Error(`An installed web app is opened with Chromium's own installer; ${cfg.browser === 'firefox' ? 'Firefox has no installed web apps' : 'this browser has none here (Safari\'s "Add to Home Screen" belongs to the iPhone mode)'}. Start the session with the default browser.`);
     if (!url) throw new Error('An installed web app needs the address of the page to install.');
-    const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
+    const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true, ...zoneOption() };
     touchDevice = !!dev.hasTouch; touchEnabled = !!o.hasTouch;
     cfg.device = deviceName;   // before anything is put into the app's pages (see below)
     const app = new Installed({ engine: ENGINES.chromium, contextOptions: o, device: dev, deviceName, prepare: async (ctx) => {
@@ -550,12 +684,15 @@ async function openContext(deviceName, url) {
       await installPrompts(ctx);
       await blockWrites();
       await restoreSignin();
+      if (clock || cfg.clock !== undefined) throw new Error('The clock cannot be set in a session that runs an installed web app yet; start the session without --installed to use it.');
     } });
     // What shows while the app's window opens and loads again is not something between steps.
     if (between) between.pause(true);
     try { await app.open(url); } finally { if (between) between.pause(false); }
     installed = app; appSaid = false;
     context = app.context; page = app.page; cdp = app.cdp; browser = app.context.browser();
+    tabs.watch(context); tabs.adopt(page);
+    for (const t of [...tabs.list]) if (t.page !== page) { if (t.page.url() === 'about:blank') await tabs.close(t); else tabs.adopt(t.page); }
     cfg.device = deviceName;
     setCondition('app', setting('standalone', REAL, { by: "Chromium's own web-app installer; the phone around it is emulated" }));
     if (health) await health.noteLoad(page);
@@ -565,7 +702,7 @@ async function openContext(deviceName, url) {
   setCondition('app', null);
   // "detail": "device" keeps the pixel ratio of the device itself (3 on most phones), so a page picks the pictures
   // it would pick there and a zoom crop has every pixel the device has.
-  const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
+  const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true, ...zoneOption() };
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
   touchDevice = !!dev.hasTouch;
   touchEnabled = !!opts.hasTouch;
@@ -578,9 +715,13 @@ async function openContext(deviceName, url) {
   if (live) await live.before(context, { touch: touchDevice, chromium: (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false, windows: false });
   await blockWrites();
   await restoreSignin();
+  const lostTabs = tabs.watch(context);
+  if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
   page = await context.newPage();
+  tabs.adopt(page);
+  await clockAtStart(page);
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
-  cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
+  cdp = await cdpFor(page);
   if (url) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     if (health) await health.noteLoad(page);
@@ -2208,6 +2349,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
           if (between) between.pause(true);   // until the step's own picture: the window loads twice while it opens
           const r = await installed.relaunch();
           page = installed.page; cdp = installed.cdp;
+          tabs.watch(context); tabs.adopt(page); tabNotes = [];
+          for (const t of [...tabs.list]) if (t.page !== page) await tabs.close(t);
           if (keyboard) keyboard.forget();
           if (live) await live.apply();
           await appFacts(res, { relaunched: r });
@@ -2301,6 +2444,53 @@ async function execute(c, dir = outDirFor(c.seq)) {
         }
         await writeJson(path.join(dir, 'data.json'), data);
         res.files.push('data.json'); autoShot = false; break;
+      }
+      // tabs | tab N | tab new [ADDRESS] | tab close [N] (tabs.mjs)
+      case 'tab': case 'tabs': {
+        const what = String(c.value ?? '').toLowerCase();
+        c.action = 'tab';
+        if (!what) { autoShot = false; break; }
+        if (what === 'new') {
+          if (tabs.list.length >= MAX_TABS) throw new Error(`A session keeps at most ${MAX_TABS} tabs open. Close one first: tab close N`);
+          const url = c.url ? String(c.url) : page.url();
+          assertAddress(url, ownFolder);
+          const t = tabs.adopt(await context.newPage());
+          t.opener = page;
+          await frontTab(t);
+          if (/^(https?|file):/i.test(url)) { await page.goto(url, { waitUntil: 'load', timeout: 45000 }); if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 }); }
+          tabNotes.push(`the person opened another tab (tab ${t.n}) and went to ${c.url ? 'that address' : 'the same address'}; it has the session's cookies and storage, as a second tab in one browser has`);
+          break;
+        }
+        if (what === 'close') {
+          const t = c.tab !== undefined ? tabs.number(c.tab) : tabs.of(page);
+          if (!t) throw new Error(`There is no tab ${c.tab}. Open: ${tabs.list.map((x) => x.n).join(', ')}.`);
+          if (tabs.list.length === 1) throw new Error('The last tab stays open: a session always looks at one. "goto ADDRESS" takes it somewhere else.');
+          const wasFront = t.page === page;
+          await tabs.close(t);
+          if (wasFront) { const { next } = await frontAfter(t); tabNotes.push(`tab ${t.n} was closed; tab ${next.n} is in front`); }
+          else tabNotes.push(`tab ${t.n} was closed`);
+          break;
+        }
+        const t = tabs.number(what);
+        if (!t) throw new Error(/^\d+$/.test(what) ? `There is no tab ${what}. Open: ${tabs.list.map((x) => x.n).join(', ')}.` : 'tab takes a number (tab 2), "new" with or without an address, or "close" with or without a number; "tabs" lists them.');
+        if (t.page === page) tabNotes.push(`tab ${t.n} is already in front`);
+        else { const from = tabs.of(page); await frontTab(t); tabNotes.push(`tab ${t.n} is in front now${from ? `; tab ${from.n} is behind it${realTabs() ? '' : ' and was told that it is hidden'}` : ''}`); }
+        await sleep(Number(c.waitMs) || 300); break;
+      }
+      // clock | clock set TIME | clock forward SPAN | clock sleep SPAN | clock midnight | clock zone ZONE | clock real (clock.mjs)
+      case 'clock': {
+        if (installed) throw new Error('The clock cannot be set in a session that runs an installed web app yet; start the session without --installed to use it.');
+        const what = String(c.value ?? '').toLowerCase(), arg = c.to ?? c.time ?? c.span ?? c.zone;
+        const ck = clockNow();
+        if (!what) { res.clock = await ck.report(); autoShot = false; break; }
+        if (what === 'set') res.clock = await ck.set(arg);
+        else if (what === 'forward') res.clock = await ck.forward(arg);
+        else if (what === 'sleep') res.clock = await ck.sleep(arg);
+        else if (what === 'midnight') res.clock = await ck.midnight();
+        else if (what === 'real') res.clock = await ck.real();
+        else if (what === 'zone') res.clock = await ck.setZone(arg);
+        else throw new Error('clock takes: set TIME, forward SPAN, sleep SPAN, midnight, zone ZONE, real; or nothing (what time the page thinks it is).');
+        await sleep(Number(c.waitMs) || 400); break;
       }
       // matrix [DEVICE…]: this page on several devices side by side, and what an older iPhone lacks (matrix.mjs).
       case 'matrix': {
@@ -2505,6 +2695,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
     await fs.mkdir(dir, { recursive: true }).catch(() => {});
   }
+  await settleTabs(c, res, t0).catch((e) => { res.tabsError = String(e.message || e).split('\n')[0]; });
   try {
     if (pc && c.action !== 'print' && res.ok) {
       // The page asked to print (a "Print" button): make the pages it would have sent to the printer.
@@ -3012,6 +3203,10 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   startBetween();
   camera = null; setCondition('camera', null);
   prompts = null; promptNotes = []; stampPrompts();
+  tabs.leaving(); tabs.lost = 0; tabNotes = []; lastGesture = { start: 0, end: 0 };
+  clock = null; setCondition('clock', null); setCondition('timezone', null);
+  if (overrides.clock === undefined) delete cfg.clock;
+  if (overrides.timezone === undefined) delete cfg.timezone;
   if (overrides.location === undefined) delete cfg.location;
   if (overrides.notifications === undefined) delete cfg.notifications;
   if (live) live.forget();

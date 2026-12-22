@@ -61,7 +61,7 @@ const fixedTextInPage = () => {
 
 // Runs in a document: the page is told that it is hidden (or visible again), as when the app goes to the
 // background. Only what the page is told changes: its timers and requests run on.
-const tellHidden = (hidden) => {
+export const tellHidden = (hidden) => {
   try {
     if (hidden) {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });

@@ -1112,6 +1112,48 @@ class Prompts(unittest.TestCase):
             bridge.build_command(["share", "send"], self.ns())
 
 
+class TabsAndClock(unittest.TestCase):
+    """Several tabs in one session, and the page's clock (docs/tabs.md, docs/clock.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_tabs(self):
+        for words, want in ((["tabs"], {"action": "tab"}),
+                            (["tab", "2"], {"action": "tab", "value": "2"}),
+                            (["tab", "new"], {"action": "tab", "value": "new"}),
+                            (["tab", "new", "https://example.org/x"], {"action": "tab", "value": "new", "url": "https://example.org/x"}),
+                            (["tab", "close"], {"action": "tab", "value": "close"}),
+                            (["tab", "close", "3"], {"action": "tab", "value": "close", "tab": 3})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want, words)
+        for words in (["tab", "two"], ["tabs", "2"], ["tab", "close", "all"], ["tab", "new", "a", "b"]):
+            with self.assertRaises(bridge.BridgeError, msg=words):
+                bridge.build_command(words, self.ns())
+
+    def test_clock(self):
+        for words, want in ((["clock"], {"action": "clock"}),
+                            (["clock", "set", "2026-12-31", "23:59:50"], {"action": "clock", "value": "set", "to": "2026-12-31 23:59:50"}),
+                            (["clock", "set", "23:59"], {"action": "clock", "value": "set", "to": "23:59"}),
+                            (["clock", "forward", "2h"], {"action": "clock", "value": "forward", "to": "2h"}),
+                            (["clock", "+90s"], {"action": "clock", "value": "forward", "to": "90s"}),
+                            (["clock", "sleep", "8h", "until", "Signed", "out"], {"action": "clock", "value": "sleep", "to": "8h", "until": "Signed out"}),
+                            (["clock", "midnight"], {"action": "clock", "value": "midnight"}),
+                            (["clock", "zone", "Asia/Tokyo"], {"action": "clock", "value": "zone", "to": "Asia/Tokyo"}),
+                            (["clock", "real"], {"action": "clock", "value": "real"})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want, words)
+        for words in (["clock", "set"], ["clock", "midnight", "now"], ["clock", "back", "2h"]):
+            with self.assertRaisesRegex(bridge.BridgeError, "clock takes: set TIME", msg=words):
+                bridge.build_command(words, self.ns())
+
+    def test_results_are_printed(self):
+        import io, contextlib
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_tabs({"action": "click", "tabs": {"line": "2 tabs open; in front: tab 2", "did": ["a new tab opened (tab 2)"], "note": "n"},
+                               "clock": {"line": "2 h later", "notes": ["timers fired once"]}})
+        self.assertEqual(out.getvalue(), "  tabs: 2 tabs open; in front: tab 2\n    - a new tab opened (tab 2)\n  clock: 2 h later\n    - timers fired once\n")
+
+
 class Matrix(unittest.TestCase):
     """One page on several devices, and what an older iPhone lacks (docs/matrix.md)."""
 

@@ -133,13 +133,9 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
   }
 
   if (sideways) {
-    // The elements that reach furthest, each only once: not also every box around it.
-    sticking.sort((a, b) => b.r.right - a.r.right);
-    const kept = [];
-    for (const x of sticking) {
-      if (kept.some((k) => holds(k.n, x.n) || holds(x.n, k.n))) { const i = kept.findIndex((k) => holds(k.n, x.n) && k.r.right - x.r.right < 2); if (i >= 0) kept[i] = x; continue; }
-      kept.push(x);
-    }
+    // The outermost things that stick out, each once: not also everything inside them (a wide table, not its 40 cells).
+    const outside = new Set(sticking.map((x) => x.n));
+    const kept = sticking.filter((x) => !outside.has(up(x.n))).sort((a, b) => b.r.right - a.r.right);
     for (const x of kept) out['wider-than-screen'].push(entry(x.n, x.r, { beyond: Math.round(x.r.right + scrollX - vw) }));
     out['wider-than-screen'].pageWidth = pageWidth;
   }
@@ -208,7 +204,8 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
       const ia = stack.findIndex((e) => holds(a.n, e)), ib = stack.findIndex((e) => holds(b.n, e));
       if (ia < 0 || ib < 0) continue;   // one of them is not drawn there (clipped away, or pointer-events off)
       const [top, under] = ia < ib ? [a, b] : [b, a];
-      let covered = false;
+      // Something solid drawn above both (a dialog over the page): neither is seen there.
+      let covered = stack.slice(0, Math.min(ia, ib)).some((e) => opaque(e));
       for (let e = top.n; e && !holds(e, under.n); e = up(e)) if (opaque(e)) { covered = true; break; }
       if (covered) continue;
       const key = `${letters.indexOf(top)}|${letters.indexOf(under)}`;

@@ -135,6 +135,18 @@ $ session do 'tap Start until "Hello World!" within=20' 'wait 100 until "Goodbye
 [4.3] wait ERROR: The step was done, but "Goodbye" did not appear within 3 s. ...
 ```
 
+**Real Edge on Windows** (Windows Server 2025, Edge 159, a 1912x948 window), same demonstration page: `10 tap
+targets under 24 px, 2 texts with low contrast` on the first screen; `tour` (2 screens) added `7 texts under 12 px`
+from the footer; `tap Start until "Hello World!"` on the practice page: `there after 4.4 s`.
+
+**A batch run** of the demonstration page in three browsers at two sizes (`layout.json` for each):
+
+| | phone size | desktop |
+|---|---|---|
+| Chromium | no phone layout (shown at 40%), 20 tap targets under 44 px, 77 texts under 12 px, 2 low contrast | 10 tap targets under 24 px, 2 low contrast, 7 texts under 12 px |
+| WebKit | the same | the same |
+| Firefox | the page is wider than the screen instead (Firefox has no phone mode here, see above) | the same |
+
 ## Start time
 
 None added: nothing is installed or started for it. A look costs a few milliseconds per step (`ms` in the result);

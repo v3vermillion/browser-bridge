@@ -96,6 +96,9 @@ const writeJson = async (file, data) => {
 // ---------------------------------------------------------------------------- browser
 let browser, context, page, cdp = null;
 let touchEnabled = false;
+// The device is one that is used with a finger, whether or not this browser can send touches (Firefox here cannot):
+// what counts for the size a tap target needs.
+let touchDevice = false;
 const blocked = [];
 let filePutIn = false;         // a file has been put into a page in this session (see notSent)
 const writeHosts = new Set();   // sites a typed secret belongs to: forms may be sent there (see blockWrites)
@@ -113,7 +116,7 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const found = await checkLayout(page, { touch: touchEnabled });
+  const found = await checkLayout(page, { touch: touchDevice });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
 }
@@ -203,7 +206,7 @@ async function openWindows(url, change = {}) {
   if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
   profileDir ??= await pc.newProfile();
   context = await ENGINES.chromium.launchPersistentContext(profileDir, pc.launchOptions());
-  touchEnabled = false;
+  touchEnabled = false; touchDevice = false;
   watchFiles(context);
   await blockWrites();
   await restoreSignin();
@@ -366,6 +369,7 @@ async function openContext(deviceName, url) {
   // it would pick there and a zoom crop has every pixel the device has.
   const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
+  touchDevice = !!dev.hasTouch;
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
   watchFiles(context);
@@ -1915,7 +1919,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // The whole page as a person scrolling through it sees it: every screenful as its own picture, top to
         // bottom, each looked at by the layout check; with tall=1 also the page as one tall picture.
         const max = Math.min(Math.max(Number(c.max) || 15, 1), 30), shots = [];
-        const lay = await checkLayoutWholePage(page, { touch: touchEnabled }, { screens: max, settleMs: Number(c.waitMs) || 250, each: async (i) => { shots.push(await shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
+        const lay = await checkLayoutWholePage(page, { touch: touchDevice }, { screens: max, settleMs: Number(c.waitMs) || 250, each: async (i) => { shots.push(await shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
         res.files.push(...shots);
         res.tour = { screens: shots.length, pageHeight: lay.pageHeight, screenHeight: lay.screenHeight, wholePage: lay.allOfIt, note: `${shots.length} screen${shots.length === 1 ? '' : 's'}, top to bottom${lay.allOfIt ? '' : ` (the page goes on: max=${max}; "tour max=30" takes more)`}; bars that stay in place while scrolling are in every picture, as on the device; the page is back where it was` };
         if (cfg.layout !== false) { const { pageHeight: _p, screenHeight: _s, allOfIt: _a, ...found } = lay; res.layout = found; }

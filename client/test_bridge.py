@@ -947,5 +947,53 @@ class FilesInAndOut(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.dir, "escape2.txt")))
 
 
+class PageHealth(unittest.TestCase):
+    """--health and the health command (docs/health.md): what is sent, and what a step's result prints."""
+
+    def test_the_command_and_the_job_option(self):
+        self.assertEqual(build("health"), {"action": "health"})
+        self.assertIn("health", bridge.ACTIONS)
+        ns = argparse.Namespace(os="linux", job=None, url="https://example.org", file=None, devices=None, browsers=None, preset="glance",
+                                print=False, theme=None, zoom=None, windows="11", health=True)
+        self.assertEqual(bridge.build_job(ns), {"url": "https://example.org", "preset": "glance", "health": True})
+        ns.os = "windows"
+        self.assertEqual(bridge.build_job(ns), {"os": "windows", "url": "https://example.org", "health": True})
+        ns.health = False
+        self.assertNotIn("health", bridge.build_job(ns))
+
+    def test_a_result_prints_the_line_each_entry_and_what_was_left_out(self):
+        import contextlib
+        import io
+        res = {"healthOn": "page health is on from this step", "health": {
+            "line": "1 console error, 1 HTTP error since the previous step; loaded in 1.2 s; accessibility: 2 rules broken on 3 elements (1 critical, 1 serious)",
+            "consoleErrors": [{"text": "boom", "at": "https://example.org/app.js:12"}],
+            "httpErrors": [{"status": 404, "method": "GET", "url": "https://example.org/x.png", "type": "image"}],
+            "failedRequests": [{"method": "GET", "url": "https://example.org/api", "error": "net::ERR_CONNECTION_REFUSED"}],
+            "pageErrors": [{"at": "https://example.org/account:3"}], "pageErrorsMore": 4,
+            "session": {"consoleErrors": 3, "pageErrors": 1, "failedRequests": 0, "httpErrors": 2},
+            "load": {"loadMs": 1200, "notMeasured": ["largest paint (this browser does not report it)"]},
+            "accessibility": {"rulesBroken": 2, "rules": [{"id": "label", "impact": "critical", "help": "Form elements must have labels", "elements": 2, "examples": ["#q", "#r"]},
+                                                          {"id": "color-contrast", "impact": "serious", "help": "Contrast", "elements": 1}],
+                              "moreRules": 1, "scanned": "step 3: the page's address has not changed since"},
+            "withheld": "this session is signed in and its results are public"}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_health(res)
+        text = out.getvalue()
+        for part in ("health: page health is on from this step", "health: 1 console error, 1 HTTP error since the previous step",
+                     "console error: boom  [https://example.org/app.js:12]", "HTTP error: 404 GET https://example.org/x.png",
+                     "failed request: GET https://example.org/api: net::ERR_CONNECTION_REFUSED",
+                     "uncaught script error: (text not published)  [https://example.org/account:3]", "...and 4 more of these",
+                     "in the whole session: 1 uncaught script error, 3 console errors, 2 HTTP errors",
+                     "not measured: largest paint", "critical: Form elements must have labels [label] on 2: #q, #r",
+                     "serious: Contrast [color-contrast] on 1", "...and 1 more rules", "accessibility was scanned in step 3",
+                     "note: this session is signed in and its results are public"):
+            self.assertIn(part, text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_health({"ok": True})
+        self.assertEqual(out.getvalue(), "")
+
+
 if __name__ == "__main__":
     unittest.main()

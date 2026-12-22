@@ -250,6 +250,49 @@ ITEMS.push({
     }
   },
 });
+ITEMS.push({
+  id: 'health', name: 'Page health: errors, load time and an accessibility scan with every result', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-health.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`errors, load and accessibility on a test site with known faults (${results.length} checks)`, results.length > 35 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // Public pages: one that is fine, a practice page with a script error, one with missing pictures, and the W3C's
+    // own demonstration of an inaccessible page.
+    const [fine, scriptError, missing, inaccessible] = (process.env.CHECK_HEALTH || 'https://example.com/|https://the-internet.herokuapp.com/javascript_error|https://the-internet.herokuapp.com/broken_images|https://www.w3.org/WAI/demos/bad/before/home.html').split('|');
+    const dir = path.join(OUT, 'health');
+    let s;
+    try { s = await startLocal({ url: fine, outDir: dir, device: 'desktop', health: true, ...(here === 'windows' ? { os: 'windows' } : {}) }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      let h = r.health || {};
+      note(`${fine}: ${h.line}. Conditions: ${r.conditions?.line}`);
+      check('a public page that is fine: no errors, and a load time from the browser\'s own record', r.ok && !h.counts && h.load?.loadMs > 0 && h.load.firstByteMs > 0 && h.load.requests >= 1, r.error || r.healthError || JSON.stringify(h).slice(0, 400));
+      r = await run({ action: 'goto', url: scriptError });
+      h = r.health || {};
+      note(`${scriptError}: ${h.line}${h.pageErrors?.[0] ? ` ("${h.pageErrors[0].text}")` : ''}`);
+      check('a public page with a script error: the error is reported with its text', r.ok && h.counts?.pageErrors >= 1 && !!h.pageErrors[0].text, r.error || r.healthError || JSON.stringify(h).slice(0, 400));
+      r = await run({ action: 'goto', url: missing });
+      h = r.health || {};
+      note(`${missing}: ${h.line}`);
+      check('a public page with missing pictures: each is an HTTP error with its address', r.ok && h.counts?.httpErrors >= 2 && h.httpErrors.every((e) => e.status >= 400 && /^https?:/.test(e.url)), r.error || r.healthError || JSON.stringify(h).slice(0, 400));
+      r = await run({ action: 'goto', url: inaccessible });
+      h = r.health || {};
+      const a = h.accessibility || {};
+      note(`${inaccessible}: ${h.line}`);
+      check('a public page made to be inaccessible: the scan finds broken rules, the worst first, each with where', r.ok && a.rulesBroken >= 3 && (a.byImpact?.critical || a.byImpact?.serious) && a.rules?.[0]?.examples?.length > 0 && a.scanned === 'this step', r.error || r.healthError || JSON.stringify(a).slice(0, 400));
+      await show('health', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

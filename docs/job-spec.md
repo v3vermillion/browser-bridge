@@ -31,7 +31,7 @@ Target object: `{ "url": "...", "name": "home", "capture": { ... }, "steps": [ .
 | tiles | - | yes | yes |
 | text, meta | yes | yes | yes |
 | html, links, images, styles, forms | - | yes | yes |
-| a11y (axe), aria tree, checkLinks, lighthouse | - | - | yes |
+| a11y (axe), health, aria tree, checkLinks, lighthouse | - | - | yes |
 | detail (pixel ratio) | 1 | 1 | 2 |
 
 ## Capture options
@@ -59,7 +59,8 @@ Target object: `{ "url": "...", "name": "home", "capture": { ... }, "steps": [ .
 | `images` | per preset | `<img>` and large CSS backgrounds: alt, natural vs displayed size, broken, blurry. |
 | `styles` | per preset | Font families, sizes, weights, text/background colors actually rendered, weighted by text volume. |
 | `forms` | per preset | Fields, required flags, label wiring, labels pointing to missing ids, submit destination. |
-| `a11y` | per preset | axe-core WCAG 2.1 A/AA + best-practice scan, summarized. |
+| `a11y` | per preset | axe-core WCAG 2.0-2.2 A/AA + best-practice scan, summarized. |
+| `health` | per preset | Page health in one file and one summary line: errors, how the page loaded, and the numbers of the accessibility scan ([health.md](health.md)). May also stand at the top of the job (`"health": true`), as in a Windows job. |
 | `aria` | per preset | Accessibility tree as YAML (what assistive tech receives). |
 | `lighthouse` | per preset | Performance / accessibility / best practices / SEO scores (chromium only, once per target per form factor). |
 
@@ -134,8 +135,9 @@ results/<label>/
     tiles/tile-NN.jpg         screen-height slices
     text.md  meta.json  page.html  links.json  images.json  styles.json  forms.json
     a11y.json  aria.yaml  lighthouse.json
+    health.json               page health: errors, load, accessibility numbers (with "health": true)
     steps/NN-name.jpg  steps.json
-    network.json              HTTP errors, failed requests, JS errors, blocked writes
+    network.json              HTTP errors, failed requests, JS errors, blocked writes, cancelled requests (a count)
     error-state.jpg           only if the page failed to load
 ```
 

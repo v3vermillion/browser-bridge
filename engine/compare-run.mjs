@@ -122,7 +122,7 @@ function addressOf(version, page, origin, sentFiles) {
 // ---------------------------------------------------------------------------- taking one version of one page
 // Linux: a browser engine with the device emulated; a fresh context for every take.
 async function linuxTaker(raw) {
-  const { ENGINES, normalizeJob, openVariant, preparePage, runSteps } = await import('./capture.mjs');
+  const { ENGINES, normalizeJob, openVariant, networkFacts, preparePage, runSteps } = await import('./capture.mjs');
   const job = normalizeJob({ url: 'http://127.0.0.1/', preset: 'glance', devices: raw.devices || ['desktop'], browsers: raw.browsers, capture: raw.capture });
   const open = new Map();
   return {
@@ -134,7 +134,7 @@ async function linuxTaker(raw) {
       }
       const browser = open.get(browserName), device = job.devices.find((d) => d.name === deviceName), cap = job.capture;
       const network = { failedRequests: [], httpErrors: [], blockedWrites: [], consoleErrors: [], pageErrors: [] };
-      const { context, page } = await openVariant(browser, browserName, device, cap, network);
+      const { context, page, health } = await openVariant(browser, browserName, device, cap, network);
       try {
         const resp = await page.goto(url, { waitUntil: 'load', timeout: cap.timeoutMs });
         await preparePage(page, cap);
@@ -142,6 +142,7 @@ async function linuxTaker(raw) {
         const conditions = emulatedDeviceStamp('linux', { system: `${os.type()} ${os.release()}`, browser: browserName, version: browser.version(), device: device.name, touch: !!device.hasTouch, measured: await page.evaluate(MEASURE) });
         const snap = await page.evaluate(snapshotInPage);
         const tall = Math.floor(MAX_PICTURE / (snap.pixelRatio || 1));
+        networkFacts(network, health);
         const png = await page.screenshot({ fullPage: true, type: 'png', animations: cap.animations, ...(snap.page[1] > tall ? { clip: { x: 0, y: 0, width: snap.page[0], height: tall } } : {}) });
         return { snap, png, conditions, status: resp?.status() ?? null, finalUrl: page.url(), problems: [...network.httpErrors.map((e) => `HTTP ${e.status} for ${e.url}`), ...network.failedRequests.map((e) => `could not load ${e.url}`)], failedSteps: stepLog.filter((x) => !x.ok && !/Optional/.test(x.note || '')).map((x) => `step ${x.index + 1} (${x.action}): ${x.error}`) };
       } finally { await context.close(); }

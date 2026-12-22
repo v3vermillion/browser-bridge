@@ -1,0 +1,67 @@
+[   0.5s] host: {'macOS': '15.8.3', 'safaridriver': 'Included with Safari 27.2 (20625.2.8.18.4)'}
+[   2.3s] candidates: ['iPhone 16e iOS 18.6', 'iPhone 16e iOS 18.5', 'iPhone Air iOS 26.2']
+[   2.3s] device: {'udid': '85AE23BB-367A-4ABA-9EA4-74AEDDF6F211', 'name': 'iPhone 16e', 'ios': '18.6', 'state': 'Shutdown'}
+[ 176.1s] booted
+[ 194.8s] safaridriver session: {'safari:platformVersion': '18.6', 'browserVersion': '18.6', 'platformName': 'iOS'}
+[ 230.0s] step downloading: ok
+[ 232.8s] step home-after-15s: ok
+[ 248.9s] step wait: ok
+[ 252.7s] step skip-tour: ok
+[ 262.3s] keyboard via webdriver-tap: open=False vv 663 -> 663
+[ 268.3s] keyboard via send-keys: open=False vv 663 -> 663
+[ 281.6s] keyboard via simulator-app+webdriver-tap: open=False vv 663 -> 663
+[ 282.4s] step search-keyboard: ok
+[ 283.6s] step failed: WebDriverError: element not interactable: The target element is not interactable and could not be clicked
+[ 283.6s] step typed: error
+[ 286.8s] step results: ok
+[ 289.8s] step keyboard-closed: ok
+[ 290.9s] step failed: WebDriverError: no element matches #list li button.row
+[ 290.9s] step open-item: error
+[ 294.6s] step item-sheet: ok
+[ 298.7s] step sheet-scrolled: ok
+[ 299.5s] step failed: WebDriverError: no element matches 'to tally'
+[ 299.5s] step added: error
+[ 302.7s] step after-add: ok
+[ 312.0s] step scan-pressed: ok
+[ 322.1s] step scanner: ok
+# iOS Safari run sfb-barcode-ios-1
+
+Device: **iPhone 16e**, iOS 18.6 Simulator (real Mobile Safari, Safari 18.6). Status: **partial**.
+
+Notes: No brief: Thorough test of the SFB Value barcode app on real iPhone Safari
+
+## Page as loaded
+
+- Screen 390x844 pt at 3x; layout viewport 390x663 CSS px; visual viewport 390x663.
+- Safe-area insets (notch / Dynamic Island / home indicator): {'bottom': 0, 'top': 0, 'right': 0, 'left': 0} (0 on edges Safari's own bars cover, and unless the page uses `viewport-fit=cover`).
+- JavaScript measurements: working.
+
+## On-screen keyboard
+
+- `#q`: keyboard **did NOT appear**.
+  - webdriver-tap: open=False, focused=None, visual viewport 663 -> 663. Shot: `shots/04-keyboard-webdriver-tap.jpg`, filmstrip: `keyboard-04-1/filmstrip.jpg`. Error: element not interactable: 
+  - send-keys: open=False, focused=None, visual viewport 663 -> 663. Shot: `shots/05-keyboard-send-keys.jpg`, filmstrip: `keyboard-05-2/filmstrip.jpg`. Error: element not interactable: The target element is not interactable and could not be clicked
+  - simulator-app+webdriver-tap: open=False, focused=None, visual viewport 663 -> 663. Shot: `shots/06-keyboard-simulator-app-webdriver-tap.jpg`, filmstrip: `keyboard-06-3/filmstrip.jpg`. Error: element not interactable: 
+
+## Steps
+
+| # | step | result | keyboard | shot |
+|---|---|---|---|---|
+| 1 | downloading | ok | False | `shots/01-downloading.jpg` |
+| 2 | home-after-15s | ok | False | `shots/02-home-after-15s.jpg` |
+| 3 | wait | ok | False | `` |
+| 4 | skip-tour | via touch | False | `shots/03-skip-tour.jpg` |
+| 5 | search-keyboard | ok | False | `` |
+| 6 | typed | error: WebDriverError: element not interactable: The target element is not interactable and could not be clicked | None | `shots/07-typed-error.jpg` |
+| 7 | results | ok | False | `shots/08-results.jpg` |
+| 8 | keyboard-closed | ok | False | `shots/09-keyboard-closed.jpg` |
+| 9 | open-item | error: WebDriverError: no element matches #list li button.row | None | `shots/10-open-item-error.jpg` |
+| 10 | item-sheet | ok | False | `shots/11-item-sheet.jpg` |
+| 11 | sheet-scrolled | webdriver-touch: innerHeight 663 -> 663, address bar unchanged, scrolled 0 px | False | `shots/12-sheet-scrolled.jpg` |
+| 12 | added | error: WebDriverError: no element matches 'to tally' | None | `shots/13-added-error.jpg` |
+| 13 | after-add | ok | False | `shots/14-after-add.jpg` |
+| 14 | scan-pressed | via touch | False | `shots/15-scan-pressed.jpg` |
+| 15 | scanner | ok | False | `shots/16-scanner.jpg` |
+
+Shots are the whole device screen (Safari's bars, keyboard, pickers included). `steps.json` has every measurement; `keyboard-*/` has the video, frames, and filmstrip of each keyboard attempt.
+

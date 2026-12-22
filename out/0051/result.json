@@ -1,0 +1,303 @@
+{
+  "seq": 51,
+  "action": "batch",
+  "ok": true,
+  "steps": 3,
+  "of": 3,
+  "results": [
+    {
+      "seq": "51.1",
+      "action": "keys",
+      "ok": true,
+      "files": [
+        "screen.jpg",
+        "shot.jpg"
+      ],
+      "sentTo": "Windows, as real key presses to the Edge window",
+      "screen": {
+        "changed": "most of the window"
+      },
+      "url": "https://ntp.msn.com/edge/ntp?locale=en-US&title=New%20tab&dsp=1&sp=Bing&feed_dis=peek&en_widget_reg=false&PC=U531",
+      "title": "New tab",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 3071,
+      "pageWidth": 1343,
+      "layoutViewport": [
+        1358,
+        602
+      ],
+      "clientWidth": 1343,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1358,
+        602
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x602",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x602 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "blockedWrites": 4,
+      "device": "laptop-hd",
+      "ms": 2198
+    },
+    {
+      "seq": "51.2",
+      "action": "wait",
+      "ok": true,
+      "files": [
+        "changed.jpg"
+      ],
+      "screen": {
+        "changed": "part",
+        "box": [
+          408,
+          0,
+          864,
+          336
+        ],
+        "of": [
+          1358,
+          602
+        ],
+        "since": "51.1",
+        "note": "changed.jpg is the part of the window that changed since step 51.1 (x, y, width, height in picture pixels: 408, 0, 864, 336); \"observe\" gives the whole window"
+      },
+      "url": "https://ntp.msn.com/edge/ntp?locale=en-US&title=New%20tab&dsp=1&sp=Bing&feed_dis=peek&en_widget_reg=false&PC=U531",
+      "title": "New tab",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 3071,
+      "pageWidth": 1343,
+      "layoutViewport": [
+        1358,
+        602
+      ],
+      "clientWidth": 1343,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1358,
+        602
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x602",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x602 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "blockedWrites": 5,
+      "device": "laptop-hd",
+      "ms": 1034
+    },
+    {
+      "seq": "51.3",
+      "action": "observe",
+      "ok": true,
+      "files": [
+        "shot.jpg"
+      ],
+      "elements": [],
+      "url": "https://ntp.msn.com/edge/ntp?locale=en-US&title=New%20tab&dsp=1&sp=Bing&feed_dis=peek&en_widget_reg=false&PC=U531",
+      "title": "New tab",
+      "scrollY": 0,
+      "scrollX": 0,
+      "pageHeight": 3071,
+      "pageWidth": 1343,
+      "layoutViewport": [
+        1358,
+        602
+      ],
+      "clientWidth": 1343,
+      "scrollbarWidth": 15,
+      "viewport": [
+        1358,
+        602
+      ],
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "laptop-hd",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1366x768",
+          "how": "real"
+        },
+        "window": {
+          "value": "1358x602",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 15,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x602 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "blockedWrites": 5,
+      "device": "laptop-hd",
+      "ms": 196
+    }
+  ]
+}

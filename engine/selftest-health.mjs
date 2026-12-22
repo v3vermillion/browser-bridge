@@ -99,9 +99,11 @@ const base = `http://127.0.0.1:${server.address().port}`;
   ev('failed', { method: 'GET', url: 'https://a.example/video.mp4', full: 'https://a.example/video.mp4', error: 'net::ERR_ABORTED', type: 'media', cancelled: true });
   ev('failed', { method: 'GET', url: 'https://b.example/api', full: 'https://b.example/api', error: 'net::ERR_CONNECTION_REFUSED', type: 'fetch', cancelled: false });
   ev('page', { text: 'ReferenceError: nope is not defined', url: 'https://a.example/app.js?v=3', line: 40 });
+  // Firefox's line about a request that could not connect (the request itself is listed above).
+  ev('console', { text: '[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://b.example/api. (Reason: CORS request did not succeed). Status code: (null)."]', url: '', line: 0 });
   const all = h.since(0);
   check('what the browser says twice about one request is listed once; what the tool stopped itself and what the browser cancelled are not counted',
-    all.counts.httpErrors === 1 && all.counts.consoleErrors === 1 && all.counts.failedRequests === 1 && all.counts.pageErrors === 1 && all.notCounted.saidTwice === 1 && all.notCounted.causedByBlocking === 2 && all.notCounted.cancelled === 1, JSON.stringify(all));
+    all.counts.httpErrors === 1 && all.counts.consoleErrors === 1 && all.counts.failedRequests === 1 && all.counts.pageErrors === 1 && all.notCounted.saidTwice === 2 && all.notCounted.causedByBlocking === 2 && all.notCounted.cancelled === 1, JSON.stringify(all));
   const mark = h.mark();
   ev('page', { text: 'later', url: '', line: 0 });
   check('a report covers what happened since the one before', h.since(mark).counts.pageErrors === 1 && h.since(mark).counts.httpErrors === 0);

@@ -169,7 +169,57 @@ both kinds of batch run; modes added later use it the same way.
 
 ## Proof
 
-PROOF_PLACEHOLDER
+All of this ran on GitHub's machines on 22 December 2026, against public pages.
+
+### In a live session
+
+A public session in Chromium on Linux, started with `--health` at `https://example.com/`, then three pages with
+known faults. Each line is the step's own, as the client printed it:
+
+| Page | What health said |
+|---|---|
+| `https://example.com/` | no errors since the session started; loaded in 91 ms (first byte 63 ms, first paint 84 ms, largest paint 112 ms, 2 requests, 2 KB); accessibility: 3 rules broken on 9 elements (3 moderate) |
+| `https://the-internet.herokuapp.com/javascript_error` (a practice page that throws on load) | 1 uncaught script error since the previous step; loaded in 517 ms (...); accessibility: 4 rules broken on 4 elements (1 serious, 3 moderate). The error: `Cannot read properties of undefined (reading 'xyz')  [https://the-internet.herokuapp.com/javascript_error:8]` |
+| `https://the-internet.herokuapp.com/broken_images` (two pictures that do not exist) | 1 failed request, 2 HTTP errors since the previous step; loaded in 995 ms (..., 16 requests, 1.2 MB); accessibility: 3 rules broken on 5 elements (1 critical, 2 moderate). The HTTP errors: `404 GET .../asdf.jpg`, `404 GET .../hjkl.jpg`; the failed request is the page's own tracking call to a host that does not resolve; the critical rule is `image-alt` on three pictures |
+| `https://www.w3.org/WAI/demos/bad/before/home.html` (the W3C's demonstration of an inaccessible page) | 1 console error, 1 HTTP error (1 cancelled by the browser, not counted) since the previous step; loaded in 196 ms (..., 42 requests, 120 KB); accessibility: 8 rules broken on 69 elements (2 critical, 4 serious, 2 moderate) |
+
+The eight rules on the W3C page, worst first: pictures without alternative text (33), a select without a name,
+links without text (7), low contrast (2), touch targets under 24 px (2), no `lang` on the page, content outside
+landmarks (22), no main landmark. Missing alternative text, links and form controls without a name and the
+missing language are faults the W3C built into that page on purpose.
+
+The same pages in **real Microsoft Edge** (Windows Server 2025, Edge 159.0.4402.55, conditions all real) gave
+the same errors and the same eight rules on 69 elements; the load times differ, as they do between two machines
+(the W3C page: 334 ms in Edge, 196 ms in Chromium on Linux).
+
+![The W3C's inaccessible demonstration page in real Edge; health reported 8 broken rules on 69 elements beside this picture](health/edge-inaccessible-demo.jpg)
+
+### In a batch run, in three browsers and two sizes
+
+One job with `"health": true`, two pages, Chromium, Firefox and WebKit, desktop and mobile (12 `health.json`
+files, one line each in the summary):
+
+| Page | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| the W3C page, desktop | 1 console error, 1 HTTP error; loaded in 218 ms; 8 rules on 69 elements | 1 failed request, 1 HTTP error; loaded in 341 ms; 8 rules on 70 elements | 1 console error, 1 HTTP error; loaded in 323 ms; 8 rules on 69 elements |
+| the script-error page, desktop | 1 uncaught script error; loaded in 519 ms; 4 rules on 4 elements | 1 uncaught script error; loaded in 497 ms; 4 rules on 4 elements | 1 uncaught script error; loaded in 478 ms; 4 rules on 4 elements |
+
+The mobile sizes gave the same counts. The browsers differ where browsers differ: the W3C page asks for a script
+that its server answers with "not found"; Chromium and WebKit refuse it with a console error, Firefox reports
+it as a failed request. All three reported first and largest paint on these pages.
+
+### Nothing that should stay private is published
+
+`engine/selftest-health.mjs` signs in to a local account page whose console error, script error, failed
+request (with a token after `?`) and markup all carry known marker texts, once with public and once with private
+results:
+
+- public: the three errors are counted and placed (the account page and its line, `/api/orders`), the scan's rules and counts are
+  given, and no file the session wrote contains a marker text or the token;
+- private: all of them are there in full;
+- neither the password nor the sign-in cookie is in anything either session wrote.
+
+It runs in Chromium, Firefox, WebKit and real Edge on every change.
 
 ## Self-checks
 

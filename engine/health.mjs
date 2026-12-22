@@ -230,9 +230,12 @@ export class Health {
       if (e.kind === 'console') {
         // The browser's own line about a request: when the tool stopped that request it is the tool's doing, and
         // when the request is listed below it would be the same thing said twice.
-        const aboutRequest = /^Failed to load resource/i.test(e.text);
-        if (this.isBlocked(e.url) || (anyBlocked && /^Failed to load resource: net::ERR_FAILED/.test(e.text))) { not.causedByBlocking++; continue; }
-        if (aboutRequest && requestUrls.has(e.url)) { not.saidTwice++; continue; }
+        // (Chromium and WebKit: "Failed to load resource", placed at the request's address. Firefox: "Cross-Origin
+        // Request Blocked ... CORS request did not succeed" for a request that could not connect, with the address
+        // in the text.)
+        const about = /^Failed to load resource/i.test(e.text) ? e.url : (/Cross-Origin Request Blocked: .*? at (\S+?)\. \(Reason: CORS request did not succeed\)/.exec(e.text) || [])[1];
+        if (this.isBlocked(e.url) || (about && this.isBlocked(about)) || (anyBlocked && /^Failed to load resource: net::ERR_FAILED/.test(e.text))) { not.causedByBlocking++; continue; }
+        if (about && requestUrls.has(about)) { not.saidTwice++; continue; }
         out.consoleErrors.push(describeOnly ? { at: at(e) } : { text: e.text, at: at(e) });
       } else if (e.kind === 'page') {
         out.pageErrors.push(describeOnly ? { at: at(e) } : { text: e.text, at: at(e) });

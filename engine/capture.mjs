@@ -19,6 +19,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
+import { assertAddress, refusal } from './addresses.mjs';
 
 const require = createRequire(import.meta.url);
 const execFileP = promisify(execFile);
@@ -105,7 +106,7 @@ function normalizeJob(raw) {
 
   const usedNames = new Set();
   targets = targets.map((t, i) => {
-    if (!t.url || !/^(https?|file):\/\//i.test(t.url)) throw new Error(`Target ${i + 1} has an invalid url: ${t.url}`);
+    if (!t.url || !/^https?:\/\//i.test(t.url)) throw new Error(`Target ${i + 1} needs a web address (http:// or https://)${t.url && refusal(t.url) ? `: ${refusal(t.url)}` : `, got: ${t.url}`}`);
     let name = slug(t.name || t.url);
     while (usedNames.has(name)) name = `${name}-${i + 1}`;
     usedNames.add(name);
@@ -380,7 +381,7 @@ async function runSteps(page, steps, cap, dir, files) {
     const to = s.timeoutMs ?? (s.optional ? 3000 : 10000); // optional steps give up fast
     try {
       switch (s.action) {
-        case 'goto': await page.goto(s.url, { waitUntil: 'load', timeout: cap.timeoutMs }); await preparePage(page, cap); break;
+        case 'goto': await page.goto(assertAddress(s.url), { waitUntil: 'load', timeout: cap.timeoutMs }); await preparePage(page, cap); break;
         case 'click': await loc(s).click({ timeout: to }); await sleep(s.waitMs ?? 500); break;
         case 'hover': await loc(s).hover({ timeout: to }); await sleep(s.waitMs ?? 300); break;
         case 'fill': await loc(s).fill(String(s.value ?? ''), { timeout: to }); break;

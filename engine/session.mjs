@@ -40,6 +40,7 @@ import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
 import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
+import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -98,6 +99,7 @@ const writeHosts = new Set();   // sites a typed secret belongs to: forms may be
 // must be stretched to land where the page thinks they are when Edge is zoomed.
 let pc = null, toolBrowser = null, profileDir = null;
 let zoom = 100, inputScale = 1, startUrl = null;
+let ownFolder = null;   // the folder filled from the files sent with the session: the only files a page may be opened from
 const isWindows = () => cfg.os === 'windows';
 const needPc = (what) => { if (!pc) throw new Error(`"${what}" needs a Windows session (start one with --os windows).`); };
 
@@ -303,6 +305,7 @@ async function setWindow(spec) {
 }
 
 async function openContext(deviceName, url) {
+  assertAddress(url, ownFolder);
   hand.forget();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
@@ -1633,6 +1636,19 @@ async function dropPdfs(dir, res, why, only = null) {
   res.pdfWithheld = `The PDF was not published: ${why}. The pictures of its pages are.`;
 }
 
+// A page may only show a file of this machine when the session put it there (ownFolder). Wherever a window or a
+// frame has ended up on another one, it is taken off it and the step fails, before any picture or text is made.
+async function leaveMachineFiles() {
+  let found = null;
+  for (const p of context ? context.pages() : []) {
+    const frame = p.frames().find((f) => foreignFile(f.url(), ownFolder));
+    if (!frame) continue;
+    found ??= frame === p.mainFrame() ? 'the page' : 'a frame in the page';
+    await p.goto('about:blank').catch(() => {});
+  }
+  if (found) throw new Error(`Stopped: ${found} was showing a file of the machine that runs the browser, outside what was sent with the session. Nothing from it is returned; the window is now on an empty page.`);
+}
+
 async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
@@ -1644,6 +1660,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     const own = carriesScript(c);
     if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
     if (own) ownScript = own;
+    await leaveMachineFiles().catch((e) => { autoShot = false; throw e; });
     // Recordings hold pictures from the whole step, so for those the page is also checked before it starts.
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
@@ -1667,7 +1684,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         autoShot = false;
         break;
       }
-      case 'goto': if (!/^(https?|file|about|data):/i.test(String(c.url || '').trim())) throw new Error('goto needs a web address (http://, https://), not script or another kind of address.'); await page.goto(String(c.url).trim(), { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
+      case 'goto': await page.goto(assertAddress(c.url, ownFolder), { waitUntil: 'load', timeout: 45000 }); await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
       case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
@@ -1812,7 +1829,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // Edge closed and opened again on the page the session started on (here=1: this page). Saved data is
         // kept, as when a person closes and reopens their browser; new=1 starts from an empty profile instead,
         // like a different computer.
-        await openWindows(c.here ? page.url() : (c.url || startUrl || page.url()), { newProfile: !!c.new });
+        await openWindows(assertAddress(c.here ? page.url() : (c.url || startUrl || page.url()), ownFolder), { newProfile: !!c.new });
         res.restarted = c.new ? 'Edge was closed and started again with a new, empty profile (like a different computer)' : 'Edge was closed and started again with the same profile (saved data kept)';
         break;
       }
@@ -1856,6 +1873,15 @@ async function execute(c, dir = outDirFor(c.seq)) {
   } catch (e) {
     res.ok = false;
     res.error = String(e.message || e).split('\n')[0];
+  }
+  try {
+    // The step itself may have led there (a link, a redirect, a frame): nothing from such a page is returned.
+    await leaveMachineFiles();
+  } catch (e) {
+    res.ok = false; res.error = String(e.message || e).split('\n')[0]; res.files = []; autoShot = false;
+    for (const k of ['elements', 'text', 'value', 'html', 'watch', 'motion', 'frameFiles']) delete res[k];
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    await fs.mkdir(dir, { recursive: true }).catch(() => {});
   }
   try {
     if (pc && c.action !== 'print' && res.ok) {
@@ -2199,6 +2225,7 @@ async function shutdown() {
 // to it would. `file` is a web address to download, or the name of a file the client put on the command branch.
 const SENT_FILE = /^files\/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$/;
 async function prepareConfig(readSent) {
+  ownFolder = null;
   if (!isWindows()) {
     if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
     return;
@@ -2209,7 +2236,7 @@ async function prepareConfig(readSent) {
   cfg.theme = resolveTheme(cfg.theme);
   const files = [cfg.file, ...(cfg.files || [])].filter(Boolean);
   if (files.length) {
-    const folder = localFolder(cfg.folder);
+    const folder = ownFolder = localFolder(cfg.folder);
     await fs.rm(folder, { recursive: true, force: true });
     await fs.mkdir(folder, { recursive: true });
     let first = null;

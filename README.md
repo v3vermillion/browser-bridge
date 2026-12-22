@@ -253,6 +253,7 @@ engine/session.mjs               live session runner
 engine/selftest.mjs              engine self-test against local pages with known motion (engine/test-pages/)
 engine/plan.mjs                  browser install planning
 engine/publish.mjs               adds a run's folder to the `results` branch (many runs at once take turns), prunes old ones
+engine/addresses.mjs             which addresses may be opened: web addresses and files sent with a session, never the machine's own files
 client/check_runs.py             dispatches several runs at once and confirms each finishes with its results
 .github/workflows/capture.yml    batch runs -> `results` branch
 .github/workflows/session.yml    live sessions -> `bs-<id>-cmd` / `bs-<id>-out` branches

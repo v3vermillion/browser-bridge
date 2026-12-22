@@ -1,6 +1,6 @@
 {
   "id": "s1222003734-0e7a",
-  "state": "ready",
+  "state": "ended",
   "channel": "git",
   "config": {
     "device": "laptop-hd",
@@ -19,7 +19,7 @@
   "startedAt": "2026-12-22T00:38:05.097Z",
   "endsAt": "2026-12-22T01:08:05.097Z",
   "lastSeq": 2,
-  "updatedAt": "2026-12-22T00:38:39.022Z",
+  "updatedAt": "2026-12-22T00:38:40.328Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
@@ -91,5 +91,6 @@
     "allReal": true,
     "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop-hd | screen 1366x768 | window 1358x636 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
   },
-  "readyAfterMs": 16590
+  "readyAfterMs": 16590,
+  "reason": "ended by client"
 }

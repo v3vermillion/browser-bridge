@@ -146,6 +146,7 @@ await openAt('gestures', '/');
 try {
   let r = await run({ action: 'pull' });
   check('a pull in an installed app on an iPhone: there is no pull-to-refresh, nothing reloads, and the result says what a person can do', r.ok && r.gesture?.reloaded === false && /an installed web app on an iPhone has no pull-to-refresh/.test(r.gesture.line) && r.gesture.notes.some((x) => /close the app and open it again/.test(x)), JSON.stringify(r.gesture || r.error));
+  check('an installed web app on an iPhone has notifications (a page in a Safari tab has none), and still no vibration', await s.page().evaluate(() => 'Notification' in window && Notification.permission === 'default' && !('vibrate' in navigator)));
   r = await run({ action: 'back' });
   check('back on the first page of an installed app: it says that the app closes', r.ok && r.gesture?.did === 'left the site' && /an installed app closes/.test(r.gesture.line), JSON.stringify(r.gesture || r.error));
 } finally { await s.close(); }

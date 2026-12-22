@@ -1452,6 +1452,18 @@ def print_app(res):
             print(f"      - {n}")
 
 
+def print_prompts(res):
+    """The phone's own prompts (docs/prompts.md): what the page asked for, what is open, how to answer."""
+    p = res.get("prompts")
+    if not p:
+        return
+    print(f"  prompts: {p.get('line')}")
+    for d in p.get("did") or []:
+        print(f"    - {d}")
+    for n in p.get("notes") or []:
+        print(f"    - {n}")
+
+
 def print_gesture(res):
     """A long press, pinch, pull, drag or back (docs/gestures.md): what happened, and what a phone would show."""
     g = res.get("gesture")
@@ -1647,6 +1659,7 @@ def print_result(res, saved):
     print_files(res, saved)
     print_live(res)
     print_app(res)
+    print_prompts(res)
     print_gesture(res)
     print_keyboard(res)
     print_camera(res)
@@ -1761,6 +1774,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
+           # the phone's own prompts (docs/prompts.md)
+           "location", "notifications", "share",
            # what a finger does beyond tap and swipe (docs/gestures.md); "back" says what it did
            "longpress", "pinch", "pull", "drag", "edgeswipe",
            # a page opened as an installed web app (docs/installed.md)
@@ -1941,6 +1956,19 @@ def parse_action(tokens, args):
         if words:
             cmd["value"] = words[0].lower()
         rest = [t for t in rest if "=" in t]
+    elif a in ("location", "notifications", "share"):
+        # The phone's own prompts (docs/prompts.md): location allow|deny|ask | location 48.8584,2.2945 [accuracy=50]
+        # notifications allow|deny|ask | share done|cancel. With nothing: what is open and what the page may do.
+        words = [t for t in rest if not re.fullmatch(r"[a-z_]+=.*", t)]
+        takes = {"location": "allow, deny, ask, or a place as LAT,LON (location 48.8584,2.2945)", "notifications": "allow, deny or ask",
+                 "share": "done (the person shares it) or cancel (they close the sheet)"}[a]
+        value = "".join(words).lower() if a == "location" else " ".join(words).lower()
+        ok = {"location": ("allow", "deny", "ask"), "notifications": ("allow", "deny", "ask"), "share": ("done", "cancel")}[a]
+        if words and value not in ok and not (a == "location" and re.fullmatch(r"-?\d+(\.\d+)?,-?\d+(\.\d+)?", value)):
+            raise BridgeError(f"{a} takes: {takes} (not '{' '.join(words)}').")
+        if words:
+            cmd["value"] = value
+        rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
     elif a in GESTURES:
         # What a finger does beyond tap and swipe, and what back does (docs/gestures.md):
         #   longpress 5 | longpress "Some words" [hold=900]      pinch out|in|reset [TARGET] [factor=3]
@@ -2313,6 +2341,18 @@ def cmd_session(token, repo, args):
             config["installed"] = True  # the page as an installed web app (docs/installed.md)
         if args.no_keyboard:
             config["keyboard"] = False  # no stand-in for the on-screen keyboard (docs/keyboard.md)
+        # The phone's own prompts (docs/prompts.md): where the phone is, and the answers given before the page asks.
+        if args.location:
+            place = "".join(args.location).lower()
+            if place not in ("allow", "deny") and not re.fullmatch(r"-?\d+(\.\d+)?,-?\d+(\.\d+)?", place):
+                raise BridgeError("--location takes a place as LAT,LON (--location 48.8584,2.2945), or allow or deny.")
+            config["location"] = place
+        if args.notifications:
+            config["notifications"] = args.notifications
+        if args.no_prompts:
+            if args.location or args.notifications:
+                raise BridgeError("--no-prompts switches off what --location and --notifications set: use one or the other.")
+            config["prompts"] = False
         if args.no_between:
             config["between"] = False  # do not watch for what comes and goes between steps (docs/between.md)
         if args.camera:
@@ -2714,6 +2754,17 @@ def main():
                     help="open the page as an installed web app: Chromium's own installer, its own app window with no "
                          "browser bars, the device's whole screen, display-mode standalone. Steps: app, app update, "
                          "app relaunch (docs/installed.md)")
+    st.add_argument("--location", nargs="+", metavar="LAT,LON",
+                    help="where the phone is, and the page may know it: --location 48.8584,2.2945 (or allow / deny as the "
+                         "answer to the page's question). Without it the question stays open until a 'location' step "
+                         "answers it. The place appears in the results: not your own home in a public session "
+                         "(docs/prompts.md)")
+    st.add_argument("--notifications", choices=["allow", "deny"],
+                    help="the answer to \"allow this site to send notifications?\", given before the page asks "
+                         "(docs/prompts.md)")
+    st.add_argument("--no-prompts", action="store_true",
+                    help="at phone and tablet sizes, do not hold the page's requests for location, notifications and "
+                         "sharing as a phone does; the browser's own answers apply (docs/prompts.md)")
     st.add_argument("--no-keyboard", action="store_true",
                     help="at phone and tablet sizes, do not draw the space the on-screen keyboard takes while a text "
                          "field is in use (docs/keyboard.md)")

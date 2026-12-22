@@ -531,6 +531,62 @@ ITEMS.push({
   },
 });
 ITEMS.push({
+  id: 'prompts', name: 'The phone\'s own prompts: location, notifications and the share sheet held open until answered; vibration reported', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-prompts.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`prompts on test pages (${results.length} checks)`, results.length >= 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page that asks for the location when a button is tapped, on an Android phone.
+    const [url, button] = (process.env.CHECK_LOCATION || 'https://the-internet.herokuapp.com/geolocation|button').split('|');
+    const dir = path.join(OUT, 'prompts');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'android' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    const text = () => s.page().evaluate(() => document.body.innerText);
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${url}. Conditions: ${r.conditions?.line}`);
+      check('before the page asks, nothing is said of prompts', r.ok && !r.prompts, JSON.stringify(r.prompts || r.error));
+      r = await run({ action: 'tap', selector: button });
+      note(`tap: ${r.prompts?.line || r.error}`);
+      for (const d of r.prompts?.did || []) note(`  ${d}`);
+      check('a public page asks for the location after a tap: the question is held open, drawn, and in the stamp', r.ok && r.prompts?.open?.includes('location') && /wants to use your device's location/.test(r.prompts.line) && /location prompt open/.test(r.conditions?.line || '') && (await s.page().evaluate(() => !!document.getElementById('__bridge_prompt'))), JSON.stringify(r.prompts || r.error));
+      await show('prompts-location', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'location', value: '48.8584,2.2945' });
+      note(`location 48.8584,2.2945: ${r.prompts?.line || r.error}`);
+      await new Promise((ok) => setTimeout(ok, 600));
+      const after = await text();
+      check('answered with a place: the page shows that place', r.ok && /48\.8584/.test(after) && /2\.2945/.test(after) && /location allowed at 48\.8584, 2\.2945/.test(r.conditions?.line || ''), after.replace(/\s+/g, ' ').slice(0, 300));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+
+    // A public page with a share button, on an iPhone: the sheet, what it was given, and the page told that it went through.
+    const [shareUrl, shareButton, done] = (process.env.CHECK_SHARE || 'https://mdn.github.io/dom-examples/web-share/|button|shared successfully').split('|');
+    try { s = await startLocal({ url: shareUrl, outDir: path.join(OUT, 'prompts-share'), device: 'mobile' }); }
+    catch (e) { check('the public page with a share button opens', false, String(e.message || e).split('\n')[0]); return; }
+    seq = 0;
+    try {
+      let r = await run({ action: 'tap', selector: shareButton });
+      note(`${shareUrl}, tap the share button: ${r.prompts?.line || r.error}`);
+      check('a public page opens the share sheet: the result says what it gave the sheet', r.ok && r.prompts?.open?.includes('share') && /the share sheet is open \((title|text|address) /.test(r.prompts.line), JSON.stringify(r.prompts || r.error));
+      await show('prompts-share', path.join(OUT, 'prompts-share', String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'share', value: 'done' });
+      await new Promise((ok) => setTimeout(ok, 400));
+      const after = await text();
+      check('share done: the page says that it was shared', r.ok && after.includes(done), after.replace(/\s+/g, ' ').slice(0, 300));
+    } catch (e) {
+      check('the share check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
+ITEMS.push({
   id: 'gestures', name: 'Long press, pinch, pull to refresh, drag, and what back does with something open', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');

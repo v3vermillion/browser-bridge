@@ -1,0 +1,13 @@
+{
+  "failedRequests": [
+    {
+      "url": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+      "error": "Provisiolal navigation canceled."
+    }
+  ],
+  "httpErrors": [],
+  "blockedWrites": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "errorsCausedByBlocking": 0
+}

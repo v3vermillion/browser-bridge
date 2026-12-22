@@ -1,0 +1,85 @@
+{
+  "url": "https://www.iana.org/time-zones",
+  "title": "Time Zones",
+  "lang": null,
+  "description": null,
+  "viewport": "width=device-width,initial-scale=1",
+  "robots": null,
+  "generator": null,
+  "canonical": null,
+  "favicon": "https://www.iana.org/static/img/bookmark_icon.e14a2530b3e9.ico",
+  "og": {
+    "title": null,
+    "description": null,
+    "image": null,
+    "url": null,
+    "type": null,
+    "site_name": null
+  },
+  "twitter": {
+    "card": null,
+    "title": null,
+    "description": null,
+    "image": null
+  },
+  "h1Count": 1,
+  "headings": [
+    {
+      "level": 1,
+      "text": "Time Zones",
+      "visible": true
+    },
+    {
+      "level": 2,
+      "text": "Latest version",
+      "visible": true
+    },
+    {
+      "level": 2,
+      "text": "2026f",
+      "visible": true
+    },
+    {
+      "level": 2,
+      "text": "Learn more",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "Release History",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "Contributing",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "Sources and Links",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "Theory and Pragmatics",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "How to Read the Database",
+      "visible": true
+    },
+    {
+      "level": 3,
+      "text": "Time and the Arts",
+      "visible": true
+    },
+    {
+      "level": 2,
+      "text": "Time Zones",
+      "visible": true
+    }
+  ],
+  "structuredData": [],
+  "pageHeight": 1551
+}

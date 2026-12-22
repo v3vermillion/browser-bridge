@@ -1,0 +1,30 @@
+[
+  {
+    "index": 0,
+    "action": "upload",
+    "ok": true,
+    "upload": {
+      "files": [
+        {
+          "name": "sample.pdf",
+          "bytes": 659
+        }
+      ],
+      "how": "the file field",
+      "into": "input#fileInput",
+      "received": [
+        {
+          "name": "sample.pdf",
+          "bytes": 659,
+          "type": "application/pdf"
+        }
+      ]
+    }
+  },
+  {
+    "index": 1,
+    "action": "screenshot",
+    "ok": true,
+    "file": "01-after-upload.jpg"
+  }
+]

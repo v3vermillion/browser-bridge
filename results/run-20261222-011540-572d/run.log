@@ -1,0 +1,7 @@
+capturing https://www.iana.org/time-zones [chromium / desktop]
+capturing https://mozilla.github.io/pdf.js/web/viewer.html [chromium / desktop]
+capturing https://www.iana.org/time-zones [firefox / desktop]
+capturing https://mozilla.github.io/pdf.js/web/viewer.html [firefox / desktop]
+capturing https://www.iana.org/time-zones [webkit / desktop]
+capturing https://mozilla.github.io/pdf.js/web/viewer.html [webkit / desktop]
+done: ok

@@ -1,0 +1,12 @@
+[
+  {
+    "index": 0,
+    "action": "click",
+    "ok": true
+  },
+  {
+    "index": 1,
+    "action": "download",
+    "ok": true
+  }
+]

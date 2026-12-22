@@ -1,0 +1,12 @@
+## upload - webkit / desktop
+- URL: https://mozilla.github.io/pdf.js/web/viewer.html
+- Status: ok, HTTP 200, ready in 2.6s
+- Viewport: 1440x900 at 1x detail
+- Conditions: Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: compressed.tracemonkey-pldi-09.pdf
+- Meta description: (none)
+- H1 count: 0; headings total: 0; page height: 900px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Steps: 2 run, 0 failed
+- Network: 0 HTTP errors, 0 failed requests, 2 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, steps/01-after-upload.jpg, steps.json, network.json

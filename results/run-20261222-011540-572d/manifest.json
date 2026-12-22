@@ -1,0 +1,694 @@
+{
+  "label": "run-20261222-011540-572d",
+  "createdAt": "2026-12-22T01:16:52.986Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "download",
+      "url": "https://www.iana.org/time-zones",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "download/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:16:54.086Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.iana.org/time-zones",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "downloads": [
+        {
+          "name": "tzdata2026f.tar.gz",
+          "from": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+          "bytes": 483310,
+          "type": "gzip archive",
+          "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
+          "file": "downloads/tzdata2026f.tar.gz"
+        }
+      ],
+      "finishedAt": "2026-12-22T01:16:58.344Z",
+      "files": [
+        {
+          "path": "download/chromium-desktop/viewport.jpg",
+          "bytes": 99929
+        },
+        {
+          "path": "download/chromium-desktop/meta.json",
+          "bytes": 1554
+        },
+        {
+          "path": "download/chromium-desktop/text.md",
+          "bytes": 2339
+        },
+        {
+          "path": "download/chromium-desktop/steps.json",
+          "bytes": 131
+        },
+        {
+          "path": "download/chromium-desktop/downloads/tzdata2026f.tar.gz",
+          "bytes": 483310
+        },
+        {
+          "path": "download/chromium-desktop/network.json",
+          "bytes": 269
+        },
+        {
+          "path": "download/chromium-desktop/summary.md",
+          "bytes": 842
+        }
+      ]
+    },
+    {
+      "target": "upload",
+      "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "upload/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:16:58.346Z",
+      "httpStatus": 200,
+      "finalUrl": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T01:17:03.661Z",
+      "files": [
+        {
+          "path": "upload/chromium-desktop/viewport.jpg",
+          "bytes": 180867
+        },
+        {
+          "path": "upload/chromium-desktop/meta.json",
+          "bytes": 614
+        },
+        {
+          "path": "upload/chromium-desktop/text.md",
+          "bytes": 12074
+        },
+        {
+          "path": "upload/chromium-desktop/steps/01-after-upload.jpg",
+          "bytes": 27566
+        },
+        {
+          "path": "upload/chromium-desktop/steps.json",
+          "bytes": 497
+        },
+        {
+          "path": "upload/chromium-desktop/network.json",
+          "bytes": 143
+        },
+        {
+          "path": "upload/chromium-desktop/summary.md",
+          "bytes": 788
+        }
+      ]
+    },
+    {
+      "target": "download",
+      "url": "https://www.iana.org/time-zones",
+      "browser": "firefox",
+      "device": "desktop",
+      "dir": "download/firefox-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:17:04.076Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.iana.org/time-zones",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Firefox 155.0 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "downloads": [
+        {
+          "name": "tzdata2026f.tar.gz",
+          "from": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+          "bytes": 483310,
+          "type": "gzip archive",
+          "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
+          "file": "downloads/tzdata2026f.tar.gz"
+        }
+      ],
+      "finishedAt": "2026-12-22T01:17:08.863Z",
+      "files": [
+        {
+          "path": "download/firefox-desktop/viewport.jpg",
+          "bytes": 105146
+        },
+        {
+          "path": "download/firefox-desktop/meta.json",
+          "bytes": 1554
+        },
+        {
+          "path": "download/firefox-desktop/text.md",
+          "bytes": 2338
+        },
+        {
+          "path": "download/firefox-desktop/steps.json",
+          "bytes": 131
+        },
+        {
+          "path": "download/firefox-desktop/downloads/tzdata2026f.tar.gz",
+          "bytes": 483310
+        },
+        {
+          "path": "download/firefox-desktop/network.json",
+          "bytes": 143
+        },
+        {
+          "path": "download/firefox-desktop/summary.md",
+          "bytes": 832
+        }
+      ]
+    },
+    {
+      "target": "upload",
+      "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "browser": "firefox",
+      "device": "desktop",
+      "dir": "upload/firefox-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:17:08.864Z",
+      "httpStatus": 200,
+      "finalUrl": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "loadSeconds": 2.5,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Firefox 155.0 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T01:17:14.240Z",
+      "files": [
+        {
+          "path": "upload/firefox-desktop/viewport.jpg",
+          "bytes": 194633
+        },
+        {
+          "path": "upload/firefox-desktop/meta.json",
+          "bytes": 614
+        },
+        {
+          "path": "upload/firefox-desktop/text.md",
+          "bytes": 11925
+        },
+        {
+          "path": "upload/firefox-desktop/steps/01-after-upload.jpg",
+          "bytes": 40439
+        },
+        {
+          "path": "upload/firefox-desktop/steps.json",
+          "bytes": 497
+        },
+        {
+          "path": "upload/firefox-desktop/network.json",
+          "bytes": 143
+        },
+        {
+          "path": "upload/firefox-desktop/summary.md",
+          "bytes": 778
+        }
+      ]
+    },
+    {
+      "target": "download",
+      "url": "https://www.iana.org/time-zones",
+      "browser": "webkit",
+      "device": "desktop",
+      "dir": "download/webkit-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:17:14.913Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.iana.org/time-zones",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "downloads": [
+        {
+          "name": "tzdata2026f.tar.gz",
+          "from": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+          "bytes": 483310,
+          "type": "gzip archive",
+          "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d",
+          "file": "downloads/tzdata2026f.tar.gz"
+        }
+      ],
+      "finishedAt": "2026-12-22T01:17:23.383Z",
+      "files": [
+        {
+          "path": "download/webkit-desktop/viewport.jpg",
+          "bytes": 98243
+        },
+        {
+          "path": "download/webkit-desktop/meta.json",
+          "bytes": 1554
+        },
+        {
+          "path": "download/webkit-desktop/text.md",
+          "bytes": 2323
+        },
+        {
+          "path": "download/webkit-desktop/steps.json",
+          "bytes": 131
+        },
+        {
+          "path": "download/webkit-desktop/downloads/tzdata2026f.tar.gz",
+          "bytes": 483310
+        },
+        {
+          "path": "download/webkit-desktop/network.json",
+          "bytes": 285
+        },
+        {
+          "path": "download/webkit-desktop/summary.md",
+          "bytes": 866
+        }
+      ]
+    },
+    {
+      "target": "upload",
+      "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "browser": "webkit",
+      "device": "desktop",
+      "dir": "upload/webkit-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T01:17:23.385Z",
+      "httpStatus": 200,
+      "finalUrl": "https://mozilla.github.io/pdf.js/web/viewer.html",
+      "loadSeconds": 2.6,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T01:17:28.844Z",
+      "files": [
+        {
+          "path": "upload/webkit-desktop/viewport.jpg",
+          "bytes": 175506
+        },
+        {
+          "path": "upload/webkit-desktop/meta.json",
+          "bytes": 614
+        },
+        {
+          "path": "upload/webkit-desktop/text.md",
+          "bytes": 11530
+        },
+        {
+          "path": "upload/webkit-desktop/steps/01-after-upload.jpg",
+          "bytes": 26954
+        },
+        {
+          "path": "upload/webkit-desktop/steps.json",
+          "bytes": 497
+        },
+        {
+          "path": "upload/webkit-desktop/network.json",
+          "bytes": 465
+        },
+        {
+          "path": "upload/webkit-desktop/summary.md",
+          "bytes": 812
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "glance",
+    "targets": [
+      {
+        "url": "https://www.iana.org/time-zones",
+        "name": "download",
+        "steps": [
+          {
+            "action": "click",
+            "selector": "a[href*=\"/time-zones/releases/\"]",
+            "waitMs": 1500
+          },
+          {
+            "action": "download",
+            "selector": "a[href*=\"tzdata\"][href$=\".tar.gz\"]"
+          }
+        ]
+      },
+      {
+        "url": "https://mozilla.github.io/pdf.js/web/viewer.html",
+        "name": "upload",
+        "steps": [
+          {
+            "action": "upload",
+            "selector": "#fileInput",
+            "file": "https://raw.githubusercontent.com/v3vermillion/browser-bridge/claude/sweet-brown-qckume/engine/test-pages/files/sample.pdf",
+            "waitMs": 2500
+          },
+          {
+            "action": "screenshot",
+            "name": "after-upload"
+          }
+        ]
+      }
+    ],
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "devices": [
+      {
+        "name": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    ],
+    "capture": {
+      "screenshot": "viewport",
+      "tiles": false,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "meta": true,
+      "html": false,
+      "links": false,
+      "checkLinks": false,
+      "images": false,
+      "styles": false,
+      "forms": false,
+      "a11y": false,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "files in and out: proof run | No brief: proof run for files in and out",
+    "brief": null
+  },
+  "finishedAt": "2026-12-22T01:17:28.895Z"
+}

@@ -1,0 +1,13 @@
+{
+  "failedRequests": [
+    {
+      "url": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "httpErrors": [],
+  "blockedWrites": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "errorsCausedByBlocking": 0
+}

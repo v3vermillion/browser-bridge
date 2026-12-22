@@ -1,0 +1,13 @@
+## download - webkit / desktop
+- URL: https://www.iana.org/time-zones
+- Status: ok, HTTP 200, ready in 2.4s
+- Viewport: 1440x900 at 1x detail
+- Conditions: Linux 7.0.0-1020-azure | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Time Zones
+- Meta description: (none)
+- H1 count: 1; headings total: 11; page height: 1550px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Steps: 2 run, 0 failed
+- Downloaded: tzdata2026f.tar.gz (472 KB, gzip archive) -> downloads/tzdata2026f.tar.gz
+- Network: 0 HTTP errors, 1 failed requests, 0 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, steps.json, downloads/tzdata2026f.tar.gz, network.json

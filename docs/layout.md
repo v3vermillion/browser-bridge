@@ -1,0 +1,115 @@
+# The layout check, and looking closer
+
+What a person holding the device notices at a glance, said in words with every picture a step returns:
+
+```
+no phone layout      a page laid out for a desk (980 px wide) and shrunk to fit a phone: every size below is then
+                     judged as it is shown, not as the page states it
+wider than screen    the page scrolls sideways, and which elements stick out, by how much
+text cut off         clipped by its own box, by the box around it, or inside a field
+shortened            text that ends in "…" or is kept to a number of lines on purpose (told apart from cut off)
+overlapping          text drawn on top of other text
+tap targets          buttons, links and fields under 44 px on a touch screen (24 px with a mouse), smallest first
+small text           under 12 px
+low contrast         text against its background below WCAG AA (4.5:1; 3:1 for large text), worst first
+under something      controls and text under the notch, home bar or on-screen keyboard, in modes that know where
+                     those are (see "What it cannot say")
+```
+
+It is **on by default** in live sessions and batch runs, in every mode that runs a real page (Linux browsers,
+Windows + Edge). It reads the page and changes nothing in it. One look takes a few milliseconds (the result says how
+many: `ms`), so a session is not slower for it. `session start --no-layout`, or `"layout": false` in a job's
+`capture`, leaves it out.
+
+## What a step says
+
+```
+$ python3 client/bridge.py session do observe
+  layout: 3 texts cut off, 2 tap targets under 44 px, 1 text with low contrast
+    - cut off: "A long label that does not fit in its box" (div#clipped.clip) is clipped by its own box, 144 px on the right not shown (at 16,80, 122x20 px)
+    - tap target 21x20 px, under 44: "OK" (button#smallbtn.small, number 7) (at 16,227, 21x20 px)
+    - low contrast 1.92:1 (needs 4.5:1): "Faint grey words on white" (p#faint.faint), rgb(187, 187, 187) on rgb(255, 255, 255) (at 16,193, 358x18 px)
+    note: 1 link inside sentences is as small as the text and not listed
+```
+
+- Each line is one thing: what is wrong, the words on it, the element (with its number from `observe` when it has
+  one, so `tap 7` or `zoom 7` works on it), and where it is (`at x,y, WxH px`, in the page's own pixels from the top
+  left of the window). `zoom X Y W H` with those four numbers returns that spot enlarged.
+- Only what is **on the screen now** is looked at, like a person does. Scroll and the next step looks at the next
+  screen; `tour` looks at every screen in one step.
+- A step that finds exactly what the look before it found says so in one line (`the same as in step 3`) instead of
+  repeating the list.
+- At most 6 of each kind are listed, worst first; a note says how many more there are.
+- Steps without a picture (`shot=0`, `text`) have no layout check.
+
+In the step's `result.json` it is `layout`: `line`, `found`, `counts`, `issues[]` (`kind`, `element`, `text`, `box`,
+`ref`, `words` and the measurement), `checked` (what was looked at, and the target size used), `notes`, `ms`.
+
+## Looking closer
+
+| Step | What comes back |
+|---|---|
+| `tour` | The whole page as a person scrolling it sees it: every screenful as its own picture (`tour/01.jpg`, ...), top to bottom, and the layout check of all of them, each thing once, placed from the top of the page. The page is left where it was. `max=N` screens (15; at most 30), `tall=1` adds the page as one tall picture too. |
+| `zoom X Y W H` | That part of the window as its own picture, at the session's full pixel density. Start the session with `--detail device` for the device's own density (3 on most phones): a 200x60 spot comes back as 600x180 pixels, and the page picks the pictures it would pick on that device. `zoom N` (an element) works as before. |
+| `STEP until "WORDS"` | Any step, then wait until those words are on the screen, instead of a fixed wait: `tap 5 until "Added"`. The result says after how long they came. If they do not come within 10 s (`within=SECONDS`, at most 60) the step is reported as failed, saying so, with the picture of that moment, and the steps after it in the same command are not run. `until gone "Loading"` waits for words to leave. Words that were already on the screen before the step are reported as proving nothing. For steps whose own words are free text (`type`, `fill`, `human`) write it as an option: `type 4 hello until="Saved"`. |
+
+```bash
+python3 client/bridge.py session do tour
+python3 client/bridge.py session do "zoom 16 227 120 60"
+python3 client/bridge.py session do 'tap 5 until "Added"' 'tap 9 until gone "Saving" within=20'
+```
+
+## Batch runs
+
+A batch run has no "now", so it looks at every screen of the page (up to 12), as `tour` does. Each page, browser and
+device gets `layout.json` and its `summary.md` gets a `- Layout:` line followed by one line per thing found. A
+Windows batch run lists the first screen's check in the summary (its steps carry their own).
+
+## What it reproduces faithfully, and what it cannot say
+
+Faithful:
+
+- Sizes, places, clipping and colours are the browser's own measurements of the page as it is laid out in that
+  browser at that screen size, the same numbers its developer tools show.
+- A page with no phone layout is measured as a phone shows it (shrunk), which is what makes its text unreadable.
+- "Wider than the screen" is the page really scrolling sideways, not an element merely being clipped.
+
+It cannot say:
+
+- **Whether it looks right.** It finds measurable faults. Alignment, spacing, hierarchy and taste need the picture
+  and a person (or `docs/expert-brief.md`).
+- **Contrast over pictures and gradients**: not measured, and the result says for how many texts. Contrast is
+  computed from the stated colours; a text made faint by a see-through layer above it is not noticed.
+- **Text inside pictures, canvases and videos**: not read.
+- **The notch, home bar and on-screen keyboard**: the Linux browsers at a phone's size draw none of them, so nothing
+  is checked against them and each result says so. The check takes those areas from the mode that runs the page;
+  the iPhone and Android modes and the on-screen-keyboard work will supply them.
+- **Fonts**: text is measured in the fonts of the machine that ran it. A font missing there (a system font of
+  another platform) is replaced, and a replaced font can fit where the real one would be cut off, or the reverse.
+  The conditions stamp names the machine.
+- **Overlaps on purpose**: a badge on an icon or a caption on a photo is text on top of something by design. Only
+  text on top of text is reported, and text hidden behind a panel that covers it (a dialog over the page) is not.
+- **Links inside sentences** are as tall as the line they are in; they are counted in a note, not listed one by one.
+- **44 px** is the size Apple and Google ask for on touch screens; WCAG 2.2 level AA asks for 24 px. With a mouse
+  the check uses 24 px and leaves the browser's own form fields alone.
+- **Firefox at a phone's size** has no phone mode here: a page with no phone layout is laid out at the screen's
+  width there instead of being shrunk, so "no phone layout" is only found in Chromium, WebKit and (later) the
+  real phone modes.
+- **Embedded frames** (a page inside the page: a payment form, a map) are not looked into; the result says how
+  many were on the screen. Content inside web components is looked at, except components that are closed to
+  the page itself.
+- Only the first 6000 elements of a page are looked at; a result says when a page has more.
+
+## Start time
+
+None added: nothing is installed or started for it. A look costs a few milliseconds per step (`ms` in the result);
+`tour` costs about a third of a second per screen, for the page to settle before each picture.
+
+## Self-checks
+
+- `engine/selftest-layout.mjs`: pages whose faults are known in advance, and pages that must come back clean
+  (text kept for screen readers, a link in a sentence, a checkbox with a tall label, text behind a dialog, a strip
+  that scrolls sideways). Runs on every change in Chromium, Firefox and WebKit, and in real Edge on Windows.
+- The weekly self-check has the item `layout`: the same pages, then public pages (the W3C's demonstration of a
+  badly made page; a practice page that shows words five seconds after a tap) on a phone-sized screen on Linux and
+  in real Edge on Windows.

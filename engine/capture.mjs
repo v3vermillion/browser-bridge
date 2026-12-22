@@ -21,6 +21,7 @@ import os from 'node:os';
 import { emulatedDeviceStamp, MEASURE } from './conditions.mjs';
 import { assertAddress, refusal } from './addresses.mjs';
 import { Downloads, putFiles, readUploads, sizeInWords, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
+import { checkLayoutWholePage } from './layout.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, LOAD_NOTE } from './health.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,6 +48,7 @@ const BASE = {
   hide: [],                // CSS selectors to hide before capture (cookie banners, chat widgets, ...)
   blockWrites: true,       // abort non-GET requests (form submits, etc.) so nothing is sent
   text: true,              // visible text -> text.md
+  layout: true,            // the layout check, screen by screen, in words -> layout.json and the summary (layout.md)
   meta: true,              // title, description, headings, OG tags, structured data
   html: false,             // rendered DOM -> page.html
   links: false,            // link inventory + flags
@@ -624,6 +626,10 @@ async function captureVariant({ target, browserName, device, job, outDir, browse
     if (cap.images) { const d = await page.evaluate(extractImages); facts.images = d; await writeJson(path.join(dir, 'images.json'), d); files.push(path.join(dir, 'images.json')); }
     if (cap.styles) { const d = await page.evaluate(extractStyles); facts.styles = d; await writeJson(path.join(dir, 'styles.json'), d); files.push(path.join(dir, 'styles.json')); }
     if (cap.forms) { const d = await page.evaluate(extractForms); facts.forms = d; await writeJson(path.join(dir, 'forms.json'), d); files.push(path.join(dir, 'forms.json')); }
+    if (cap.layout) {
+      try { facts.layout = await checkLayoutWholePage(page, { touch: !!device.hasTouch }); await writeJson(path.join(dir, 'layout.json'), facts.layout); files.push(path.join(dir, 'layout.json')); }
+      catch (e) { facts.layout = { error: String(e.message || e).split('\n')[0] }; }
+    }
     if (cap.a11y || cap.health) {
       // One scan serves both: a11y.json in full, and the numbers in health.json.
       let scan = null, scanError = null;
@@ -733,6 +739,11 @@ function variantSummary(f, cap) {
     L.push(`- Forms: ${f.forms.forms.length}; fields: ${fields.length}; without programmatic label: ${fields.filter((x) => x.flags.length).length}; labels pointing at missing ids: ${f.forms.orphanLabels.length}`);
     for (const fm of f.forms.forms) L.push(`  - form ${fm.index + 1}: ${fm.method} -> ${fm.action}`);
   }
+  if (f.layout) {
+    L.push(`- Layout: ${f.layout.error ? `not checked (${f.layout.error})` : f.layout.line}`);
+    for (const e of (f.layout.issues || []).slice(0, 24)) L.push(`  - ${e.words}`);
+    if ((f.layout.issues || []).length > 24) L.push(`  - ...and ${f.layout.issues.length - 24} more in layout.json`);
+  }
   if (f.health) L.push(`- Page health: ${f.health.line}`);
   if (f.a11y) {
     const by = {}; for (const v of f.a11y.violations) by[v.impact || 'unknown'] = (by[v.impact || 'unknown'] || 0) + 1;
@@ -808,7 +819,7 @@ async function main() {
       for (const device of job.devices) {
         console.log(`capturing ${target.url} [${browserName} / ${device.name}]`);
         const facts = await captureVariant({ target, browserName, device, job, outDir, browser, lighthouseDone });
-        const { meta, links, images, styles, forms, a11y, network, steps, health: _health, ...lean } = facts;
+        const { meta, links, images, styles, forms, a11y, network, steps, health: _health, layout: _layout, ...lean } = facts;
         manifest.variants.push(lean);
       }
     }

@@ -43,6 +43,7 @@ import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './w
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
+import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -107,6 +108,16 @@ let ownFolder = null;   // the folder filled from the files sent with the sessio
 // is held (no dialog appears on the machine) until "upload" answers it.
 const downloads = new Downloads();
 let askedChooser = null, readSentFile = null;
+// The layout check (layout.mjs) with every picture a step returns: what a person would notice at a glance, in words.
+// A step that finds what the look before it found says so instead of repeating it. Off with --no-layout.
+let lastLayout = null, stepUntil = null;
+async function lookAtLayout(c, res) {
+  if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
+  const found = await checkLayout(page, { touch: touchEnabled });
+  if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
+  else { res.layout = found; lastLayout = { seq: c.seq, found }; }
+}
+
 // Page health (health.mjs), only in a session that asked for it (--health, or the "health" command): errors in
 // every window, the load of each new page, and an accessibility scan of it. Off, nothing is watched or scanned.
 let health = null, healthSeen = null;
@@ -351,7 +362,9 @@ async function openContext(deviceName, url) {
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (context) await context.close().catch(() => {});
   const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice('linux', deviceName);
-  const opts = { ...dev, deviceScaleFactor: cfg.detail || 1, ignoreHTTPSErrors: true };
+  // "detail": "device" keeps the pixel ratio of the device itself (3 on most phones), so a page picks the pictures
+  // it would pick there and a zoom crop has every pixel the device has.
+  const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
   if (cfg.browser === 'firefox') { delete opts.isMobile; delete opts.hasTouch; }
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
@@ -1735,6 +1748,41 @@ async function returnDownloads(c, dir, res) {
   } catch (e) { res.downloadError = String(e.message || e).split('\n')[0]; }
 }
 
+// "until": a step that waits for what it should lead to, instead of a fixed wait: `tap 5 until "Added"` goes on the
+// moment the words are on the screen, and says so plainly when they do not come. {"until": {"gone": "Loading"}}
+// (or until_gone) waits for words to leave. "within" is the longest wait in seconds (10; at most 60).
+const untilOf = (c) => {
+  const gone = c.until_gone ?? (c.until && typeof c.until === 'object' ? c.until.gone : undefined);
+  const text = gone ?? (typeof c.until === 'object' && c.until ? c.until.text : c.until);
+  if (text === undefined || text === null || String(text).trim() === '') return null;
+  return { text: String(text).trim(), gone: gone !== undefined && gone !== null, limit: Math.min(Math.max(Number(c.within) || 10, 0.2), 60) * 1000 };
+};
+const seen = (text) => page.getByText(text).filter({ visible: true }).count().catch(() => 0);
+async function waitUntil(u, before, res) {
+  const t0 = Date.now(), secs = (ms) => +(ms / 1000).toFixed(1);
+  const out = { text: u.text, waitedFor: u.gone ? 'the words to go' : 'the words to appear' };
+  if (!u.gone && before > 0) {
+    // They were there before the step, so their being there proves nothing; the step is not held up for it.
+    await sleep(300);
+    Object.assign(out, { met: true, alreadyThere: true, afterMs: Date.now() - t0, note: `"${u.text}" was already on the screen before this step, so it does not show that the step worked; wait for something the step adds, or for these words to go first` });
+  } else {
+    let met = false;
+    while (Date.now() - t0 < u.limit) {
+      const n = await seen(u.text);
+      if (u.gone ? n === 0 : n > 0) { met = true; break; }
+      await sleep(60);
+    }
+    Object.assign(out, { met, afterMs: Date.now() - t0 });
+    if (u.gone && before === 0 && met) out.note = `"${u.text}" was not on the screen before this step either`;
+    if (!met) {
+      res.ok = false;
+      res.error = u.gone ? `The step was done, but "${u.text}" was still on the screen after ${secs(u.limit)} s. The picture shows the page at that moment.`
+        : `The step was done, but "${u.text}" did not appear within ${secs(u.limit)} s. The picture shows the page at that moment.`;
+    }
+  }
+  res.until = out;
+}
+
 async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
@@ -1752,6 +1800,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
     if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
+    const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
+    stepUntil = until ? { until, before: untilBefore } : null;
     switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
@@ -1847,6 +1897,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'livescroll': await liveScroll(c, dir, res); autoShot = true; break;
       case 'watch': await watch(c, dir, res); autoShot = false; break;
+      case 'tour': {
+        // The whole page as a person scrolling through it sees it: every screenful as its own picture, top to
+        // bottom, each looked at by the layout check; with tall=1 also the page as one tall picture.
+        const max = Math.min(Math.max(Number(c.max) || 15, 1), 30), shots = [];
+        const lay = await checkLayoutWholePage(page, { touch: touchEnabled }, { screens: max, settleMs: Number(c.waitMs) || 250, each: async (i) => { shots.push(await shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
+        res.files.push(...shots);
+        res.tour = { screens: shots.length, pageHeight: lay.pageHeight, screenHeight: lay.screenHeight, wholePage: lay.allOfIt, note: `${shots.length} screen${shots.length === 1 ? '' : 's'}, top to bottom${lay.allOfIt ? '' : ` (the page goes on: max=${max}; "tour max=30" takes more)`}; bars that stay in place while scrolling are in every picture, as on the device; the page is back where it was` };
+        if (cfg.layout !== false) { const { pageHeight: _p, screenHeight: _s, allOfIt: _a, ...found } = lay; res.layout = found; }
+        if (c.tall) { const cut = await fullPageShot(path.join(dir, 'full.jpg')); if (typeof cut === 'string') res.note = cut; res.files.push('full.jpg'); }
+        autoShot = false; break;
+      }
       case 'fullpage': {
         const cut = await fullPageShot(path.join(dir, 'full.jpg'));
         if (typeof cut === 'string') res.note = cut;
@@ -1993,6 +2054,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.ok = false;
     res.error = String(e.message || e).split('\n')[0];
   }
+  if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
+  stepUntil = null;
   try {
     // The step itself may have led there (a link, a redirect, a frame): nothing from such a page is returned.
     await leaveMachineFiles();
@@ -2042,6 +2105,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     const to = [...new Set(tried.map((b) => { try { return new URL(b.url).host; } catch { return '?'; } }))].slice(0, 5);
     res.notSent = { requests: tried.length, to, note: `the page tried to send ${tried.length === 1 ? 'a request' : `${tried.length} requests`} (${[...new Set(tried.map((b) => b.method))].join(', ')} to ${to.join(', ')}) and ${tried.length === 1 ? 'it was' : 'they were'} blocked, as in every session unless it is started otherwise: a file put into the page has not left the browser. A session started with --allow-writes really sends, to the site and its owner.` };
   }
+  await lookAtLayout(c, res).catch((e) => { res.layoutError = String(e.message || e).split('\n')[0]; });
   if (health) await pageHealth(c, dir, res, scanNow).catch((e) => { res.healthError = String(e.message || e).split('\n')[0]; });
   // Once signed in, the browser holds cookie values and stored tokens that would let someone else in: none of
   // them may appear in a text result (a script reading document.cookie, a listed request header...).
@@ -2474,7 +2538,8 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
-  health = null; healthSeen = null;
+  health = null; healthSeen = null; lastLayout = null;
+  if (overrides.layout === undefined) delete cfg.layout;
   if (cfg.health) startHealth();
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);

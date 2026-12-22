@@ -947,6 +947,62 @@ class FilesInAndOut(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.dir, "escape2.txt")))
 
 
+class LayoutTourZoomUntil(unittest.TestCase):
+    """The layout check's output, tour, zoom by place and until (docs/layout.md): what is sent and what is printed."""
+
+    def test_zoom_by_place_and_by_element(self):
+        self.assertEqual(build("zoom", "16", "227", "120", "60"), {"action": "zoom", "clip": {"x": 16.0, "y": 227.0, "width": 120.0, "height": 60.0}})
+        self.assertEqual(build("zoom", "7"), {"action": "zoom", "ref": 7})
+        with self.assertRaises(bridge.BridgeError):
+            build("zoom", "16", "227", "0", "60")
+
+    def test_tour_is_a_step(self):
+        self.assertIn("tour", bridge.ACTIONS)
+        self.assertEqual(build("tour", "max=5", "tall=1"), {"action": "tour", "max": 5, "tall": 1})
+
+    def test_until_after_any_step(self):
+        self.assertEqual(build("tap", "5", "until", "Added"), {"action": "tap", "ref": 5, "until": "Added"})
+        self.assertEqual(build("tap", "Add", "to", "cart", "until", "Added to the basket", "within=20"),
+                         {"action": "tap", "text": "Add to cart", "until": "Added to the basket", "within": 20})
+        self.assertEqual(build("tap", "9", "until", "gone", "Saving"), {"action": "tap", "ref": 9, "until": {"gone": "Saving"}})
+        self.assertEqual(build("scroll", "600", "until", "gone"), {"action": "scroll", "dy": 600, "until": "gone"})
+        with self.assertRaises(bridge.BridgeError):
+            build("tap", "5", "until")
+
+    def test_until_is_an_option_where_a_step_takes_free_text(self):
+        typed = build("type", "4", "wait", "until", "dawn")
+        self.assertEqual(typed["value"], "wait until dawn")
+        self.assertNotIn("until", typed)
+        self.assertEqual(build("type", "4", "hello", "until=Saved")["until"], "Saved")
+
+    def test_detail_may_be_the_devices_own(self):
+        self.assertEqual(bridge.session_detail("device"), "device")
+        self.assertEqual(bridge.session_detail("3"), 3)
+        with self.assertRaises(bridge.BridgeError):
+            bridge.session_detail("9")
+
+    def test_a_result_prints_the_line_each_thing_and_the_notes(self):
+        import contextlib
+        import io
+        res = {"tour": {"note": "4 screens, top to bottom"}, "until": {"text": "Added", "met": True, "afterMs": 1400, "waitedFor": "the words to appear"},
+               "layout": {"line": "1 text cut off, 1 tap target under 44 px",
+                          "issues": [{"words": 'cut off: "A long label" (div#a) is clipped by its own box, 144 px on the right not shown (at 16,80, 122x20 px)'},
+                                     {"words": 'tap target 21x20 px, under 44: "OK" (button#b, number 7) (at 16,227, 21x20 px)'}],
+                          "notes": ["1 link inside sentences is as small as the text and not listed"]}}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_layout(res)
+        text = out.getvalue()
+        for part in ("tour: 4 screens, top to bottom", 'until: "Added" there after 1.4 s', "layout: 1 text cut off, 1 tap target under 44 px",
+                     '- cut off: "A long label" (div#a)', "- tap target 21x20 px, under 44", "note: 1 link inside sentences"):
+            self.assertIn(part, text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_layout({"layoutError": "page closed", "until": {"text": "Saving", "met": True, "afterMs": 300, "waitedFor": "the words to go"}})
+        self.assertIn("layout could not be checked: page closed", out.getvalue())
+        self.assertIn('until: "Saving" gone after 0.3 s', out.getvalue())
+
+
 class PageHealth(unittest.TestCase):
     """--health and the health command (docs/health.md): what is sent, and what a step's result prints."""
 

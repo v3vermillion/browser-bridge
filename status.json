@@ -14,19 +14,19 @@
     "url": "https://caringforacauseindy.org/apply/",
     "changes": true,
     "os": "windows",
-    "theme": "aquatic"
+    "theme": "light"
   },
   "startedAt": "2026-12-22T21:37:12.506Z",
   "endsAt": "2026-12-22T22:17:12.506Z",
-  "lastSeq": 22,
-  "updatedAt": "2026-12-22T21:41:50.711Z",
+  "lastSeq": 23,
+  "updatedAt": "2026-12-22T21:42:05.106Z",
   "caveats": [
     "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
     "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
     "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
     "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
   ],
-  "url": "https://caringforacauseindy.org/",
+  "url": "https://caringforacauseindy.org/donate/",
   "conditions": {
     "mode": "windows",
     "os": {
@@ -71,14 +71,14 @@
       "unit": "CSS px taken from the window"
     },
     "contrast": {
-      "value": "Aquatic contrast theme",
+      "value": "off",
       "how": "real",
       "by": "Windows"
     },
     "colours": {
-      "value": "dark",
+      "value": "light",
       "how": "real",
-      "theme": "Aquatic contrast theme"
+      "theme": "Windows (light)"
     },
     "textSmoothing": {
       "value": "cleartype",
@@ -89,7 +89,7 @@
       "how": "real"
     },
     "allReal": true,
-    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast Aquatic contrast theme | dark colours | text smoothing cleartype | sent through public git"
+    "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | laptop | screen 1920x1080 | window 1528x732 maximized | scale 125% | zoom 100% | pixel ratio 1.25 | scrollbar 15px | contrast off | light colours | text smoothing cleartype | sent through public git"
   },
   "readyAfterMs": 16704
 }

@@ -1,0 +1,266 @@
+{
+  "label": "c4ac-netlify",
+  "createdAt": "2026-12-22T21:20:36.836Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "caringforacauseindy-netlify-app",
+      "url": "https://caringforacauseindy.netlify.app",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "caringforacauseindy-netlify-app/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T21:20:37.051Z",
+      "httpStatus": 200,
+      "finalUrl": "https://caringforacauseindy.netlify.app/",
+      "loadSeconds": 6.5,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "tiles": {
+        "count": 21,
+        "tileHeight": 659,
+        "truncated": false
+      },
+      "finishedAt": "2026-12-22T21:20:44.543Z",
+      "files": [
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/full.jpg",
+          "bytes": 716382
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-01.jpg",
+          "bytes": 33960
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-02.jpg",
+          "bytes": 43326
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-03.jpg",
+          "bytes": 31524
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-04.jpg",
+          "bytes": 44491
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-05.jpg",
+          "bytes": 31103
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-06.jpg",
+          "bytes": 37029
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-07.jpg",
+          "bytes": 29695
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-08.jpg",
+          "bytes": 27412
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-09.jpg",
+          "bytes": 24547
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-10.jpg",
+          "bytes": 34556
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-11.jpg",
+          "bytes": 57492
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-12.jpg",
+          "bytes": 40419
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-13.jpg",
+          "bytes": 59396
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-14.jpg",
+          "bytes": 49842
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-15.jpg",
+          "bytes": 30507
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-16.jpg",
+          "bytes": 45906
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-17.jpg",
+          "bytes": 43950
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-18.jpg",
+          "bytes": 22125
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-19.jpg",
+          "bytes": 19957
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-20.jpg",
+          "bytes": 17147
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/tiles/tile-21.jpg",
+          "bytes": 5830
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/meta.json",
+          "bytes": 2241
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/text.md",
+          "bytes": 3307
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/page.html",
+          "bytes": 21020
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/links.json",
+          "bytes": 6192
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/images.json",
+          "bytes": 9677
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/styles.json",
+          "bytes": 3686
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/forms.json",
+          "bytes": 4788
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/network.json",
+          "bytes": 1136
+        },
+        {
+          "path": "caringforacauseindy-netlify-app/chromium-mobile/summary.md",
+          "bytes": 2112
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "standard",
+    "targets": [
+      {
+        "url": "https://caringforacauseindy.netlify.app",
+        "name": "caringforacauseindy-netlify-app"
+      }
+    ],
+    "browsers": [
+      "chromium"
+    ],
+    "devices": [
+      {
+        "name": "mobile",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
+        "viewport": {
+          "width": 393,
+          "height": 659
+        },
+        "screen": {
+          "width": 393,
+          "height": 852
+        },
+        "deviceScaleFactor": 3,
+        "isMobile": true,
+        "hasTouch": true,
+        "defaultBrowserType": "webkit"
+      }
+    ],
+    "capture": {
+      "screenshot": "full",
+      "tiles": true,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "meta": true,
+      "html": true,
+      "links": true,
+      "checkLinks": false,
+      "images": true,
+      "styles": true,
+      "forms": true,
+      "a11y": false,
+      "health": false,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "No brief: identify which site this is",
+    "brief": null
+  },
+  "finishedAt": "2026-12-22T21:20:44.583Z"
+}

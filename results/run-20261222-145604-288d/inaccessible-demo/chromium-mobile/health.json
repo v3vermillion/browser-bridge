@@ -1,0 +1,141 @@
+{
+  "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+  "conditions": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git",
+  "since": "the page was opened",
+  "consoleErrors": [
+    {
+      "text": "Refused to execute script from 'https://www.w3.org/analytics/piwik/piwik.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "at": "https://www.w3.org/WAI/demos/bad/before/home.html"
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": [],
+  "httpErrors": [
+    {
+      "status": 404,
+      "method": "GET",
+      "url": "https://www.w3.org/analytics/piwik/piwik.js",
+      "type": "script"
+    }
+  ],
+  "counts": {
+    "consoleErrors": 1,
+    "pageErrors": 0,
+    "failedRequests": 0,
+    "httpErrors": 1
+  },
+  "notCounted": {
+    "cancelled": 1,
+    "saidTwice": 1
+  },
+  "load": {
+    "address": "https://www.w3.org/WAI/demos/bad/before/home.html",
+    "how": "navigate",
+    "firstByteMs": 38,
+    "domReadyMs": 67,
+    "loadMs": 176,
+    "firstPaintMs": 100,
+    "largestPaintMs": 100,
+    "requests": 42,
+    "transferredBytes": 122612,
+    "status": 200,
+    "note": "times are this browser's own record of the load, on the machine that ran it (a GitHub machine in a data centre, on a fast connection, with an empty cache): they compare one version of a page with another, and are not what a person on a phone connection waits"
+  },
+  "accessibility": {
+    "rulesBroken": 8,
+    "elements": 69,
+    "byImpact": {
+      "critical": 2,
+      "serious": 4,
+      "moderate": 2
+    },
+    "rules": [
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "help": "Images must have alternative text",
+        "elements": 33,
+        "examples": [
+          "img[src$=\"border_left_top.gif\"]",
+          "img[src$=\"border_top.gif\"]",
+          "img[src$=\"border_right_top.gif\"]"
+        ]
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "elements": 1,
+        "examples": [
+          "select"
+        ]
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "elements": 7,
+        "examples": [
+          "#home > a[onfocus=\"blur();\"]",
+          "#news > a[onfocus=\"blur();\"]",
+          "#tickets > a[onfocus=\"blur();\"]"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "elements": 2,
+        "examples": [
+          "tr[height=\"25px\"]:nth-child(2) > td[bgcolor=\"#A9B8BF\"][width=\"150px\"] > font[color=\"#41545D\"][size=\"2\"] > b",
+          "tr[height=\"25px\"]:nth-child(7) > td[bgcolor=\"#A9B8BF\"][width=\"150px\"] > font[color=\"#41545D\"][size=\"2\"] > b"
+        ]
+      },
+      {
+        "id": "target-size",
+        "impact": "serious",
+        "help": "All touch targets must be 24px large, or leave sufficient space",
+        "elements": 2,
+        "examples": [
+          ".inaccessible > .report[href$=\"home.html\"]",
+          ".accessible > .report[href$=\"home.html\"]"
+        ]
+      },
+      {
+        "id": "html-has-lang",
+        "impact": "serious",
+        "help": "<html> element must have a lang attribute",
+        "elements": 1,
+        "examples": [
+          "html"
+        ]
+      },
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "elements": 22,
+        "examples": [
+          "#logos",
+          "h1",
+          ".subline"
+        ]
+      },
+      {
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "elements": 1,
+        "examples": [
+          "html"
+        ]
+      }
+    ],
+    "needsReview": 1,
+    "rulesPassed": 23,
+    "scanner": "axe-core 4.13.0",
+    "note": "Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.",
+    "scanned": "the page as it loaded, before any step"
+  },
+  "line": "1 console error, 1 HTTP error (1 cancelled by the browser, not counted); loaded in 176 ms (first byte 38 ms, first paint 100 ms, largest paint 100 ms, 42 requests, 120 KB); accessibility: 8 rules broken on 69 elements (2 critical, 4 serious, 2 moderate)"
+}

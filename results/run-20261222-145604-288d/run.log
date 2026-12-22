@@ -1,0 +1,13 @@
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [chromium / desktop]
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [chromium / mobile]
+capturing https://the-internet.herokuapp.com/javascript_error [chromium / desktop]
+capturing https://the-internet.herokuapp.com/javascript_error [chromium / mobile]
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [firefox / desktop]
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [firefox / mobile]
+capturing https://the-internet.herokuapp.com/javascript_error [firefox / desktop]
+capturing https://the-internet.herokuapp.com/javascript_error [firefox / mobile]
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [webkit / desktop]
+capturing https://www.w3.org/WAI/demos/bad/before/home.html [webkit / mobile]
+capturing https://the-internet.herokuapp.com/javascript_error [webkit / desktop]
+capturing https://the-internet.herokuapp.com/javascript_error [webkit / mobile]
+done: ok

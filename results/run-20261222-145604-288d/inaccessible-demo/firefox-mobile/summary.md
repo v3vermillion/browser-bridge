@@ -1,0 +1,12 @@
+## inaccessible-demo - firefox / mobile
+- URL: https://www.w3.org/WAI/demos/bad/before/home.html
+- Status: ok, HTTP 200, ready in 2.3s
+- Viewport: 393x659 at 1x detail
+- Conditions: Linux 7.0.0-1018-aws | Firefox 155.0 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Welcome to CityLights! [Inaccessible Home Page]
+- Meta description: (none)
+- H1 count: 1; headings total: 1; page height: 1665px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Page health: 1 failed request, 1 HTTP error; loaded in 181 ms (first byte 32 ms, first paint 124 ms, largest paint 124 ms, 42 requests, 139 KB); accessibility: 8 rules broken on 70 elements (2 critical, 4 serious, 2 moderate)
+- Network: 1 HTTP errors, 1 failed requests, 0 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, network.json, health.json

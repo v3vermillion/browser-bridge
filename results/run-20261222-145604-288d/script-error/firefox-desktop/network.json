@@ -1,0 +1,10 @@
+{
+  "failedRequests": [],
+  "httpErrors": [],
+  "blockedWrites": [],
+  "consoleErrors": [],
+  "pageErrors": [
+    "can't access property \"xyz\", document.propertyThatDoesNotExist is undefined"
+  ],
+  "errorsCausedByBlocking": 0
+}

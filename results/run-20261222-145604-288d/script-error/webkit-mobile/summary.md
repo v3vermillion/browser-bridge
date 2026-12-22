@@ -1,0 +1,12 @@
+## script-error - webkit / mobile
+- URL: https://the-internet.herokuapp.com/javascript_error
+- Status: ok, HTTP 200, ready in 2.3s
+- Viewport: 393x659 at 1x detail
+- Conditions: Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | mobile (emulated) | window 980x1643 (emulated) | scale 40% (emulated) | pixel ratio 0.4010204076766968 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Page with JavaScript errors on load
+- Meta description: (none)
+- H1 count: 0; headings total: 0; page height: 1640px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Page health: 1 uncaught script error; loaded in 484 ms (first byte 241 ms, first paint 488 ms, largest paint 488 ms, 3 requests, 46 KB); accessibility: 4 rules broken on 4 elements (1 serious, 3 moderate)
+- Network: 0 HTTP errors, 0 failed requests, 1 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, network.json, health.json

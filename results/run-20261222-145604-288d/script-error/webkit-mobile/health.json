@@ -1,0 +1,85 @@
+{
+  "url": "https://the-internet.herokuapp.com/javascript_error",
+  "conditions": "Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | mobile (emulated) | window 980x1643 (emulated) | scale 40% (emulated) | pixel ratio 0.4010204076766968 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git",
+  "since": "the page was opened",
+  "consoleErrors": [],
+  "pageErrors": [
+    {
+      "text": "undefined is not an object (evaluating 'document.propertyThatDoesNotExist.xyz')",
+      "at": "https://the-internet.herokuapp.com/javascript_error:8"
+    }
+  ],
+  "failedRequests": [],
+  "httpErrors": [],
+  "counts": {
+    "consoleErrors": 0,
+    "pageErrors": 1,
+    "failedRequests": 0,
+    "httpErrors": 0
+  },
+  "notCounted": {},
+  "load": {
+    "address": "https://the-internet.herokuapp.com/javascript_error",
+    "how": "navigate",
+    "firstByteMs": 241,
+    "domReadyMs": 328,
+    "loadMs": 484,
+    "firstPaintMs": 488,
+    "largestPaintMs": 488,
+    "requests": 3,
+    "transferredBytes": 47162,
+    "note": "times are this browser's own record of the load, on the machine that ran it (a GitHub machine in a data centre, on a fast connection, with an empty cache): they compare one version of a page with another, and are not what a person on a phone connection waits"
+  },
+  "accessibility": {
+    "rulesBroken": 4,
+    "elements": 4,
+    "byImpact": {
+      "serious": 1,
+      "moderate": 3
+    },
+    "rules": [
+      {
+        "id": "html-has-lang",
+        "impact": "serious",
+        "help": "<html> element must have a lang attribute",
+        "elements": 1,
+        "examples": [
+          "html"
+        ]
+      },
+      {
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "elements": 1,
+        "examples": [
+          "html"
+        ]
+      },
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "help": "Page should contain a level-one heading",
+        "elements": 1,
+        "examples": [
+          "html"
+        ]
+      },
+      {
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "elements": 1,
+        "examples": [
+          "p"
+        ]
+      }
+    ],
+    "needsReview": 0,
+    "rulesPassed": 3,
+    "scanner": "axe-core 4.13.0",
+    "note": "Automated scans catch only part of accessibility problems; absence of a violation is not proof of compliance.",
+    "scanned": "the page as it loaded, before any step"
+  },
+  "line": "1 uncaught script error; loaded in 484 ms (first byte 241 ms, first paint 488 ms, largest paint 488 ms, 3 requests, 46 KB); accessibility: 4 rules broken on 4 elements (1 serious, 3 moderate)"
+}

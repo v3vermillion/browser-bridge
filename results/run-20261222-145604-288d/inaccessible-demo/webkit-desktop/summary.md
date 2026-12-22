@@ -1,0 +1,12 @@
+## inaccessible-demo - webkit / desktop
+- URL: https://www.w3.org/WAI/demos/bad/before/home.html
+- Status: ok, HTTP 200, ready in 2.2s
+- Viewport: 1440x900 at 1x detail
+- Conditions: Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Welcome to CityLights! [Inaccessible Home Page]
+- Meta description: (none)
+- H1 count: 1; headings total: 1; page height: 1325px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Page health: 1 console error, 1 HTTP error (1 cancelled by the browser, not counted); loaded in 323 ms (first byte 48 ms, first paint 137 ms, largest paint 137 ms, 42 requests, 111 KB); accessibility: 8 rules broken on 69 elements (2 critical, 4 serious, 2 moderate)
+- Network: 1 HTTP errors, 0 failed requests, 1 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, network.json, health.json

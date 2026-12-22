@@ -1,0 +1,12 @@
+## script-error - chromium / mobile
+- URL: https://the-internet.herokuapp.com/javascript_error
+- Status: ok, HTTP 200, ready in 2.4s
+- Viewport: 393x659 at 1x detail
+- Conditions: Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git
+- Title: Page with JavaScript errors on load
+- Meta description: (none)
+- H1 count: 0; headings total: 0; page height: 1644px
+- Structured data blocks: 0; lang: (none); og:image: no
+- Page health: 1 uncaught script error; loaded in 503 ms (first byte 248 ms, first paint 352 ms, largest paint 352 ms, 3 requests, 46 KB); accessibility: 4 rules broken on 4 elements (1 serious, 3 moderate)
+- Network: 0 HTTP errors, 0 failed requests, 1 JS errors from the site
+- Files: viewport.jpg, meta.json, text.md, network.json, health.json

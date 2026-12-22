@@ -1,0 +1,1186 @@
+{
+  "label": "run-20261222-145604-288d",
+  "createdAt": "2026-12-22T14:57:16.034Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "inaccessible-demo/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:18.192Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:20.647Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/chromium-desktop/viewport.jpg",
+          "bytes": 161715
+        },
+        {
+          "path": "inaccessible-demo/chromium-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/chromium-desktop/text.md",
+          "bytes": 2718
+        },
+        {
+          "path": "inaccessible-demo/chromium-desktop/network.json",
+          "bytes": 447
+        },
+        {
+          "path": "inaccessible-demo/chromium-desktop/health.json",
+          "bytes": 4618
+        },
+        {
+          "path": "inaccessible-demo/chromium-desktop/summary.md",
+          "bytes": 1030
+        }
+      ]
+    },
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "inaccessible-demo/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:20.649Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1644",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:23.026Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/chromium-mobile/viewport.jpg",
+          "bytes": 44564
+        },
+        {
+          "path": "inaccessible-demo/chromium-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/chromium-mobile/text.md",
+          "bytes": 2717
+        },
+        {
+          "path": "inaccessible-demo/chromium-mobile/network.json",
+          "bytes": 447
+        },
+        {
+          "path": "inaccessible-demo/chromium-mobile/health.json",
+          "bytes": 4628
+        },
+        {
+          "path": "inaccessible-demo/chromium-mobile/summary.md",
+          "bytes": 1036
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "script-error/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:23.027Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:25.605Z",
+      "files": [
+        {
+          "path": "script-error/chromium-desktop/viewport.jpg",
+          "bytes": 14512
+        },
+        {
+          "path": "script-error/chromium-desktop/meta.json",
+          "bytes": 568
+        },
+        {
+          "path": "script-error/chromium-desktop/text.md",
+          "bytes": 225
+        },
+        {
+          "path": "script-error/chromium-desktop/network.json",
+          "bytes": 204
+        },
+        {
+          "path": "script-error/chromium-desktop/health.json",
+          "bytes": 2763
+        },
+        {
+          "path": "script-error/chromium-desktop/summary.md",
+          "bytes": 952
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "chromium",
+      "device": "mobile",
+      "dir": "script-error/chromium-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:25.605Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1644",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Chromium 153.0.8010.12 | mobile (emulated) | window 980x1644 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:28.155Z",
+      "files": [
+        {
+          "path": "script-error/chromium-mobile/viewport.jpg",
+          "bytes": 3777
+        },
+        {
+          "path": "script-error/chromium-mobile/meta.json",
+          "bytes": 569
+        },
+        {
+          "path": "script-error/chromium-mobile/text.md",
+          "bytes": 224
+        },
+        {
+          "path": "script-error/chromium-mobile/network.json",
+          "bytes": 204
+        },
+        {
+          "path": "script-error/chromium-mobile/health.json",
+          "bytes": 2773
+        },
+        {
+          "path": "script-error/chromium-mobile/summary.md",
+          "bytes": 961
+        }
+      ]
+    },
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "firefox",
+      "device": "desktop",
+      "dir": "inaccessible-demo/firefox-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:28.575Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Firefox 155.0 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:31.739Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/firefox-desktop/viewport.jpg",
+          "bytes": 168295
+        },
+        {
+          "path": "inaccessible-demo/firefox-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/firefox-desktop/text.md",
+          "bytes": 2485
+        },
+        {
+          "path": "inaccessible-demo/firefox-desktop/network.json",
+          "bytes": 357
+        },
+        {
+          "path": "inaccessible-demo/firefox-desktop/health.json",
+          "bytes": 4482
+        },
+        {
+          "path": "inaccessible-demo/firefox-desktop/summary.md",
+          "bytes": 979
+        }
+      ]
+    },
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "firefox",
+      "device": "mobile",
+      "dir": "inaccessible-demo/firefox-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:31.739Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Firefox 155.0 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:34.559Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/firefox-mobile/viewport.jpg",
+          "bytes": 59254
+        },
+        {
+          "path": "inaccessible-demo/firefox-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/firefox-mobile/text.md",
+          "bytes": 2484
+        },
+        {
+          "path": "inaccessible-demo/firefox-mobile/network.json",
+          "bytes": 357
+        },
+        {
+          "path": "inaccessible-demo/firefox-mobile/health.json",
+          "bytes": 4491
+        },
+        {
+          "path": "inaccessible-demo/firefox-mobile/summary.md",
+          "bytes": 986
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "firefox",
+      "device": "desktop",
+      "dir": "script-error/firefox-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:34.560Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Firefox 155.0 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:37.236Z",
+      "files": [
+        {
+          "path": "script-error/firefox-desktop/viewport.jpg",
+          "bytes": 26431
+        },
+        {
+          "path": "script-error/firefox-desktop/meta.json",
+          "bytes": 568
+        },
+        {
+          "path": "script-error/firefox-desktop/text.md",
+          "bytes": 224
+        },
+        {
+          "path": "script-error/firefox-desktop/network.json",
+          "bytes": 230
+        },
+        {
+          "path": "script-error/firefox-desktop/health.json",
+          "bytes": 2780
+        },
+        {
+          "path": "script-error/firefox-desktop/summary.md",
+          "bytes": 942
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "firefox",
+      "device": "mobile",
+      "dir": "script-error/firefox-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:37.238Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.4,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Firefox 155.0",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "393x659",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | Firefox 155.0 | mobile (emulated) | window 393x659 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:39.944Z",
+      "files": [
+        {
+          "path": "script-error/firefox-mobile/viewport.jpg",
+          "bytes": 11464
+        },
+        {
+          "path": "script-error/firefox-mobile/meta.json",
+          "bytes": 568
+        },
+        {
+          "path": "script-error/firefox-mobile/text.md",
+          "bytes": 223
+        },
+        {
+          "path": "script-error/firefox-mobile/network.json",
+          "bytes": 230
+        },
+        {
+          "path": "script-error/firefox-mobile/health.json",
+          "bytes": 2789
+        },
+        {
+          "path": "script-error/firefox-mobile/summary.md",
+          "bytes": 949
+        }
+      ]
+    },
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "webkit",
+      "device": "desktop",
+      "dir": "inaccessible-demo/webkit-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:40.489Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:50.182Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/webkit-desktop/viewport.jpg",
+          "bytes": 160302
+        },
+        {
+          "path": "inaccessible-demo/webkit-desktop/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/webkit-desktop/text.md",
+          "bytes": 2700
+        },
+        {
+          "path": "inaccessible-demo/webkit-desktop/network.json",
+          "bytes": 448
+        },
+        {
+          "path": "inaccessible-demo/webkit-desktop/health.json",
+          "bytes": 4577
+        },
+        {
+          "path": "inaccessible-demo/webkit-desktop/summary.md",
+          "bytes": 1054
+        }
+      ]
+    },
+    {
+      "target": "inaccessible-demo",
+      "url": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "browser": "webkit",
+      "device": "mobile",
+      "dir": "inaccessible-demo/webkit-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:50.182Z",
+      "httpStatus": 200,
+      "finalUrl": "https://www.w3.org/WAI/demos/bad/before/home.html",
+      "loadSeconds": 2.1,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1643",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 40,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 0.4010204076766968,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | mobile (emulated) | window 980x1643 (emulated) | scale 40% (emulated) | pixel ratio 0.4010204076766968 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:52.798Z",
+      "files": [
+        {
+          "path": "inaccessible-demo/webkit-mobile/viewport.jpg",
+          "bytes": 50729
+        },
+        {
+          "path": "inaccessible-demo/webkit-mobile/meta.json",
+          "bytes": 707
+        },
+        {
+          "path": "inaccessible-demo/webkit-mobile/text.md",
+          "bytes": 2699
+        },
+        {
+          "path": "inaccessible-demo/webkit-mobile/network.json",
+          "bytes": 448
+        },
+        {
+          "path": "inaccessible-demo/webkit-mobile/health.json",
+          "bytes": 4603
+        },
+        {
+          "path": "inaccessible-demo/webkit-mobile/summary.md",
+          "bytes": 1078
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "webkit",
+      "device": "desktop",
+      "dir": "script-error/webkit-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:52.799Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:55.415Z",
+      "files": [
+        {
+          "path": "script-error/webkit-desktop/viewport.jpg",
+          "bytes": 14345
+        },
+        {
+          "path": "script-error/webkit-desktop/meta.json",
+          "bytes": 568
+        },
+        {
+          "path": "script-error/webkit-desktop/text.md",
+          "bytes": 223
+        },
+        {
+          "path": "script-error/webkit-desktop/network.json",
+          "bytes": 232
+        },
+        {
+          "path": "script-error/webkit-desktop/health.json",
+          "bytes": 2798
+        },
+        {
+          "path": "script-error/webkit-desktop/summary.md",
+          "bytes": 976
+        }
+      ]
+    },
+    {
+      "target": "script-error",
+      "url": "https://the-internet.herokuapp.com/javascript_error",
+      "browser": "webkit",
+      "device": "mobile",
+      "dir": "script-error/webkit-mobile",
+      "status": "ok",
+      "startedAt": "2026-12-22T14:57:55.416Z",
+      "httpStatus": 200,
+      "finalUrl": "https://the-internet.herokuapp.com/javascript_error",
+      "loadSeconds": 2.3,
+      "viewport": {
+        "width": 393,
+        "height": 659
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1018-aws",
+          "how": "real"
+        },
+        "browser": {
+          "value": "WebKit (Safari's engine, not Safari itself) 26.6",
+          "how": "real"
+        },
+        "device": {
+          "value": "mobile",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "980x1643",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 40,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 0.4010204076766968,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "emulated",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1018-aws | WebKit (Safari's engine, not Safari itself) 26.6 | mobile (emulated) | window 980x1643 (emulated) | scale 40% (emulated) | pixel ratio 0.4010204076766968 | scrollbar takes no space (emulated) | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-22T14:57:58.028Z",
+      "files": [
+        {
+          "path": "script-error/webkit-mobile/viewport.jpg",
+          "bytes": 4124
+        },
+        {
+          "path": "script-error/webkit-mobile/meta.json",
+          "bytes": 569
+        },
+        {
+          "path": "script-error/webkit-mobile/text.md",
+          "bytes": 222
+        },
+        {
+          "path": "script-error/webkit-mobile/network.json",
+          "bytes": 232
+        },
+        {
+          "path": "script-error/webkit-mobile/health.json",
+          "bytes": 2824
+        },
+        {
+          "path": "script-error/webkit-mobile/summary.md",
+          "bytes": 1001
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "glance",
+    "targets": [
+      {
+        "name": "inaccessible-demo",
+        "url": "https://www.w3.org/WAI/demos/bad/before/home.html"
+      },
+      {
+        "name": "script-error",
+        "url": "https://the-internet.herokuapp.com/javascript_error"
+      }
+    ],
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "devices": [
+      {
+        "name": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      {
+        "name": "mobile",
+        "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
+        "viewport": {
+          "width": 393,
+          "height": 659
+        },
+        "screen": {
+          "width": 393,
+          "height": 852
+        },
+        "deviceScaleFactor": 3,
+        "isMobile": true,
+        "hasTouch": true,
+        "defaultBrowserType": "webkit"
+      }
+    ],
+    "capture": {
+      "screenshot": "viewport",
+      "tiles": false,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "meta": true,
+      "html": false,
+      "links": false,
+      "checkLinks": false,
+      "images": false,
+      "styles": false,
+      "forms": false,
+      "a11y": false,
+      "health": true,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "No brief: proof for page health",
+    "brief": null
+  },
+  "finishedAt": "2026-12-22T14:57:58.047Z"
+}

@@ -1,0 +1,1 @@
+{"action": "batch", "actions": [{"action": "back"}, {"action": "wait", "ms": 800}, {"action": "observe"}]}

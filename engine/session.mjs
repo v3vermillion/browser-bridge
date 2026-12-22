@@ -95,7 +95,6 @@ const writeJson = async (file, data) => {
 let browser, context, page, cdp = null;
 let touchEnabled = false;
 const blocked = [];
-let panelOpen = false;          // Edge's own Downloads panel is open over the window (Windows)
 let filePutIn = false;         // a file has been put into a page in this session (see notSent)
 const writeHosts = new Set();   // sites a typed secret belongs to: forms may be sent there (see blockWrites)
 // Windows + Edge: the PC (screen, scale, theme, the real window), Edge's own zoom, and how far mouse positions
@@ -1706,14 +1705,6 @@ async function doDownload(c, res) {
 
 // Whatever was downloaded since the last step is returned with this one, under downloads/. A signed-in session
 // on the public channel gets the description only: a backup or an export is the account's own data.
-// Edge's own Downloads panel is a page of its own to the tool. For a person it closes at the next click in the page;
-// the tool's clicks do not go through Windows, so it is closed for them.
-const isDownloadsPanel = (p) => /^edge:\/\/downloads-hub/i.test(p.url());
-async function closeDownloadsPanel() {
-  panelOpen = false;
-  for (const p of context ? context.pages() : []) if (isDownloadsPanel(p)) await p.close().catch(() => {});
-}
-
 async function returnDownloads(c, dir, res) {
   if (!downloads.waiting) return;
   try {
@@ -1726,10 +1717,10 @@ async function returnDownloads(c, dir, res) {
     res.files.push(...got.files);
     // Seen in real Edge: its Downloads panel opens over the top right of the window and stays; the page's own
     // pictures do not show it, a picture of the whole screen does.
-    if (pc && !pc.standIn && context.pages().some(isDownloadsPanel)) {
-      panelOpen = true;
-      res.downloadsPanel = 'Edge opened its own Downloads panel over the top right of the window, as it does for a person; there the file has a temporary name, because the tool saves it and not Edge. A picture of the whole screen ("screen") shows it. It is closed at the next step that acts on the page, as it closes when a person clicks in the page.';
-    }
+    // Seen in real Edge: its own Downloads panel opens over the top right of the window and stays (to the tool it
+    // is a page of its own, edge://downloads-hub, and closing that page never returns). The page's own pictures do
+    // not show it, a picture of the whole screen does.
+    if (pc && !pc.standIn && context.pages().some((p) => /^edge:\/\/downloads-hub/i.test(p.url()))) res.downloadsPanel = 'Edge opened its own Downloads panel over the top right of the window, as it does for a person, and it stays open, where for a person it closes at the next click in the page; there the file has a temporary name, because the tool saves it and not Edge. It is in pictures of the whole screen ("screen") until it is closed: "keys Escape" closes it.';
   } catch (e) { res.downloadError = String(e.message || e).split('\n')[0]; }
 }
 
@@ -1741,7 +1732,6 @@ async function execute(c, dir = outDirFor(c.seq)) {
   let exposed = [];
   try {
     await assertRef(c);
-    if (panelOpen && !['screen', 'observe', 'wait', 'end'].includes(c.action)) await closeDownloadsPanel();
     const own = carriesScript(c);
     if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
     if (own) ownScript = own;
@@ -2341,7 +2331,7 @@ async function shutdown() {
   if (pc) await pc.stop().catch(() => {});
   if (profileDir) await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {});
   // A later session in the same process starts from nothing: a new Windows helper, a new profile.
-  pc = null; profileDir = null; context = null; panelOpen = false;
+  pc = null; profileDir = null; context = null;
 }
 
 // Settles what the session opens. For Windows: defaults (Edge, a desktop PC), and a page that lives in a file:

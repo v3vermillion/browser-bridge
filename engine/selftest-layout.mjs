@@ -45,6 +45,7 @@ const PAGES = {
 .small{padding:0;font-size:12px;height:20px;border:1px solid #333;background:#eee}
 .over{position:relative;height:30px}.over span{position:absolute;left:0;top:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ir{display:inline-block;width:16px;height:16px;overflow:hidden;text-indent:-99999px;background:#369}
 .dialog{position:absolute;left:10px;top:520px;width:280px;background:#fff;border:1px solid #000;padding:10px;z-index:5}
 .strip{display:flex;overflow-x:auto;width:250px}.strip span{flex:0 0 150px}`)}
 <h1>Layout faults</h1>
@@ -57,6 +58,7 @@ const PAGES = {
 <p>Read the <a href="#terms" id="inline">terms</a> in this sentence before going on.</p>
 <div class="over"><span id="first">First words here</span><span id="second">Second words here</span></div>
 <span class="sr" id="reader">Only for screen readers and far too long for one pixel</span>
+<span class="ir" id="icon">Previous</span>
 <label id="tall" style="display:block;padding:14px 0"><input type="checkbox" id="tick"> A checkbox with a tall label</label>
 <input id="field" value="a value that is much too long for this narrow field to show" style="width:90px">
 <div class="strip" id="strip"><span>One item</span><span>Two items</span><span>Three items</span></div>
@@ -139,6 +141,7 @@ if (phone) {
     check('text under 12 px, with its size', has(r, 'small-text', 'tiny') && of(r, 'small-text')[0].size === 9 && /small text, 9 px/.test(of(r, 'small-text')[0].words), JSON.stringify(of(r, 'small-text')));
     check('text with low contrast, with the ratio, what is needed and both colours', has(r, 'low-contrast', 'faint') && of(r, 'low-contrast').find((e) => e.element.includes('#faint')).ratio < 2.2 && /needs 4\.5:1.*rgb\(187, 187, 187\) on rgb\(255, 255, 255\)/.test(of(r, 'low-contrast').find((e) => e.element.includes('#faint')).words), JSON.stringify(of(r, 'low-contrast')).slice(0, 500));
     check('...and text over a gradient is said to be unmeasured, not passed', !anywhere(r, 'grad') && (lay.notes || []).some((n) => /over a picture or gradient is not measured/.test(n)), JSON.stringify(lay.notes));
+    check('an icon whose words are pushed out of sight on purpose (text-indent: -99999px) is not called cut off', !(lay.issues || []).some((e) => /span#icon\b/.test(e.element)), JSON.stringify((lay.issues || []).filter((e) => /span#icon\b/.test(e.element)).map((e) => e.words)));
     check('text kept only for screen readers and a strip that scrolls sideways are left alone', !anywhere(r, 'reader') && !anywhere(r, 'strip') && !(lay.issues || []).some((e) => /items?$/.test(e.text)), JSON.stringify((lay.issues || []).map((e) => e.element)));
     check('an element that has a number from "observe" is named by it', (lay.issues || []).some((e) => e.ref > 0 && /number \d+\)/.test(e.words)), JSON.stringify((lay.issues || []).map((e) => e.ref)));
     check('the result says what was looked at, what a notch or keyboard check would need, and how long it took', /on the screen now \(\d+x\d+ px\)/.test(lay.checked) && /44 px \(a touch screen\)/.test(lay.checked) && (lay.notes || []).some((n) => /no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar/.test(n)) && lay.ms >= 0 && lay.ms < 1500, JSON.stringify({ c: lay.checked, n: lay.notes, ms: lay.ms }));

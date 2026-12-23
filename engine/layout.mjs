@@ -70,7 +70,9 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
     return true;
   };
   // Hidden from sight on purpose but left for screen readers: a 1 px box, or clipped to nothing.
-  const tucked = (n, r, s) => r.width <= 2 || r.height <= 2 || /rect\(0(px)?[, ]+0(px)?[, ]+0(px)?[, ]+0(px)?\)|inset\(50%\)|inset\(100%\)/.test(`${s.clip} ${s.clipPath}`);
+  // ...or words pushed far out of a box that clips them, with a picture in their place (an icon's "text-indent: -9999px").
+  const tucked = (n, r, s) => r.width <= 2 || r.height <= 2 || /rect\(0(px)?[, ]+0(px)?[, ]+0(px)?[, ]+0(px)?\)|inset\(50%\)|inset\(100%\)/.test(`${s.clip} ${s.clipPath}`)
+    || ((s.overflowX === 'hidden' || s.overflowX === 'clip') && Math.abs(parseFloat(s.textIndent) || 0) >= Math.max(r.width, 100));
   const clips = (v) => v === 'hidden' || v === 'clip';
   const scrolls = (v) => v === 'auto' || v === 'scroll';
   const parse = (c) => { const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[,/ ]+/).filter(Boolean).map((v) => parseFloat(v)); return { r, g, b, a }; };

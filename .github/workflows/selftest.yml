@@ -137,6 +137,16 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-prompts.mjs
+      - name: Several tabs in one session (a tab the page opens comes to the front, pop-ups without a tap are blocked, tab N, tab new, tab close)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-tabs.mjs
+      - name: The page's clock (set, jump ahead, sleep and wake, through midnight, time zone; cookies that ran out are gone)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-clock.mjs
       - name: One page on several devices side by side (matrix), and what an older iPhone lacks (compat)
         working-directory: engine
         env:

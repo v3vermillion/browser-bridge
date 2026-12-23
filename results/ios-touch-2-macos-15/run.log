@@ -1,0 +1,96 @@
+[5.9s] pick 5928ms {"udid":"124A5207-8557-4449-A3CD-D20DDB70528D","name":"iPhone 16","ios":"18.5","state":"Shutdown"}
+[5.9s] {"udid":"124A5207-8557-4449-A3CD-D20DDB70528D","name":"iPhone 16","ios":"18.5","state":"Shutdown"}
+[195.1s] boot 189199ms 
+[202.5s] status bar 7358ms 
+[228.7s] install 26210ms 
+[238.0s] launch 8744ms com.facebook.WebDriverAgentRunner.xctrunner: 6678
+[240.1s] open page 11301ms 
+[267.7s] touch ready 29727ms 
+[267.9s] safari front 202ms 
+[285.3s] inspector 17421ms 
+[289.4s] shot out/01-open.jpg 4098ms
+[289.6s] touch-service picture 172ms 289092
+[289.9s] tips 337ms 
+[290.6s] calibrate first 673ms {"v":[393,659,0,1,393,659,0],"m":[{"id":"18000000-0000-0000-561A-000000000000","rect":{"y":59,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[291.8s]   page says #b 65ms [["touchstart","b",76,128],["click","b",76,129],"click button"]
+[298.8s] shot out/02-alert.jpg 5926ms
+[300.3s] page while alert is up FAILED 1502ms the page did not answer within 2 s
+[301.2s] question 899ms {"text":"hello","buttons":["Close"]}
+[302.3s] buttons 1021ms [["Page Menu",{"y":726,"x":28,"width":51,"height":45}],["refresh",{"y":738,"x":334,"width":18,"height":21}],["Back",{"y":774,"x":0,"width":60,"height":44}],["Forward",{"y":774,"x":83,"width":61,"height":44}],["Share",{"y":774,"x":166,"width":61,"height":44}],["Show Bookmarks",{"y":774,"x":249,"width":62,"height":44}],["Tabs",{"y":774,"x":333,"width":60,"height":44}],["Close",{"y":394,"x":310,"width":43,"height":33}]]
+[303.7s] close alert 647ms 
+[304.3s]   page says alert 10ms [["touchstart","al",58,475],["click","al",58,476],"alert closed"]
+[309.1s] shot out/03-confirm.jpg 3856ms
+[310.2s] buttons 1037ms ["Page Menu","refresh","Back","Forward","Share","Show Bookmarks","Tabs","Cancel","OK"]
+[310.8s] ok 599ms 
+[311.4s]   page says confirm 8ms [["touchstart","cf",71,514],["click","cf",71,514],"confirm true"]
+[325.2s] shot out/04-askcam.jpg 11296ms
+[325.7s] question 482ms null
+[325.7s]   page says #cam 10ms [["touchstart","cam",70,398],["click","cam",70,398],"camera OverconstrainedError"]
+[329.8s] shot out/05-aftercam.jpg 4087ms
+[345.3s] shot out/06-askloc.jpg 12791ms
+[346.2s] question 913ms {"text":"Allow “Safari” to use your location?\nWebsites you visit may request your location.","buttons":["Allow Once","Allow While Using App","Don’t Allow"]}
+[347.3s] press Allow Once 1133ms 
+[349.5s] question 690ms {"text":"“localhost” Would Like to Use Your Location\n“Safari” currently has access to your precise location. Would you like to allow “localhost” to also have access to your location?","buttons":["Don’t Allow","Allow"]}
+[350.2s] press Allow 650ms 
+[352.1s] question 376ms null
+[352.1s]   page says #loc 41ms [["touchstart","loc",65,437],["click","loc",65,437],"loc The operation couldn’t be completed. (kCLErrorDomain error 0.)"]
+[361.3s] shot out/07-afterloc.jpg 9214ms
+[366.8s] shot out/08-kb-email.jpg 3691ms
+[367.2s] keys 419ms 
+[367.3s] value 123ms ["a.b@c.org",435.65625,0,1,659,0]
+[368.1s] calibrate keyboard 772ms {"v":[393,435.65625,0,1,393,659,0],"m":[{"id":"21000000-0000-0000-561A-000000000000","rect":{"y":59,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[368.5s] keyboard rect 420ms [{"y":561,"x":0,"width":393,"height":233}]
+[368.9s] done button 361ms [{"id":"B3000000-0000-0000-291A-000000000000","rect":{"y":517,"x":327,"width":66,"height":45},"label":"Done"}]
+[369.2s] return 322ms 
+[370.3s] blur 538ms 
+[375.5s] shot out/09-kb-num.jpg 2926ms
+[375.9s] blur 410ms 
+[381.0s] shot out/10-select.jpg 2627ms
+[385.1s] menu 4011ms ["One","Two","Three","Page Menu","refresh","Back","Forward","Share","Show Bookmarks","Tabs","Press me","Choose File","Camera","Where","Alert","Confirm","Share it"]
+[385.8s] choose Two 776ms 
+[386.5s] select value 19ms Two
+[388.3s] files folder 1808ms /Users/runner/Library/Developer/CoreSimulator/Devices/…/data/Containers/Shared/AppGroup/…/File Provider Storage
+[392.8s] shot out/11-file-menu.jpg 2538ms
+[394.2s] choose file 1388ms 
+[402.0s] shot out/12-files-app.jpg 3810ms
+[410.0s] picker 8003ms ["Page Menu","refresh","Back","Forward","Share","Show Bookmarks","Tabs","","Press me","Choose File","Camera","Where","Alert","Confirm","Share it","Probe page","Second page","Get file","loc The operation couldn’t be completed. (kCLErrorDomain error 0.)","bar","Recents","Shared","Browse","Recents"]
+[410.2s] pick note FAILED 200ms Cannot read properties of undefined (reading 'rect')
+[414.8s] shot out/13-file-chosen.jpg 3084ms
+[415.0s] page 133ms ["loc The operation couldn’t be completed. (kCLErrorDomain error 0.)",0]
+[415.0s] to top 11ms 
+[419.2s] shot out/14-download.jpg 1457ms
+[419.4s] none
+[419.4s] download button 167ms 
+[421.9s] downloads 35ms /Users/runner/Library/Developer/CoreSimulator/Devices/124A5207-8557-4449-A3CD-D20DDB70528D/data/Containers/Shared/AppGroup/C53249F6-FA13-455A-A1E3-40AB2A76C38C/File Provider Storage/note.txt
+[422.9s] shot out/15-downloaded.jpg 1004ms
+[427.4s] shot out/16-share.jpg 1503ms
+[427.6s] close share 188ms 
+[428.5s]   page says share 5ms [["touchstart","email",142,204],["click","email",143,204],["touchstart","num",142,259],["click","num",143,259],["touchstart","s",63,265],["click","s",63,265],["touchstart","f",182,311],["click","f",182,311]]
+[429.3s] swipe 786ms 
+[431.9s] shot out/17-scrolled.jpg 1297ms
+[432.5s] calibrate scrolled 626ms {"v":[393,659,0,1,393,659,0],"m":[{"id":"22000000-0000-0000-561A-000000000000","rect":{"y":75,"x":16,"width":37,"height":38},"label":"bridge corner"}]}
+[433.3s] swipe back down 796ms 
+[434.5s] top 3ms 
+[436.0s] pinch 1018ms 
+[436.7s] scale 4ms [1.9396553039550781,117]
+[437.1s] calibrate pinched 458ms {"v":[203,340,117,1.9396553039550781,203,340,158],"m":[{"id":"23000000-0000-0000-561A-000000000000","rect":{"y":59,"x":0,"width":78,"height":79},"label":"bridge corner"}]}
+[438.2s]   page says #b pinched 6ms [["touchstart","num",200,271],["touchstart","email",200,211]]
+[439.2s] pinch in 997ms 
+[440.5s] landscape 589ms 
+[442.4s] calibrate landscape 400ms {"v":[852,393,0,1,852,393,179],"m":[{"id":"24000000-0000-0000-561A-000000000000","rect":{"y":0,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[443.4s]   page says #b landscape 11ms [["touchstart","email",103,46],["touchstart","f",103,201]]
+[446.5s] shot out/18-landscape.jpg 3049ms
+[446.8s] portrait 313ms 
+[448.8s] dark 778ms 
+[451.4s] text 2632ms 
+[455.0s] shot out/19-dark-large.jpg 2657ms
+[455.1s] state 15ms [true,null]
+[457.8s] url 5ms http://localhost:8765/two
+[458.4s] edge swipe 627ms 
+[459.9s] url 12ms http://localhost:8765/two
+[460.2s] home 290ms 
+[464.4s] shot out/20-home.jpg 2712ms
+[465.3s] safari 915ms 
+[466.4s] visible 6ms visible
+[466.4s] listing 6ms [{"app":"PID:6697","page":1,"url":"http://localhost:8765/two","title":"two","type":"WIRTypeWebPage"}]
+[466.4s] done

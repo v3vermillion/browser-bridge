@@ -213,13 +213,13 @@ async function viewport() {
 // page is then moved by script, at the place the pointer is: the nearest thing there that scrolls, else the page.
 // What the page hears is the scrolling itself, not a wheel or a finger; the result says so (BY_SCRIPT).
 const BY_SCRIPT = "moved by script (WebKit at a phone's size takes neither a touch drag nor a wheel from the tool; the page hears the scrolling, not a finger)";
-let pointerAt = { x: 0, y: 0 }, wheelByScript = false;
+let pointerAt = { x: 0, y: 0 }, wheelByScript = false, lastWheelAt = 0;
 const mouse = {
   move: (x, y, o) => { pointerAt = { x, y }; return page.mouse.move(x * inputScale, y * inputScale, o); },
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
   wheel: async (dx, dy) => {
     if (!wheelByScript) {
-      try { return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
+      try { lastWheelAt = Date.now(); return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
       catch (e) { if (!/not supported in mobile WebKit/.test(String(e.message || e))) throw e; wheelByScript = true; }
     }
     await page.evaluate(({ x, y, dx, dy }) => {
@@ -642,7 +642,11 @@ async function swipe(c) {
   }
   // WebKit / Firefox: no raw touch injection in Playwright; approximate with wheel scrolling at the start point.
   // A Windows PC without a touch screen: the mouse wheel is what a person there has.
+  // Firefox goes on scrolling what the wheel scrolled last for a second and a half, wherever the pointer now is
+  // (its "wheel transaction"). A finger put down somewhere else moves what is under it, so that time is waited out.
+  if (!pc && cfg.browser === 'firefox' && Date.now() - lastWheelAt < 1700) await sleep(1700 - (Date.now() - lastWheelAt));
   await mouse.move(start.x, start.y);
+  if (!pc && cfg.browser === 'firefox') await sleep(120);
   await mouse.wheel(-(end.x - start.x), -(end.y - start.y));
   return pc ? 'wheel (a PC without a touch screen)' : wheelByScript ? BY_SCRIPT : 'wheel-fallback';
 }

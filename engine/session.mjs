@@ -47,6 +47,7 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS } from './live.mjs';
+import { Keyboard, inWords as keyboardInWords } from './keyboard.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -119,7 +120,8 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const found = await checkLayout(page, { touch: touchDevice });
+  const covered = keyboard ? keyboard.covered() : [];
+  const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar' } : {}) });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
 }
@@ -148,6 +150,24 @@ async function reportBetween(c, dir, res) {
   const { files, ...rest } = found;
   res.between = rest;
   res.files.push(...files);
+}
+
+// The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
+// would take is drawn while a text field has the cursor, and what lies under it is found. Off with "keyboard": false.
+let keyboard = null;
+const keyboardNow = () => (cfg.keyboard === false || isWindows() || !touchDevice ? null
+  : (keyboard ??= new Keyboard(() => ({ page, device: cfg.device, userAgent: cfg.userAgentNow || '', touch: touchDevice }))));
+async function settleKeyboard(c, res) {
+  const kb = keyboardNow();
+  if (!kb) { if (keyboard) { keyboard.forget(); setCondition('keyboard', null); } return; }
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches).catch(() => false);
+  const k = await kb.settle(c.action, { dark });
+  if (k) { res.keyboard = { line: keyboardInWords(k), ...k }; if (k.shown) await sleep(60); }
+  else if (c.action === 'keyboard') res.keyboard = { shown: false, line: res.keyboardHidden || 'no on-screen keyboard: no text field has the cursor', why: 'no text field has the cursor' };
+  if (res.keyboardHidden && res.keyboard) { res.keyboard = { shown: false, line: res.keyboardHidden }; }
+  if (kb.dragged) { res.keyboard = { ...(res.keyboard || { shown: false, line: 'no on-screen keyboard is up now' }), dragged: kb.dragged }; kb.dragged = null; }
+  delete res.keyboardHidden;
+  setCondition('keyboard', k && k.shown ? setting(`${k.kind}, a stand-in drawing`, EMULATED) : null);
 }
 
 // Conditions that change while a session runs (live.mjs): the connection, the way the device is held, the
@@ -189,10 +209,26 @@ async function viewport() {
   return page.viewportSize() || page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
 }
 // Mouse input in the page's own (CSS) pixels.
+// WebKit at a phone's size takes no wheel from the tool (Playwright refuses it there) and no touch drag either. The
+// page is then moved by script, at the place the pointer is: the nearest thing there that scrolls, else the page.
+// What the page hears is the scrolling itself, not a wheel or a finger; the result says so (BY_SCRIPT).
+const BY_SCRIPT = "moved by script (WebKit at a phone's size takes neither a touch drag nor a wheel from the tool; the page hears the scrolling, not a finger)";
+let pointerAt = { x: 0, y: 0 }, wheelByScript = false, lastWheelAt = 0;
 const mouse = {
-  move: (x, y, o) => page.mouse.move(x * inputScale, y * inputScale, o),
+  move: (x, y, o) => { pointerAt = { x, y }; return page.mouse.move(x * inputScale, y * inputScale, o); },
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
-  wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
+  wheel: async (dx, dy) => {
+    if (!wheelByScript) {
+      try { lastWheelAt = Date.now(); return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
+      catch (e) { if (!/not supported in mobile WebKit/.test(String(e.message || e))) throw e; wheelByScript = true; }
+    }
+    await page.evaluate(({ x, y, dx, dy }) => {
+      const can = (el, down) => { const st = getComputedStyle(el), o = down ? st.overflowY : st.overflowX; return /auto|scroll|overlay/.test(o) && (down ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1); };
+      let el = document.elementFromPoint(x, y);
+      while (el && el !== document.body && el !== document.documentElement && !((dy && can(el, true)) || (dx && can(el, false)))) el = el.parentElement;
+      (el && el !== document.body && el !== document.documentElement ? el : window).scrollBy({ left: dx, top: dy, behavior: 'instant' });
+    }, { x: pointerAt.x, y: pointerAt.y, dx, dy });
+  },
   down: () => page.mouse.down(),
   up: () => page.mouse.up(),
 };
@@ -606,9 +642,13 @@ async function swipe(c) {
   }
   // WebKit / Firefox: no raw touch injection in Playwright; approximate with wheel scrolling at the start point.
   // A Windows PC without a touch screen: the mouse wheel is what a person there has.
+  // Firefox goes on scrolling what the wheel scrolled last for a second and a half, wherever the pointer now is
+  // (its "wheel transaction"). A finger put down somewhere else moves what is under it, so that time is waited out.
+  if (!pc && cfg.browser === 'firefox' && Date.now() - lastWheelAt < 1700) await sleep(1700 - (Date.now() - lastWheelAt));
   await mouse.move(start.x, start.y);
+  if (!pc && cfg.browser === 'firefox') await sleep(120);
   await mouse.wheel(-(end.x - start.x), -(end.y - start.y));
-  return pc ? 'wheel (a PC without a touch screen)' : 'wheel-fallback';
+  return pc ? 'wheel (a PC without a touch screen)' : wheelByScript ? BY_SCRIPT : 'wheel-fallback';
 }
 
 
@@ -1915,8 +1955,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await sleep(Number(c.waitMs) || 700); break;
       }
       case 'tap': {
-        const p = await pointFor(c);
+        let p = await pointFor(c);
         if (!p) throw new Error('tap needs ref, selector, text, or x/y');
+        if (keyboard && keyboard.up) p = await keyboard.reach(p, c.text ? `"${String(c.text).replace(/^selector=/, '').slice(0, 40)}"` : c.ref !== undefined ? `Element ${c.ref}` : c.selector ? `"${String(c.selector).slice(0, 40)}"` : 'That point', c.x === undefined ? () => pointFor(c) : null);
         if (touchEnabled) await page.touchscreen.tap(p.x, p.y);
         else await mouse.click(p.x, p.y);
         await sleep(Number(c.waitMs) || 700); break;
@@ -1939,7 +1980,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // Absolute positions ("top", "bottom", or a pixel offset) jump instantly, ignoring CSS smooth scrolling.
         if (c.to !== undefined && c.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);
         else if (c.ref !== undefined || c.selector || c.text) await locatorFor(c).scrollIntoViewIfNeeded({ timeout: 5000 });
-        else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); }
+        else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); if (wheelByScript) res.method = BY_SCRIPT; }
         await sleep(Number(c.waitMs) || 600); break;
       }
       case 'swipe': res.method = await swipe(c); await sleep(Number(c.waitMs) || 700); break;
@@ -1981,6 +2022,14 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const r = await liveNow().storage(c.value ?? c.name);
         res.live = { said: [r.said], now: live.now(), ...(r.cleared ? { cleared: r.cleared } : {}) };
         await sleep(Number(c.waitMs) || 500);
+        break;
+      }
+      case 'keyboard': {
+        // keyboard: what is up now. keyboard hide: the person closes it (the cursor leaves the field).
+        const what = String(c.value ?? c.name ?? '').toLowerCase();
+        if (what && what !== 'hide') throw new Error('keyboard takes "hide" (the person closes the keyboard), or nothing (say which keyboard is up). A keyboard opens when a text field is tapped.');
+        if (!keyboardNow()) throw new Error(isWindows() ? 'A PC has no on-screen keyboard here.' : cfg.keyboard === false ? 'This session was started without the on-screen keyboard.' : `"${cfg.device}" is not a phone or a tablet: no on-screen keyboard opens. (device mobile, device android, device tablet)`);
+        if (what === 'hide') { const was = await keyboard.hide(); res.keyboardHidden = was ? `the keyboard for "${was.field}" was closed, and the cursor left the field` : 'no keyboard was up'; await sleep(200); }
         break;
       }
       case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': {
@@ -2201,6 +2250,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
+    await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
     await measure();
@@ -2680,6 +2730,9 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   camera = null; setCondition('camera', null);
   if (live) live.forget();
   live = null;
+  if (keyboard) keyboard.forget();
+  keyboard = null; setCondition('keyboard', null);
+  if (overrides.keyboard === undefined) delete cfg.keyboard;
   if (overrides.camera === undefined) delete cfg.camera;
   if (cfg.camera) await useCamera(cfg.camera);
   browser = await launchBrowser();

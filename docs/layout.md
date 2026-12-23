@@ -81,9 +81,10 @@ It cannot say:
 - **Contrast over pictures and gradients**: not measured, and the result says for how many texts. Contrast is
   computed from the stated colours; a text made faint by a see-through layer above it is not noticed.
 - **Text inside pictures, canvases and videos**: not read.
-- **The notch, home bar and on-screen keyboard**: the Linux browsers at a phone's size draw none of them, so nothing
-  is checked against them and each result says so. The check takes those areas from the mode that runs the page;
-  the iPhone and Android modes and the on-screen-keyboard work will supply them.
+- **The notch and home bar**: the Linux browsers at a phone's size draw neither, so nothing is checked against
+  them and each result says so. **The on-screen keyboard** is a stand-in there ([keyboard.md](keyboard.md)): while
+  it is up, what is fixed to the window behind it is listed (hidden on a phone until the keyboard is closed or the
+  view dragged down), and what merely scrolls under it is counted in a note.
 - **Fonts**: text is measured in the fonts of the machine that ran it. A font missing there (a system font of
   another platform) is replaced, and a replaced font can fit where the real one would be cut off, or the reverse.
   The conditions stamp names the machine.

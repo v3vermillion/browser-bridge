@@ -1054,6 +1054,21 @@ class BetweenSteps(unittest.TestCase):
 
 
 
+class KeyboardStep(unittest.TestCase):
+    """The on-screen keyboard at phone sizes (docs/keyboard.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_keyboard_and_keyboard_hide(self):
+        self.assertEqual(bridge.build_command(["keyboard"], self.ns()), {"action": "keyboard"})
+        self.assertEqual(bridge.build_command(["keyboard", "hide"], self.ns()), {"action": "keyboard", "value": "hide"})
+
+    def test_other_words_are_refused(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "keyboard takes 'hide'"):
+            bridge.build_command(["keyboard", "show"], self.ns())
+
+
 class LiveConditions(unittest.TestCase):
     """Conditions changed mid-session (docs/conditions-live.md)."""
 

@@ -492,6 +492,44 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'keyboard', name: 'The on-screen keyboard at phone sizes: the space it takes, which keyboard a field brings up, what it covers', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-keyboard.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`the keyboard stand-in on test pages (${results.length} checks)`, results.length >= 30 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page with a number field: on an iPhone it brings up the numbers page, on Android the number pad.
+    const [url, field] = (process.env.CHECK_KEYBOARD || 'https://the-internet.herokuapp.com/inputs|input[type=number]').split('|');
+    const dir = path.join(OUT, 'keyboard');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'mobile' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${url}. Conditions: ${r.conditions?.line}`);
+      r = await run({ action: 'tap', selector: field });
+      note(`tap the field: ${r.keyboard?.line || r.error}`);
+      for (const n of r.keyboard?.notes || []) note(`  ${n}`);
+      check('tapping a number field on a public page brings up the keyboard an iPhone shows for it, drawn in the picture and said in the stamp', r.ok && r.keyboard?.shown === true && r.keyboard.kind === 'numbers and punctuation' && r.keyboard.box[3] === 336 && /on-screen keyboard: numbers and punctuation, a stand-in drawing/.test(r.conditions?.line || ''), JSON.stringify(r.keyboard || r.error));
+      await show('keyboard-iphone', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'keyboard', value: 'hide' });
+      check('keyboard hide closes it', r.ok && r.keyboard?.shown === false && !/keyboard/.test(r.conditions?.line || ''), JSON.stringify(r.keyboard || r.error));
+      await run({ action: 'device', name: 'android' });
+      r = await run({ action: 'tap', selector: field });
+      note(`on an Android phone: ${r.keyboard?.line || r.error}`);
+      check('the same field on an Android phone brings up the number pad', r.ok && r.keyboard?.shown === true && r.keyboard.kind === 'number pad with a decimal point', JSON.stringify(r.keyboard || r.error));
+      await show('keyboard-android', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

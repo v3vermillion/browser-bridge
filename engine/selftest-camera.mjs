@@ -256,6 +256,19 @@ try {
   r = await run({ action: 'camera' });
   const want = resized.upright ? [720, 1280] : [1280, 720];
   check('a page that asks for a larger picture while filming gets it whole and the right way up, and the code still reads', String(resized.settings) === String(want) && String(resized.video) === String(want) && resized.wishes.width?.ideal === 1280 && (await readAny()) === '4006381333931' && (r.camera.did || []).some((d) => d.includes(`it now gets ${want[0]}x${want[1]}`)), JSON.stringify({ resized, did: r.camera.did }));
+  // What a public scanner page was seen to do: ask for the wide shape. A phone then films 360 points across,
+  // and the code must still read at the usual distance and a little farther away.
+  const wide = await inPage(async () => {
+    const v = document.getElementById('v'), t = v.srcObject.getVideoTracks()[0];
+    await t.applyConstraints({ aspectRatio: 16 / 9 });
+    for (let i = 0; i < 40 && v.videoWidth !== t.getSettings().width; i++) await new Promise((ok) => setTimeout(ok, 50));
+    return { video: [v.videoWidth, v.videoHeight], upright: innerHeight > innerWidth };
+  });
+  const near = await readAny();
+  await run({ action: 'camera', barcode: '4006381333931', look: { far: 0.62 } });
+  await sleep(300);
+  const farther = await readAny();
+  check('asked for the wide shape, a phone films 360 points across (a desktop 640), and the made code reads at the usual distance and a little farther', String(wide.video) === String(wide.upright ? [360, 640] : [640, 360]) && near === '4006381333931' && farther === '4006381333931', JSON.stringify({ wide, near, farther }));
   await inPage(() => window.stop());
 
   // The permission withdrawn while the page is filming: the video ends and the page is told, as in a browser.

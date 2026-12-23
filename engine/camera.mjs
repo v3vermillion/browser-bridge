@@ -60,7 +60,7 @@ export const cameraInPage = () => {
     C.version = st.v;
     for (const s of C.sources) if (s.video) { try { s.video.pause(); s.video.removeAttribute('src'); s.video.load(); } catch {} }
     C.sources = (st.sources || []).map((src) => {
-      const s = { ready: false, w: 0, h: 0, el: null, video: null, name: src.name };
+      const s = { ready: false, w: 0, h: 0, el: null, video: null, name: src.name, module: src.module || 0 };
       if (/^video\//.test(src.type)) {
         const v = document.createElement('video');
         v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
@@ -123,8 +123,15 @@ export const cameraInPage = () => {
       const n = ready.length, slotW = W / n;
       ready.forEach((s, i) => {
         const size = (look.far ? amount(look.far, 0.34) : 0.8) * (look.curved ? 0.9 : 1);
-        const k = Math.min((slotW * size) / s.w, (H * size) / s.h), w = s.w * k, h = s.h * k;
+        let k = Math.min((slotW * size) / s.w, (H * size) / s.h);
+        // A made barcode held still and flat: every bar a whole number of picture points wide, as a lens in focus
+        // draws it. Scaled to just any size its narrow bars would come out grey at the edges, which at a phone
+        // camera's usual 360 or 480 points across is the difference between a code that reads and one that does not.
+        const sharp = !!s.module && !look.tilted && !look.curved && !look.moving && Math.floor(s.module * k) >= 1;
+        if (sharp) k = Math.floor(s.module * k) / s.module;
+        const w = s.w * k, h = s.h * k;
         let cx = slotW * (i + 0.5), cy = H / 2 + (n > 1 ? (i ? 1 : -1) * H * 0.06 : 0);
+        if (sharp) { cx = Math.round(cx - w / 2) + w / 2; cy = Math.round(cy - h / 2) + h / 2; }
         const speed = amount(look.moving, 1);
         if (look.moving) { cx += Math.sin(now / 520 * speed) * W * 0.16; cy += Math.cos(now / 830 * speed) * H * 0.04; }
         const ghosts = look.moving ? 4 : 1;
@@ -246,7 +253,7 @@ export const cameraInPage = () => {
           if (has(cw) || has(ch)) {
             nw = has(cw) ? num(cw, 640, 160, 1920, 'width') : Math.round(num(ch, 480, 120, 1920, 'height') * (shape || 4 / 3));
             nh = has(ch) ? num(ch, Math.round(nw * 0.75), 120, 1920, 'height') : Math.round(nw / (shape || 4 / 3));
-          } else if (shape) { const long = Math.max(w, h); [nw, nh] = shape >= 1 ? [long, Math.round(long / shape)] : [Math.round(long * shape), long]; }
+          } else if (shape) { const long = 640; [nw, nh] = shape >= 1 ? [long, Math.round(long / shape)] : [Math.round(long * shape), long]; }   // the usual 640, in the shape asked for
           nw = Math.max(160, Math.min(1920, nw)); nh = Math.max(120, Math.min(1920, nh));
           if (phone() && window.innerHeight > window.innerWidth && nw > nh && cw.exact === undefined && ch.exact === undefined) [nw, nh] = [nh, nw];
           wishes = { ...c };
@@ -360,7 +367,7 @@ export class Camera {
     if (c.barcode !== undefined) {
       const codes = (Array.isArray(c.barcode) ? c.barcode : [c.barcode]).map(readCode);
       if (codes.length > LIMITS.sources) throw new Error(`camera: at most ${LIMITS.sources} things in view at once.`);
-      next.sources = codes.map((code) => ({ name: `${code.kind} ${code.digits}`, label: `a made ${code.kind} barcode ${code.digits}`, type: 'image/svg+xml', url: `data:image/svg+xml;base64,${Buffer.from(barcodeSvg(code)).toString('base64')}` }));
+      next.sources = codes.map((code) => ({ name: `${code.kind} ${code.digits}`, label: `a made ${code.kind} barcode ${code.digits}`, type: 'image/svg+xml', module: 4, url: `data:image/svg+xml;base64,${Buffer.from(barcodeSvg(code)).toString('base64')}` }));
       next.object = true;   // a label lying on a table, not a picture that fills the lens
     } else if (files.length) {
       if (files.length > LIMITS.sources) throw new Error(`camera: at most ${LIMITS.sources} things in view at once.`);

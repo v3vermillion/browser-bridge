@@ -118,12 +118,13 @@ export class IPhone {
     if (target) { if (this.guardedOnes.has(target)) return; this.guardedOnes.add(target); }
     await send('Page.enable').catch(() => {});
     await send('Network.enable').catch(() => {});
-    this.guarded = 'script';
+    let by = 'script';
     try {
       await send('Network.setInterceptionEnabled', { enabled: true });
       await send('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
-      this.guarded = 'inspector';
+      by = 'inspector';
     } catch { /* an older Safari: the script below alone */ }
+    if (!target || by === 'inspector') this.guarded = by;   // a page that went away while it arrived says nothing about Safari
     await send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
     const slow = NETWORKS[this.state.network];
     if (slow) await send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }).catch(() => {});
@@ -160,7 +161,7 @@ export class IPhone {
   // Safari's bars and the notch move the page about; an unseen marker in its corner is found the way VoiceOver
   // finds things, and kept until the window's shape changes.
   async where() {
-    const v = await this.page.evaluate(() => { const q = visualViewport; return { x: q.offsetLeft, y: q.offsetTop, w: q.width, h: q.height, s: q.scale, ih: innerHeight, iw: innerWidth, land: innerWidth > innerHeight }; });
+    const v = await this.page.evaluate(() => { const q = visualViewport, e = document.documentElement, o = e.getBoundingClientRect(), m = getComputedStyle(e); return { x: q.pageLeft + o.left - (parseFloat(m.marginLeft) || 0), y: q.pageTop + o.top - (parseFloat(m.marginTop) || 0), w: q.width, h: q.height, s: q.scale, ih: innerHeight, iw: innerWidth, land: innerWidth > innerHeight }; });
     const shape = `${v.land}|${Math.round(v.w * v.s)}`;
     if (!this.corner || this.corner.shape !== shape) {
       await this.page.evaluate(() => {

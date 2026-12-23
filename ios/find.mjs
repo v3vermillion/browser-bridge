@@ -52,7 +52,9 @@ const findInPage = async (judgeOf, NAMED_, c) => {
     return { j, x: r.left + r.width * (j.state === 'seen' ? j.fx : 0.5), y: r.top + r.height * (j.state === 'seen' ? j.fy : 0.5), box: [r.left, r.top, r.width, r.height] };
   };
   // What is seen of the page: with the keyboard up or the page enlarged, less than the window.
-  const seen = () => { const v = window.visualViewport; return v ? [v.offsetLeft, v.offsetTop, v.width, v.height, v.scale] : [0, 0, innerWidth, innerHeight, 1]; };
+  // Where that begins is taken from the page's own place: iOS 18's offsetTop counts the scrolling twice once Safari has
+  // zoomed in to a field.
+  const seen = () => { const v = window.visualViewport, e = document.documentElement, o = e.getBoundingClientRect(), m = getComputedStyle(e); return v ? [v.pageLeft + o.left - (parseFloat(m.marginLeft) || 0), v.pageTop + o.top - (parseFloat(m.marginTop) || 0), v.width, v.height, v.scale] : [0, 0, innerWidth, innerHeight, 1]; };
   const inside = (p, v) => p.x >= v[0] && p.y >= v[1] && p.x < v[0] + v[2] && p.y < v[1] + v[3];
   let at = now(), scrolled = false;
   if (!c.stay && (at.j.state === 'off' || !inside(at, seen()))) {

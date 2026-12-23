@@ -227,6 +227,22 @@ await pw.evaluate(() => {
   me.where = async () => { const v = await where(); me.where = where; await pw.evaluate(() => { document.getElementById('mover').style.top = '320px'; }); return v; }; }
 r = await run({ action: 'tap', text: 'Move and press' });
 check('a target that is still moving is tapped where it comes to rest', r.ok && await pw.evaluate(() => window.hits.join()) === 'mover', [r.error, await pw.evaluate(() => window.hits)]);
+await pw.goto(site);
+await pw.evaluate(() => {
+  document.documentElement.style.marginTop = '32px';
+  document.body.innerHTML = '<div style="height:900px"></div><button id="upper" style="display:block;height:44px">Upper</button><div style="height:200px"></div><button id="lower" style="display:block;height:44px">Lower</button><div style="height:900px"></div>';
+  window.hits = [];
+  addEventListener('click', (e) => window.hits.push(e.target.id || e.target.tagName));
+  // iOS 18, once Safari has zoomed in to a field: what is said to be hidden above counts the scrolling again.
+  Object.defineProperty(VisualViewport.prototype, 'offsetTop', { configurable: true, get() { return this.pageTop; } });
+  scrollTo(0, 700);
+});
+r = await run({ action: 'tap', text: 'Lower' });
+check('a tap lands on its target though iOS counts the scrolling twice, and on a page moved down by a bar', r.ok && await pw.evaluate(() => window.hits.join()) === 'lower', [r.error, await pw.evaluate(() => window.hits)]);
+me.guarded = 'inspector';
+{ const l = { send: async (m) => { if (m === 'Network.setInterceptionEnabled') throw new Error('gone'); return {}; } };
+  await me.guard('page-gone', l);
+  check('a page that went away while it was arriving does not take the connection setting away', me.guarded === 'inspector', me.guarded); }
 await pw.goto(site); await pw.evaluate(guardScript(true, false));
 await pw.evaluate(() => { const f = document.createElement('form'); f.method = 'post'; f.target = '_blank'; f.action = '/away'; f.id = 'away'; f.innerHTML = '<button>Send it away</button>'; f.addEventListener('submit', () => { window.heardIt = true; }); document.body.append(f); });
 { const before = me.blocked; r = await run({ action: 'tap', text: 'Send it away' });

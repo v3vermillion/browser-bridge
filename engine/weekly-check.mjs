@@ -84,6 +84,11 @@ const ITEMS = [
         await run({ action: 'evaluate', script: toOther('post'), shot: false });
         r = await run({ action: 'wait', ms: 2500 });
         check('a form sent to another site is stopped as well, and the window stays', r.ok && !sent.length && r.blockedWrites >= 2 && r.url === own, JSON.stringify([r.blockedWrites, r.url, sent, r.error]));
+        // Safari zooms in to a field with small letters; a tap further down must still land on its target.
+        await run({ action: 'evaluate', script: "const d = document.createElement('div'); d.innerHTML = '<input id=small style=\"font-size:11px;width:120px\" aria-label=Small><div style=\"height:500px\"></div><button onclick=\"document.getElementById(\\'said\\').textContent = \\'ordered\\'\">Order now</button>'; document.body.append(d);", shot: false });
+        await run({ action: 'type', selector: '#small', value: 'ab' });
+        r = await run({ action: 'tap', text: 'Order now' });
+        check('with Safari zoomed in to a field, a tap further down lands on its target', r.ok && await said() === 'ordered', r.error || JSON.stringify([r.shownAt, r.tapped]));
         r = await run({ action: 'network', value: 'offline' });
         await run({ action: 'evaluate', script: toOther('get'), shot: false });
         r = await run({ action: 'wait', ms: 2500 });

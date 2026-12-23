@@ -15,7 +15,7 @@ python3 client/bridge.py session do <id> 'clock forward 20m until "signed out"'
 |---|---|
 | `clock` | Nothing. Says what time the page thinks it is, in which time zone, and how far that is from the real time. |
 | `clock set 23:59` \| `clock set 2026-12-31` \| `clock set 2026-12-31T23:59:50` | **The clock is changed**, as when a person or the network sets it, or summer time begins. No timer fires. A time alone means today; all are read in the session's time zone (add `Z` or `+01:00` for an exact moment). |
-| `clock forward 2h` (or `clock +2h`) | **A jump ahead.** Timers that came due fire once each, as in a tab nobody looked at for that long. Spans: `90s`, `15m`, `2h`, `3d`, `1h30m`, up to 400 days. |
+| `clock forward 2h` (or `clock +2h`) | **A jump ahead.** Timers that came due fire once each, as in a tab nobody looked at for that long. Spans: `90s`, `15m`, `2h`, `3d`, `1h30m`, up to 400 days. A jump of more than 23 days is made in parts, and the result says so: a timer that repeats then fires once per part. |
 | `clock sleep 8h` | **The computer sleeps and wakes.** The page is told that it is hidden and that the connection is gone, the same jump is made, then it is told that the connection is back and that it is visible. |
 | `clock midnight` | **Through midnight awake.** The clock is set to five seconds before the next midnight and then runs for seven real seconds, with every timer firing as on a real evening. |
 | `clock zone Asia/Tokyo` | **Another time zone**, mid-session (Chromium and Edge). The moment stays, the wall clock and the date may not. |
@@ -76,11 +76,17 @@ Run from this change's branch on GitHub's machines (Chromium 153 on Linux, priva
 - `clock zone Asia/Tokyo`: `the time zone was changed from UTC to Asia/Tokyo: it is Fri 1 Jan 2027 19:00:06 there`; the stamp adds `time zone Asia/Tokyo (emulated)`.
 - `clock real`: `the clock is back on the real time`, `cookies that were removed after a jump ahead stay removed`.
 
-**A page that shows the time**, `https://www.timeanddate.com/countdown/newyear`, in a session started with `--clock 2026-12-31T23:59:30 --timezone Europe/Berlin`: the stamp of the first result says `the page's clock 9 days ahead (emulated) | time zone Europe/Berlin (emulated)`, `clock` says `Thu 31 Dec 2026 23:59:33 (Europe/Berlin), 8 days 12 h ahead of the real time`, and `clock midnight` takes the countdown through `Thu 31 Dec 2026 23:59:55 → Fri 1 Jan 2027 00:00:02`: the result lists the page's fireworks coming and going, with a picture of each.
+**A page whose calendar follows the computer's clock**, the jQuery UI date picker's demo (`https://jqueryui.com/resources/demos/datepicker/default.html`), in a session started with `--clock 2031-05-05T12:00 --timezone Europe/Berlin`: CALENDAR
 
-**A fault found by this proof and corrected with it**: what came and went while the clock was moved was timed on the page's own clock, so the fireworks were said to have been "on the screen for 22.5 s" in a step of 7 seconds, and a message that vanished during `clock forward 2h` "7200.7 s after it appeared". Such spans are now measured on a clock that the session does not move, and the span on the page's clock is given beside it: `0.7 s of real time (2 h on the page's clock, which the session moved)`. A new check fails without the correction.
+**A page that does not follow it**, `https://www.timeanddate.com/countdown/newyear`, started with `--clock 2026-12-31T23:59:30 --timezone Europe/Berlin`: the stamp says `the page's clock 9 days ahead (emulated) | time zone Europe/Berlin (emulated)` and `clock midnight` reports `through midnight: Thu 31 Dec 2026 23:59:55 → Fri 1 Jan 2027 00:00:02 (Europe/Berlin)`, yet the countdown in the picture still shows 8 days and 19 hours to go. That page takes the time, and the place, from its own server, which is the limit named above ("The server keeps the real time"): the tool moved the page's clock, and the picture shows that this page does not go by it.
+
+**A fault found by this proof and corrected with it**: what came and went while the clock was moved was timed on the page's own clock, so that page's fireworks were said to have been "on the screen for 22.5 s" in a step of 7 seconds, and a message that vanished during `clock forward 2h` "7200.7 s after it appeared". Such spans are now measured on a clock that the session does not move, and the span on the page's clock is given beside it: `0.7 s of real time (2 h on the page's clock, which the session moved)`. A new check fails without the correction.
+
+**A second fault found by it**: `clock forward 40d` failed with `clock.fastForward: Error: Cannot fast-forward to the past`. The browser driver takes a jump as a 32-bit number of milliseconds, so anything over 24 days failed, though spans up to 400 days are offered. A longer jump is now made in parts of at most 23 days, and the result says what that does: a timer that repeats fires once per part, not once. A new check fails without the correction.
+
+**A third, in the layout check**: on the date picker's page it called the calendar's arrow icons cut off (`"Prev" ... is clipped by its own box, 99999 px on the right not shown`). Their words are pushed out of the icon's box on purpose (`text-indent: -99999px`) and a picture stands in their place; such words are now left alone, like text kept only for screen readers. A new check fails without the correction.
 
 ## Self-check
 
-`engine/selftest-clock.mjs` (19 checks, in every browser on each push) and the weekly check's `tabs` line, which
+`engine/selftest-clock.mjs` (20 checks, in every browser on each push) and the weekly check's `tabs` line, which
 also takes a public page through midnight.

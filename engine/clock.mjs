@@ -144,18 +144,28 @@ export class Clock {
     ], after);
   }
 
+  // Playwright's clock takes a jump as a 32-bit number of milliseconds (under 25 days); a longer one is made in parts.
+  // Each part fires what came due in it, so a repeating timer fires once per part: the result says how many.
+  async jump(ms) {
+    const e = this.env(), PART = 2000000000;
+    let parts = 0;
+    for (let left = ms; left > 0; left -= PART) { await e.context.clock.fastForward(Math.min(left, PART)); parts++; }
+    return parts;
+  }
+
   async forward(text) {
     const ms = this.span(text, 'forward');
     await this.begin();
     const e = this.env();
     const again = await this.onSessionClock();
     const before = await this.now();
-    await e.context.clock.fastForward(ms);
+    const parts = await this.jump(ms);
     this.offset += ms;
     const after = await this.now();
     return this.said(`${spanWords(ms)} later: ${before.text} → ${after.text} (${after.zone})`, [
       again,
-      'timers that came due in that time fired once each (a counter that ticks every second ticked once), as in a tab that nobody looked at for that long',
+      parts > 1 ? `timers that came due in that time fired; a jump this long is made in ${parts} parts of at most 23 days, so a timer that repeats (a counter that ticks every second) fired ${parts} times, not once`
+        : 'timers that came due in that time fired once each (a counter that ticks every second ticked once), as in a tab that nobody looked at for that long',
       await this.shiftCookies(ms),
     ], after);
   }
@@ -172,7 +182,7 @@ export class Clock {
     const net = !e.network;
     if (net) await e.context.setOffline(true).catch(() => {});
     await new Promise((ok) => setTimeout(ok, 150));
-    await e.context.clock.fastForward(ms);
+    const parts = await this.jump(ms);
     this.offset += ms;
     if (net) await e.context.setOffline(false).catch(() => {});
     await new Promise((ok) => setTimeout(ok, 150));
@@ -180,7 +190,7 @@ export class Clock {
     const after = await this.now();
     return this.said(`asleep for ${spanWords(ms)}, then awake: ${before.text} → ${after.text} (${after.zone})`, [
       again,
-      `before the sleep the page was told that it is hidden${net ? ' and that the connection is gone' : ''}; after it${net ? ' that the connection is back and' : ''} that it is visible again. Timers that came due fired once each`,
+      `before the sleep the page was told that it is hidden${net ? ' and that the connection is gone' : ''}; after it${net ? ' that the connection is back and' : ''} that it is visible again. Timers that came due fired ${parts > 1 ? `(a sleep this long is made in ${parts} parts of at most 23 days, so a timer that repeats fired ${parts} times, not once)` : 'once each'}`,
       net ? null : `the connection was left as the session has it (${e.network})`,
       'on a real computer every open connection is dead after a sleep (a live feed, a chat socket, a request that was under way) and the page has to connect again; here they stayed open',
       await this.shiftCookies(ms),

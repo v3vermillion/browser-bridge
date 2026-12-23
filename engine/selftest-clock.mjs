@@ -128,6 +128,17 @@ console.log(`the page's clock (${browserName}); results in ${tmp}`);
   } finally { await s.close(); }
 }
 
+{
+  // Found on a public page: "clock forward 40d" failed with "Cannot fast-forward to the past" (more than 2^31 ms).
+  const s = await startLocal({ url: `${base}/`, outDir: path.join(tmp, 'far'), device: 'desktop', browser: browserName, clock: '2026-12-31T23:30:00' });
+  try {
+    const t0 = await s.page().evaluate(() => ({ now: Date.now(), ticks: window.ticks }));
+    const far = await s.execute({ action: 'clock', value: 'forward', to: '40d', seq: 1 });
+    const t1 = await s.page().evaluate(() => ({ now: Date.now(), ticks: window.ticks }));
+    check('clock forward 40d: a jump of more than 24 days works, and the result says that it is made in parts and what that does to repeating timers', far.ok && /^40 days later: /.test(far.clock.line) && Math.abs(t1.now - t0.now - 40 * 86400000) < 20000 && t1.ticks - t0.ticks >= 2 && t1.ticks - t0.ticks <= 4 && far.clock.notes.some((n) => /made in 2 parts of at most 23 days.*fired 2 times, not once/.test(n)), J([far.clock || far.error, t0, t1]));
+  } finally { await s.close(); }
+}
+
 server.close();
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

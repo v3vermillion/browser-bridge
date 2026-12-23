@@ -556,8 +556,10 @@ ITEMS.push({
       note(r.app?.line || '');
       for (const l of r.app?.install || []) note(`  ${l}`);
       for (const l of r.app?.notes || []) note(`  - ${l}`);
-      const told = await s.page().evaluate(() => ({ standalone: matchMedia('(display-mode: standalone)').matches, h: innerHeight }));
-      check('a public web app runs as an installed app: display-mode standalone, the phone\'s whole screen, said in the stamp', r.ok && told.standalone && told.h === 852 && r.app?.displayMode === 'standalone' && /installed web app, display-mode standalone/.test(r.conditions?.line || ''), JSON.stringify({ told, app: r.app?.line, e: r.error }));
+      // What is seen of the page, times how large it is shown: the window's own height, also for a page that is wider
+      // than the screen and so is shown shrunk (innerHeight then counts the page's pixels, not the window's).
+      const told = await s.page().evaluate(() => ({ standalone: matchMedia('(display-mode: standalone)').matches, h: Math.round(visualViewport.height * visualViewport.scale), inner: innerHeight }));
+      check('a public web app runs as an installed app: display-mode standalone, the phone\'s whole screen, said in the stamp', r.ok && told.standalone && Math.abs(told.h - 852) <= 2 && /window 393x852/.test(r.conditions?.line || '') && r.app?.displayMode === 'standalone' && /installed web app, display-mode standalone/.test(r.conditions?.line || ''), JSON.stringify({ told, app: r.app?.line, e: r.error }));
       check('its manifest and service worker are read', !!r.app?.manifest?.name && r.app.worker && !r.app.worker.none, JSON.stringify({ m: r.app?.manifest, w: r.app?.worker }));
       await show('installed', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
       r = await run({ action: 'app', value: 'update' });

@@ -1,0 +1,79 @@
+// The simulated iPhone as a machine: which model and iOS, starting it, its screen, its settings, its Files app.
+// Apple's own command line tool (xcrun simctl) does all of it. No packages.
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+export const sh = (cmd, args, { timeout = 120000, env, input } = {}) => new Promise((ok, no) => {
+  const p = execFile(cmd, args, { timeout, env: env ? { ...process.env, ...env } : process.env, maxBuffer: 64 * 1024 * 1024 }, (e, out, err) => {
+    if (e) no(new Error(`${cmd} ${args.slice(0, 3).join(' ')}: ${e.killed ? `no answer within ${timeout / 1000} s` : String(err || e.message).trim().split('\n').slice(-2).join(' ').slice(0, 300)}`));
+    else ok(out.trim());
+  });
+  if (input !== undefined) p.stdin.end(input);
+});
+const simctl = (args, o) => sh('xcrun', ['simctl', ...args], o);
+const newest = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return (x[0] - y[0]) || ((x[1] || 0) - (y[1] || 0)); };
+
+// The names a session gives (--device), and the models they mean, best first.
+export const MODELS = {
+  iphone: [/^iPhone \d+$/, /^iPhone \d+/],
+  small: [/^iPhone SE/, /^iPhone \d+e$/, /^iPhone/],
+  large: [/^iPhone \d+ Pro Max$/, /^iPhone \d+ Plus$/, /^iPhone/],
+  tablet: [/^iPad \(/, /^iPad/],
+};
+// list: what `simctl list -j devices available` says. Returns the phone to start: { udid, name, ios }.
+export function chooseDevice(list, { device = 'iphone', ios, sdk } = {}) {
+  const all = [];
+  for (const [runtime, devs] of Object.entries(list.devices || {})) {
+    const m = /iOS-(\d+)-(\d+)/.exec(runtime);
+    if (m) for (const d of devs) if (/^(iPhone|iPad)/.test(d.name)) all.push({ udid: d.udid, name: d.name, ios: `${m[1]}.${m[2]}`, state: d.state });
+  }
+  if (!all.length) throw new Error('This machine has no iPhone simulators.');
+  const versions = [...new Set(all.map((d) => d.ios))].sort(newest).reverse();
+  let use = versions;
+  if (ios) {
+    use = versions.filter((v) => v === String(ios) || v.split('.')[0] === String(ios));
+    if (!use.length) throw new Error(`This machine has no iOS ${ios} (it has ${versions.join(', ')}).`);
+  } else if (sdk && versions.includes(sdk)) use = [sdk, ...versions.filter((v) => v !== sdk)];
+  const want = MODELS[String(device).toLowerCase()] || (/^(mobile|phone)$/i.test(device) ? MODELS.iphone : null);
+  for (const v of use) {
+    const here = all.filter((d) => d.ios === v).sort((a, b) => (parseInt(b.name.replace(/\D+/, ''), 10) || 0) - (parseInt(a.name.replace(/\D+/, ''), 10) || 0));
+    if (!want) { const d = here.find((x) => x.name.toLowerCase() === String(device).toLowerCase()); if (d) return d; continue; }
+    for (const re of want) { const d = here.find((x) => re.test(x.name)); if (d) return d; }
+  }
+  throw new Error(`No "${device}" on iOS ${ios || use[0]} here. There are: ${[...new Set(all.filter((d) => use.includes(d.ios)).map((d) => d.name))].join(', ')} (or: ${Object.keys(MODELS).join(', ')}).`);
+}
+
+export class Phone {
+  constructor(d) { Object.assign(this, d); }
+  static async pick(opts = {}) {
+    const [list, sdk] = await Promise.all([simctl(['list', '-j', 'devices', 'available'], { timeout: 240000 }), sh('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-version'], { timeout: 120000 }).catch(() => null)]);
+    return new Phone(chooseDevice(JSON.parse(list), { ...opts, sdk }));
+  }
+  run(args, o) { return simctl(args, o); }
+  async boot() {
+    // The on-screen keyboard, not a Mac keyboard "connected" to the phone.
+    await sh('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']).catch(() => {});
+    await simctl(['boot', this.udid], { timeout: 240000 }).catch((e) => { if (!/current state: Booted/.test(e.message)) throw e; });
+    await simctl(['bootstatus', this.udid, '-b'], { timeout: 420000 });
+    // No first-use tips of the keyboard over the page.
+    for (const key of ['DidShowContinuousPathIntroduction', 'KeyboardDidShowProductivityTutorial', 'DidShowGestureKeyboardIntroduction', 'UIKeyboardDidShowInternationalInfoIntroduction']) await simctl(['spawn', this.udid, 'defaults', 'write', 'com.apple.keyboard.preferences', key, '-bool', 'true']).catch(() => {});
+  }
+  // The same status bar in every picture, so that two pictures differ only where the page does.
+  statusBar() { return simctl(['status_bar', this.udid, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4']).catch(() => {}); }
+  open(url) { return simctl(['openurl', this.udid, url], { timeout: 90000 }); }
+  inspectorSocket() { return simctl(['getenv', this.udid, 'RWI_LISTEN_SOCKET']); }
+  shot(file, type = 'jpeg') { return simctl(['io', this.udid, 'screenshot', `--type=${type}`, file], { timeout: 60000 }); }
+  colours(dark) { return simctl(['ui', this.udid, 'appearance', dark ? 'dark' : 'light']); }
+  textSize(category) { return simctl(['ui', this.udid, 'content_size', category]); }
+  // "On My iPhone" in the Files app: where a file waits to be chosen, and where Safari puts what it downloads.
+  async filesFolder() {
+    if (this.folder) return this.folder;
+    const groups = await simctl(['get_app_container', this.udid, 'com.apple.DocumentsApp', 'groups']);
+    const line = groups.split('\n').find((l) => /group\.com\.apple\.FileProvider\.LocalStorage/.test(l));
+    if (!line) throw new Error('the Files app has no storage of its own here');
+    const dir = path.join(line.split('\t').pop().trim(), 'File Provider Storage');
+    await fs.mkdir(dir, { recursive: true });
+    return (this.folder = dir);
+  }
+}

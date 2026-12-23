@@ -28,12 +28,12 @@ gives an Android phone on its side), a recording (`watch`), and on Windows a res
 everything else in the same command: `network offline` then `tap 5 until "No connection"`.
 
 ```
-bridge.py session cmd network offline
-bridge.py session cmd tap "Save" until "offline"
-bridge.py session cmd network online
-bridge.py session cmd orientation landscape
-bridge.py session cmd colors dark
-bridge.py session cmd cpu 4
+python3 client/bridge.py session do 'network offline'
+python3 client/bridge.py session do 'tap "Save" until "offline"'
+python3 client/bridge.py session do 'network online'
+python3 client/bridge.py session do 'orientation landscape'
+python3 client/bridge.py session do 'colors dark'
+python3 client/bridge.py session do 'cpu 4'
 ```
 
 The stamp then reads, for example: `... | dark colours (emulated) | network 3g (emulated) | orientation landscape

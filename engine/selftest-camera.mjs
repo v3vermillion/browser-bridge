@@ -74,6 +74,8 @@ document.getElementById('stop').onclick = window.stop;
 // straight from a test's evaluate call is treated by Firefox as the browser's own and gets no events sent by a page.)
 window.watchEnd = () => { window.__ended = 0; window.__on = 0; for (const t of v.srcObject.getVideoTracks()) { t.addEventListener('ended', () => { window.__ended++; }); t.onended = () => { window.__on++; }; } };
 window.pixel = (fx, fy) => [...frame().getImageData(Math.round(fx * v.videoWidth), Math.round(fy * v.videoHeight), 1, 1).data].slice(0, 3);
+// Where the dark of the picture is, left to right (0 to 1): the middle of everything darker than the background.
+window.where = () => { const x = frame(), w = v.videoWidth, d = x.getImageData(0, 0, w, v.videoHeight).data; let n = 0, sx = 0; for (let i = 0; i < d.length; i += 4) { if ((d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10 < 70) { n++; sx += (i / 4) % w; } } return n ? sx / n / w : null; };
 window.stats = () => { const x = frame(), d = x.getImageData(0, 0, v.videoWidth, v.videoHeight).data; let sum = 0, dark = 0, edges = 0, prev = 0; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; sum += l; if (l < 70) dark++; if (i % (v.videoWidth * 4)) edges += Math.abs(l - prev); prev = l; } const n = d.length / 4; return { mean: sum / n, dark: dark / n, edges: edges / n }; };
 window.read = (fx0, fx1, fy) => {
   const x0 = Math.round(fx0 * v.videoWidth), w = Math.round((fx1 - fx0) * v.videoWidth), d = frame().getImageData(x0, Math.round(fy * v.videoHeight), w, 1).data;
@@ -169,9 +171,12 @@ try {
   const far = await inPage(() => window.stats());
   check('far: the label takes much less of the frame', r.ok && far.dark < plain.dark * 0.45, JSON.stringify({ plain, far }));
   r = await run({ action: 'camera', look: { moving: true } });
-  const a = await inPage(() => window.stats()); await sleep(450); const b2 = await inPage(() => window.stats());
-  const m1 = await inPage(() => window.pixel(0.12, 0.5)); await sleep(500); const m2 = await inPage(() => window.pixel(0.12, 0.5));
-  check('moving: the frame is not the same from one moment to the next', r.ok && (Math.abs(a.edges - b2.edges) > 0.01 || Math.abs(m1[0] - m2[0]) > 20 || Math.abs(a.mean - b2.mean) > 0.05), JSON.stringify({ a, b2, m1, m2 }));
+  // The hand sways to and fro (once in about 3.3 s), so two looks can catch it at the same place on its way out and
+  // back. Four looks at uneven moments within half a sway cannot all do so.
+  const places = [];
+  for (const wait of [0, 300, 450, 650]) { await sleep(wait); places.push(await inPage(() => window.where())); }
+  const swing = Math.max(...places) - Math.min(...places);
+  check('moving: the code is in a different place from one moment to the next', r.ok && places.every((x) => x !== null) && swing > 0.04, JSON.stringify({ places, swing }));
   for (const look of ['glare', 'tilted', 'curved', 'damaged']) {
     r = await run({ action: 'camera', look: { [look]: true } });
     const st = await inPage(() => window.stats());

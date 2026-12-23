@@ -133,3 +133,6 @@ same way: hidden when the keyboard opens, not unreachable. Only a tap by place o
 
 The self-test's 36 checks pass in Chromium, Firefox and WebKit, and the weekly check's line (`keyboard`) reports
 the same two keyboards for the number field.
+
+The weekly check's first line also showed a note that did not belong: a number field was said to be capitalised and
+autocorrected by a phone. A number field takes digits only; the note is gone from such fields.

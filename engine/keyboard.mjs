@@ -104,7 +104,7 @@ export function keyboardOf(f, family) {
   // Capitals and autocorrect: what the phone does to typed text unless the field says otherwise.
   const plainKinds = f.type === 'email' || f.type === 'url' || f.type === 'password' || im === 'email' || im === 'url';
   let capitals = null, autocorrect = null;
-  if (kind === 'letters' || kind === 'numbers and punctuation') {
+  if (kind === 'letters') {       // a number field takes digits only: there is nothing to capitalise or correct
     const ac = f.autocapitalize;
     capitals = plainKinds ? 'off' : ac === 'off' || ac === 'none' ? 'off' : ac === 'words' ? 'each word' : ac === 'characters' ? 'every letter' : 'the first letter of each sentence';
     autocorrect = plainKinds ? 'off' : f.autocorrect === 'off' || f.spellcheck === 'false' ? 'off' : 'on';

@@ -96,7 +96,7 @@ try {
   const kinds = [
     ['#mail', 'letters', /type="text"/, (k) => k.notes.some((n) => /looks like an email address but brings up the plain letters keyboard/.test(n))],
     ['#mail2', 'email keyboard', /type="email"/, (k) => k.capitals === 'off' && k.autocorrect === 'off' && !k.notes.some((n) => /may change what is typed/.test(n))],
-    ['#qty', 'numbers and punctuation', /on an iPhone that is the letters keyboard switched to its numbers page, not the number pad/, () => true],
+    ['#qty', 'numbers and punctuation', /on an iPhone that is the letters keyboard switched to its numbers page, not the number pad/, (k) => !k.capitals && !k.autocorrect && !k.notes.some((n) => /may change what is typed/.test(n))],
     ['#zip', 'number pad', /inputmode="numeric"/, (k) => !k.returnKey],
     ['#price', 'number pad with a decimal point', /inputmode="decimal"/, () => true],
     ['#tel', 'phone pad', /type="tel"/, () => true],

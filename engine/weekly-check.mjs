@@ -541,7 +541,7 @@ ITEMS.push({
     check(`gestures on test pages (${results.length} checks)`, results.length >= 34 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
     // A public page on an Android phone: hold a link, enlarge the page, pull it down, follow a link and go back.
-    const [url, link] = (process.env.CHECK_GESTURES || 'https://en.m.wikipedia.org/wiki/Barcode|#bodyContent p a[href^="/wiki/"]').split('|');
+    const [url, links] = (process.env.CHECK_GESTURES || 'https://en.m.wikipedia.org/wiki/Barcode|p a[href^="/wiki/"]').split('|');
     const dir = path.join(OUT, 'gestures');
     let s;
     try { s = await startLocal({ url, outDir: dir, device: 'android' }); }
@@ -552,6 +552,14 @@ ITEMS.push({
       let r = await run({ action: 'observe' });
       note(`${url}. Conditions: ${r.conditions?.line}`);
       const first = s.page().url();
+      // One link of the page's text that can be seen and sits on one line (the middle of a link that wraps is not on it).
+      const pick = await s.page().evaluate((sel) => {
+        const all = [...document.querySelectorAll(sel)];
+        const seen = all.filter((a) => (!a.checkVisibility || a.checkVisibility()) && a.getClientRects().length === 1 && a.getBoundingClientRect().width > 24);
+        return { all: all.length, seen: seen.length, href: seen[0] ? seen[0].getAttribute('href') : null, words: seen[0] ? seen[0].textContent.trim().slice(0, 40) : null };
+      }, links);
+      note(`links that fit ${links}: ${pick.all}, of which ${pick.seen} can be seen on one line; the first is used: "${pick.words}"`);
+      const link = pick.href ? `a[href="${pick.href.replace(/["\\]/g, '\\$&')}"]` : links;
       r = await run({ action: 'longpress', selector: link });
       note(r.gesture?.line || r.error);
       check('a long press on a link of a public page does not follow it, and the result says what the phone shows', r.ok && s.page().url() === first && r.gesture?.on === 'link' && /Chrome's menu for the link/.test(r.gesture.phoneShows), JSON.stringify(r.gesture || r.error));

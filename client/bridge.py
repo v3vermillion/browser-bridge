@@ -969,6 +969,7 @@ class CommandBranch:
 # The private channel (docs/relay.md): commands, results and files pass through a relay, sealed so that only this
 # client and the machine running the browser can read them. The same code, in JavaScript, is engine/channel.mjs.
 RELAY_PART = 3 * 1024 * 1024
+UNSERVED_WAIT_S = 30   # how long "no machine is serving this session" is waited out before it is believed
 
 
 class RelayError(BridgeError):
@@ -1039,14 +1040,99 @@ def open_sealed(k, sealed):
     return header, files
 
 
-class RelayLink:
-    """The client's end of one session's private channel. `st` (the session's saved state) keeps the place reached."""
+# ---- a key per session (docs/relay.md): for a client that must not hold the relay key, such as an AI chat.
+# The client and the machine each make a throwaway X25519 key pair and exchange only the public halves (the
+# client's with the request that starts the machine; the machine's on the branch bs-<id>-key). Both work out the
+# same secret; the machine, which holds the relay key as a repository secret, seals a note with it: the relay's
+# address and a pass the relay takes for this one session, while the machine serves it.
+_X25519_P = 2 ** 255 - 19
 
-    def __init__(self, relay, sid, st=None, me="client"):
-        self.url, key = relay
+
+def x25519(k, u):
+    """RFC 7748's X25519: scalar k times the point with u-coordinate u, both 32 bytes. Checked against the RFC's
+    test vectors (client/test_bridge.py) and against Node's own X25519 (engine/selftest-relay.mjs). Plain Python:
+    its running time depends on the key, which matters little for a key used once on a machine nobody else can time."""
+    if len(k) != 32 or len(u) != 32:
+        raise RelayError("An X25519 key is 32 bytes.")
+    p = _X25519_P
+    n = bytearray(k)
+    n[0] &= 248
+    n[31] &= 127
+    n[31] |= 64
+    n = int.from_bytes(n, "little")
+    x1 = int.from_bytes(u, "little") & ((1 << 255) - 1)
+    x2, z2, x3, z3, swap = 1, 0, x1, 1, 0
+    for t in range(254, -1, -1):
+        bit = (n >> t) & 1
+        if swap ^ bit:
+            x2, x3, z2, z3 = x3, x2, z3, z2
+        swap = bit
+        a, b = (x2 + z2) % p, (x2 - z2) % p
+        aa, bb = a * a % p, b * b % p
+        e = (aa - bb) % p
+        c, d = (x3 + z3) % p, (x3 - z3) % p
+        da, cb = d * a % p, c * b % p
+        x3 = (da + cb) ** 2 % p
+        z3 = x1 * (da - cb) ** 2 % p
+        x2 = aa * bb % p
+        z2 = e * (aa + 121665 * e) % p
+    if swap:
+        x2, z2 = x3, z3
+    return (x2 * pow(z2, p - 2, p) % p).to_bytes(32, "little")
+
+
+X25519_BASE = bytes([9]) + bytes(31)
+
+
+def shared_secret(secret, their_public):
+    shared = x25519(secret, their_public)
+    if not any(shared):
+        # a public half chosen so that the result is the same whatever our half is
+        raise RelayError("The other end's public key cannot be used for a key agreement.")
+    return shared
+
+
+def session_key(shared, sid, client_public, machine_public):
+    """The session key: bound to this session's name and to both public halves."""
+    return _hmac(shared, f"browser-bridge session key v1|{sid}|{client_public.hex()}|{machine_public.hex()}")
+
+
+def accept_offer(secret, sid, offer):
+    """offer: what the machine published ({"machine": its public half, "note": sealed}). Returns what a session-key
+    session keeps: the relay's address, the session key, the session's address at the relay, the pass."""
+    try:
+        machine_public = bytes.fromhex(offer["machine"])
+        note = base64.b64decode(offer["note"])
+        if offer.get("v") != 1 or len(machine_public) != 32:
+            raise ValueError
+    except (KeyError, ValueError, TypeError):
+        raise RelayError("The machine's note for this session is not in a form this version reads.")
+    key = session_key(shared_secret(secret, machine_public), sid, x25519(secret, X25519_BASE), machine_public)
+    try:
+        header, _ = open_sealed(relay_keys(key, sid, "offer"), note)
+    except RelayError:
+        raise RelayError("The machine's note for this session does not open with the key agreed for it (it was changed "
+                         "on the way, or made for another session); it was not used.")
+    if not (re.match(r"^https?://[^\s#]+$", str(header.get("relay"))) and re.match(r"^[a-f0-9]{16,64}$", str(header.get("sid")))
+            and re.match(r"^bp1\.[A-Za-z0-9._-]+$", str(header.get("pass")))):
+        raise RelayError("The machine's note for this session is not in a form this version reads.")
+    return {"url": header["relay"].rstrip("/"), "k": base64.b64encode(key).decode(), "sid": header["sid"],
+            "pass": header["pass"], "runsOut": header.get("runsOut")}
+
+
+class RelayLink:
+    """The client's end of one session's private channel. `st` (the session's saved state) keeps the place reached.
+    session: what accept_offer() returned, for a session with a key of its own (then `relay` is not used)."""
+
+    def __init__(self, relay, sid, st=None, me="client", session=None):
+        self.keyed = bool(session)
+        if session:
+            self.url, key = session["url"], base64.b64decode(session["k"])
+        else:
+            self.url, key = relay
         mine, theirs = ("c", "m") if me == "client" else ("m", "c")
         self.inbox, self.outbox = mine, theirs
-        self.token, self.sid = relay_token(key), relay_sid(key, sid)
+        self.token, self.sid = (session["pass"], session["sid"]) if session else (relay_token(key), relay_sid(key, sid))
         self.send_keys = relay_keys(key, sid, f"{mine}>{theirs}")
         self.read_keys = relay_keys(key, sid, f"{theirs}>{mine}")
         self.st = st if st is not None else {}
@@ -1066,6 +1152,12 @@ class RelayLink:
         except urllib.error.HTTPError as e:
             if e.code == 409:
                 return None, e.headers     # "only if someone is waiting", and nobody was
+            if self.keyed and e.code in (401, 403, 410):
+                why = {401: "it has run out", 410: "the session has been closed",
+                       403: "no machine is serving the session (it has ended or stopped)"}[e.code]
+                err = RelayError(f"The relay refused this session's pass: {why}. Start a new session.")
+                err.final, err.unserved = e.code != 403, e.code == 403
+                raise err
             if e.code == 401:
                 raise RelayError("The relay refused this key: BRIDGE_RELAY here does not match the relay's token.")
             raise RelayError(f"The relay answered HTTP {e.code}.")
@@ -1073,13 +1165,19 @@ class RelayLink:
             raise RelayError(f"The relay could not be reached ({getattr(e, 'reason', e)}).")
 
     def retrying(self, run, tries=4):
-        for i in range(1, tries + 1):
+        started, i = time.time(), 0
+        while True:
+            i += 1
             try:
                 return run()
             except RelayError as e:
-                if i == tries or "refused this key" in str(e):
+                # "Nobody is serving this session" can be a relay that has just restarted: the machine says it is
+                # there again within seconds, so that is given half a minute before it is believed.
+                unserved = getattr(e, "unserved", False)
+                if ("refused this key" in str(e) or getattr(e, "final", False)
+                        or (unserved and time.time() - started > UNSERVED_WAIT_S) or (not unserved and i >= tries)):
                     raise
-                time.sleep(0.4 * i * i)
+                time.sleep(2 if unserved else 0.4 * i * i)
 
     def health(self):
         payload, _ = self.call("GET", "/v1/health")
@@ -1133,8 +1231,14 @@ class RelayLink:
         return out
 
     def forget(self):
+        """The session is over: the relay drops what it still held. With a key of its own, a session is closed by
+        its machine (a pass cannot do that); the client says it has read the last result, and throws its key away."""
         try:
-            self.call("DELETE", f"/v1/s/{self.sid}")
+            if self.keyed:
+                self.send({"t": "bye"})
+                self.st.pop("key", None)
+            else:
+                self.call("DELETE", f"/v1/s/{self.sid}")
         except RelayError:
             pass
 
@@ -1159,12 +1263,19 @@ def relay_wait(link, st, seq, timeout_s, again, on_status=None, where=None, tick
     """Waits for the result of step `seq`. `again()` sends the request once more (after the relay lost its memory);
     `tick()` is called between polls and may raise (the machine stopped); `where()` words a timeout."""
     deadline = time.time() + timeout_s
+    unserved = None
     while time.time() < deadline:
         if tick:
             tick()
         try:
             messages = link.receive(wait=max(1, min(poll, int(deadline - time.time()))))
-        except RelayError:
+            unserved = None
+        except RelayError as e:
+            # A session's own pass that ran out or was closed stays refused. "Nobody is serving" can be a relay that
+            # just restarted (the machine says it is there again within seconds), so that is given half a minute.
+            unserved = unserved or (time.time() if getattr(e, "unserved", False) else None)
+            if getattr(e, "final", False) or (unserved and time.time() - unserved > UNSERVED_WAIT_S):
+                raise BridgeError(f"{e} {where() if where else ''}".strip())
             time.sleep(2)  # the relay is away for a moment; what was sent is sent again once it answers
             continue
         finally:
@@ -1268,7 +1379,13 @@ def load_session():
 
 
 def save_session(st):
-    json.dump(st, open(SESSION_FILE, "w"), indent=2)
+    # Readable by this user only: a session with a key of its own keeps that key and its pass here.
+    with os.fdopen(os.open(SESSION_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(st, f, indent=2)
+    try:
+        os.chmod(SESSION_FILE, 0o600)
+    except OSError:
+        pass
 
 
 def _secs(t):
@@ -2409,9 +2526,15 @@ def cmd_session(token, repo, args):
         want = "relay" if args.private else args.channel
         relay = load_relay(args) if want != "git" else None
         private, fallback = False, None
-        if want == "relay" and not relay:
-            raise BridgeError("--private needs a relay: set BRIDGE_RELAY or write it to ~/.config/browser-bridge/relay (docs/relay.md). Nothing was started.")
-        if relay:
+        # --private with no relay key here (an AI chat must not hold one): a key for this session alone is agreed
+        # with the machine, which holds the relay key as a repository secret (docs/relay.md, "A key per session").
+        keyed = want == "relay" and not relay
+        if want == "auto" and not relay:
+            print("NOTE: no relay key is set here, so this session uses the PUBLIC git channel. With --private it is private "
+                  "and faster: a key for the one session is agreed with the machine (docs/relay.md).")
+        if keyed:
+            private = True
+        elif relay:
             try:
                 probe = RelayLink(relay, "probe")
                 probe.retrying(probe.health, tries=2)
@@ -2539,25 +2662,69 @@ def cmd_session(token, repo, args):
             # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
             public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows") if k in config}}
             st.update({"channel": "relay", "name": own_name})
-            link = RelayLink(relay, sid, st)
             sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
-            link.send({"t": "start", "config": config}, sent_files)
             st["startedAt"] = time.time()
 
             def dispatch():
                 request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                         body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(public)}})
-            # A machine started ahead of need (session warm) takes the session at once; otherwise one is started now.
-            try:
-                claimed = RelayLink(relay, pool_name(public)).send({"t": "claim", "id": sid}, if_waiting=True)
-            except RelayError:
-                claimed = False
-            if not claimed:
+            seen = {"at": time.time() - 9, "said": None, "claimed": False}
+            if keyed:
+                # This half never leaves this process; the public half goes with the request, where anyone may read it.
+                secret = os.urandom(32)
+                public["key"] = x25519(secret, X25519_BASE).hex()
+                st["keyed"] = True
                 dispatch()
-            save_session(st)
-            print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay"
-                  + (", on a machine that was kept warm" if claimed else f"; its public name is {sid}") + f"; brief: {st['brief']}.")
-            seen = {"at": time.time() - 9, "said": None, "claimed": claimed}
+                save_session(st)
+                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) with a key "
+                      f"of its own (no relay key is set here); its public name is {sid}; brief: {st['brief']}.")
+                offer, deadline = None, time.time() + args.timeout
+                while not offer:
+                    if time.time() > deadline:
+                        raise BridgeError(f"The machine did not offer a key for this session within {args.timeout}s. {where_is_run(token, repo, sid)}")
+                    raw = get_raw(token, repo, "offer.json", f"bs-{sid}-key")
+                    if raw:
+                        try:
+                            offer = json.loads(raw)
+                        except ValueError:
+                            raise BridgeError("The machine's note for this session is not in a form this version reads.")
+                        break
+                    if time.time() - seen["at"] >= 10:
+                        seen["at"] = time.time()
+                        where = where_is_run(token, repo, sid)
+                        if where.startswith(("The machine has stopped", "GitHub is holding")):
+                            raise BridgeError(where + " (A session with a key of its own needs the repository secret BRIDGE_RELAY; docs/relay.md.)")
+                        if where != seen["said"]:
+                            seen["said"] = where
+                            print(f"  {int(time.time() - st['startedAt'])}s: {where}")
+                    time.sleep(1.5)
+                st["key"] = accept_offer(secret, sid, offer)
+                del secret
+                save_session(st)
+                print(f"  {int(time.time() - st['startedAt'])}s: a key for this session is agreed; the machine is at the relay")
+                link = RelayLink(None, sid, st, session=st["key"])
+                try:
+                    link.send({"t": "start", "config": config}, sent_files)
+                except RelayError as e:
+                    if "could not be reached" in str(e):
+                        raise BridgeError(f"{e} The relay's address (the one in the repository's BRIDGE_RELAY secret) must be allowed by "
+                                          "this environment's network rules. Nothing was sent, and nothing went through the public "
+                                          "channel; the machine stops by itself within four minutes.")
+                    raise
+            else:
+                link = RelayLink(relay, sid, st)
+                link.send({"t": "start", "config": config}, sent_files)
+                st["startedAt"] = time.time()
+                # A machine started ahead of need (session warm) takes the session at once; otherwise one is started now.
+                try:
+                    seen["claimed"] = RelayLink(relay, pool_name(public)).send({"t": "claim", "id": sid}, if_waiting=True)
+                except RelayError:
+                    pass
+                if not seen["claimed"]:
+                    dispatch()
+                save_session(st)
+                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay"
+                      + (", on a machine that was kept warm" if seen["claimed"] else f"; its public name is {sid}") + f"; brief: {st['brief']}.")
 
             def tick():
                 if seen["claimed"] and not seen.get("joined") and time.time() - st["startedAt"] > 20:
@@ -2641,10 +2808,13 @@ def cmd_session(token, repo, args):
 
     st = load_session()
     link = None
-    if st.get("channel") == "relay":
+    if st.get("channel") == "relay" and st.get("key"):
+        link = RelayLink(None, st["id"], st, session=st["key"])     # a session with a key of its own
+    elif st.get("channel") == "relay":
         relay = load_relay(args)
         if not relay:
-            raise BridgeError("This is a private session, and no relay key is set here (BRIDGE_RELAY or ~/.config/browser-bridge/relay).")
+            raise BridgeError("This is a private session, and no relay key is set here (BRIDGE_RELAY or ~/.config/browser-bridge/relay)."
+                              if not st.get("keyed") else "This session had a key of its own, and it has ended. Start a new one.")
         link = RelayLink(relay, st["id"], st)
     if args.session_cmd == "status" and link:
         print(where_is_run(token, repo, st.get("run") or st["id"]))
@@ -2703,6 +2873,7 @@ def cmd_session(token, repo, args):
     if args.session_cmd == "end":
         if link:
             link.forget()   # the relay drops whatever it still held for this session
+            save_session(st)  # (a session's own key is gone from the session file from here on)
         elif args.cleanup:
             # Wait for the runner's final "ended" status push, or it would recreate the branch after we delete it.
             deadline = time.time() + 30
@@ -2920,7 +3091,9 @@ def main():
     st.add_argument("--channel", choices=["auto", "relay", "git"], default="auto",
                     help="auto: the private relay when one is set up and answers, else public git (said in every result); "
                          "relay: private or not at all; git: public")
-    st.add_argument("--private", action="store_true", help="same as --channel relay: never fall back to the public channel")
+    st.add_argument("--private", action="store_true",
+                    help="same as --channel relay: never fall back to the public channel. With no relay key set here (an AI chat), "
+                         "a key for this one session is agreed with the machine (docs/relay.md)")
     st.add_argument("--whole-window", action="store_true",
                     help="answer every step with a picture of the whole window (default: only the part that changed; observe gives the whole)")
     st.add_argument("--ref")

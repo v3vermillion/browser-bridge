@@ -15,6 +15,13 @@
 //   one frame = [1][8 random bytes naming the message][part number][number of parts][that part of "sealed"]
 //
 // The same code is written in Python in client/bridge.py; engine/selftest-relay.mjs checks they agree.
+//
+// A KEY PER SESSION (for a client that must not hold the relay key, such as an AI chat). The client and this
+// machine agree on a key for one session without sending it: each makes a throwaway X25519 key pair, only the
+// public halves are exchanged (the client's with the request that starts the machine, the machine's on a branch),
+// and both work out the same secret. This machine, which holds the relay key as a secret, then hands the client
+// a PASS the relay accepts for this session only, sealed with the session key. From there on everything is as
+// above, with the session key in the relay key's place. See docs/relay.md.
 
 import crypto from 'node:crypto';
 
@@ -36,6 +43,46 @@ const hmac = (key, text) => crypto.createHmac('sha256', key).update(text).digest
 export const relayToken = (key) => hmac(key, 'browser-bridge relay token v1').toString('hex');
 // The session's address at the relay: not the public session id, and not guessable from it.
 export const relaySid = (key, id) => hmac(key, `browser-bridge relay session v1|${id}`).toString('hex').slice(0, 40);
+// A session pass (relay/core.mjs): signed with a key derived from the relay's token, never the token itself.
+const PASS_LABEL = 'browser-bridge pass v1';
+export const makePass = (token, sid, runsOut) => `bp1.${sid}.${runsOut}.${hmac(hmac(Buffer.from(token), PASS_LABEL), `${PASS_LABEL}|${sid}|${runsOut}`).toString('base64url')}`;
+
+// X25519 with Node's own implementation. Keys travel as their 32 raw bytes.
+const X25519_PUBLIC = Buffer.from('302a300506032b656e032100', 'hex'), X25519_PRIVATE = Buffer.from('302e020100300506032b656e04220420', 'hex');
+export function newKeyPair(secret = null) {
+  const privateKey = secret ? crypto.createPrivateKey({ key: Buffer.concat([X25519_PRIVATE, secret]), format: 'der', type: 'pkcs8' }) : crypto.generateKeyPairSync('x25519').privateKey;
+  return { privateKey, public: crypto.createPublicKey(privateKey).export({ type: 'spki', format: 'der' }).subarray(-32) };
+}
+export function sharedSecret(privateKey, theirPublic) {
+  let shared;
+  try { shared = crypto.diffieHellman({ privateKey, publicKey: crypto.createPublicKey({ key: Buffer.concat([X25519_PUBLIC, theirPublic]), format: 'der', type: 'spki' }) }); }
+  catch { shared = null; }
+  // A public half chosen so that the result is the same whatever the private half is (all zeros) is refused.
+  if (!shared || shared.length !== 32 || !shared.some((b) => b)) throw new RelayError('The other end\'s public key cannot be used for a key agreement.');
+  return shared;
+}
+// The session key: bound to this session's name and to both public halves.
+export const sessionKey = (shared, id, clientPublic, machinePublic) => hmac(shared, `browser-bridge session key v1|${id}|${Buffer.from(clientPublic).toString('hex')}|${Buffer.from(machinePublic).toString('hex')}`);
+const offerKeys = (key, id) => keysFor(key, id, 'offer');
+
+// The machine's side. relay: { url, key } (the relay key); clientPublic: 64 hex characters from the start request.
+// -> { link: this machine's end of the session, offer: what to publish for the client (nothing in it is secret) }
+export function sessionOffer(relay, id, clientPublic, { lifeSeconds = 75 * 60, now = Date.now() } = {}) {
+  if (!/^[0-9a-f]{64}$/.test(String(clientPublic || ''))) throw new RelayError('The start request did not carry a usable public key.');
+  const theirs = Buffer.from(clientPublic, 'hex'), mine = newKeyPair();
+  const key = sessionKey(sharedSecret(mine.privateKey, theirs), id, theirs, mine.public);
+  const token = relayToken(relay.key), sid = relaySid(relay.key, id), runsOut = Math.floor(now / 1000) + lifeSeconds;
+  const note = seal(offerKeys(key, id), { t: 'offer', relay: relay.url, sid, pass: makePass(token, sid, runsOut), runsOut });
+  return { link: new RelayLink({ url: relay.url, key, id, me: 'machine', token, sid }), offer: { v: 1, machine: mine.public.toString('hex'), note: note.toString('base64') } };
+}
+// The client's side, for the tests (the real client is client/bridge.py).
+export function acceptOffer(mine, id, offer) {
+  const theirs = Buffer.from(offer.machine, 'hex');
+  const key = sessionKey(sharedSecret(mine.privateKey, theirs), id, mine.public, theirs);
+  const { header } = open(offerKeys(key, id), Buffer.from(offer.note, 'base64'));
+  return { ...header, key, link: new RelayLink({ url: header.relay, key, id, me: 'client', token: header.pass, sid: header.sid }) };
+}
+
 const keysFor = (key, id, direction) => ({ enc: hmac(key, `browser-bridge enc v1|${id}|${direction}`), mac: hmac(key, `browser-bridge mac v1|${id}|${direction}`) });
 
 function xorStream(k, nonce, data) {
@@ -82,9 +129,11 @@ function frames(sealed) {
 
 // One end of a session's private channel. me: 'machine' or 'client'.
 export class RelayLink {
-  constructor({ url, key, id, me }) {
+  // key: the relay key, or a session key. With a session key, `token` (the relay's token on the machine, the
+  // session pass on the client) and `sid` (the session's address at the relay) are given, not derived.
+  constructor({ url, key, id, me, token = relayToken(key), sid = relaySid(key, id) }) {
     const [mine, theirs] = me === 'machine' ? ['m', 'c'] : ['c', 'm'];
-    Object.assign(this, { url, id, inbox: mine, outbox: theirs, token: relayToken(key), sid: relaySid(key, id) });
+    Object.assign(this, { url, id, inbox: mine, outbox: theirs, token, sid });
     this.sendKeys = keysFor(key, id, `${mine}>${theirs}`);
     this.readKeys = keysFor(key, id, `${theirs}>${mine}`);
     this.after = 0; this.epoch = null; this.restarted = false;
@@ -96,7 +145,9 @@ export class RelayLink {
     try {
       res = await fetch(this.url + path, { method, body, headers: { authorization: `Bearer ${this.token}`, ...(body ? { 'content-type': 'application/octet-stream' } : {}) }, signal: AbortSignal.timeout((waitSeconds + 20) * 1000) });
     } catch (e) { throw new RelayError(`The relay could not be reached (${e.cause?.code || e.name || 'network error'}).`); }
-    if (res.status === 401) throw new RelayError('The relay refused this key: BRIDGE_RELAY here does not match the relay\'s token.');
+    if (res.status === 401) throw new RelayError(this.token.startsWith('bp1.') ? 'The relay refused this session\'s pass (it has run out).' : 'The relay refused this key: BRIDGE_RELAY here does not match the relay\'s token.');
+    if (res.status === 410) throw new RelayError('The relay refused this session\'s pass: the session has been closed.');
+    if (res.status === 403) throw new RelayError('The relay refused this session\'s pass: no machine is serving the session (it has ended or stopped).');
     if (!res.ok && res.status !== 409) throw new RelayError(`The relay answered HTTP ${res.status}.`);
     return res;
   }
@@ -104,7 +155,7 @@ export class RelayLink {
   async retrying(run, tries = 4) {
     for (let i = 1; ; i++) {
       try { return await run(); }
-      catch (e) { if (i >= tries || /refused this key/.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 400 * i * i)); }
+      catch (e) { if (i >= tries || /refused this (key|session's pass)/.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 400 * i * i)); }
     }
   }
 
@@ -158,4 +209,12 @@ export class RelayLink {
   }
 
   async forget() { await this.call('DELETE', `/v1/s/${this.sid}`).catch(() => {}); }
+
+  // The machine of a session-key session (it holds the relay's token): passes for this session are welcome for
+  // the next minute and a half; and, at the end, never again.
+  async serve() {
+    try { await this.call('POST', `/v1/s/${this.sid}?serve=1`); }
+    catch (e) { throw /HTTP 404/.test(e.message) ? new RelayError('The deployed relay is an older version that knows no session passes: deploy relay/ again (docs/relay.md).') : e; }
+  }
+  async shut() { await this.call('DELETE', `/v1/s/${this.sid}?close=1`).catch(() => {}); }
 }

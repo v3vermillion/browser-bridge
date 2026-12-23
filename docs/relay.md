@@ -28,11 +28,12 @@ python3 bridge.py session end
 | Option | What happens |
 |---|---|
 | (none) / `--channel auto` | The relay when one is set up and answers; otherwise the public git channel, with a NOTE saying so. |
-| `--private` / `--channel relay` | The relay or nothing: if it cannot be reached, no session is started. **Use this for anything that must not be public.** |
+| `--private` / `--channel relay` | The relay or nothing: if it cannot be reached, no session is started. **Use this for anything that must not be public.** Where no relay key is set (an AI chat), the session gets a key of its own: see "A key per session" below. |
 | `--channel git` | The public git channel, as before. |
 
 Every result's conditions stamp ends with the channel it came through: `sent through private relay (encrypted end
-to end)`, `sent through public git`, or `sent through public git (the private relay could not be reached)`.
+to end)`, `sent through private relay (encrypted end to end, session key)`, `sent through public git`, or `sent
+through public git (the private relay could not be reached)`.
 
 A private session's public name is random (`p3f9c…`); a name given with `--id` stays on your computer. Plain text
 may be typed into password fields in a private session, since the command is not public (the `secret:NAME` way
@@ -54,6 +55,70 @@ itself. Publicly it is a run with a random name and its kind; which session clai
 If no machine is waiting, or the waiting one does not answer within 20 s, a fresh one is started as usual. Warm
 it when a session is likely (for example while the brief is being written), not routinely: an unclaimed machine
 is a few minutes of GitHub's free runner time spent on nothing.
+
+## A key per session (for AI chats)
+
+The relay key opens every private session, so it belongs on your own computer and in the repository's secrets,
+and nowhere a chat could repeat it. A chat still gets the private, fast channel:
+
+```
+python3 bridge.py session start --url https://example.org --private --no-brief "from a chat"
+```
+
+With `--private` and **no relay key set**, the client and the machine agree on a key for that one session without
+ever sending it:
+
+1. The client makes a throwaway key pair. The private half stays in the client's memory; the public half goes
+   with the request that starts the machine, where anyone may read it.
+2. The machine makes its own pair and both work out the same secret from their own private half and the other's
+   public half (X25519, the key agreement TLS uses). The session key is derived from that secret, the session's
+   name and both public halves.
+3. The machine, which holds the relay key as the repository secret, writes one small note to the branch
+   `bs-<name>-key`: its public half, and, sealed with the session key, the relay's address and a **pass**. The
+   note is taken off the repository as soon as the client has it.
+4. From there the session is an ordinary private session, sealed with the session key in the relay key's place.
+
+**The pass** is what lets the client into the relay in place of the relay's token. It names one session and a
+time it runs out, and is signed with a key derived from the relay's token (never the token itself). The relay
+checks it with arithmetic alone and keeps no list. It accepts the pass:
+
+- only for that session's own mailboxes (not another session, not the health check, not "forget" or "close");
+- only while the session's machine is there: the machine tells the relay so every 20 seconds, and 90 seconds
+  after the last time, the pass opens nothing. So it stops when the session ends (at once: the machine closes the
+  session at the relay as its last act) **and** when the machine dies without saying goodbye;
+- never after its own time (75 minutes from the start, a little more than a machine can live).
+
+What is where:
+
+| Place | What is there | What someone who reads it can do |
+|---|---|---|
+| Chat text, the client's output | Nothing: no key, no pass, not the relay's address | Nothing |
+| The repository, the run's settings and log | The two public halves; the sealed note, for a few seconds | Nothing: the secret cannot be worked out from them |
+| The client's session file (`.bridge-session.json`, readable by its owner only, deleted by `session end`) | The session key, the pass, the relay's address | Read and steer **that one session** while it runs |
+| The relay | What it has today: the token derived from the relay key | Let in or refuse; it cannot read sessions |
+| The repository secret, your own computer | The relay key, as before | Everything, as before |
+
+What it does not do:
+
+- What a chat sees in a session is in that chat. No key scheme changes that; it is what the session is for.
+- Anyone who may start workflows in the repository may start such a session (they could start public ones
+  already). They cannot read anyone else's: every session's keys are made fresh and thrown away.
+- The client believes the machine's note because it sits in your repository. Someone who can write to the
+  repository could put a note of their own there, lead the client to a relay of their own, and receive what the
+  client then sends (the address and its commands). Write access already gives a person more than that: they can
+  run a workflow that reads the repository's secrets, the relay key among them. So this adds no new way in, but
+  it is the reason to keep write access to the repository narrow.
+- A machine kept warm (`session warm`) is claimed with the relay key, so a session-key start always starts its
+  own machine.
+- The chat's environment must be able to reach the relay's address. If its network rules refuse it, the client
+  says so and stops; nothing falls back to the public channel.
+- The client stays one file with no installs, so its side of X25519 is about 30 lines of plain Python (1 ms per
+  session). It is checked against the test vectors of RFC 7748 and, on 40 fresh key pairs each run, against
+  Node's built-in X25519 on the machine's side. It is not hardened against timing measurements, which matters
+  little for a key used once on a machine nobody else can time.
+
+Start time: the same as any private session plus the note (measured on one computer: 3.9 s against 2.9 s; on
+GitHub's machines PROOF). Steps take what they take in any private session.
 
 ## Measured
 
@@ -104,7 +169,7 @@ when it ran, and these log lines: `connected to the private relay; waiting for t
 
 | Who | Sees |
 |---|---|
-| Anyone (the public repository) | That a session ran: when, for how long, on Linux or Windows, with which browser, its random name, and log lines like `step 3 done`. Never the address, options, commands, typed text, page text, pictures or files. |
+| Anyone (the public repository) | That a session ran: when, for how long, on Linux or Windows, with which browser, its random name, and log lines like `step 3 done`. For a session with a key of its own, also the two public key halves and, for a few seconds, a sealed note. Never the address, options, commands, typed text, page text, pictures or files. |
 | Cloudflare (the relay) | Sealed frames: their size and timing, and the network addresses of the two ends. Not their content. |
 | GitHub's machine | Everything, for the life of the run: it is the computer the browser runs on. It is discarded afterwards. |
 | The site you visit | A visit from one of GitHub's datacenter addresses, as before. |
@@ -129,8 +194,13 @@ command, a result or a log.
 - There is no forward secrecy: someone who recorded the sealed traffic *and* later obtained the key could read
   it. Replace the key (`relay new --replace`) if it may have been exposed.
 
-The relay (`relay/core.mjs`, about 150 lines) holds each frame in memory until the receiver confirms it, forgets
-an uncollected frame after ten minutes, writes nothing to storage and logs nothing.
+- A session with a key of its own ("A key per session" above) is sealed the same way with that session's key.
+  Its key agreement does give forward secrecy against the relay key: someone who recorded the traffic and later
+  obtained the relay key still cannot read that session.
+
+The relay (`relay/core.mjs`, about 240 lines) holds each frame in memory until the receiver confirms it, forgets
+an uncollected frame after ten minutes, writes nothing to storage and logs nothing. Whether a session is being
+served, and whether it was closed, are two values held in memory with it.
 
 ## Setting it up (once)
 
@@ -170,6 +240,7 @@ same relay on your computer.
 - One message may be large (it is sent in 3 MB parts), but at most 64 MB may be waiting uncollected per session.
 - The client must be able to reach the relay's address over HTTPS. Sandboxed AI chats often allow only listed
   hosts: add the relay's.
+- A session with a key of its own adds about 180 requests an hour (the machine saying that it is there).
 - Speed is bounded by the action itself: a screenshot of a heavy page still takes as long as it takes.
 
 ## Checked by
@@ -179,3 +250,11 @@ a machine on one computer and checks the session works, survives a relay restart
 settings, the run's log and what the relay held contain none of the session's address, text or pictures. The
 weekly self-check runs the same, and, when the repository has a `BRIDGE_RELAY` secret, also sends a sealed message
 through the deployed relay.
+
+The same file checks the key per session: passes at the relay (own session only, served only, forged, run out,
+closed, after a restart) and in the Worker file itself; RFC 7748's vector with Node's X25519, and the client's
+plain-Python X25519 against Node's on fresh keys (the RFC's vectors for the Python side are in
+`client/test_bridge.py`); and a whole session started with no relay key on the client, with a search of
+everything public for the key, the pass and the relay's address. The weekly self-check (`session-key`) runs that
+and, with a `BRIDGE_RELAY` secret, checks on the deployed relay that a pass is refused while nobody serves,
+carries a message while served, and is refused after the session is closed.

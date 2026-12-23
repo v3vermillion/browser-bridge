@@ -1,7 +1,8 @@
 # Live browser session: one browser stays open and executes commands as they arrive.
 # Started by the client (bridge.py session start). Commands and results travel through
 # the branches bs-<id>-cmd and bs-<id>-out (public), or through the private relay, in which
-# case "config" below holds only which kind of machine to start. See docs/sessions.md, docs/relay.md.
+# case "config" below holds only which kind of machine to start (and, for a client that holds no relay key, the
+# public half of a throwaway key: the machine then answers on the branch bs-<id>-key). See docs/sessions.md, docs/relay.md.
 name: session
 run-name: ${{ inputs.id }}
 
@@ -13,7 +14,7 @@ on:
         required: true
         type: string
       config:
-        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). Private sessions: only {"channel":"relay","browser","os","windows"}. No secrets: inputs are visible in the Actions UI.'
+        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). Private sessions: only {"channel":"relay","browser","os","windows","key" (a public key half)}. No secrets: inputs are visible in the Actions UI.'
         required: true
         type: string
 

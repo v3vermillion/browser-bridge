@@ -541,7 +541,7 @@ ITEMS.push({
     check(`gestures on test pages (${results.length} checks)`, results.length >= 34 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
     // A public page on an Android phone: hold a link, enlarge the page, pull it down, follow a link and go back.
-    const [url, links] = (process.env.CHECK_GESTURES || 'https://en.m.wikipedia.org/wiki/Barcode|p a[href^="/wiki/"]').split('|');
+    const [url, links] = (process.env.CHECK_GESTURES || 'https://en.m.wikipedia.org/wiki/Barcode|p a[href]').split('|');
     const dir = path.join(OUT, 'gestures');
     let s;
     try { s = await startLocal({ url, outDir: dir, device: 'android' }); }
@@ -554,11 +554,14 @@ ITEMS.push({
       const first = s.page().url();
       // One link of the page's text that can be seen and sits on one line (the middle of a link that wraps is not on it).
       const pick = await s.page().evaluate((sel) => {
-        const all = [...document.querySelectorAll(sel)];
-        const seen = all.filter((a) => (!a.checkVisibility || a.checkVisibility()) && a.getClientRects().length === 1 && a.getBoundingClientRect().width > 24);
-        return { all: all.length, seen: seen.length, href: seen[0] ? seen[0].getAttribute('href') : null, words: seen[0] ? seen[0].textContent.trim().slice(0, 40) : null };
+        let all = [...document.querySelectorAll(sel)], from = sel;
+        if (!all.length) { all = [...document.querySelectorAll('main a[href], [role="main"] a[href], #content a[href]')]; from = 'the links of the page\'s main part'; }
+        // To another page of the same site (not a note further down this page, not a file, not another site).
+        const onward = (a) => { try { const u = new URL(a.href); return u.origin === location.origin && u.pathname !== location.pathname && !/\.\w{2,4}$/.test(u.pathname); } catch { return false; } };
+        const seen = all.filter((a) => onward(a) && (!a.checkVisibility || a.checkVisibility()) && a.getClientRects().length === 1 && a.getBoundingClientRect().width > 24);
+        return { all: all.length, seen: seen.length, href: seen[0] ? seen[0].getAttribute('href') : null, words: seen[0] ? seen[0].textContent.trim().slice(0, 40) : null, from, sample: all.slice(0, 3).map((a) => a.getAttribute('href')), page: { title: document.title, links: document.querySelectorAll('a[href]').length, paragraphs: document.querySelectorAll('p').length } };
       }, links);
-      note(`links that fit ${links}: ${pick.all}, of which ${pick.seen} can be seen on one line; the first is used: "${pick.words}"`);
+      note(`links that fit ${pick.from}: ${pick.all}, of which ${pick.seen} lead to another page of the site and can be seen on one line; the first is used: "${pick.words}"${pick.seen ? '' : ` (the first links: ${JSON.stringify(pick.sample)}; the page: ${JSON.stringify(pick.page)})`}`);
       const link = pick.href ? `a[href="${pick.href.replace(/["\\]/g, '\\$&')}"]` : links;
       r = await run({ action: 'longpress', selector: link });
       note(r.gesture?.line || r.error);

@@ -24,17 +24,17 @@ bridge session do 'tap 7'
 bridge session end --cleanup
 ```
 
-- Start takes about 70 seconds, a step 5 to 6.
+- Start takes about a minute. A step takes about a second through the private relay, 5 to 6 on the public channel.
 - One step: `bridge session do 'STEP'`.
 - Several in one round trip: `bridge session do 'tap 7' 'wait 500' observe`.
 - Every result names its pictures and says under which conditions it was taken.
 - Devices: `mobile` (iPhone), `android`, `tablet`, `laptop`, `desktop`, or a name such as `"iPhone 15 Pro Max"`.
-- A session is public unless started with `--private` ([relay.md](relay.md)).
+- A session goes through the private relay when one is set up, and its results are then not public. `--private` at the start refuses to fall back to the public channel ([relay.md](relay.md)).
 - Nothing is sent to the site (forms, orders) unless started with `--allow-writes`.
 
 ## Steps
 
-What goes in place of `STEP`. Numbers come from the last `observe`; words in quotes work too.
+What goes in place of `STEP`. Numbers come from the last `observe`; words in quotes work too. After a step that changes the page a lot (`matrix`, `device`, a new address), `observe` again for fresh numbers: a step with an old number says so.
 
 <!-- steps -->
 
@@ -55,7 +55,7 @@ What goes in place of `STEP`. Numbers come from the last `observe`; words in quo
 - `type 3 hello@example.org`: write into field 3.
 - `press Enter`: a key.
 - `swipe up`: the finger moves up, the page scrolls down. `swipe left 4`: on element 4 (a carousel).
-- `scroll 600`, `scroll top`, `scroll bottom`, `scroll 7` (bring 7 into view).
+- `scroll 600` (down by that much), `scroll top`, `scroll bottom`, `scroll "Reviews"` (bring those words into view).
 - `longpress 7`, `pinch out`, `pinch in`, `pull` (to refresh), `drag 5 to 9`. ([gestures.md](gestures.md))
 - `back`: the back button. Says what it did: closed a dialog, went a page back, or left the site.
 - `keyboard`: which on-screen keyboard is up. `keyboard hide`: close it. ([keyboard.md](keyboard.md))

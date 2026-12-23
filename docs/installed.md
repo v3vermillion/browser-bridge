@@ -86,4 +86,42 @@ app.
 
 ## Proof on a public page
 
-PROOF
+Run from this pull request's branch on GitHub's machines (Chromium 153 on Linux), on MDN's public example web
+app `https://mdn.github.io/pwa-examples/js13kpwa/`:
+
+```
+python3 client/bridge.py session start https://mdn.github.io/pwa-examples/js13kpwa/ --device mobile --installed --no-brief "proof"
+python3 client/bridge.py session do 'app update'
+python3 client/bridge.py session do 'network offline'
+python3 client/bridge.py session do 'app relaunch'
+```
+
+- **Start**: `installed web app, display-mode standalone, window 393x852, the status bar and Dynamic Island 59 px and
+  the home indicator 34 px; a service worker is activated and serves this page`, `installed by Chromium's own
+  installer as "js13kGames Progressive Web App" (under the icon: "js13kPWA")`, `the manifest asks for display
+  "fullscreen", icons: 32x32 ... 512x512`, `Chrome's install rules are met (it would offer "Install app")`. The
+  picture is the whole 393x852 screen with no browser bars (a tab is 393x659).
+- **What a reviewer would want to know, said unasked**: `under the status bar and Dynamic Island: control "picture:
+  js13kGames"` (the app's header link sits where the phone draws its clock); this page does not ask for
+  `viewport-fit=cover`, so `judge the top 59 px and bottom 34 px on the iPhone mode, not here`; `no apple-touch-icon`;
+  `page is 19px wider than the screen (sideways scrolling on this device)`.
+- **`app update`**: `the service worker on the server is the same as the one installed: no new version`. (A new
+  version found, waiting, taken over by "Update now" and by reopening is shown by the self-test, which deploys one;
+  nothing can be deployed to someone else's public site.)
+- **`network offline`, then `app relaunch`**: `the app was closed and opened again at
+  https://mdn.github.io/pwa-examples/js13kpwa/index.html`, with `the window looks the same as after step 1`: the
+  installed app opens from its own cache with no connection, as on a phone in a tunnel.
+- The weekly check's line (`installed`) installs the same public app and says the same.
+
+Two faults were found by this proof and corrected here, each with a check:
+
+- The conditions stamp said `window 412x894` and `scrollbar 19px` for this page. At a phone's size the page's
+  `innerWidth` counts a page that is wider than the screen, not the window. The stamp now gives the window the
+  browser was told to be (`window 393x852`, `scrollbar takes no space`) and the overflow is reported as what it
+  is. This was wrong in every phone-size session, not only installed ones.
+- Every second start and one relaunch in three took 30 seconds instead of 2. The step now says where its time
+  went (`this step took 31 s: the step itself: 1.8 s; the picture: 29.0 s`), which led to the cause: a picture the
+  between-steps watcher asked for at the moment the window loads again is never answered, and the step's picture
+  waited behind it (see `docs/between.md`). After the correction: 7 starts and 7 relaunches without a connection,
+  none over 2 seconds. One start in about twenty before the correction never answered at all; its cause was not
+  found, and the install and launch calls now have time limits so that such a start fails with words.

@@ -672,8 +672,14 @@ const notFound = (c) => (c.text && c.ref === undefined && !c.selector
   : 'Target not visible (map may be stale: run observe again).');
 async function pointFor(c) {
   if (c.x !== undefined && c.y !== undefined) return { x: Number(c.x), y: Number(c.y) };
-  const loc = locatorFor(c);
+  let loc = locatorFor(c);
   if (!loc) return null;
+  // A selector that fits several things: a finger goes to the first one that can be seen, as with words. (A page
+  // often keeps a hidden copy earlier in its source: a closed menu, a folded section.)
+  if (c.selector && c.ref === undefined) {
+    const seen = page.locator(c.selector).filter({ visible: true }).first();
+    if (!(await loc.isVisible().catch(() => true)) && await seen.count().catch(() => 0)) loc = seen;
+  }
   const there = await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).then(() => true, () => false);
   if (!there && !(await loc.count().catch(() => 1))) throw new Error(notFound(c));
   if (inputScale !== 1) {

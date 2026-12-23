@@ -903,8 +903,32 @@ function locatorFor(c) {
   if (c.selector) return page.locator(c.selector).first();
   // By its words: the first thing a person could see. A page often keeps a hidden copy of the same words (a
   // closed menu, another state of the same screen) earlier in its source.
-  if (c.text) return page.getByText(c.text, { exact: false }).filter({ visible: true }).first();
+  if (c.text) { const all = page.getByText(c.text, { exact: false }).filter({ visible: true }); return c.nth ? all.nth(c.nth) : all.first(); }
   return null;
+}
+// Words that fit several things: a person names what is in front of them. So of the things that read like that, the
+// first one that is on the screen and not hidden behind something else (a search sheet over the article, a dialog
+// over the page); else the first one further up or down the page; else the first. Settled once, when the step starts.
+async function whichOf(c) {
+  for (const t of [c, c.after, c.from, c.to]) {
+    if (!t || typeof t !== 'object' || !t.text || t.ref !== undefined || t.selector || !page) continue;
+    const states = await page.getByText(t.text, { exact: false }).filter({ visible: true }).evaluateAll((els) => {
+      const up = (n) => n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
+      const holds = (a, b) => { for (let e = b; e; e = up(e)) if (e === a) return true; return false; };
+      const top = (x, y) => { let e = document.elementFromPoint(x, y); while (e && e.shadowRoot) { const d = e.shadowRoot.elementFromPoint(x, y); if (!d || d === e) break; e = d; } return e; };
+      return els.slice(0, 60).map((el) => {
+        const r = el.getBoundingClientRect();
+        const x = Math.max(r.left, 0) + (Math.min(r.right, innerWidth) - Math.max(r.left, 0)) / 2, y = Math.max(r.top, 0) + (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / 2;
+        if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return 'off';
+        const t = top(x, y);
+        return !t || holds(el, t) || holds(t, el) ? 'seen' : 'hidden';
+      });
+    }).catch(() => []);
+    if (states.length < 2) continue;
+    const seenAt = states.indexOf('seen'), off = states.indexOf('off');
+    const nth = seenAt >= 0 ? seenAt : off >= 0 ? off : 0;
+    if (nth) t.nth = nth;
+  }
 }
 // Why a target was not found, in words.
 const notFound = (c) => (c.text && c.ref === undefined && !c.selector
@@ -2226,6 +2250,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (between) { between.stepStarts(); between.pause(['watch', 'livescroll', 'frames', 'tour', 'fullpage', 'print'].includes(c.action) || (c.action === 'human' && c.clip)); }
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
+    await whichOf(c);
     switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);

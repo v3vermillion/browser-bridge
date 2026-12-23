@@ -67,6 +67,10 @@ says so in a `between:` line with a picture of it; see [between.md](between.md).
 Every result carries `conditions`: the browser and system versions, window size, scale, scrollbar width and contrast
 mode it was taken under, each marked real, emulated or approximate (`conditions.line` is the one-line form).
 
+iPhone sessions (`session start --os ios`, see [iphone.md](iphone.md)) run these steps on real Safari on Apple's
+simulated iPhone, and add `answer "Allow"` (a question of the phone, a message of the page, a menu entry),
+`textsize`, and `background` / `foreground` with the real home button. What they do not offer is refused in words.
+
 Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
 Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
 `window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).

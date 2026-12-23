@@ -44,7 +44,7 @@ export class IPhone {
   constructor({ phone, touch, inspector, page, cfg = {}, secrets = null, readSent = null, machine = '', settle = 1 }) {
     Object.assign(this, { phone, touch, inspector, link: page || null, cfg, secrets, readSent, machine, k: settle });
     this.corner = null; this.state = {}; this.blocked = 0; this.lastLayout = null; this.hiddenSince = null; this.landscape = false; this.address = '';
-    this.downloads = new Downloads(); this.onPhone = null;
+    this.downloads = new Downloads(); this.onPhone = null; this.guardedOnes = new Set();
     // The page as the shared parts expect it (Playwright's names).
     this.page = {
       evaluate: (fn, arg, ms) => this.link.evaluate(fn, arg, ms), url: () => this.address, frames: () => [],
@@ -106,17 +106,21 @@ export class IPhone {
   }
   // Requests that would send something (forms, POST) are stopped before they leave the phone, unless the session
   // was started to allow them; the connection's condition acts at the same place.
-  async guard() {
-    const l = this.link;
-    await l.send('Page.enable').catch(() => {});
-    await l.send('Network.enable').catch(() => {});
+  // target: a page on another site is a new one, and is guarded while it is still arriving, before its scripts run.
+  async guard(target = null) {
+    const l = this.link, send = (m, p) => l.send(m, p, 15000, target);
+    if (target) { if (this.guardedOnes.has(target)) return; this.guardedOnes.add(target); }
+    await send('Page.enable').catch(() => {});
+    await send('Network.enable').catch(() => {});
     this.guarded = 'script';
     try {
-      await l.send('Network.setInterceptionEnabled', { enabled: true });
-      await l.send('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
+      await send('Network.setInterceptionEnabled', { enabled: true });
+      await send('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
       this.guarded = 'inspector';
     } catch { /* an older Safari: the script below alone */ }
-    await l.send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
+    await send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
+    const slow = NETWORKS[this.state.network];
+    if (slow) await send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }).catch(() => {});
   }
   heard(method, p, target = null) {
     if (method === 'Network.requestIntercepted') {
@@ -127,7 +131,7 @@ export class IPhone {
       if (net === 'offline') { this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'General' }, 15000, target).catch(() => {}); return; }
       const go = () => this.link.send('Network.interceptContinue', { requestId: id, stage: 'request' }, 15000, target).catch(() => {});
       if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
-    } else if (method === 'target') this.guard().catch(() => {});
+    } else if (method === 'arriving' || method === 'target') this.guard(target).catch(() => {});
   }
 
   // ---- where the page is on the phone's screen

@@ -18,7 +18,9 @@ It runs on GitHub's Macs, which are free for public repositories, and works over
 
 ## Start time
 
-@@START@@
+Minutes, because a Mac has to switch a whole phone on. Measured from the moment the Mac was ready until the page was
+open: 186 s on iOS 18.6 and 323 s on iOS 26.5 (one session each; these Macs vary a lot from run to run). The first
+result says how long each part took.
 
 `session warm --os ios` starts one ahead of need (with the relay).
 

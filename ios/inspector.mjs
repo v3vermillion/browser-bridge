@@ -105,8 +105,8 @@ export class Link {
   take(m) {
     (this.log ||= []).push(`${Date.now() % 1e6} < ${JSON.stringify(m).slice(0, 260)}`); if (this.log.length > 400) this.log.shift(); // TEMPORARY
     const p = m.params || {};
-    if (m.method === 'Target.targetCreated') { if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
-    else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p); }
+    if (m.method === 'Target.targetCreated') { if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) { this.next = p.targetInfo.targetId; this.on('arriving', p, this.next); } else this.targets.push(p.targetInfo.targetId); } }
+    else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
     else if (m.method === 'Target.targetDestroyed') {
       this.targets = this.targets.filter((t) => t !== p.targetId);
       for (const [id, w] of this.waiting) if (w.target === p.targetId) { this.waiting.delete(id); w.no(new Error('the page changed while the script ran')); }

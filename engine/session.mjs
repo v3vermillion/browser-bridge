@@ -47,7 +47,7 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
-import { Tabs, tabsLine, ownPage, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS } from './tabs.mjs';
+import { Tabs, tabsLine, ownPage, opensInPage, opensAsked, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS, TAB_WAIT_MS } from './tabs.mjs';
 import { Clock, readZone } from './clock.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
 import * as gestures from './gestures.mjs';
@@ -315,9 +315,26 @@ async function frontAfter(closed) {
   await frontTab(next);
   return { next, fresh };
 }
+// Every page of this browser window notes when it asks for a new tab (see opensInPage).
+async function watchOpens(ctx) {
+  await ctx.addInitScript(opensInPage).catch(() => {});
+  for (const p of ctx.pages()) for (const f of p.frames()) await f.evaluate(opensInPage).catch(() => {});
+}
 // After a step's action and before its picture: tabs that opened or closed since the last step.
 async function settleTabs(c, res, t0) {
   const gesture = GESTURES.has(c.action);
+  // A tab that the tap asked for and that has not begun to arrive (a slow site): a person sees it at once, empty
+  // and loading, so the step waits for it instead of showing the old page as if nothing had happened.
+  let asked = 0;
+  if (page && !page.isClosed()) for (const f of page.frames()) asked += await f.evaluate(opensAsked).catch(() => 0);
+  let waited = null;
+  if (gesture && asked && !tabs.events.some((e) => e.kind === 'opened' && e.t.by !== 'session')) {
+    const w0 = Date.now();
+    const came = await context.waitForEvent('page', { timeout: TAB_WAIT_MS }).then(() => true, () => false);
+    await sleep(20);
+    if (came) waited = Date.now() - w0;
+    else tabNotes.push(`the page asked for a new tab, and nothing of it has arrived after ${Math.round(TAB_WAIT_MS / 1000)} s (a slow or unreachable address): a person sees an empty tab in front meanwhile. The picture shows the tab it was opened from; the new one is reported with the step in which it arrives`);
+  }
   const events = tabs.take();
   const did = tabNotes; tabNotes = [];
   let follow = null;
@@ -333,6 +350,8 @@ async function settleTabs(c, res, t0) {
     await t.page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
     if (ownPage(t.page.url())) { tabs.drop(t); continue; }
     // A browser lets a page open a window for about five seconds after a tap, and only the document that was tapped.
+    // (A tab that the step waited for was asked for during the step, however late its page began to arrive.)
+    if (waited !== null) t.at = Math.min(t.at, t0 + 1);
     const g = gesture ? { start: t0, end: Date.now() } : lastGesture;
     const from1 = (t.opener && tabs.of(t.opener)) || tabs.of(page);
     const newDocument = from1 && from1.loadedAt > g.start && from1.loadedAt <= t.at;
@@ -364,6 +383,7 @@ async function settleTabs(c, res, t0) {
       if (health) await health.noteLoad(page);
       await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 400 }).catch(() => {});
       did.push(`a new tab opened (tab ${follow.n}) and is in front now, as a person sees it${before && !before.page.isClosed() ? `; tab ${before.n} is behind it${realTabs() ? '' : ' and was told that it is hidden'}. "tab ${before.n}" goes back to it, "tab close" closes this one` : ''}`);
+      if (waited > 1000) did.push(`the new tab was empty for ${(waited / 1000).toFixed(1)} s before its page began to arrive`);
       if (follow.late) did.push(`the tab opened about ${(follow.late / 1000).toFixed(1)} s after the tap: Safari only lets a page open a window while the tap is being handled (about a second), so on an iPhone this one may be blocked. Open the window in the tap itself and fill it when the answer arrives`);
       closedFront = null;
     }
@@ -516,6 +536,7 @@ async function openWindows(url, change = {}) {
       try { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); } catch {}
     };
   });
+  await watchOpens(context);
   const lostTabs = tabs.watch(context);
   if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
   page = context.pages()[0] || await context.newPage();
@@ -695,6 +716,7 @@ async function openContext(deviceName, url) {
     try { await app.open(url); } finally { if (between) between.pause(false); }
     installed = app; appSaid = false;
     context = app.context; page = app.page; cdp = app.cdp; browser = app.context.browser();
+    await watchOpens(context);
     tabs.watch(context); tabs.adopt(page);
     for (const t of [...tabs.list]) if (t.page !== page) { if (t.page.url() === 'about:blank') await tabs.close(t); else tabs.adopt(t.page); }
     cfg.device = deviceName;
@@ -719,6 +741,7 @@ async function openContext(deviceName, url) {
   if (live) await live.before(context, { touch: touchDevice, chromium: (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false, windows: false });
   await blockWrites();
   await restoreSignin();
+  await watchOpens(context);
   const lostTabs = tabs.watch(context);
   if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
   page = await context.newPage();

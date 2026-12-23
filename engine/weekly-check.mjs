@@ -623,7 +623,7 @@ ITEMS.push({
       check('a public page opens a new window: it is in front, and the result says so', r.ok && r.tabs?.open === 2 && r.tabs.list[1].front && (r.title || '').includes(title) && r.tabs.did.some((d) => /a new tab opened \(tab 2\) and is in front now/.test(d)), JSON.stringify(r.tabs || r.error).slice(0, 600));
       if (r.ok) await show('tabs', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
       r = await run({ action: 'tab', value: '1' });
-      check('tab 1: the first page is in front again', r.ok && r.tabs?.list[0].front && r.url.startsWith(url.split('?')[0]), JSON.stringify(r.tabs || r.error).slice(0, 400));
+      check('tab 1: the first page is in front again', r.ok && r.tabs?.list[0].front && r.url.startsWith(url.split('?')[0]), JSON.stringify(r.tabs || r.error || `nothing about tabs in the result; the picture shows "${r.title}"`).slice(0, 400));
       r = await run({ action: 'clock', value: 'set', to: '2031-12-31T23:59:00' });
       note(`clock set: ${r.clock?.line || r.error}`);
       r = await run({ action: 'clock', value: 'midnight' });

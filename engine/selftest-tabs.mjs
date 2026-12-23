@@ -29,6 +29,7 @@ const head = (title) => `<!doctype html><html lang="en"><head><meta charset="utf
 const SHOP = `${head('Shop')}<h1>Shop</h1><p id="who">Signed in as Ada</p><p id="vis"></p>
 <p><a class="b" id="help" target="_blank" href="/help">Help</a>
 <button id="receipt" onclick="window.open('/receipt')">Open receipt</button>
+<a class="b" id="slow" target="_blank" href="/slow">Terms</a> <a class="b" id="kept" target="_blank" href="/slow" onclick="event.preventDefault()">Terms, here</a>
 <button id="late" onclick="setTimeout(() => window.open('/receipt'), 2500)">Receipt, later</button>
 <button id="flash" onclick="const w = window.open('/receipt'); setTimeout(() => w.close(), 250)">Flash</button>
 <button id="out" onclick="localStorage.removeItem('user'); who.textContent = 'Signed out'">Sign out</button></p>
@@ -49,6 +50,8 @@ const AUTO = `${head('Offers')}<h1>Offers</h1><script>window.open('/receipt');</
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  // /slow: a site that takes its time to answer. The browser shows the new tab at once, empty.
+  if (p === '/slow') { setTimeout(() => res.end(`${head('Terms')}<h1>Terms</h1></body></html>`), 1800); return; }
   res.end(p === '/help' ? HELP : p === '/receipt' ? RECEIPT : p === '/auto' ? AUTO : SHOP);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -112,6 +115,16 @@ console.log(`several tabs in one session (${browserName}); results in ${tmp}`);
     check('tab new with a file of the machine is refused, and no tab is opened', r.ok === false && /a file outside what was sent with the session/.test(r.error) && T(r).open === 1, J([r.error, r.tabs]));
     r = await run({ action: 'tab', value: '7' });
     check('a tab that is not there is refused with the ones that are', r.ok === false && /There is no tab 7\. Open: 1\./.test(r.error), r.error);
+
+    // Found by the weekly check on a public page that answered slowly: the session hears of a new tab only when its
+    // page begins to arrive, so the click's result showed the old page and said nothing of the tab.
+    r = await run({ action: 'goto', url: `${base}/` });
+    r = await run({ action: 'click', selector: '#slow' });
+    check('a new tab whose page is slow to answer is waited for: the click that opened it shows it, not the old page', r.ok && r.title === 'Terms' && T(r).open === 2 && (T(r).did || []).some((d) => /a new tab opened \(tab \d+\) and is in front now/.test(d)) && !(T(r).did || []).some((d) => /Safari only lets/.test(d)), J([r.ok, r.error, r.title, r.tabs]));
+    r = await run({ action: 'tab', value: 'close' });
+    const k0 = Date.now();
+    r = await run({ action: 'click', selector: '#kept' });
+    check('...and a link whose tap the page keeps for itself is not waited for', r.ok && r.title === 'Shop' && Date.now() - k0 < 4000 && !(T(r).did || []).length, J([r.ok, r.error, r.title, Date.now() - k0, r.tabs]));
 
     r = await run({ action: 'goto', url: `${base}/auto` });
     check('a pop-up opened without a tap or click is what a browser blocks: closed, and reported', r.ok && r.title === 'Offers' && T(r).open === 1 && (T(r).did || []).some((d) => /the page tried to open a new tab \(.*\/receipt\) from tab 1 without a tap or click: browsers block such a pop-up/.test(d)), J(r.tabs || r.error));

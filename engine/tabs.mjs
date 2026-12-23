@@ -18,6 +18,48 @@ export const ACTIVATION_MS = 5000;
 // Safari is stricter: about a second.
 export const SAFARI_MS = 1500;
 export const MAX_TABS = 8;
+// How long a step waits for a tab that the page has asked for and that has not begun to arrive (a slow site).
+export const TAB_WAIT_MS = 10000;
+
+// In every page: note when the page asks for a new tab (window.open, a link or form with a target), so that the
+// step which caused it can wait for it. A browser shows the new tab at once, empty; the session hears of it only
+// when its page begins to arrive, which on a slow site is after the step would have ended.
+export const opensInPage = () => {
+  if (window.__bridgeOpens) return;
+  const st = { n: 0, events: [] };
+  try { Object.defineProperty(window, '__bridgeOpens', { value: st }); } catch { return; }
+  const own = (t) => !t || /^_(self|parent|top)$/i.test(t);
+  const open = window.open;
+  if (typeof open === 'function') {
+    window.open = function (url, target, ...more) {
+      const w = open.call(this, url, target, ...more);
+      try { if (!own(target === undefined ? '_blank' : String(target)) && w !== window) st.n++; } catch {}
+      return w;
+    };
+  }
+  const base = () => { const b = document.querySelector('base[target]'); return b ? b.getAttribute('target') : ''; };
+  // Whether the page stopped the tap is known only after its own handlers ran: looked at when the session asks.
+  addEventListener('click', (e) => {
+    try {
+      const a = e.target && e.target.closest && e.target.closest('a[href], area[href]');
+      if (a && !own(a.getAttribute('target') || base()) && !/^javascript:/i.test(a.getAttribute('href') || '')) st.events.push(e);
+    } catch {}
+  }, true);
+  addEventListener('submit', (e) => {
+    try {
+      const t = (e.submitter && e.submitter.getAttribute('formtarget')) || (e.target && e.target.getAttribute && e.target.getAttribute('target')) || base();
+      if (!own(t)) st.events.push(e);
+    } catch {}
+  }, true);
+};
+// Read and reset: how many new tabs the page has asked for since the last time.
+export const opensAsked = () => {
+  const st = window.__bridgeOpens;
+  if (!st) return 0;
+  const n = st.n + st.events.filter((e) => !e.defaultPrevented).length;
+  st.n = 0; st.events.length = 0;
+  return n;
+};
 // A page of the browser itself, not one a person has as a tab: Edge's Downloads panel (edge://downloads-hub), which
 // Edge opens over the window when a file arrives, the developer tools, an extension's page.
 export const ownPage = (url) => /^(edge|chrome|chrome-untrusted|chrome-extension|devtools|moz-extension|webkit-extension):/i.test(String(url || ''));

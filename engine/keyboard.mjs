@@ -11,7 +11,8 @@
 //   - names the keyboard that field brings up (letters, number pad, email, phone...) and why, with what the field
 //     says about capitals, autocorrect and the return key,
 //   - gives the covered area to the layout check, which lists what lies under it,
-//   - refuses a tap on something that is under the keyboard and cannot be scrolled out from under it.
+//   - scrolls what is tapped out from under the keyboard; where the page cannot, taps it and says that a person
+//     had to drag the view or close the keyboard first (a phone lets them; this stand-in cannot move the view).
 //
 // What it is not: a real keyboard. Its height is a typical figure for the device family, the page's visual
 // viewport does not shrink, nothing is autocorrected. The real iPhone and Android modes show the real one.
@@ -169,7 +170,7 @@ const BY_HAND = new Set(['tap', 'click', 'type', 'fill', 'human', 'press', 'focu
 
 export class Keyboard {
   // env(): { page, device, userAgent, touch } as they are now.
-  constructor(env) { this.env = env; this.up = null; this.said = null; }
+  constructor(env) { this.env = env; this.up = null; this.said = null; this.dragged = null; }
 
   figures(landscape, ua = '') {
     const e = this.env(), family = familyOf(e.device, ua || e.userAgent), h = HEIGHTS[family];
@@ -235,13 +236,11 @@ export class Keyboard {
       if (moved) { out.scrolled = moved; f.box[1] -= moved; }
       if (f.box[1] + f.box[3] > top) {
         out.fieldCovered = true;
-        notes.push(fig.family === 'iphone' || fig.family === 'ipad'
-          ? `the page cannot scroll far enough to bring the field above the keyboard (${f.box[1] + f.box[3] - top} px of it are under it here); an iPhone pans the view to show it, which this stand-in does not do`
-          : `the page cannot scroll far enough to bring the field above the keyboard: ${f.box[1] + f.box[3] - top} px of it stay under it${f.resizes ? '' : ', as on an Android phone'}`);
+        notes.push(`the page cannot scroll far enough to bring the field above the keyboard (${f.box[1] + f.box[3] - top} px of it are under it here); a phone moves the view to show the field being typed into, which this stand-in does not do`);
       }
     } else if (bottom > top && f.fixed) {
       out.fieldCovered = true;
-      notes.push(`the field is fixed to the window and ${bottom - top} px of it are under the keyboard: a person types without seeing what they type, unless the page moves it (visualViewport)`);
+      notes.push(`the field is fixed to the window and ${bottom - top} px of it are under the keyboard here; a phone moves the view to show the field being typed into, which this stand-in does not do, so look at this on a real phone before calling it hidden`);
     }
     if (f.resizes && /android/.test(fig.family)) notes.push(`the page asks for interactive-widget=resizes-content: on Android the window itself would shrink to ${f.window[0]}x${top}, and things fixed to the bottom would sit on top of the keyboard; here the window keeps its size`);
     if (f.overlays) notes.push('the page uses the VirtualKeyboard API (overlaysContent): it gets no keyboard measurements from this stand-in');
@@ -252,17 +251,23 @@ export class Keyboard {
     return out;
   }
 
-  // Before a tap: something under the keyboard cannot be tapped. Scrolls it out from under it where a person
-  // could; otherwise says why not. point: { x, y } in window pixels; returns the point to tap.
+  // Before a tap on something under the keyboard. A person scrolls it out from under it, and so does this. Where
+  // the page cannot scroll that far, a phone still lets them: the view itself can be dragged up while the keyboard
+  // is open (the visible part moves over the window, which keeps its size), and what is fixed to the bottom of the
+  // window comes out at the end of that drag. This stand-in cannot move the view, so the tap is made where the
+  // element lies and the result says what a person had to do first. A tap by place inside the keyboard is another
+  // matter: a finger there presses a key. point: { x, y } in window pixels; returns the point to tap.
   async reach(point, describe, again) {
     if (!this.up) return point;
     const top = this.up.box[1];
     if (point.y < top) return point;
+    if (!again) throw new Error(`That point is under the on-screen keyboard (the keyboard for "${this.up.field}" covers the window from ${top} px down): a finger there presses a key of the keyboard, not the page. Tap the element by its number, words or selector, or close the keyboard first (keyboard hide).`);
     const { page } = this.env();
     const moved = await page.evaluate((dy) => { const y0 = scrollY; scrollBy({ top: dy, behavior: 'instant' }); return Math.round(scrollY - y0); }, Math.round(point.y - top / 2)).catch(() => 0);
-    const p = moved && again ? await again().catch(() => null) : null;
+    const p = moved ? await again().catch(() => null) : null;
     if (p && p.y < top) return p;
-    throw new Error(`${describe} is under the on-screen keyboard (the keyboard for "${this.up.field}" covers the window from ${top} px down) and does not come out from under it when the page is scrolled. A person cannot tap it while the keyboard is open. Close the keyboard first (keyboard hide), as a person would; if the page gives no way to do that, this is a finding.`);
+    this.dragged = `${describe} was behind the on-screen keyboard and the page cannot scroll it out from under it. On a phone a person first drags the view up (the visible part moves over the window while the keyboard is open) or closes the keyboard; this stand-in cannot move the view, so it tapped the element where it lies. Whether a person would know it is there is for you to judge from the picture before this step`;
+    return p || point;
   }
 
   // The keyboard closed by the person (the key or gesture for it): the cursor leaves the field.

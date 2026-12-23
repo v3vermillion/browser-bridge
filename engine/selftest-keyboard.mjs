@@ -7,7 +7,7 @@
 //   - which keyboard each kind of field brings up (letters, email, address, phone pad, number pad, an iPhone's
 //     numbers page for type="number"), the return key, capitals and autocorrect, and the fields that bring up none
 //   - a field low on the page is scrolled into the part that stays visible, as a phone does
-//   - a bar fixed to the bottom is reported as under the keyboard and cannot be tapped until the keyboard is
+//   - a bar fixed to the bottom is reported as under the keyboard; a tap on it is made with a note, until the keyboard is
 //     closed; a button that scrolls with the page can
 //   - a field the page focuses by itself brings up no keyboard; a field in a frame does; a dialog does not hide it
 //   - Android figures and kinds; a phone on its side; a desktop has none; off with keyboard: false
@@ -88,7 +88,7 @@ try {
   check('...the stamp says that a stand-in keyboard is in the picture', /on-screen keyboard: letters, a stand-in drawing/.test(r.conditions.line), r.conditions.line);
   check('...a picture comes with it', r.files.some((f) => /\.jpg$/.test(f)), r.files.join());
   check('...and it says what a real phone does to typed text here, and that the page is not told of the keyboard', r.keyboard.capitals === 'the first letter of each sentence' && r.keyboard.autocorrect === 'on' && r.keyboard.notes.some((n) => /a real phone may change what is typed here/.test(n)) && r.keyboard.notes.some((n) => /visualViewport does not shrink here/.test(n)), JSON.stringify(r.keyboard));
-  check('a bar fixed to the bottom of the window is reported as under the keyboard, and as fixed there', r.layout?.counts?.covered === 1 && r.layout.issues.some((i) => i.kind === 'covered' && /Pay now/.test(i.words) && /under the on-screen keyboard/.test(i.words) && /fixed to the window, so it cannot be scrolled out from under it/.test(i.words)), JSON.stringify(r.layout));
+  check('a bar fixed to the bottom of the window is reported as under the keyboard, and as fixed there', r.layout?.counts?.covered === 1 && r.layout.issues.some((i) => i.kind === 'covered' && /Pay now/.test(i.words) && /under the on-screen keyboard/.test(i.words) && /fixed to the window, so scrolling the page does not bring it out: on a phone it stays hidden until the person closes the keyboard or drags the view to its lower edge/.test(i.words)), JSON.stringify(r.layout));
   check('...what merely scrolls under it is counted in a note, not listed', (r.layout.notes || []).some((n) => /more controls? (is|are) under the on-screen keyboard now and comes? out when the page is scrolled/.test(n)), JSON.stringify(r.layout.notes));
   check('nothing missed between steps does not take the keyboard drawing for something of the page\'s', !r.between || !(r.between.events || []).some((e) => /__bridge|keyboard/.test(JSON.stringify(e))), JSON.stringify(r.between));
 
@@ -129,13 +129,16 @@ try {
   }
   check('fields that bring up no keyboard say why: inputmode="none", read-only, a date', !wrongNone.length, wrongNone.join(' | '));
 
-  // What is under the keyboard cannot be tapped.
+  // What is behind the keyboard and cannot be scrolled out: a person drags the view or closes the keyboard, then
+  // taps. The step taps and says so; it does not claim that the thing cannot be reached.
   r = await run({ action: 'tap', selector: '#code' });
   r = await run({ action: 'tap', selector: '#pay' });
-  check('a tap on the bar under the keyboard is refused: a person cannot tap it while the keyboard is open, and the step says what they would do', r.ok === false && /"#pay" is under the on-screen keyboard \(the keyboard for "Coupon code" covers the window from 323 px down\)/.test(r.error) && /Close the keyboard first \(keyboard hide\)/.test(r.error) && (await said()) === 'Nothing yet', JSON.stringify({ e: r.error, said: await said() }));
-  check('...and the keyboard is still up afterwards', r.keyboard?.shown === true && !!(await drawn()), JSON.stringify(r.keyboard));
+  check('a tap on the bar behind the keyboard is made, and the step says what a person had to do first and that this stand-in cannot show it', r.ok && (await said()) === 'Paid' && /"#pay" was behind the on-screen keyboard and the page cannot scroll it out from under it\. On a phone a person first drags the view up .* or closes the keyboard; this stand-in cannot move the view, so it tapped the element where it lies/.test(r.keyboard?.dragged || ''), JSON.stringify({ e: r.error, k: r.keyboard, said: await said() }));
+  r = await run({ action: 'observe' });
+  check('...once: the next result does not repeat it', r.ok && !r.keyboard?.dragged, JSON.stringify(r.keyboard));
+  r = await run({ action: 'tap', selector: '#code' });
   r = await run({ action: 'tap', x: 200, y: 500 });
-  check('a tap by place inside the keyboard is refused the same way', r.ok === false && /That point is under the on-screen keyboard/.test(r.error), r.error);
+  check('a tap by place inside the keyboard is refused: a finger there presses a key, not the page', r.ok === false && /That point is under the on-screen keyboard .*a finger there presses a key of the keyboard, not the page/.test(r.error) && !!(await drawn()), r.error);
   r = await run({ action: 'tap', selector: '#apply' });
   check('a button that scrolls with the page is brought out from under the keyboard and tapped; the cursor leaves the field and the keyboard closes', r.ok && (await said()) === 'Applied' && r.keyboard?.shown === false && /the cursor left the field, so the keyboard closed/.test(r.keyboard.why) && !(await drawn()), JSON.stringify({ k: r.keyboard, said: await said(), e: r.error }));
   r = await run({ action: 'tap', selector: '#code' });
@@ -175,7 +178,7 @@ await openAt('short', '/short');
 try {
   const r = await run({ action: 'tap', selector: '#low' });
   const b = await boxOf('#low');
-  check('a field at the bottom of a page too short to scroll stays under the keyboard, and the result says what an iPhone would do that this stand-in does not', r.ok && r.keyboard?.shown && r.keyboard.fieldCovered === true && b[1] + b[3] > r.keyboard.box[1] && r.keyboard.notes.some((n) => /cannot scroll far enough to bring the field above the keyboard.*an iPhone pans the view to show it, which this stand-in does not do/.test(n)), JSON.stringify({ k: r.keyboard, b }));
+  check('a field at the bottom of a page too short to scroll stays under the keyboard, and the result says what a phone would do that this stand-in does not', r.ok && r.keyboard?.shown && r.keyboard.fieldCovered === true && b[1] + b[3] > r.keyboard.box[1] && r.keyboard.notes.some((n) => /cannot scroll far enough to bring the field above the keyboard.*a phone moves the view to show the field being typed into, which this stand-in does not do/.test(n)), JSON.stringify({ k: r.keyboard, b }));
 } finally { await s.close(); }
 
 await openAt('auto', '/auto');
@@ -203,13 +206,13 @@ try {
   const d = await drawn();
   check('over a dialog the keyboard is drawn on top, as a keyboard is', r.ok && r.keyboard?.shown === true && d && d.top !== false, JSON.stringify({ k: r.keyboard, d, e: r.error }));
   const ok = await run({ action: 'tap', selector: '#ok' });
-  check('...and the dialog\'s own button under it cannot be tapped (the dialog does not scroll)', ok.ok === false && /is under the on-screen keyboard/.test(ok.error), ok.error);
+  check('...and the dialog\'s own button behind it is tapped with the same note (the dialog does not scroll; a person drags the view)', ok.ok && /"#ok" was behind the on-screen keyboard/.test(ok.keyboard?.dragged || ''), JSON.stringify({ e: ok.error, k: ok.keyboard }));
 } finally { await s.close(); }
 
 await openAt('resizes', '/resizes', { device: 'android' });
 try {
   const r = await run({ action: 'tap', selector: '#msg' });
-  check('a field fixed to the bottom is under the keyboard and typed into blind; on Android a page that asks for resizes-content is told what would differ', r.ok && r.keyboard?.shown && r.keyboard.fieldCovered === true && r.keyboard.returnKey === 'send' && r.keyboard.notes.some((n) => /fixed to the window and \d+ px of it are under the keyboard/.test(n)) && r.keyboard.notes.some((n) => /interactive-widget=resizes-content: on Android the window itself would shrink to 412x\d+/.test(n)), JSON.stringify(r.keyboard || r.error));
+  check('a field fixed to the bottom is under the keyboard here, and the result says a phone would move the view to show it; on Android a page that asks for resizes-content is told what would differ', r.ok && r.keyboard?.shown && r.keyboard.fieldCovered === true && r.keyboard.returnKey === 'send' && r.keyboard.notes.some((n) => /fixed to the window and \d+ px of it are under the keyboard here; a phone moves the view to show the field being typed into/.test(n)) && r.keyboard.notes.some((n) => /interactive-widget=resizes-content: on Android the window itself would shrink to 412x\d+/.test(n)), JSON.stringify(r.keyboard || r.error));
 } finally { await s.close(); }
 
 await openAt('off', '/', { keyboard: false });

@@ -300,7 +300,7 @@ export function inWords(e) {
     case 'tap-target': return `tap target ${e.shown ? `${e.shown[0]}x${e.shown[1]} px as shown (${e.size[0]}x${e.size[1]} in the page)` : `${e.size[0]}x${e.size[1]} px`}, under ${e.needs}: ${who(e)} (${at})`;
     case 'small-text': return `small text, ${e.shown ? `${e.shown} px as shown (${e.size} px in the page)` : `${e.size} px`}: ${who(e)} (${at})`;
     case 'low-contrast': return `low contrast ${e.ratio}:1 (needs ${e.needs}:1): ${who(e)}, ${e.colours} (${at})`;
-    case 'covered': return `under ${e.under}: ${e.what} ${who(e)} (${at})${e.stuck ? '; it is fixed to the window, so it cannot be scrolled out from under it' : ''}`;
+    case 'covered': return `under ${e.under}: ${e.what} ${who(e)} (${at})${e.stuck ? '; it is fixed to the window, so scrolling the page does not bring it out: on a phone it stays hidden until the person closes the keyboard or drags the view to its lower edge' : ''}`;
     default: return `${e.kind}: ${who(e)}`;
   }
 }

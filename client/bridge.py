@@ -1440,6 +1440,8 @@ def print_keyboard(res):
     if not k:
         return
     print(f"  {k.get('line')}")
+    if k.get("dragged"):
+        print(f"    - {k['dragged']}")
     if k.get("shown"):
         bits = [f"capitals: {k['capitals']}" if k.get("capitals") else "", f"autocorrect: {k['autocorrect']}" if k.get("autocorrect") else "",
                 f"the page was scrolled {k['scrolled']} px to show the field" if k.get("scrolled") else ""]

@@ -2,7 +2,8 @@
 
 The Linux browsers at a phone's size have no on-screen keyboard: a field takes the cursor and the whole window stays
 visible. On a phone the keyboard then covers the lower half of the screen, and that is where bugs live: the "Pay"
-bar under the keyboard, the field typed into blind, the field that brings up letters where digits are wanted.
+bar hidden behind the keyboard, the field that brings up letters where digits are wanted, the code field that the
+phone capitalises and autocorrects.
 
 So in a session on a phone or tablet device (`mobile`, `android`, `tablet`, any Playwright phone), while a text field
 has the cursor after a step a person's finger could have made (`tap`, `type`, `fill`, `press`, `human`):
@@ -15,11 +16,12 @@ has the cursor after a step a person's finger could have made (`tap`, `type`, `f
   autocorrect in that field, and how much of the window stays visible.
 - **The field is scrolled into the part that stays visible**, as a phone does, and the result says by how much.
 - **The layout check is given the covered area** and lists what is fixed to the window under it (a bottom bar, a
-  floating button): those cannot be scrolled out from under a keyboard. What merely scrolls under it is counted in a
-  note.
-- **A tap on something under the keyboard is refused** when scrolling does not bring it out: a person cannot tap it
-  either. The step says so and what a person would do (`keyboard hide`). A button that scrolls with the page is
-  scrolled into view and tapped as usual.
+  floating button): scrolling the page does not bring those out, so on a phone they stay hidden until the person
+  closes the keyboard or drags the view to its lower edge. What merely scrolls under it is counted in a note.
+- **A tap on something behind the keyboard** first scrolls it out, as a person would. Where the page cannot scroll
+  that far (a short page, a bar fixed to the bottom, a dialog), the tap is still made and the result says what a
+  person had to do first: drag the view up, or close the keyboard. It is not refused, because a phone lets a person
+  reach it. A tap **by place** inside the keyboard is refused: a finger there presses a key.
 - **The stamp says so**: `on-screen keyboard: number pad, a stand-in drawing`.
 
 | Step | |
@@ -54,9 +56,9 @@ field. Where a field's name suggests something else than its keyboard (an "email
 ## What it reproduces faithfully, and what it cannot
 
 Faithful: which keyboard a field asks for and why (this follows from the field's own attributes); that a keyboard
-covers the bottom of the window and what is fixed there stays under it (on an iPhone, and on Android since Chrome
-108, the keyboard does not resize the page); that the focused field is brought into view; that no keyboard opens for
-a field focused by the page itself.
+covers the bottom of the window and what is fixed there is behind it when it opens (on an iPhone, and on Android
+since Chrome 108, the keyboard does not resize the page); that the focused field is brought into view where the page
+can scroll; that no keyboard opens for a field focused by the page itself.
 
 Not:
 
@@ -66,8 +68,13 @@ Not:
 - **The page is not told.** `visualViewport` does not shrink and fires no `resize`; the VirtualKeyboard API reports
   nothing. A page that moves its bottom bar above the keyboard by listening to those will look broken here when it
   is not. The note is on every result with a keyboard.
-- **An iPhone pans the view** to show a field that the page cannot scroll into the visible part; here such a field
-  stays under the drawing, and the result says so.
+- **The view does not move.** On a phone the window keeps its size under the keyboard and the visible part can be
+  dragged over it; the phone does that by itself to show the field being typed into, and a person does it to reach
+  what is behind the keyboard, including a bar fixed to the bottom. Here the window stays put. So a picture shows
+  what is hidden at the moment the keyboard opens, not what a person can bring out by dragging; a field or button
+  the page cannot scroll out stays behind the drawing, and the result says so instead of calling it unreachable.
+  How far the view moves, and when, differs between iPhone and Android versions: for a verdict on a covered bar or
+  field, use the real iPhone or Android mode.
 - **Android pages that ask for `interactive-widget=resizes-content`** get a smaller window on a real phone; here the
   window keeps its size, and the result says what would differ.
 - **Nothing is autocorrected or capitalised.** Steps type exactly what they are given. The result says what a real

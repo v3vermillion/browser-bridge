@@ -165,6 +165,7 @@ async function settleKeyboard(c, res) {
   if (k) { res.keyboard = { line: keyboardInWords(k), ...k }; if (k.shown) await sleep(60); }
   else if (c.action === 'keyboard') res.keyboard = { shown: false, line: res.keyboardHidden || 'no on-screen keyboard: no text field has the cursor', why: 'no text field has the cursor' };
   if (res.keyboardHidden && res.keyboard) { res.keyboard = { shown: false, line: res.keyboardHidden }; }
+  if (kb.dragged) { res.keyboard = { ...(res.keyboard || { shown: false, line: 'no on-screen keyboard is up now' }), dragged: kb.dragged }; kb.dragged = null; }
   delete res.keyboardHidden;
   setCondition('keyboard', k && k.shown ? setting(`${k.kind}, a stand-in drawing`, EMULATED) : null);
 }

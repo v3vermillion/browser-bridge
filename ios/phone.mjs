@@ -84,6 +84,17 @@ export class Phone {
   async pixels(file) { const f = await fs.open(file), b = Buffer.alloc(24); try { await f.read(b, 0, 24, 0); } finally { await f.close(); } return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
   colours(dark) { return simctl(['ui', this.udid, 'appearance', dark ? 'dark' : 'light']); }
   textSize(category) { return simctl(['ui', this.udid, 'content_size', category]); }
-  // Where Safari keeps what it downloads, each file in a folder of its own.
-  async downloadsFolder() { return path.join(await simctl(['get_app_container', this.udid, 'com.apple.mobilesafari', 'data']), 'Library/Safari/Downloads'); }
+  // Where the files are that Safari downloads. Safari has a folder of its own for them, each file in a folder of its
+  // own there. From iOS 26 on a file only passes through it, for less than a second, and is kept in Downloads of "On
+  // My iPhone", as the Files app shows it. -> { through: folder or null, kept: folder or null (made with the first file) }
+  async shelves() {
+    this.safariHas ||= path.join(await simctl(['get_app_container', this.udid, 'com.apple.mobilesafari', 'data']), 'Library/Safari/Downloads');
+    if (parseInt(this.ios, 10) < 26) return { through: null, kept: this.safariHas, own: true };
+    const groups = path.join(this.safariHas.split('/Containers/')[0], 'Containers/Shared/AppGroup');
+    for (const g of this.filesApp ? [] : await fs.readdir(groups).catch(() => [])) {
+      const at = path.join(groups, g, 'File Provider Storage/Downloads');
+      if (await fs.stat(at).then((s) => s.isDirectory(), () => false)) this.filesApp = at;
+    }
+    return { through: this.safariHas, kept: this.filesApp || null, own: false };
+  }
 }

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { chromium, devices } from 'playwright';
 import { encode, decode } from '../ios/bplist.mjs';
 import { Inspector } from '../ios/inspector.mjs';
-import { chooseDevice } from '../ios/phone.mjs';
+import { chooseDevice, Phone } from '../ios/phone.mjs';
 import { IPhone } from '../ios/iphone.mjs';
 import { guardScript } from '../ios/network.mjs';
 import { sayAt } from './target.mjs';
@@ -133,7 +133,7 @@ const touch = {
   find: async () => [],
   picture: async () => pw.screenshot({ type: 'png' }), systemQuestion: async () => (asks?.system ? { ...asks, app: 'com.apple.springboard' } : null), safariQuestion: async () => asks && !asks.system && { ...asks, app: 'com.apple.mobilesafari' }, press: async (b) => { calls.push(['press', b]); asks?.pressed?.(b); asks = null; },
 };
-const phone = { name: 'iPhone 17', ios: '26.5', picture: async (f, o) => { calls.push(['picture', o]); await pw.screenshot({ path: f, type: 'jpeg' }); }, colours: async (d) => pw.emulateMedia({ colorScheme: d ? 'dark' : 'light' }), textSize: async () => {}, downloadsFolder: async () => shelf };
+const phone = { name: 'iPhone 17', ios: '26.5', picture: async (f, o) => { calls.push(['picture', o]); await pw.screenshot({ path: f, type: 'jpeg' }); }, colours: async (d) => pw.emulateMedia({ colorScheme: d ? 'dark' : 'light' }), textSize: async () => {}, shelves: async () => ({ through: null, kept: shelf, own: true }) };
 const shelf = path.join(tmp, 'phone-files'), put = async (n, s) => { const d = path.join(shelf, `${n}-1`); await fs.mkdir(d, { recursive: true }); await fs.writeFile(path.join(d, n), s); };
 await pw.goto(site);
 const me = new IPhone({ phone, touch, page, cfg: {}, settle: 0.1, readSent: async () => Buffer.from('a,b\n1,2\n') });
@@ -203,12 +203,41 @@ check('a file that arrives by any other step comes back with it', r.downloads?.[
 asks = null; setTimeout(() => { asks = { text: 'Do you want to download “slow.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await put('slow.csv', ''); setTimeout(() => put('slow.csv', 'a,b\n'), 900); setTimeout(() => put('slow.csv', 'a,b\n1,2\n'), 1100); } }; }, 300);
 r = await run({ action: 'download', text: 'Add to list' });
 check('a file that is still being filled is waited for, not returned empty or cut off', r.downloads?.[0]?.name === 'slow.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads]);
-// iOS 26 takes the first file away and puts the finished one in its place.
+// One that is there and gone again before it can be copied.
 { const saved = me.saved.bind(me); let looks = 0;
   asks = null; setTimeout(() => { asks = { text: 'Do you want to download “swap.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await put('swap.csv', 'half'); } }; }, 300);
   me.saved = async () => { const s = await saved(); if ([...s.files.keys()].some((f) => f.endsWith('swap.csv')) && ++looks === 2) { await fs.rm(path.join(shelf, 'swap.csv-1'), { recursive: true }); setTimeout(() => put('swap.csv', 'a,b\n1,2\n'), 500); } return s; };
   r = await run({ action: 'download', text: 'Add to list' }); me.saved = saved;
   check('a file that is taken away before it is copied is waited for until the finished one is there', r.ok && r.downloads?.length === 1 && r.downloads[0].name === 'swap.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads, looks]); }
+// From iOS 26 on a file only passes through Safari's own folder, too briefly to be seen there for certain (here: not at
+// all), and is kept in Downloads of "On My iPhone", a folder that is made with the first file.
+{ const data = path.join(tmp, 'ios26/data/Containers'), own = path.join(data, 'Data/Application/A/Library/Safari/Downloads'), kept = path.join(data, 'Shared/AppGroup/B/File Provider Storage/Downloads');
+  await fs.mkdir(own, { recursive: true }); await fs.mkdir(path.join(data, 'Shared/AppGroup/C'), { recursive: true });
+  const real = phone.shelves, new26 = Object.assign(Object.create(Phone.prototype), { ios: '26.5', safariHas: own }); phone.shelves = () => new26.shelves();
+  me.onPhone = (await me.saved()).files;
+  asks = null; setTimeout(() => { asks = { text: 'Do you want to download “moved.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await fs.mkdir(kept, { recursive: true }); await fs.writeFile(path.join(kept, 'moved.csv.download'), ''); setTimeout(async () => { await fs.writeFile(path.join(kept, 'moved.csv.download'), 'a,b\n1,2\n'); await fs.rename(path.join(kept, 'moved.csv.download'), path.join(kept, 'moved.csv')); }, 700); } }; }, 300);
+  r = await run({ action: 'download', text: 'Add to list', wait: 4 });
+  check('iOS 26: a file that Safari moves on to "On My iPhone" is found there and returned whole', r.ok && r.downloads?.length === 1 && r.downloads[0].name === 'moved.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads]);
+  r = await run({ action: 'observe' });
+  check('and it is returned once', r.ok && !r.downloads, r.downloads);
+  await fs.mkdir(path.join(own, 'x')); await fs.writeFile(path.join(own, 'x/half.csv'), 'a,b\n');
+  r = await run({ action: 'observe' });
+  const first = r.downloads; await fs.rename(path.join(own, 'x/half.csv'), path.join(kept, 'half.csv')); r = await run({ action: 'observe' });
+  check('one that still lies in Safari\'s own folder there is on its way, and comes when it has been moved', first?.length === 1 && first[0].state === 'still downloading' && r.downloads?.length === 1 && r.downloads[0].bytes === 4, [first, r.downloads]);
+  phone.shelves = real; me.onPhone = (await me.saved()).files; }
+// The page felt no finger, or felt it somewhere else: a tap that did not happen is not called one.
+{ const tap = touch.tap, before = await said(); await run({ action: 'scroll', to: 'top' });
+  touch.tap = async () => {}; r = await run({ action: 'tap', text: 'Add to list' });
+  check('a finger that the page does not feel: said, not called a tap', !r.ok && /did not feel the finger/.test(r.error), r.error);
+  touch.tap = (x, y) => tap(x, y + 200); r = await run({ action: 'tap', text: 'Shop' });
+  check('a finger that comes down elsewhere: said, with how far away', !r.ok && /came down 200 pixels away/.test(r.error), r.error);
+  touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
+  check('the same step again works', r.ok, [r.error, before]); }
+// Under the home bar, at the very bottom of the glass, Safari makes no click of a touch.
+await pw.evaluate(() => { const b = document.createElement('button'); b.id = 'edge'; b.textContent = 'At the edge'; b.style.cssText = `position:absolute;left:16px;margin:0;top:${innerHeight - 20}px;height:44px`; document.body.append(b); scrollTo(0, 0); });
+calls.length = 0; r = await run({ action: 'tap', text: 'At the edge' });
+check('a button that only peeks over the bottom edge is brought up first, not tapped on the home bar', r.ok && calls.find((c) => c[0] === 'tap')[2] - TOP < 600, [r.error, calls.find((c) => c[0] === 'tap')]);
+await pw.evaluate(() => { edge.remove(); scrollTo(0, 0); });
 asks = null; setTimeout(() => { asks = { text: 'Do you want to download “slow.csv” on “127.0.0.1”?', buttons: ['Close', 'Download'], pressed: () => put('slow.csv', 'a,b\n1,2\n') }; }, 6500);
 r = await run({ action: 'download', text: 'Add to list' });
 check('Safari\'s question that comes late on a busy phone is still answered, and the file returned', r.ok && r.downloads?.[0].name === 'slow.csv' && /"Download"/.test(r.answered), [r.error, r.downloads, r.answered]);

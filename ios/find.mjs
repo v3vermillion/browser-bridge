@@ -56,8 +56,11 @@ const findInPage = async (judgeOf, NAMED_, c) => {
   // zoomed in to a field.
   const seen = () => { const v = window.visualViewport, e = document.documentElement, o = e.getBoundingClientRect(), m = getComputedStyle(e); return v ? [v.pageLeft + o.left - (parseFloat(m.marginLeft) || 0), v.pageTop + o.top - (parseFloat(m.marginTop) || 0), v.width, v.height, v.scale] : [0, 0, innerWidth, innerHeight, 1]; };
   const inside = (p, v) => p.x >= v[0] && p.y >= v[1] && p.x < v[0] + v[2] && p.y < v[1] + v[3];
+  // At the very bottom of the glass lies the phone's home bar: the page feels a finger there, but Safari makes no click
+  // of it. What can be moved up is, as a person would; what is fixed there is not.
+  const low = (p, v) => { if (v[4] > 1.01 || v[3] < innerHeight * 0.8 || p.y < v[1] + v[3] - 24) return false; for (let e = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return false; return true; };
   let at = now(), scrolled = false;
-  if (!c.stay && (at.j.state === 'off' || !inside(at, seen()))) {
+  if (!c.stay && (at.j.state === 'off' || !inside(at, seen()) || low(at, seen()))) {
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     await new Promise((ok) => setTimeout(ok, 120));
     // The window's middle can be under the keyboard: up again, by what is missing.

@@ -8,10 +8,14 @@ export const RUNNER = 'com.facebook.WebDriverAgentRunner.xctrunner';
 
 const SAFARI = 'com.apple.mobilesafari', HOME = 'com.apple.springboard';
 
+// While a phone that was just switched on is still busy with itself, one answer has taken more than 30 s.
+const START = 120000;
+
 export class Touch {
   constructor({ port = 8100 } = {}) { this.at = `http://127.0.0.1:${port}`; this.base = HOME; }
-  async ask(method, where, body, ms = 30000) {
-    const r = await fetch(this.at + where, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms) });
+  async ask(method, where, body, ms = 60000) {
+    const r = await fetch(this.at + where, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms) })
+      .catch((e) => { throw e.name === 'TimeoutError' ? Object.assign(new Error(`the phone did not answer the touch service's request "${where.replace(/^\/session\/[^/]*/, '')}" within ${Math.round(ms / 1000)} s (it is very busy, or stuck)`), { kind: 'timeout' }) : e; });
     const j = await r.json();
     if (j.value && j.value.error) throw Object.assign(new Error(String(j.value.message || j.value.error).split('\n')[0].slice(0, 240)), { kind: j.value.error });
     return j;
@@ -22,9 +26,9 @@ export class Touch {
       try { if ((await this.ask('GET', '/status', null, 5000)).value?.ready) break; } catch { /* not up yet */ }
       if (Date.now() > until) throw new Error(`the touch service did not start within ${ms / 1000} s`);
     }
-    this.id = (await this.ask('POST', '/session', { capabilities: { alwaysMatch: { shouldWaitForQuiescence: false } } })).sessionId;
+    this.id = (await this.ask('POST', '/session', { capabilities: { alwaysMatch: { shouldWaitForQuiescence: false } } }, START)).sessionId;
     // Without these it waits before every touch until nothing on the screen moves: a page with an animation never stops.
-    await this.ask('POST', this.s('/appium/settings'), { settings: { waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 60, defaultActiveApplication: this.base, shouldUseCompactResponses: false, elementResponseAttributes: 'type,label,rect' } });
+    await this.ask('POST', this.s('/appium/settings'), { settings: { waitForIdleTimeout: 0, animationCoolOffTimeout: 0, snapshotMaxDepth: 60, defaultActiveApplication: this.base, shouldUseCompactResponses: false, elementResponseAttributes: 'type,label,rect' } }, START);
   }
   s(where) { return `/session/${this.id}${where}`; }
   fingers(...tracks) {
@@ -61,7 +65,7 @@ export class Touch {
     await this.look(this.base);
   }
   home() { return this.ask('POST', '/wda/homescreen', {}); }
-  safari() { return this.ask('POST', this.s('/wda/apps/activate'), { bundleId: SAFARI }); }
+  safari() { return this.ask('POST', this.s('/wda/apps/activate'), { bundleId: SAFARI }, START); }
   async front() { return (await this.ask('GET', '/wda/activeAppInfo')).value?.bundleId; }
   // Before anything it is asked, the service has iOS describe every part of the app it looks at, and a long page has
   // hundreds: a tap took 2.5 s there and a drag 17 s. A finger needs none of that, so the app looked at is the home

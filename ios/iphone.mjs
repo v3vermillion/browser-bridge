@@ -314,6 +314,32 @@ export class IPhone {
     return { ...this.onScreen(p, v), page: { x: p.x, y: p.y } };
   }
 
+  // Whether the page felt the finger. The touch service says only that it moved one: something of the phone's own can
+  // have been in front, or the page not where it was measured. Not asked where the page could not tell (a frame of
+  // another site), nor when the page went on to another or stands still with a question.
+  feel(p) {
+    return this.page.evaluate((at) => {
+      const e = document.elementFromPoint(at.x, at.y);
+      if (window.__bridge_felt) removeEventListener('touchstart', window.__bridge_felt.on, true);
+      const f = window.__bridge_felt = { tells: !(e && /^(IFRAME|OBJECT|EMBED|FRAME)$/.test(e.tagName)), at: null, on: (t) => { const o = t.changedTouches[0]; f.at ||= [o.clientX, o.clientY]; } };
+      addEventListener('touchstart', f.on, { capture: true, passive: true });
+    }, p.page, 3000).catch(() => {});
+  }
+  async felt(p) {
+    let f = null;
+    for (const end = Date.now() + 5000 * this.k; ; await sleep(250)) {
+      f = await this.page.evaluate(() => { const f = window.__bridge_felt; return f ? { tells: f.tells, at: f.at, scale: visualViewport.scale } : null; }, null, 3000).catch(() => null);
+      if (!f || !f.tells || f.at || Date.now() > end) break;
+    }
+    this.lastFelt = { asked: p, felt: f, corner: this.corner };
+    if (!f || !f.tells) return;
+    const off = f.at && Math.hypot(f.at[0] - p.page.x, f.at[1] - p.page.y);
+    if (f.at && (off < 12 || f.scale > 1.01)) return;   // on an enlarged page iOS counts from elsewhere
+    if (!f.at && await this.question().catch(() => null)) return;   // said with the step
+    this.corner = null;   // the next step measures anew where the page is
+    throw new Error(f.at ? `The finger came down ${Math.round(off)} pixels away from its target, because the page had moved on the screen. Look at the picture, and do the step again if it is still wanted.` : 'The page did not feel the finger: something of the phone\'s own was in front of it, or the page had moved on the screen. Do the step again.');
+  }
+
   // ---- the phone's own things in front of the page
   // A question of the system (camera, location), or a message of the page (alert, confirm): the page's script
   // stands still until it is answered.
@@ -608,7 +634,7 @@ export class IPhone {
         if (this.wentBackBy === undefined || (!this.wentBackBy && res.gesture.did === 'went to the page before')) { delete res.gesture; throw new Error('the page did not answer for 20 s, so what going back did cannot be said. The picture and the next observe show where Safari is'); }
         if (this.wentBackBy && this.wentBackBy !== this.backBy) res.note = this.wentBackBy === 'arrow' ? 'the swipe from the edge did nothing here, so Safari\'s back arrow was pressed' : 'Safari\'s back arrow was not on the screen, so the page was swiped back from the left edge';
         await wait(300); return true;
-      case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await t.tap(p.x, p.y); await wait(700); return true; }
+      case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await this.feel(p); await t.tap(p.x, p.y); await wait(700); await this.felt(p); return true; }
       case 'longpress': {
         const p = await this.point(c, res, 'longpress'), hold = Math.min(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 5000);
         await t.tap(p.x, p.y, hold); await wait(700);
@@ -760,22 +786,24 @@ export class IPhone {
     await this.link.send('Network.setEmulatedConditions', p ? { bytesPerSecondLimit: p.down } : {}).catch(() => {});
     return v === 'offline' ? 'the connection is cut for this page: it is told that it is offline, and each request it makes from now on fails (the phone itself stays connected)' : v === 'online' ? 'the connection is back, and the page is told that it is online' : `the connection of this page is ${p.words}, for requests made from now on`;
   }
-  // ---- files out: what Safari has downloaded, from its own folder on the phone
+  // ---- files out: what Safari has downloaded, from where the phone keeps it (phone.mjs, shelves)
   // -> { files: Map(path -> size), loading: [names of files still arriving] }
   async saved() {
-    const files = new Map(), loading = [];
-    const look = async (dir, deep) => {
+    const files = new Map(), loading = new Set(), { through, kept, own } = await this.phone.shelves();
+    // own: each file lies in a folder of its own, and beside those folders lies Safari's own list.
+    const look = async (dir, passing, deep = 0) => {
       for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-        if (/\.download$/i.test(e.name)) loading.push(e.name.replace(/\.download$/i, ''));   // Safari's own name for a file on its way
-        else if (e.name.startsWith('.')) continue;
-        else if (e.isDirectory()) { if (deep < 3) await look(path.join(dir, e.name), deep + 1); }
-        else if (deep) {   // each file lies in a folder of its own; beside those folders lies Safari's own list
-          const s = await fs.stat(path.join(dir, e.name)).catch(() => null); if (s) files.set(path.join(dir, e.name), `${s.size}|${s.mtimeMs}`);
-        }
+        if (/\.download$/i.test(e.name)) loading.add(e.name.replace(/\.download$/i, ''));   // Safari's own name for a file on its way
+        else if (e.name.startsWith('.') || /\.sb-[0-9a-f]+-\w+$/i.test(e.name)) continue;
+        else if (e.isDirectory()) { if (deep < 3) await look(path.join(dir, e.name), passing, deep + 1); }
+        else if (passing) { if (deep) loading.add(e.name); }
+        else if (deep || !own) { const s = await fs.stat(path.join(dir, e.name)).catch(() => null); if (s) files.set(path.join(dir, e.name), `${s.size}|${s.mtimeMs}`); }
       }
     };
-    await look(this.shelf ||= await this.phone.downloadsFolder(), 0);
-    return { files, loading };
+    // In the order a file takes, so that one moved in between is not missed.
+    if (through) await look(through, true);
+    if (kept) await look(kept, false);
+    return { files, loading: [...loading] };
   }
   // Whatever arrived there since the last step is returned with this one. start: how long to wait for one to begin.
   async returnFiles(dir, res, { start = 0, seconds = LIMITS.finishSeconds } = {}) {
@@ -792,7 +820,7 @@ export class IPhone {
         // one with nothing in it only when that stays so.
         const rest = fresh.some(([, x]) => x.startsWith('0|')) ? 15000 : 300;
         if (late || (!now.loading.length && (fresh.length ? at - since >= rest : at >= start * 1000))) {
-          // The phone keeps its own. One that is gone before it is copied had not arrived: iOS 26 puts another in its place.
+          // The phone keeps its own. One that is gone before it is copied had not arrived yet.
           const copies = [];
           for (const [f] of fresh) {
             const copy = path.join(tmp, `${this.downloads.count + copies.length}`);

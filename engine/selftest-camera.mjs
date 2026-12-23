@@ -70,6 +70,9 @@ window.start = async (constraints) => {
 window.stop = () => { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; state.textContent = 'stopped'; };
 document.getElementById('scan').onclick = () => { state.textContent = 'asking'; window.start(); };
 document.getElementById('stop').onclick = window.stop;
+// The page listens for its video ending, as pages do. (Registered by the page's own script: a listener added
+// straight from a test's evaluate call is treated by Firefox as the browser's own and gets no events sent by a page.)
+window.watchEnd = () => { window.__ended = 0; window.__on = 0; for (const t of v.srcObject.getVideoTracks()) { t.addEventListener('ended', () => { window.__ended++; }); t.onended = () => { window.__on++; }; } };
 window.pixel = (fx, fy) => [...frame().getImageData(Math.round(fx * v.videoWidth), Math.round(fy * v.videoHeight), 1, 1).data].slice(0, 3);
 window.stats = () => { const x = frame(), d = x.getImageData(0, 0, v.videoWidth, v.videoHeight).data; let sum = 0, dark = 0, edges = 0, prev = 0; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; sum += l; if (l < 70) dark++; if (i % (v.videoWidth * 4)) edges += Math.abs(l - prev); prev = l; } const n = d.length / 4; return { mean: sum / n, dark: dark / n, edges: edges / n }; };
 window.read = (fx0, fx1, fy) => {
@@ -273,16 +276,10 @@ try {
 
   // The permission withdrawn while the page is filming: the video ends and the page is told, as in a browser.
   await run({ action: 'camera', answer: 'allow' });
-  await inPage(async () => {
-    await window.start(); window.__ended = 0; window.__on = 0; window.__probe = 0;
-    for (const t of document.getElementById('v').srcObject.getVideoTracks()) {
-      t.addEventListener('ended', () => { window.__ended++; }); t.onended = () => { window.__on++; };
-      t.addEventListener('probe', () => { window.__probe++; }); t.dispatchEvent(new Event('probe'));
-    }
-  });
+  await inPage(async () => { await window.start(); await new Promise((ok) => setTimeout(() => { window.watchEnd(); ok(); }, 0)); });
   r = await run({ action: 'camera', answer: 'deny' });
-  const taken = await inPage(() => ({ on: window.__on, probe: window.__probe, told: window.__bridgeCamera && window.__bridgeCamera.lastEnd, ended: window.__ended, states: document.getElementById('v').srcObject.getVideoTracks().map((t) => t.readyState) }));
-  check('deny while the page is filming: its video ends, the page is told, and the result says so', r.ok && taken.ended === 1 && taken.states.every((x) => x === 'ended') && r.camera.filming.length === 0 && (r.camera.did || []).some((d) => /taken from the page while it was filming \(the permission was withdrawn\)/.test(d)) && /the page is not filming/.test(r.camera.line), JSON.stringify({ taken, cam: r.camera, e: r.error }));
+  const taken = await inPage(() => ({ on: window.__on, told: window.__bridgeCamera && window.__bridgeCamera.lastEnd, ended: window.__ended, states: document.getElementById('v').srcObject.getVideoTracks().map((t) => t.readyState) }));
+  check('deny while the page is filming: its video ends, the page is told, and the result says so', r.ok && taken.ended === 1 && taken.on === 1 && taken.states.every((x) => x === 'ended') && r.camera.filming.length === 0 && (r.camera.did || []).some((d) => /taken from the page while it was filming \(the permission was withdrawn\)/.test(d)) && /the page is not filming/.test(r.camera.line), JSON.stringify({ taken, cam: r.camera, e: r.error }));
   await inPage(() => window.stop());
 
   // The same after the page is loaded again, and in a frame inside another page.

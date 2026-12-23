@@ -1,0 +1,131 @@
+{
+  "label": "atonce-20261223-105052-windows-1",
+  "createdAt": "2026-12-23T10:51:24.147Z",
+  "os": "windows",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "example-org",
+      "url": "https://example.org",
+      "browser": "edge",
+      "device": "desktop",
+      "dir": "example-org/edge-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-23T10:51:24.148Z",
+      "files": [
+        {
+          "path": "example-org/edge-desktop/shot.jpg",
+          "bytes": 73445
+        },
+        {
+          "path": "example-org/edge-desktop/screen.jpg",
+          "bytes": 57963
+        },
+        {
+          "path": "example-org/edge-desktop/marks.jpg",
+          "bytes": 74080
+        },
+        {
+          "path": "example-org/edge-desktop/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "example-org/edge-desktop/text.md",
+          "bytes": 917
+        },
+        {
+          "path": "example-org/edge-desktop/full.jpg",
+          "bytes": 69938
+        },
+        {
+          "path": "example-org/edge-desktop/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://example.org/",
+      "title": "Example Domain",
+      "conditions": {
+        "mode": "windows",
+        "os": {
+          "value": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation)",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Microsoft Edge 159.0.4402.55",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "real"
+        },
+        "screen": {
+          "value": "1920x1080",
+          "how": "real"
+        },
+        "window": {
+          "value": "1912x948",
+          "how": "real",
+          "state": "maximized",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "real",
+          "by": "Windows display settings"
+        },
+        "zoom": {
+          "value": 100,
+          "how": "real",
+          "by": "Edge (Ctrl +/-)"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real",
+          "by": "Windows"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real",
+          "theme": "Windows (light)"
+        },
+        "textSmoothing": {
+          "value": "cleartype",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": true,
+        "line": "Microsoft Windows Server 2025 Datacenter (build 26100, the Windows 11 generation) | Microsoft Edge 159.0.4402.55 | desktop | screen 1920x1080 | window 1912x948 maximized | scale 100% | zoom 100% | pixel ratio 1 | scrollbar takes no space | contrast off | light colours | text smoothing cleartype | sent through public git"
+      },
+      "viewport": {
+        "width": 1912,
+        "height": 948
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "windows",
+    "url": "https://example.org",
+    "notes": "No brief: self-check of runs dispatched at the same moment",
+    "brief": null
+  },
+  "caveats": [
+    "This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.",
+    "No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.",
+    "A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.",
+    "The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor)."
+  ],
+  "finishedAt": "2026-12-23T10:51:42.237Z"
+}

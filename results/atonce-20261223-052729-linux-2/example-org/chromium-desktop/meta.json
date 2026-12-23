@@ -1,0 +1,29 @@
+{
+  "url": "https://example.org/",
+  "title": "Example Domain",
+  "lang": "en",
+  "description": null,
+  "viewport": "width=device-width,initial-scale=1",
+  "robots": null,
+  "generator": null,
+  "canonical": null,
+  "favicon": "data:,",
+  "og": {
+    "title": null,
+    "description": null,
+    "image": null,
+    "url": null,
+    "type": null,
+    "site_name": null
+  },
+  "twitter": {
+    "card": null,
+    "title": null,
+    "description": null,
+    "image": null
+  },
+  "h1Count": 0,
+  "headings": [],
+  "structuredData": [],
+  "pageHeight": 900
+}

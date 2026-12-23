@@ -389,18 +389,21 @@ ITEMS.push({
     const failed = results.filter((m) => m[1] === 'FAIL');
     check(`the stand-in camera on a test page that reads what it films (${results.length} checks)`, results.length >= 36 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
-    // A public scanner page: it asks for the camera as it opens, shows what the camera sees, and shows the number
-    // it has read. The person's answer is left open at first, so that the number can only come from the reading.
-    const [scanner, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|4006381333931|Camera unavailable').split('|');
+    // A public scanner page: it asks for the camera (at once, or when its button is tapped), shows what the camera
+    // sees, and shows the number it has read. The person's answer is left open at first, so that the number can
+    // only come from the reading. The code is held with the slight movement of a hand: this page was seen not
+    // to read one that lies perfectly still in the middle (another public scanner read that at once).
+    const [scanner, button, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931|Camera unavailable').split('|');
     const dir = path.join(OUT, 'camera');
     let s;
-    try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { far: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { moving: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
     catch (e) { check('the public scanner page opens', false, String(e.message || e).split('\n')[0]); return; }
     let seq = 0;
     const run = (c) => s.execute({ ...c, seq: ++seq });
     try {
       let r = await run({ action: 'observe' });
       note(`${scanner}. Conditions: ${r.conditions?.line}`);
+      if (button) r = await run({ action: 'tap', text: button });   // not there where the page asks by itself
       note(`before the answer: ${r.camera?.line || 'the page has not asked for the camera'}`);
       r = await run({ action: 'camera', answer: 'allow', until: code, within: 25 });
       note(`camera allow until "${code}": ${r.until?.met ? `read after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error || r.untilError}`);

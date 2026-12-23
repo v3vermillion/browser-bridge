@@ -62,6 +62,12 @@ Faithful:
   (`NotAllowedError`), no camera (`NotFoundError`), camera in use (`NotReadableError`), no such camera
   (`OverconstrainedError`), and the wait while the question is open. What the page can find out about cameras
   before and after it is allowed (the list of devices, the permission state) follows the same rules.
+- **A page that changes its mind while filming.** Scanner pages often ask for the wide shape or a larger picture
+  once they have the camera. They get the nearest a camera has, whole and upright on a phone held upright (360
+  points across for the wide shape, as Chrome on a phone gives), and the result says so. A made barcode is drawn
+  with bars a whole number of points wide, so it stays readable at these sizes.
+- **The camera taken away while in use.** `camera deny` or `camera none` while the page films ends its video
+  and tells the page (the track's `ended` event), as when a person withdraws the permission.
 - **A page that is not served securely** (http) gets no camera, as in every browser, and the result says why.
 - **No two frames are the same** (a little sensor noise), as with a real camera.
 
@@ -98,7 +104,35 @@ which when it sends one. A made barcode involves no file.
 
 ## Proof on public pages
 
-PROOF
+On GitHub's machines, 23 December 2026, in live sessions at phone size (Chromium) started from this change's
+branch with `--camera ask`, so that the question whether to allow the camera was open:
+
+**A public scanner page, walked as a person would** (`https://scanapp.org/`):
+
+- `camera barcode 4006381333931`, then `tap "Use camera"`: `the question whether to allow the camera is left
+  open ... the page is waiting for the answer` / `the page asked for a camera`.
+- `camera allow`: `it got Front Camera, 480x640 at 30 frames a second` / `the page stopped the camera` /
+  `the page asked for a camera` / `it got Back Camera, 480x640` / `the page changed what it wants of the camera
+  while filming; it now gets 360x640`. The picture shows the label inside the page's viewfinder, as on a phone
+  held over a product.
+- Held perfectly still in the middle, this page did not read the code within 15 seconds.
+  `camera barcode 4006381333931 moving until "4006381333931"` (the slight movement of a hand): `there after
+  0.5 s`, and the page shows "Scan Result / 4006381333931 / Barcode Format EAN_13".
+- `camera deny` while it films: `the camera was taken from the page while it was filming (the permission was
+  withdrawn): its video ended`. Opened again while denied, the page says "Camera unavailable. Check your browser
+  permissions or choose an image." and films nothing; the stamp says `camera denied (emulated)`.
+
+**A second public scanner page**, the live demonstration of another open-source reader
+(`https://serratus.github.io/quaggaJS/examples/live_w_locator.html`): it asked for `the back camera at 640x480`,
+got it, and read the still code a tenth of a second after being set to EAN codes.
+
+What the proof changed: the first runs showed the scanner page an enlarged strip of the picture (its request for
+the wide shape was answered by cutting the picture down), a hidden copy of the words "Use camera" was tapped
+instead of the button on the screen, and a withdrawn camera went on filming. All three are corrected here and
+have checks of their own. The address first planned for this proof (a library's demonstration page) no longer
+exists; the weekly self-check uses the first page above.
+
+EDGE
 
 ## Start time
 
@@ -107,7 +141,7 @@ step takes about half a second: the time for the page to see a few frames of the
 
 ## Self-checks
 
-- `engine/selftest-camera.mjs`: a page that films and reads barcodes with a small reader of its own. Made codes
+- `engine/selftest-camera.mjs` (45 checks): a page that films and reads barcodes with a small reader of its own. Made codes
   read back from the stream (EAN-13, known patterns, check digits); what the camera shows changed while filming;
   each way of holding it; two codes at once; a picture and a video sent with the session; allow, deny, ask, none,
   busy; what a page can find out before and after; a frame inside a page; a session without a camera left alone.

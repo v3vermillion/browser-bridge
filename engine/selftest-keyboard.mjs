@@ -60,6 +60,7 @@ const PAGES = {
 <dialog id="d" style="width:90%;height:560px"><label for="newname">New name</label><input id="newname"><div style="height:380px"></div><button id="ok">OK</button></dialog></body></html>`,
   '/resizes': `${head('Chat', ', interactive-widget=resizes-content')}<h1>Chat</h1><div class="sp"></div><div id="bar"><input id="msg" aria-label="Message" enterkeyhint="send"></div></body></html>`,
 };
+PAGES['/overinert'] = PAGES['/over'].replace('<div id="wrap" ', '<div id="wrap" inert ');
 const server = http.createServer((req, res) => {
   const body = PAGES[new URL(req.url, 'http://x').pathname];
   if (!body) { res.writeHead(404); return res.end('no'); }
@@ -198,6 +199,11 @@ try {
   r = await run({ action: 'goto', url: `${base}/over` });
   r = await run({ action: 'tap', selector: '#find' });
   check('what a sheet over the page already hides is not listed as under the keyboard', r.ok && r.keyboard?.shown === true && !(r.layout?.issues || []).some((i) => i.kind === 'covered') && !(r.layout?.counts?.covered), JSON.stringify([r.error, r.layout?.counts, (r.layout?.issues || []).filter((i) => i.kind === 'covered').map((i) => i.words.slice(0, 90))]));
+  // ...also when the page behind is switched off as a whole while the sheet is open (inert), as that public page does:
+  // such a page is not found by place at all.
+  r = await run({ action: 'goto', url: `${base}/overinert` });
+  r = await run({ action: 'tap', selector: '#find' });
+  check('...nor when the page behind the sheet is inert meanwhile', r.ok && r.keyboard?.shown === true && !(r.layout?.issues || []).some((i) => i.kind === 'covered') && !(r.layout?.counts?.covered), JSON.stringify([r.error, r.layout?.counts, (r.layout?.issues || []).filter((i) => i.kind === 'covered').map((i) => i.words.slice(0, 90))]));
   r = await run({ action: 'tap', text: 'More about it' });
   check('words that fit two things mean the one in front of the person, not the copy that the sheet hides', r.ok && /#picked$/.test(r.url || '') , JSON.stringify([r.error, r.url]));
   r = await run({ action: 'goto', url: `${base}/short` });

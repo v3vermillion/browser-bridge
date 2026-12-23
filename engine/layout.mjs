@@ -261,8 +261,13 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
       const stack = stackAt(x, y);
       const at = stack.findIndex((e) => holds(n, e));
-      if (at < 0) return true;      // not found there (pointer-events off): not ruled out
-      return !stack.slice(0, at).some((e) => !holds(e, n) && opaque(e));
+      if (at >= 0) return !stack.slice(0, at).some((e) => !holds(e, n) && opaque(e));
+      // Not found there. A page behind an open dialog is often switched off as a whole (inert), and so is not found
+      // by place at all: then whatever solid thing is found there lies over it. Otherwise (pointer-events off) it
+      // is not ruled out.
+      let off = !!(n.closest && n.closest('[inert]'));
+      if (!off) { try { off = [...document.querySelectorAll('dialog:modal')].some((d) => !holds(d, n)); } catch { /* no :modal here */ } }
+      return !(off && stack.some((e) => !holds(e, n) && opaque(e)));
     };
     const keep = (n) => { if (!c.stuckOnly || stuck(n)) return true; notMeasured.scrollsFromUnder = (notMeasured.scrollsFromUnder || 0) + 1; return false; };
     for (const n of controls) { const r = n.getBoundingClientRect(); if (onScreen(r) && hit(r) && shown(n) && seen(n, r)) { done.add(n); if (keep(n)) out.covered.push(entry(n, r, { under: c.name, what: 'control', ...(c.stuckOnly ? { stuck: true } : {}) })); } }

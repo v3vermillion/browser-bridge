@@ -187,9 +187,13 @@ try {
   // The text size of a phone's browser: text only.
   const sizes = () => s.page().evaluate(() => { const h = document.querySelector('h1'), b = document.querySelector('button'); return { h1: parseFloat(getComputedStyle(h).fontSize), button: parseFloat(getComputedStyle(b).fontSize), buttonHeight: Math.round(b.getBoundingClientRect().height), width: innerWidth }; });
   if (canSlow && !onWindows) {
+    // Enough text below the heading for the browser to count what moves when the text grows.
+    await s.page().evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p>Some more words that fill the lines of this page. </p>'.repeat(12)));
+    await run({ action: 'observe' });
     const z0 = await sizes();
     r = await run({ action: 'textsize', value: '150' });
     const z1 = await sizes();
+    check('the layout moving because the text grew is not reported as a jump "without being touched"', !(r.between?.events || []).some((e) => e.kind === 'jump'), JSON.stringify(r.between?.events?.map((e) => e.words)));
     check(`textsize 150: the text is half as large again and the window keeps its width (heading ${z0.h1} px, then ${z1.h1} px)`, r.ok && Math.abs(z1.h1 - z0.h1 * 1.5) < 0.6 && Math.abs(z1.button - z0.button * 1.5) < 0.6 && z1.width === z0.width && z1.buttonHeight === z0.buttonHeight && /text size 150% \(approximate\)/.test(r.conditions.line) && /only the text/.test(r.live.said[0]), JSON.stringify({ z0, z1, line: r.conditions?.line, said: r.live?.said, e: r.error }));
     r = await run({ action: 'goto', url: `${base}/` });
     check('...on the next page too', r.ok && Math.abs((await sizes()).h1 - z0.h1 * 1.5) < 0.6, JSON.stringify(await sizes()));

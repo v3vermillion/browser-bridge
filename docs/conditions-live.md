@@ -74,7 +74,8 @@ reports what it is told: the offline and online events, failing and working requ
 holds across a page load, a change of device and a recording, that each is refused in words where a browser
 cannot do it, the app in the background and back, the site's data removed (and the server-only cookie kept), and
 writes failing with the storage full. The weekly check (`live`) runs the same and then a public page: dark colours, the phone turned,
-the connection cut (a page load fails and says why), restored, and slowed.
+the connection cut (a page load fails and says why), restored, and slowed; the text twice as large with the
+window as wide as before.
 
 ## Proof on a public page
 
@@ -95,6 +96,15 @@ On GitHub's machines, 23 December 2026, on a public documentation page that foll
   it is visible again`.
 - `storage clear`: `the site's stored data was removed (5 localStorage entries, ...), as Safari does for a site not
   opened for seven days unless it is installed on the home screen; then the page was opened again`.
+
+**Larger text** (added later, on `https://en.m.wikipedia.org/wiki/Barcode` at iPhone size): `textsize largest`
+gives `text is enlarged to 200%, and only the text: boxes, pictures and the window keep their size`, the stamp says
+`window 393x659 (emulated) | ... | text size 200% (approximate)`, and in the picture the article's text is twice
+as large and wraps within the same 393 px while the header's logo and icons keep their size. The layout check
+measures the page as it now is (the "Article" tab went from 42x15 px to 85x31 px). On a desktop device the step is
+refused in words and points to `zoom`. This run found one fault, corrected with it: the step's result said `the
+layout jumped without being touched`, listing the paragraphs that had moved because the text had just grown. That
+is the step's own doing, and is no longer reported for it.
 
 **Real Edge on Windows** (Edge 159, Windows Server 2025 and 2022, the weekly self-check's line): the connection
 cut (the page is told, the load fails in the same words), restored, and slowed: 4.1 s against 23.2 s.

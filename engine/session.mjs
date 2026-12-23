@@ -149,6 +149,8 @@ function startBetween() {
 }
 async function reportBetween(c, dir, res) {
   const found = await between.report(page, c.seq, {
+    // Larger text moves everything below it: that is the step's own doing, not a jump "without being touched".
+    ownLayout: c.action === 'textsize',
     write: async (name, buf) => { await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true }); await fs.writeFile(path.join(dir, name), buf); },
   });
   if (!found) return;

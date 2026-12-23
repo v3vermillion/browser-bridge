@@ -61,10 +61,15 @@ const ITEMS = [
         await run({ action: 'goto', url: own });
         let stepAt = 0, stepOf = ''; const real = s.execute.bind(s); s.execute = async (c) => { stepAt = Date.now(); stepOf = c.action; try { return await real(c); } finally { stepAt = 0; } };
         setInterval(() => { if (stepAt && Date.now() - stepAt > 40000) console.log(`TRACE ${at()} ${stepOf} is taking ${Math.round((Date.now() - stepAt) / 1000)} s; last asked of the touch service: ${s.phone.touch.now}; of simctl: ${globalThis.simctlNow}`); }, 20000).unref();
-        const load = Number(process.env.TRACE) > 2 ? [1, 2, 3].map(() => spawn('yes', { stdio: ['ignore', 'ignore', 'ignore'] })) : [];
+        const load = Number(process.env.TRACE) > 1 ? [1, 2, 3].map(() => spawn('yes', { stdio: ['ignore', 'ignore', 'ignore'] })) : [];
         try {
           for (let i = 1; i <= 30 && Date.now() - t0 < 720000; i++) {
             await run({ action: 'tap', text: 'Second page' }); await run({ action: 'edgeswipe' });
+            if (i % 3 === 1) {
+              await run({ action: 'evaluate', script: `const a = document.createElement('a'); a.href = '/list${i}.zip'; a.textContent = 'Get number ${i}'; a.style.cssText = 'display:block;padding:16px'; document.body.append(a);`, shot: false });
+              const r = await run({ action: 'download', text: `Get number ${i}` });
+              console.log(`TRACE ${at()} download ${i}: ${r.ok} ${JSON.stringify((r.downloads || []).map((d) => [d.name, d.bytes, d.state]))} ${r.error || ''}`);
+            }
             await run({ action: 'tap', text: 'Far down' });
             await run({ action: 'colors', value: i % 2 ? 'dark' : 'light' });
             const say = await run({ action: 'orientation', value: 'landscape' });

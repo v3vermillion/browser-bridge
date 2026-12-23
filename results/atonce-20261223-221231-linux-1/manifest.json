@@ -1,0 +1,153 @@
+{
+  "label": "atonce-20261223-221231-linux-1",
+  "createdAt": "2026-12-23T22:12:55.182Z",
+  "engineVersion": "1.0.0",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "example-org",
+      "url": "https://example.org",
+      "browser": "chromium",
+      "device": "desktop",
+      "dir": "example-org/chromium-desktop",
+      "status": "ok",
+      "startedAt": "2026-12-23T22:12:56.432Z",
+      "httpStatus": 200,
+      "finalUrl": "https://example.org/",
+      "loadSeconds": 2,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "conditions": {
+        "mode": "linux",
+        "os": {
+          "value": "Linux 7.0.0-1020-azure",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chromium 153.0.8010.12",
+          "how": "real"
+        },
+        "device": {
+          "value": "desktop",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "1440x900",
+          "how": "emulated",
+          "unit": "CSS px the page is drawn in"
+        },
+        "scale": {
+          "value": 100,
+          "how": "emulated",
+          "by": "the browser's device pixel ratio"
+        },
+        "pixelRatio": {
+          "value": 1,
+          "how": "emulated"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real",
+          "unit": "CSS px taken from the window",
+          "by": "this browser on this system; a Windows or Mac scrollbar differs"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "emulated"
+        },
+        "colours": {
+          "value": "light",
+          "how": "emulated"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Linux 7.0.0-1020-azure | Chromium 153.0.8010.12 | desktop (emulated) | window 1440x900 (emulated) | scale 100% (emulated) | pixel ratio 1 | scrollbar takes no space | contrast off (emulated) | light colours (emulated) | sent through public git"
+      },
+      "finishedAt": "2026-12-23T22:12:58.502Z",
+      "files": [
+        {
+          "path": "example-org/chromium-desktop/viewport.jpg",
+          "bytes": 65088
+        },
+        {
+          "path": "example-org/chromium-desktop/meta.json",
+          "bytes": 552
+        },
+        {
+          "path": "example-org/chromium-desktop/text.md",
+          "bytes": 1368
+        },
+        {
+          "path": "example-org/chromium-desktop/layout.json",
+          "bytes": 840
+        },
+        {
+          "path": "example-org/chromium-desktop/network.json",
+          "bytes": 143
+        },
+        {
+          "path": "example-org/chromium-desktop/summary.md",
+          "bytes": 846
+        }
+      ]
+    }
+  ],
+  "job": {
+    "preset": "glance",
+    "targets": [
+      {
+        "url": "https://example.org",
+        "name": "example-org"
+      }
+    ],
+    "browsers": [
+      "chromium"
+    ],
+    "devices": [
+      {
+        "name": "desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    ],
+    "capture": {
+      "screenshot": "viewport",
+      "tiles": false,
+      "tileHeight": null,
+      "maxTiles": 25,
+      "format": "jpeg",
+      "quality": 80,
+      "detail": 1,
+      "animations": "disabled",
+      "waitMs": 800,
+      "timeoutMs": 45000,
+      "revealLazyContent": true,
+      "hide": [],
+      "blockWrites": true,
+      "text": true,
+      "layout": true,
+      "meta": true,
+      "html": false,
+      "links": false,
+      "checkLinks": false,
+      "images": false,
+      "styles": false,
+      "forms": false,
+      "a11y": false,
+      "health": false,
+      "aria": false,
+      "lighthouse": false
+    },
+    "steps": [],
+    "notes": "No brief: self-check of runs dispatched at the same moment",
+    "brief": null
+  },
+  "finishedAt": "2026-12-23T22:12:58.531Z"
+}

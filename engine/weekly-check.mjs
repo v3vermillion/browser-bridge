@@ -702,7 +702,7 @@ ITEMS.push({
     const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-target.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
     const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
     const failed = results.filter((m) => m[1] === 'FAIL');
-    check(`on test pages (${results.length} checks)`, results.length >= 30 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+    check(`on test pages (${results.length} checks)`, results.length >= 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
     // A public page with a search that opens over the article: the article's heading is still on the page, behind it.
     const [url, opener] = (process.env.CHECK_TARGET || 'https://en.m.wikipedia.org/wiki/Barcode|Search').split('|');
@@ -716,7 +716,7 @@ ITEMS.push({
       const heading = (await s.page().evaluate(() => (document.querySelector('h1') || {}).innerText || '').catch(() => '')).trim().slice(0, 40);
       let r = await run({ action: 'tap', text: opener });
       note(`${url}, tap "${opener}": ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
-      check('a tap by words on a public page says what it tapped', r.ok && typeof r.tapped === 'string' && r.tapped.length > 3, JSON.stringify([r.ok, r.error, r.tapped]));
+      check('a tap by words on a public page says what it tapped', r.ok && String(r.tapped || '').toLowerCase().includes(`"${opener.toLowerCase()}"`), JSON.stringify([r.ok, r.error, r.tapped]));
       const before = s.page().url();
       r = await run({ action: 'tap', text: heading });
       note(`with that open, tap "${heading}" (the page's heading, now behind it): ${r.ok ? `tapped: ${r.tapped}` : r.error}`);

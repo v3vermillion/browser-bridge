@@ -9,6 +9,8 @@
 //   - words under a link stretched over its card: the tap is made, and the result says what it landed on
 //   - of two on the screen, the one that reads just the words is meant ("Share", not "Shared with you")
 //   - an icon button that carries the words only as its name is found when no words on the screen fit
+//   - an icon button that keeps its words for screen readers under its icon (one pixel in size, or transparent) is
+//     that button, not words behind something; the same words folded away or out of reach are not tapped
 //   - the result names what was tapped: by words, by number, by place, at a person's pace, by a long press
 //   - a number from observe that something covers: tapped as before, and the result says what it landed on
 //
@@ -43,6 +45,13 @@ const PAGES = {
   '/card': `${head('Card')}<h1>Shop</h1><div class="card"><h3><a class="stretched" href="#opened" id="lnk">Blue kettle</a></h3><p>Only two left</p></div></body></html>`,
   // An icon button: the words are its name, not text. And the same words behind the "+".
   '/icon': `${head('Icon')}<h1>Photo</h1><p class="dial">Share</p>${plus}<button id="ic" aria-label="Share" onclick="said('sent')"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button></body></html>`,
+  // Icon buttons with their words for screen readers under the icon: one pixel in size, and fully transparent. Before
+  // them in no way, and after them, words that only hold "search": those are not what is meant.
+  '/reader': `${head('Reader')}<h1>Wiki</h1><button onclick="said('searching')" style="width:44px;position:relative"><span style="display:block;width:20px;height:20px;margin:auto;background:#333"></span><span style="position:absolute;left:21px;top:21px;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px)">Search</span></button>
+<button onclick="said('saved')" style="width:44px;position:relative"><span style="position:absolute;inset:0;opacity:0">Save</span><span style="position:absolute;inset:8px;background:#333"></span></button>
+<div style="height:1500px"></div><p>Research and researchers</p></body></html>`,
+  // Words in a folded section, and words kept far outside the page.
+  '/folded': `${head('Folded')}<h1>Wiki</h1><div style="content-visibility:hidden;height:80px"><p onclick="said('folded')">Early history</p></div><p style="position:fixed;left:-4000px;top:0" onclick="said('away')">Skip to content</p></body></html>`,
   // Words of a closed menu, fully transparent.
   '/clear': `${head('Clear')}<h1>Mail</h1><ul style="opacity:0"><li onclick="said('archived')">Archive</li></ul><button onclick="said('menu')">Menu</button></body></html>`,
   // A dialog over the page, the page dimmed behind it.
@@ -105,6 +114,24 @@ for (const device of ['mobile', 'desktop']) {
     check(`${D}an icon button that carries the words as its name is found when no words on the screen can be reached`,
       r.ok && await said() === 'sent' && /^button "Share" \(no words on the screen read "Share"; this carries them as its name\)/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
 
+    await run({ action: 'goto', url: `${base}/reader` });
+    r = await run({ action: tap, text: 'Search' });
+    check(`${D}an icon button that keeps its words for screen readers in one pixel under its icon is tapped`,
+      r.ok && await said() === 'searching' && /^button "Search"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
+    r = await run({ action: tap, text: 'Save' });
+    check(`${D}...and one whose words are transparent under it`, r.ok && await said() === 'saved' && /^button "Save"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
+
+    await run({ action: 'goto', url: `${base}/folded` });
+    r = await run({ action: tap, text: 'Early history' });
+    // (Browsers differ in whether the driver finds such words at all: folded away, or nothing to be seen.)
+    check(`${D}words in a part that is folded away: nothing is tapped, and the result says so`, !r.ok && /folded away|^Nothing to be seen/.test(r.error || '') && await said() === 'Nothing yet', JSON.stringify([r.ok, r.error, r.tapped, await said()]));
+    r = await run({ action: tap, text: 'Skip to content' });
+    check(`${D}words that stay outside the window: not called done`, !r.ok && await said() === 'Nothing yet', JSON.stringify([r.ok, r.error, r.tapped, await said()]));
+    if (device === 'mobile') {
+      r = await run({ action: 'tap', x: 100, y: 5000 });
+      check(`${D}a tap at a place outside the window says that it touched nothing`, /^nothing: that place is outside the window/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped]));
+    }
+
     await run({ action: 'goto', url: `${base}/clear` });
     r = await run({ action: tap, text: 'Archive' });
     check(`${D}fully transparent words: nothing is tapped, and the result says that they cannot be seen`, !r.ok && /"Archive" is on the page but cannot be seen/.test(r.error || '') && await said() === 'Nothing yet', JSON.stringify([r.ok, r.error, await said()]));
@@ -139,7 +166,9 @@ for (const device of ['mobile', 'desktop']) {
       r = await run({ action: 'human', do: 'tap', text: 'Share' });
       check(`${D}at a person's pace: the same choice, and named`, r.ok && await said() === 'sent' && /^button "Share"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
       r = await run({ action: 'longpress', text: 'Share' });
-      check(`${D}a long press names what it pressed`, r.ok && /^button "Share"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped]));
+      // Only Chromium sends real touches: elsewhere the long press is refused in words, and then nothing was touched.
+      check(`${D}a long press names what it pressed (where the browser has none: refused, and nothing named as touched)`,
+        browserName === 'chromium' ? r.ok && /^button "Share"/.test(r.tapped || '') : !r.ok && /long press/i.test(r.error || '') && r.tapped === undefined, JSON.stringify([r.ok, r.error, r.tapped]));
       await run({ action: 'goto', url: `${base}/fab` });
       r = await run({ action: 'longpress', text: 'Share' });
       check(`${D}a long press on words behind a button is not made either`, !r.ok && /is in front of it/.test(r.error || '') && await said() === 'Nothing yet', JSON.stringify([r.ok, r.error, await said()]));

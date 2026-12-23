@@ -292,6 +292,9 @@ kept on the session's results branch next to the screenshots, so the criteria an
   - Every tap, click and long press says what it touched: `tapped: button "Share" (element 7)`, or `tapped: link
     "Blue kettle", which lies over the words "Only two left" (they show through it)`. A number from observe that
     something covers (`[covered]` in the list) is tapped as before, and the line says what it landed on.
+  - An icon button that keeps its words for screen readers under its icon (one pixel in size, or transparent) is
+    tapped by those words. Words in a part of the page that is folded away, or that stay outside the window after
+    scrolling, are refused in words; a tap at a place outside the window says `tapped: nothing`.
   - Limits: "in front" is judged at seven places of the target (its middle, the middle of its first line, and
     five across the part inside the window), so something small over another spot is not noticed. Whether what
     is in front paints anything is read from its colours, pictures and own words; a layer drawn only by a shadow

@@ -21,6 +21,9 @@ export const NAMED = '[aria-label], [title], [alt], [placeholder]';
 //                                    a card, a see-through control): the words show, the touch goes to that
 //   { state: 'behind', cover, ref }  something painted is in front of all of it
 //   { state: 'unseen' }              fully transparent
+//   { state: 'folded' }              in a part of the page that is folded away (some browsers still give it a size)
+// Words that a control keeps for screen readers under its own icon (an icon button's "Search", one pixel in size or
+// fully transparent) are that control's words: a touch there presses it, so they count as reachable.
 //   null                             (with arg.words) its name does not carry the words
 // plus self (what the element is, in words), w and h (its size), and exact (it reads just the words asked for).
 export const judge = (els, arg) => {
@@ -46,9 +49,7 @@ export const judge = (els, arg) => {
   // Does what lies on top paint anything at that place? A link stretched over a card and a control made
   // see-through do not; a button, a bar, a sheet, a picture and a dimming layer do.
   const paints = (t, el, x, y) => {
-    let op = 1;
-    for (let e = t; e; e = up(e)) { const o = Number(getComputedStyle(e).opacity); if (!Number.isNaN(o)) op *= o; }
-    if (op < 0.05) return false;
+    if (opacity(t) < 0.05) return false;
     for (let e = t; e && !holds(e, el); e = up(e)) {
       const cs = getComputedStyle(e);
       const a = /^rgba?\(([^)]+)\)/.exec(cs.backgroundColor || '');
@@ -64,6 +65,10 @@ export const judge = (els, arg) => {
     }
     return false;
   };
+  // The control an element belongs to (not a dialog or a clickable area: those hold things that act for themselves).
+  const PRESSED = 'a[href],button,input,select,textarea,summary,label,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch]';
+  const control = (el) => { for (let e = el; e; e = up(e)) if (e.matches && e.matches(PRESSED)) return e; return null; };
+  const opacity = (el) => { let op = 1; for (let e = el; e; e = up(e)) { const o = Number(getComputedStyle(e).opacity); if (!Number.isNaN(o)) op *= o; } return op; };
   const words = arg && arg.words ? norm(arg.words).toLowerCase() : null;
   const vw = innerWidth, vh = innerHeight;
   return els.slice(0, (arg && arg.limit) || 60).map((el) => {
@@ -73,10 +78,10 @@ export const judge = (els, arg) => {
     const want = norm(arg && (arg.words || arg.text)).toLowerCase();
     const reads = words !== null ? ['aria-label', 'title', 'alt', 'placeholder'].map((k) => norm(el.getAttribute(k)).toLowerCase()) : [norm(el.innerText || el.value).toLowerCase()];
     const self = { self: say(el).words, w: r.width, h: r.height, exact: !!want && reads.includes(want) };
+    if (r.width > 0 && r.height > 0 && typeof el.checkVisibility === 'function' && !el.checkVisibility()) return { state: 'folded', ...self };
     if (r.width <= 0 || r.height <= 0 || r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) return { state: 'off', ...self };
-    let op = 1;
-    for (let e = el; e; e = up(e)) { const o = Number(getComputedStyle(e).opacity); if (!Number.isNaN(o)) op *= o; }
-    if (op < 0.05) return { state: 'unseen', ...self };
+    const own = control(el);
+    if (opacity(el) < 0.05 && !(own && own !== el && opacity(own) >= 0.05)) return { state: 'unseen', ...self };
     // Places to try: the middle of the box, the middle of its first line (words that wrap), the middle of the part
     // inside the window, and four places around that.
     const L = Math.max(r.left, 0), T = Math.max(r.top, 0), R = Math.min(r.right, vw), B = Math.min(r.bottom, vh);
@@ -91,7 +96,7 @@ export const judge = (els, arg) => {
       const t = top(x, y);
       if (!t) continue;
       if (holds(el, t)) return { state: 'seen', ...self, ...at(x, y) };            // the element itself, or something in it
-      if (holds(t, el)) { if (!around) around = [x, y]; continue; }             // what it sits in (the touch passes through it)
+      if (holds(t, el) || (own && control(t) === own)) { if (!around) around = [x, y]; continue; }   // what it sits in, or its own control's icon
       if (!cover) cover = { t, x, y };
     }
     if (around) return { state: 'seen', ...self, ...at(around[0], around[1]) };
@@ -123,10 +128,13 @@ export const sayAt = ({ x, y }) => {
   return `${kind || `<${tag}>`}${name ? ` "${name}"` : ''}${ref ? ` (element ${ref})` : ''}`;
 };
 
+// Words in this state are not acted on: nobody can see them.
+export const notShown = (j) => !!j && ['behind', 'unseen', 'folded'].includes(j.state);
 // Why words that are on the page are not acted on.
 export function refusal(words, j) {
   const w = `"${String(words).slice(0, 60)}"`;
   if (j.state === 'unseen') return `${w} is on the page but cannot be seen (it is fully transparent: the words of a closed menu, or kept for screen readers), so nothing was done. Run observe to see what is on the screen.`;
+  if (j.state === 'folded') return `${w} is on the page, but in a part that is folded away, so nothing was done. Open that part first (tap its heading). observe shows what is on the screen.`;
   return `${w} is on the page, but ${j.cover} is in front of it, so a finger cannot reach it: nothing was done. If that is what opens it, tap that${j.ref ? ` (tap ${j.ref})` : ''}; if it is in the way, close it first. observe shows what is on the screen.`;
 }
 

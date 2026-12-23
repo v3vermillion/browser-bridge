@@ -38,7 +38,7 @@ import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
-import { NAMED, judge, sayAt, refusal, touchedLine } from './target.mjs';
+import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
@@ -940,7 +940,9 @@ const ofTarget = (c) => (byWords(c) ? `the words "${String(c.text).slice(0, 40)}
 async function touched(p, c, res) {
   const what = await page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null);
   const line = touchedLine(what, c);
-  if (line) res.tapped = line;
+  if (line) { res.tapped = line; return; }
+  const vp = await viewport().catch(() => null);
+  if (vp && (p.x < 0 || p.y < 0 || p.x >= vp.width || p.y >= vp.height)) res.tapped = 'nothing: that place is outside the window';
 }
 // Why a target was not found, in words.
 const notFound = (c) => (c.text && c.ref === undefined && !c.selector
@@ -962,7 +964,7 @@ async function pointFor(c) {
   // words that nothing shows are not acted on; and if something lies over all of it, the result says what.
   const j = there ? await judged(loc) : null;
   delete c.over;
-  if (j && byWords(c) && (j.state === 'behind' || j.state === 'unseen')) throw new Error(refusal(c.text, j));
+  if (j && byWords(c) && notShown(j)) throw new Error(refusal(c.text, j));
   if (j && (j.state === 'behind' || j.state === 'through')) c.over = { state: j.state, of: ofTarget(c) };
   const fx = j && j.state === 'seen' ? j.fx : 0.5, fy = j && j.state === 'seen' ? j.fy : 0.5;
   if (inputScale !== 1) {
@@ -973,7 +975,16 @@ async function pointFor(c) {
   }
   const b = await loc.boundingBox({ timeout: 5000 }).catch((e) => { if (/Timeout/.test(String(e.message))) return null; throw e; });
   if (!b) throw new Error(notFound(c));
-  return { x: b.x + b.width * fx, y: b.y + b.height * fy };
+  const p = { x: b.x + b.width * fx, y: b.y + b.height * fy };
+  // Still outside the window after scrolling to it: a finger put there touches nothing, so that is not called done.
+  if (j && j.state === 'off') {
+    const vp = await viewport();
+    if (p.x < 0 || p.y < 0 || p.x >= vp.width || p.y >= vp.height) {
+      const of = ofTarget(c);
+      throw new Error(`${of[0].toUpperCase()}${of.slice(1)} could not be brought into the window (it stays outside it after scrolling), so nothing was done. observe shows what is on the screen.`);
+    }
+  }
+  return p;
 }
 
 async function swipe(c) {
@@ -2360,7 +2371,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // (the driver's own click would wait for the layer to go away).
         if (loc && inputScale === 1 && await loc.isVisible().catch(() => false)) await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
         const j = loc && inputScale === 1 ? await judged(loc) : null;
-        if (j && byWords(c) && (j.state === 'behind' || j.state === 'unseen')) throw new Error(refusal(c.text, j));
+        if (j && byWords(c) && notShown(j)) throw new Error(refusal(c.text, j));
         if (loc && inputScale === 1 && !(j && byWords(c) && j.state === 'through')) {
           if (j && j.self && j.state === 'seen') res.tapped = touchedLine(j.self, c);
           // its middle covered and another part free: clicked there
@@ -2788,6 +2799,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
   mark('the step itself');
+  if (!res.ok) delete res.tapped;   // it was found, and then not touched
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
   try {

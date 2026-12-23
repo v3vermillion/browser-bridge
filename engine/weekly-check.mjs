@@ -379,6 +379,51 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'camera', name: 'A camera for pages that ask for one: a made barcode read by a public scanner page; a page denied the camera', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-camera.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`the stand-in camera on a test page that reads what it films (${results.length} checks)`, results.length >= 36 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public scanner page: it asks for the camera (at once, or when its button is tapped), shows what the camera
+    // sees, and shows the number it has read. The person's answer is left open at first, so that the number can
+    // only come from the reading. The code is held with the slight movement of a hand: this page was seen not
+    // to read one that lies perfectly still in the middle (another public scanner read that at once).
+    const [scanner, button, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931|Camera unavailable').split('|');
+    const dir = path.join(OUT, 'camera');
+    let s;
+    try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { moving: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    catch (e) { check('the public scanner page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${scanner}. Conditions: ${r.conditions?.line}`);
+      if (button) r = await run({ action: 'tap', text: button });   // not there where the page asks by itself
+      note(`before the answer: ${r.camera?.line || 'the page has not asked for the camera'}`);
+      r = await run({ action: 'camera', answer: 'allow', until: code, within: 25 });
+      note(`camera allow until "${code}": ${r.until?.met ? `read after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error || r.untilError}`);
+      note(`camera: ${r.camera?.line}`);
+      for (const d of r.camera?.did || []) note(`  ${d}`);
+      check('a public scanner page reads the barcode that the camera shows', r.ok && r.until?.met === true && !r.until.alreadyThere && (r.camera?.did || []).some((d) => /^it got /.test(d)), r.error || JSON.stringify({ u: r.until, cam: r.camera }));
+      await show('camera', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      // The same page, denied the camera: it films nothing, and says so to the person.
+      r = await run({ action: 'camera', answer: 'deny' });
+      for (const d of r.camera?.did || []) note(`  ${d}`);
+      r = await run({ action: 'goto', url: scanner, until: refusedWords, within: 15 });
+      const now = await run({ action: 'camera' });
+      note(`denied: ${now.camera?.line}; the page says "${refusedWords}": ${r.until?.met ? 'yes' : 'no'}`);
+      check('the same page, denied the camera, films nothing and tells the person', r.ok && r.until?.met === true && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ u: r.until, now: now.camera }));
+      await show('camera-denied', path.join(dir, String(seq - 1).padStart(4, '0'), 'shot.jpg'));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

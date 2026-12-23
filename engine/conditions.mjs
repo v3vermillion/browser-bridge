@@ -37,6 +37,10 @@ const ORDER = ['os', 'browser', 'device', 'screen', 'window', 'scale', 'zoom', '
 export const CHANNELS = { git: 'public git', relay: 'private relay (encrypted end to end)', fallback: 'public git (the private relay could not be reached)' };
 let channel = CHANNELS.git;
 export const setChannel = (name) => { channel = CHANNELS[name] || name; };
+// Conditions that a session changes while it runs, in any mode (a camera stand-in; later the network, the way the
+// device is held): set here once, and every stamp from then on says so. `null` takes one away again.
+const extras = new Map();
+export const setCondition = (key, s) => { if (s) extras.set(key, s); else extras.delete(key); };
 const mark = (s) => (s.how === REAL ? '' : ` (${s.how})`);
 const TEXT = {
   os: (s) => `${s.value}${mark(s)}`,
@@ -51,6 +55,7 @@ const TEXT = {
   contrast: (s) => `contrast ${s.value}${mark(s)}`,
   colours: (s) => `${s.value} colours${mark(s)}`,
   textSmoothing: (s) => `text smoothing ${s.value}`,
+  camera: (s) => `camera ${s.value}${mark(s)}`,
   channel: (s) => `sent through ${s.value}`,
 };
 
@@ -58,7 +63,7 @@ const TEXT = {
 // Returns the stamp: the parts, "allReal", and "line" (one line a person or a chat can read at a glance).
 export function stamp(mode, parts) {
   const out = { mode };
-  parts = { ...parts, channel: parts.channel || setting(channel, REAL) };
+  parts = { ...parts, ...Object.fromEntries(extras), channel: parts.channel || setting(channel, REAL) };
   const keys = [...ORDER.filter((k) => parts[k]), ...Object.keys(parts).filter((k) => !ORDER.includes(k) && parts[k])];
   for (const k of keys) {
     const s = parts[k];

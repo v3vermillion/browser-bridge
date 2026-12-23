@@ -1434,6 +1434,20 @@ def session_detail(value):
     raise BridgeError("--detail is 1, 2, 3 or device.")
 
 
+def print_camera(res):
+    """The camera stand-in (docs/camera.md): what it shows, and what the page did with it in this step."""
+    for line in res.get("cameraSaid") or []:
+        print(f"  {line}")
+    cam = res.get("camera")
+    if not cam:
+        return
+    print(f"  camera: {cam.get('line')}")
+    for d in cam.get("did") or []:
+        print(f"    - {d}")
+    for n in cam.get("notes") or []:
+        print(f"    note: {n}")
+
+
 def print_between(res):
     """Nothing missed between steps (docs/between.md): what came and went before this step's picture."""
     if res.get("betweenError"):
@@ -1576,6 +1590,7 @@ def print_result(res, saved):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
+    print_camera(res)
     print_between(res)
     print_layout(res)
     print_health(res)
@@ -1681,6 +1696,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "signin", "save-signin",
            # files in and out (docs/files.md)
            "download", "save", "upload",
+           # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
+           "camera",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
            "health",
            # the whole page, screen by screen, in one step (docs/layout.md)
@@ -1834,6 +1851,9 @@ def parse_action(tokens, args):
             cmd.update(target(where[0] if where[0].isdigit() else " ".join(where)))
         cmd["files"] = files
         rest = [t for t in rest if t not in files]
+    elif a == "camera":
+        cmd.update(camera_words(rest))
+        rest = [t for t in rest if re.match(r"(waitMs|within|until|until_gone)=", t)]
     elif a == "press" and rest:
         cmd["key"] = rest[0]
     elif a == "device" and rest:
@@ -1913,6 +1933,57 @@ def parse_action(tokens, args):
 UPLOAD_MAX_BYTES = 25 * 1024 * 1024
 
 
+CAMERA_LOOKS = ("blurred", "dim", "glare", "tilted", "curved", "damaged", "moving", "far")
+CAMERA_ANSWERS = ("allow", "deny", "ask", "none", "busy")
+
+
+def camera_words(words):
+    """`camera ...` in words (the step, and session start --camera), as what is sent: files, barcode, look, answer.
+
+    camera code.png | camera face.jpg blurred | camera barcode 4006381333931 tilted | camera a.png b.png
+    camera deny | camera ask | camera allow | camera none | camera busy | camera plain | camera dim=0.85"""
+    out, look, files, codes, plain = {}, {}, [], [], False
+    words = list(words)
+    i = 0
+    while i < len(words):
+        tok = words[i]
+        i += 1
+        name, _, val = tok.partition("=")
+        if name in ("waitMs", "within", "until", "until_gone"):
+            continue
+        if tok in CAMERA_ANSWERS:
+            out["answer"] = tok
+        elif tok == "plain":
+            plain = True
+        elif name in CAMERA_LOOKS:
+            try:
+                look[name] = float(val) if val else True
+            except ValueError:
+                raise BridgeError(f"camera: {name}= takes a number (how much), e.g. {name}=2; leave it out for the usual amount.")
+        elif tok == "barcode":
+            while i < len(words) and re.fullmatch(r"[\d-]{7,17}", words[i]):
+                codes.append(words[i].replace("-", ""))
+                i += 1
+            if not codes:
+                raise BridgeError("camera barcode needs the digits: camera barcode 4006381333931 (EAN-13, UPC-A or EAN-8).")
+        elif re.match(r"https?://", tok) or os.path.isfile(tok) or re.match(r"(files|up/\d+)/", tok):
+            files.append(tok)
+        else:
+            raise BridgeError(f"camera: '{tok}' is not a file here, nor one of: barcode DIGITS, {', '.join(CAMERA_ANSWERS)}, "
+                              f"{', '.join(CAMERA_LOOKS)}, plain.")
+    if files and codes:
+        raise BridgeError("camera: either files to show or a barcode to make, not both in one step.")
+    if len(files) > 2 or len(codes) > 2:
+        raise BridgeError("camera: at most two things in view at once.")
+    if files:
+        out["files"] = files
+    if codes:
+        out["barcode"] = codes if len(codes) > 1 else codes[0]
+    if look or plain:
+        out["look"] = look
+    return out
+
+
 def take_uploads(cmd, seq):
     """The files of this command's "upload" steps that are on this side: {name they are sent under: bytes}.
 
@@ -1920,8 +1991,9 @@ def take_uploads(cmd, seq):
     this computer, and can't be given one of its own."""
     send = {}
     for c in cmd.get("actions", [cmd]):
-        if c.get("action") != "upload":
+        if c.get("action") not in ("upload", "camera") or (c.get("action") == "camera" and not c.get("files")):
             continue
+        what = c["action"]
         given = c.pop("file", None)
         files = c.get("files") or ([given] if given else [])
         files = [files] if isinstance(files, str) else list(files)
@@ -1930,10 +2002,10 @@ def take_uploads(cmd, seq):
             if re.match(r"https?://", f) or (re.match(r"(files|up/\d+)/", f) and not os.path.isfile(f)):
                 continue   # a web address, or a file already sent with the session
             if not os.path.isfile(f):
-                raise BridgeError(f"upload: no file '{f}' here. Nothing was sent.")
+                raise BridgeError(f"{what}: no file '{f}' here. Nothing was sent.")
             name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
             if not name.strip(". "):
-                raise BridgeError(f"upload: '{f}' is not a usable file name. Nothing was sent.")
+                raise BridgeError(f"{what}: '{f}' is not a usable file name. Nothing was sent.")
             sent, k = f"up/{seq}/{name}", 1
             while sent in send:
                 k += 1
@@ -1942,7 +2014,7 @@ def take_uploads(cmd, seq):
             files[i] = sent
         c["files"] = files
     if sum(len(d) for d in send.values()) > UPLOAD_MAX_BYTES:
-        raise BridgeError(f"The files to upload are larger than {UPLOAD_MAX_BYTES // (1024 * 1024)} MB together. Nothing was sent.")
+        raise BridgeError(f"The files to send are larger than {UPLOAD_MAX_BYTES // (1024 * 1024)} MB together. Nothing was sent.")
     return send
 
 
@@ -2028,6 +2100,10 @@ def cmd_session(token, repo, args):
               f"Then: session start --private{' --os windows' if windows else ''} --url ...")
         return
     if args.session_cmd == "start":
+        if args.address:   # "session start URL" and "session start --url URL" are the same
+            if args.url:
+                raise BridgeError("Give the address once: either first, or with --url.")
+            args.url = args.address
         brief = load_brief(args)  # decide before creating anything
         sid = args.id or default_name("s", "%m%d%H%M%S")
         # Which way the session travels: the private relay when one is set up and answers, else the public git channel.
@@ -2083,6 +2159,21 @@ def cmd_session(token, repo, args):
             config["layout"] = False  # no layout check with each picture (docs/layout.md)
         if args.no_between:
             config["between"] = False  # do not watch for what comes and goes between steps (docs/between.md)
+        if args.camera:
+            # A camera for pages that ask for one (docs/camera.md). Its files travel with the session, like --file.
+            cam = camera_words(args.camera)
+            for i, f in enumerate(cam.get("files") or []):
+                if re.match(r"https?://", f):
+                    continue
+                name = re.sub(r"[^A-Za-z0-9 ._()-]", "_", os.path.basename(f))
+                if not os.path.isfile(f) or not name.strip(". "):
+                    raise BridgeError(f"--camera {f}: no such file.")
+                send[f"files/{name}"] = open(f, "rb").read()
+                cam["files"][i] = f"files/{name}"
+                print(f"sent {name} to the session through the private relay" if private else
+                      f"sent {name} to the session (it sits on branch {cmd_branch} until the session is ended with --cleanup;"
+                      " anyone who can read the repo can read it there)")
+            config["camera"] = cam
         if args.allow_writes:
             config["blockWrites"] = False
             print("NOTE: --allow-writes: this session really sends what its pages send (forms, uploads). It reaches the sites and their owners.")
@@ -2431,6 +2522,7 @@ def main():
     se = sub.add_parser("session", help="live browser session")
     ss = se.add_subparsers(dest="session_cmd", required=True)
     st = ss.add_parser("start")
+    st.add_argument("address", nargs="?", help="the page to open (the same as --url)")
     st.add_argument("--url")
     st.add_argument("--device", default="desktop", help="desktop | laptop | tablet | mobile | android | Playwright device name. "
                     "With --os windows, a PC: desktop (1920x1080, 100%%) | laptop (125%%) | laptop-150 | laptop-hd (1366x768) | WxH[@scale]")
@@ -2457,6 +2549,11 @@ def main():
                     help="page health with every result: console and script errors, failed requests, how each new page "
                          "loaded, and an accessibility scan of it (docs/health.md). Off, nothing is watched or scanned; "
                          "the command 'health' switches it on later")
+    st.add_argument("--camera", nargs="+", metavar="WHAT",
+                    help="a camera for pages that ask for one: a picture or short video (FILE or a web address), or "
+                         "'barcode 4006381333931'; then how it is held (blurred dim glare tilted curved damaged moving far) "
+                         "or the answer to the browser's question (allow deny ask none busy). The step 'camera ...' changes "
+                         "it at any moment (docs/camera.md)")
     st.add_argument("--no-between", action="store_true",
                     help="do not watch the page between steps for what comes and goes (toasts, spinners, texts shown only "
                          "in between, layout jumps; docs/between.md)")

@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Words</title>
+<style>body{font:16px system-ui;margin:24px} button{font:inherit;padding:12px 20px;min-height:44px} .closed{display:none}</style></head><body>
+<!-- A page often keeps a hidden copy of the same words earlier in its source: a closed menu, another state. -->
+<div class="closed"><button id="hidden" onclick="document.getElementById('said').textContent='the hidden one'">Use camera</button></div>
+<h1>Words</h1>
+<button id="shown" onclick="document.getElementById('said').textContent='the one on the screen'">Use camera</button>
+<p id="said">nothing yet</p>
+</body></html>

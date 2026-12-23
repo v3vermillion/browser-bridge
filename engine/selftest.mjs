@@ -146,6 +146,14 @@ try {
   // 8. Batch: watch inside a batch, then observe.
   r = await run({ actions: [{ action: 'watch', ms: 400 }, { action: 'observe' }] });
   check('batch with watch runs', r.ok && r.results.length === 2);
+
+  // 9. A target named by its words: the one a person can see, and plain words when there is none.
+  await run({ action: 'goto', url: `${base}/words.html` });
+  r = await run({ action: 'click', text: 'Use camera' });
+  check('a target named by its words is the one on the screen, not a hidden copy earlier in the page', r.ok && (await s.page().evaluate(() => document.getElementById('said').textContent)) === 'the one on the screen', r.error || '');
+  const t0 = Date.now();
+  r = await s.execute({ action: 'click', text: 'Use the scanner', seq: ++seq });
+  check('words that are nowhere on the page: the step says so plainly, after one wait', !r.ok && /Nothing to be seen on the page reads "Use the scanner"/.test(r.error || '') && Date.now() - t0 < 9500, `${r.error} (${Date.now() - t0} ms)`);
 } finally {
   await s.close().catch(() => {});
   server.close();

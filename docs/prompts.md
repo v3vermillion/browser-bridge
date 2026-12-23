@@ -95,10 +95,10 @@ step. Sessions on desktop devices are not touched until they use `location` or `
 
 ## Self-check
 
-`engine/selftest-prompts.mjs` runs on every change in Chromium, Firefox and WebKit: 45 checks on local pages. The
+`engine/selftest-prompts.mjs` runs on every change in Chromium, Firefox and WebKit: 47 checks on local pages. The
 location question open, drawn, answered both ways, refused once and not asked again, asked on load, followed while
 the phone moves, and what the Permissions API says; notifications asked, allowed, refused, shown through the worker,
-failing through `new Notification()` on Android, absent on an iPhone; the share sheet opened, shared, cancelled,
+failing through `new Notification()` on Android, absent on an iPhone; what the page finds after the device is changed in mid-session; the share sheet opened, shared, cancelled,
 refused without a tap; vibration reported, ignored before a tap, absent on an iPhone; set at the start; a desktop;
 off. The weekly check (`prompts`) runs the same, then a public page that asks for the location (answered with a
 place, which the page must show) and a public page with a share button.

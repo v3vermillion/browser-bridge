@@ -176,6 +176,11 @@ try {
   check('vibration on Android: the pattern is reported, with what an iPhone does', r.ok && (await said()).join() === 'vibrate said true' && /the phone vibrates: 200, 100, 200 ms \(on, off, on…\), 500 ms in all/.test(J(r.prompts)) && r.prompts.notes.some((x) => /An iPhone does not vibrate for web pages/.test(x)), J([await said(), r.prompts || r.error]));
   r = await run({ action: 'tap', selector: '#quiet' });
   check('...and stopping it', r.ok && /the page stopped the vibration/.test(J(r.prompts)), J(r.prompts || r.error));
+  // The device changed in the middle of a session: the page must now find what that phone has, not the one before.
+  r = await run({ action: 'device', name: 'mobile' });
+  check('after "device mobile" in an Android session the page is on an iPhone: no vibration, no notifications in a tab', r.ok && (await s.page().evaluate(() => !('vibrate' in navigator) && typeof Notification === 'undefined')), J([r.error, await s.page().evaluate(() => [('vibrate' in navigator), typeof Notification]).catch(() => null)]));
+  r = await run({ action: 'device', name: 'android' });
+  check('...and back on Android it has both again', r.ok && (await s.page().evaluate(() => ('vibrate' in navigator) && typeof Notification === 'function')), J([r.error, await s.page().evaluate(() => [('vibrate' in navigator), typeof Notification]).catch(() => null)]));
   r = await go('/vibrate-onload');
   check('vibration before any tap is ignored, as Chrome does', r.ok && (await said()).join() === 'vibrate said false' && /before the person had tapped anything: ignored/.test(J(r.prompts)), J([await said(), r.prompts || r.error]));
 } finally { await s.close(); }

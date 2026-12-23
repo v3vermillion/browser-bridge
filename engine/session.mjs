@@ -529,6 +529,7 @@ async function openContext(deviceName, url) {
     if (!url) throw new Error('An installed web app needs the address of the page to install.');
     const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
     touchDevice = !!dev.hasTouch; touchEnabled = !!o.hasTouch;
+    cfg.device = deviceName;   // before anything is put into the app's pages (see below)
     const app = new Installed({ engine: ENGINES.chromium, contextOptions: o, device: dev, deviceName, prepare: async (ctx) => {
       context = ctx;
       watchFiles(ctx);
@@ -557,6 +558,7 @@ async function openContext(deviceName, url) {
   touchDevice = !!dev.hasTouch;
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
+  cfg.device = deviceName;   // before anything is put into the pages: what a page finds depends on which phone it is on
   watchFiles(context);
   if (between) await between.watch(context);
   if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(context); }
@@ -566,7 +568,6 @@ async function openContext(deviceName, url) {
   page = await context.newPage();
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
   cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
-  cfg.device = deviceName;
   if (url) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     if (health) await health.noteLoad(page);

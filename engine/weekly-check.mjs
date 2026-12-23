@@ -3,7 +3,7 @@
 // Run by .github/workflows/weekly-check.yml. Writes a report (markdown) and exits 1 if anything failed.
 //
 // Each capability of browser-bridge that depends on machines or software outside this repo adds one ITEM here:
-//   { id, name, where: 'windows' | 'linux', run(check, note) }
+//   { id, name, where: 'windows' | 'linux', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
 // "check(name, passed, detail)" records one result; "note(text)" adds a line to the report.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -623,6 +623,7 @@ ITEMS.push({
 });
 ITEMS.push({
   id: 'guide', name: 'The command guide: every command written in it is one the client accepts, and each of its steps is carried out on a public page', where: 'linux',
+  minutes: 12,   // 75 steps on a public page: 5 to 7 minutes on GitHub's machine
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');
     const client = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client');
@@ -896,7 +897,7 @@ for (const item of ITEMS) {
     await fs.mkdir(OUT, { recursive: true });
     const partFile = path.join(OUT, `part-${item.id}.json`);
     await fs.rm(partFile, { force: true });
-    spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, CHECK_PART: partFile, CHECK_ITEMS: item.id }, timeout: 8 * 60000 });
+    spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, CHECK_PART: partFile, CHECK_ITEMS: item.id }, timeout: (item.minutes || 8) * 60000 });
     let part = null;
     try { part = JSON.parse(await fs.readFile(partFile, 'utf8')); } catch {}
     if (!part) { broken.push(item.id); lines.push(`## BROKEN: ${item.name} (\`${item.id}\`)`, '', '- **FAILED**: the check stopped before it could report (crash or time-out)', ''); continue; }

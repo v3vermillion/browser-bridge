@@ -1937,7 +1937,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'tap': {
         let p = await pointFor(c);
         if (!p) throw new Error('tap needs ref, selector, text, or x/y');
-        if (keyboard && keyboard.up) p = await keyboard.reach(p, c.text ? `"${String(c.text).slice(0, 40)}"` : c.ref !== undefined ? `Element ${c.ref}` : c.selector ? `"${String(c.selector).slice(0, 40)}"` : 'That point', c.x === undefined ? () => pointFor(c) : null);
+        if (keyboard && keyboard.up) p = await keyboard.reach(p, c.text ? `"${String(c.text).replace(/^selector=/, '').slice(0, 40)}"` : c.ref !== undefined ? `Element ${c.ref}` : c.selector ? `"${String(c.selector).slice(0, 40)}"` : 'That point', c.x === undefined ? () => pointFor(c) : null);
         if (touchEnabled) await page.touchscreen.tap(p.x, p.y);
         else await mouse.click(p.x, p.y);
         await sleep(Number(c.waitMs) || 700); break;

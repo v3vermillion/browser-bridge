@@ -100,4 +100,36 @@ phone.
 
 ## Proof on a public page
 
-PROOF
+On GitHub's machines, 23 December 2026, on public practice pages, in live sessions started from this change's
+branch.
+
+**A number field** (`https://the-internet.herokuapp.com/inputs`):
+
+- iPhone size, `tap` the field: `on-screen keyboard for "number": numbers and punctuation (type="number": on an
+  iPhone that is the letters keyboard switched to its numbers page, not the number pad (inputmode="numeric" or
+  "decimal" gives the pad)), "return" key; it covers the window from 323 px down (393x323 px of the window stay
+  visible)`. The stamp reads `on-screen keyboard: numbers and punctuation, a stand-in drawing`. `keyboard hide`:
+  `the keyboard for "number" was closed, and the cursor left the field`.
+- `device android`, the same field: `number pad with a decimal point (type="number"); it covers the window from
+  533 px down`.
+
+**A sign-in page** (`https://the-internet.herokuapp.com/login`), `tap` the Username field:
+
+- `on-screen keyboard for "Username": letters (type="text"), "go" key`, with a note a reviewer would want: `the
+  field looks like one for a name or code that must be typed exactly, and the phone would capitalise and
+  autocorrect it: autocapitalize="none" autocorrect="off" stop that`.
+- On the Android size the picture shows the form with the keyboard drawn under it. On the iPhone size the page is
+  too short to scroll, and the result says `the page cannot scroll far enough to bring the field above the keyboard
+  (44 px of it are under it here); a phone moves the view to show the field being typed into, which this stand-in
+  does not do`.
+
+**What the proof changed.** With that keyboard up, a tap on the Password field and on the Login button was at first
+refused with "a person cannot tap it while the keyboard is open". That is not so on a phone: a person drags the
+view up under the keyboard, and the phone moves it by itself for the field being typed into. The tap is now made,
+and the result says `"#password" was behind the on-screen keyboard and the page cannot scroll it out from under it.
+On a phone a person first drags the view up ... or closes the keyboard; this stand-in cannot move the view, so it
+tapped the element where it lies`. The notes about covered fields and bars fixed to the bottom were reworded the
+same way: hidden when the keyboard opens, not unreachable. Only a tap by place on the keyboard itself is refused.
+
+The self-test's 36 checks pass in Chromium, Firefox and WebKit, and the weekly check's line (`keyboard`) reports
+the same two keyboards for the number field.

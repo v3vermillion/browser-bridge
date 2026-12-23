@@ -260,7 +260,7 @@ const modeName = () => (isWindows() ? 'windows' : 'linux');
 
 // The conditions stamp for the result being finished: what it was taken under, and whether each part was real.
 function conditionsNow(m) {
-  const measured = { window: [m.layoutViewport[0], m.layoutViewport[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
+  const measured = { window: [(m.windowSize || m.layoutViewport)[0], (m.windowSize || m.layoutViewport)[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
   if (pc) {
     const st = pc.conditions(measured);
     if (zoom !== 100 && st.zoom) st.zoom.mouseScale = inputScale;
@@ -600,7 +600,20 @@ const inspectElement = (target) => {
 
 // clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
 // Windows), which is where "100vw is wider than the page" bugs come from.
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
+// What the page itself reports. At a phone's size innerWidth is not the window: for a page that is wider than the
+// screen it counts the page's width, so the difference to the page's own width is not a scrollbar (windowOf() below
+// puts both right from what the browser was told to be and what is seen of the page).
+const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], seen: window.visualViewport ? [visualViewport.width, visualViewport.height, visualViewport.scale] : null, clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
+// The window's own size and its scrollbar, for a window whose size the tool set (every emulated device). The part
+// of the page that is seen, times how large it is shown, is the window without its scrollbar.
+function windowOf(st) {
+  const vp = pc ? null : page.viewportSize();
+  const v = st.seen; delete st.seen;
+  if (!vp || !v || !(v[2] > 0)) return st;
+  st.windowSize = [vp.width, vp.height];
+  st.scrollbarWidth = Math.max(0, Math.round(vp.width - v[0] * v[2]));
+  return st;
+}
 
 // Things on screen that reach under a scrollbar that takes up space: the classic cause is width:100vw, which is
 // the window's width including the scrollbar, so the right end of the element is hidden behind it.
@@ -2309,7 +2322,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
     await measure();
-    Object.assign(res, await page.evaluate(pageState));
+    Object.assign(res, windowOf(await page.evaluate(pageState)));
     const vp = await viewport();
     res.viewport = [vp.width, vp.height];
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).

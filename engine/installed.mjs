@@ -141,7 +141,9 @@ export class Installed {
     const f = await this.page.evaluate(pageFacts).catch(() => null);
     if (!f) return null;
     const scr = this.screen, notes = [];
-    const out = { displayMode: f.displayMode, window: f.window, startedAt: this.said ? this.said.startedAt : null, worker: f.worker };
+    // The window itself, as the browser was told to be: for a page wider than the screen innerWidth counts the page.
+    const vp = this.page.viewportSize();
+    const out = { displayMode: f.displayMode, window: vp ? [vp.width, vp.height] : f.window, startedAt: this.said ? this.said.startedAt : null, worker: f.worker };
     if (this.insets) {
       out.safeAreas = { ...this.insets, source: scr.source };
       if (!(f.viewportFit && f.ios.statusBar === 'black-translucent')) notes.push(`here the page is given the whole screen and told where ${scr.topName} and ${scr.bottomName} are, as an iPhone does for a page with viewport-fit=cover and a black-translucent status bar; this page ${f.viewportFit ? 'asks for viewport-fit=cover' : 'does not ask for viewport-fit=cover'} and ${f.ios.statusBar ? `sets the status bar to "${f.ios.statusBar}"` : 'sets no status-bar style'}, so a real iPhone keeps it clear of those areas in its own way: judge the top ${scr.top} px and bottom ${scr.bottom} px on the iPhone mode, not here`);

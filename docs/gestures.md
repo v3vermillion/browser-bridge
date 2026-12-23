@@ -69,6 +69,9 @@ touches) and what the **browser** does (reloads the page, or why not).
 - Otherwise the page is reloaded, as the phone's browser does.
 - A page with a refresh of its own that leaves the browser's on gets **two refreshes for one pull**; the result says
   so and what switches the browser's off.
+- "Its own refresh" is read from what the page asks its server for during the pull. A page that asks all the time
+  anyway (a ticker, a chat, statistics) is watched for half a second first with no finger on it, and the result
+  then says that the requests may have nothing to do with the pull.
 - When neither refreshes, the result says that nothing does (in an installed app on an iPhone: only closing the app
   and opening it again loads the page anew).
 - Not at the top of the page, the pull just scrolls, and the result says so.
@@ -123,14 +126,14 @@ Not:
 ## Start time and cost
 
 None at the start, and nothing for sessions that do not use these steps. A long press takes its hold (0.7 s) plus
-about 0.6 s; a pinch about 1 s; a pull about 2 s (longer when the page reloads); back about 0.5 s.
+about 0.6 s; a pinch about 1 s; a pull about 2.5 s (longer when the page reloads); back about 0.5 s.
 
 ## Self-check
 
-`engine/selftest-gestures.mjs` runs on every change (Chromium): 38 checks on local pages, covering long presses on a
+`engine/selftest-gestures.mjs` runs on every change (Chromium): 39 checks on local pages, covering long presses on a
 link, words, a picture-less box with its own menu and one with its own timer, on Android and an iPhone; the browser's
 zoom, a viewport that forbids it on both phones, `touch-action` and a page that takes the fingers; five kinds of
-pull; a drag; back with the keyboard up, a dialog, a popover, a dialog that refuses, a sheet tied to history, one
+pull and a page that asks its server all the time; a drag; back with the keyboard up, a dialog, a popover, a dialog that refuses, a sheet tied to history, one
 that is not, and one on the first page of a tab; and a PC. The weekly check (`gestures`) runs the same and then a
 public page on an Android phone: hold a link, enlarge the page, pull it down, follow a link and go back twice.
 

@@ -284,6 +284,10 @@ export async function pull(env) {
   const onRequest = (r) => { if (['fetch', 'xhr', 'document'].includes(r.resourceType())) asked.push(r.resourceType()); };
   page.on('request', onRequest);
   await page.evaluate(watchInPage);
+  // A page that asks its server for things all by itself (a ticker, a chat, statistics) would pass for one that
+  // refreshes on the pull. So it is first watched for half a second with no finger on it.
+  await sleep(500);
+  const atRest = asked.length; asked.length = 0;
   const x = Math.round(before.width / 2), y0 = Math.round(before.height * 0.22), dist = Math.round(before.height * 0.5), steps = 14;
   await touch(cdp, 'touchStart', [{ x, y: y0 }]);
   for (let i = 1; i <= steps; i++) { await touch(cdp, 'touchMove', [{ x, y: y0 + dist * i / steps }]); await sleep(30); }
@@ -291,7 +295,8 @@ export async function pull(env) {
   await touch(cdp, 'touchEnd', []);
   await sleep(800);
   const seen = await page.evaluate(readWatchInPage).catch(() => ({ moves: 0, taken: 0 }));   // (gone if the page reloaded itself)
-  const itself = asked.includes('document') ? 'loaded itself again' : asked.length ? `asked its server for something (${asked.length} request${asked.length === 1 ? '' : 's'})` : seen.taken ? 'took the pull for itself (it cancels the touch moves)' : null;
+  const onPull = asked.length, own = onPull > 0 && !atRest;   // what the reload below asks for is not the page's doing
+  const itself = asked.includes('document') ? 'loaded itself again' : onPull ? `asked its server for something (${onPull} request${onPull === 1 ? '' : 's'}${atRest ? `; it also does so with no finger on it, ${atRest} in the half second before, so these may have nothing to do with the pull` : ''})` : seen.taken ? 'took the pull for itself (it cancels the touch moves)' : null;
   const android = isAndroid(family), apple = isApple(family);
   const notes = [];
   let browser, reloaded = false;
@@ -311,7 +316,7 @@ export async function pull(env) {
     await page.reload({ waitUntil: 'load', timeout: 45000 }).catch(() => {});
     reloaded = true;
     browser = `${android ? 'Chrome' : apple ? 'Safari' : 'the browser'} reloads the page (shown by reloading it: these browsers have no pull-to-refresh of their own)`;
-    if (asked.length) notes.push('The page refreshed itself AND the browser reloads it: two refreshes for one pull, and whatever the page had just fetched is thrown away. "overscroll-behavior-y: contain" on the page\'s root switches the browser\'s off.');
+    if (own) notes.push('The page asked its server for something on the pull AND the browser reloads it. If that was the page\'s own refresh, these are two refreshes for one pull, and whatever the page had just fetched is thrown away. "overscroll-behavior-y: contain" on the page\'s root switches the browser\'s off.');
   }
   page.off('request', onRequest);
   if (!reloaded && !itself) notes.push(apple && before.standalone ? 'Nothing refreshes this page on a pull: in an installed app on an iPhone the only way to load it anew is to close the app and open it again, unless the page offers a way itself.' : 'Nothing happens on a pull: the browser\'s refresh is off and the page has none of its own.');

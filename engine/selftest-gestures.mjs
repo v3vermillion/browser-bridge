@@ -60,6 +60,8 @@ document.addEventListener('selectionchange', () => { if (String(getSelection()))
   '/feed-contain': () => { loads++; return `${head('Feed', undefined, 'html{overscroll-behavior-y:contain}')}<h1>Feed (contained)</h1><p id="n">loaded ${loads} times</p><div class="tall"></div></body></html>`; },
   '/feed-own': () => { loads++; return `${head('Feed', undefined, 'html{overscroll-behavior-y:contain}')}<h1>Feed with its own refresh</h1><p id="n">loaded ${loads} times</p><p id="out"></p><div class="tall"></div>
 <script>let y0=null;addEventListener('touchstart',(e)=>{y0=scrollY===0?e.touches[0].clientY:null});addEventListener('touchend',async(e)=>{if(y0!==null&&e.changedTouches[0].clientY-y0>120){const r=await fetch('/api/feed');note('refreshed: '+await r.text())}});</script></body></html>`; },
+  '/feed-polls': () => { loads++; return `${head('Ticker')}<h1>A page that asks its server all the time</h1><p id="n">loaded ${loads} times</p><p id="out"></p><div class="tall"></div>
+<script>setInterval(() => fetch('/api/tick').catch(() => {}), 150);</script></body></html>`; },
   '/feed-both': () => { loads++; return `${head('Feed')}<h1>Feed with its own refresh, and the browser's left on</h1><p id="n">loaded ${loads} times</p><p id="out"></p><div class="tall"></div>
 <script>let y0=null;addEventListener('touchstart',(e)=>{y0=scrollY===0?e.touches[0].clientY:null});addEventListener('touchend',async(e)=>{if(y0!==null&&e.changedTouches[0].clientY-y0>120){const r=await fetch('/api/feed');note('refreshed: '+await r.text())}});</script></body></html>`; },
   '/feed-takes': () => { loads++; return `${head('Feed')}<h1>Feed that takes the pull</h1><p id="n">loaded ${loads} times</p><p id="out"></p><div class="tall"></div>
@@ -85,6 +87,7 @@ document.getElementById('stubborn').addEventListener('cancel',(e)=>e.preventDefa
 };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
+  if (p === '/api/tick') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('tick'); }
   if (p === '/api/feed') { feeds++; res.writeHead(200, { 'content-type': 'text/plain' }); return res.end(`fresh ${feeds}`); }
   const page = PAGES[p];
   res.writeHead(page ? 200 : 404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
@@ -140,7 +143,7 @@ try {
   loads = 0;
   await go('/feed');
   r = await run({ action: 'pull' });
-  check('pull down at the top: the browser reloads the page, named as a stand-in', r.ok && r.gesture.reloaded && loads === 2 && /Chrome reloads the page \(shown by reloading it/.test(r.gesture.line) && (await s.page().textContent('#n')) === 'loaded 2 times', JSON.stringify([loads, r.gesture || r.error]));
+  check('pull down at the top: the browser reloads the page, named as a stand-in', r.ok && r.gesture.reloaded && loads === 2 && /Chrome reloads the page \(shown by reloading it/.test(r.gesture.line) && !/the page (asked|loaded)/.test(r.gesture.line) && !r.gesture.notes.some((x) => /two refreshes/.test(x)) && (await s.page().textContent('#n')) === 'loaded 2 times', JSON.stringify([loads, r.gesture || r.error]));
   await run({ action: 'scroll', dy: 600 });
   r = await run({ action: 'pull' });
   check('not at the top: the pull scrolls, and nothing reloads', r.ok && r.gesture.atTop === false && loads === 2 && /so the pull scrolled it/.test(r.gesture.line), JSON.stringify([loads, r.gesture || r.error]));
@@ -153,6 +156,9 @@ try {
   loads = 0; feeds = 0; await go('/feed-both');
   r = await run({ action: 'pull' });
   check('its own refresh with the browser\'s left on: two refreshes for one pull, and that is said', r.ok && r.gesture.reloaded && feeds === 1 && loads === 2 && r.gesture.notes.some((x) => /two refreshes for one pull/.test(x)), JSON.stringify([feeds, loads, r.gesture || r.error]));
+  loads = 0; await go('/feed-polls');
+  r = await run({ action: 'pull' });
+  check('a page that asks its server all the time anyway is not taken for one that refreshes on the pull', r.ok && r.gesture.reloaded && /it also does so with no finger on it/.test(r.gesture.line) && !r.gesture.notes.some((x) => /two refreshes/.test(x)), JSON.stringify([loads, r.gesture || r.error]));
   loads = 0; await go('/feed-takes');
   r = await run({ action: 'pull' });
   check('a page that cancels the touch moves keeps the browser\'s refresh from starting', r.ok && !r.gesture.reloaded && loads === 1 && /the page cancels the touch moves/.test(r.gesture.line), JSON.stringify([loads, r.gesture || r.error]));

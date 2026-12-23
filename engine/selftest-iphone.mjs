@@ -13,6 +13,8 @@ import { Inspector } from '../ios/inspector.mjs';
 import { chooseDevice } from '../ios/phone.mjs';
 import { IPhone } from '../ios/iphone.mjs';
 import { guardScript } from '../ios/network.mjs';
+import { sayAt } from './target.mjs';
+import { LIMITS } from './files.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-iphone-test-'));
 let failures = 0;
@@ -74,11 +76,11 @@ check('the inspector lists Safari\'s pages, and no service worker', tabs.length 
 const link = await insp.open(tabs[0]);
 let v = await link.evaluate(() => 1);
 check('a script runs in the page and its result comes back, whole', v.target === 'page-1' && v.words === 'Grüße', v);
-link.on = async (m, p, t) => { if (m === 'arriving') await link.send('Network.enable', {}, 2000, t); };
-const gone = await link.evaluate(() => 'leave', null, 2000).then(() => 'answered', (e) => e.message);
+link.on = async (m, p, t) => { if (m === 'arriving') { await new Promise((ok) => setTimeout(ok, 4500)); await link.send('Network.enable', {}, 2000, t); } };   // a busy Mac
+const gone = await link.evaluate(() => 'leave', null, 9000).then(() => 'answered', (e) => e.message);
 v = await link.evaluate(() => 1);
 check('a page that changes under a script: said, and the next script reaches the new page', /page changed/.test(gone) && v.target === 'page-2', [gone, v]);
-check('a page on another site waits until the guard is in place, and only then goes on', told.join() === 'Target.setPauseOnStart,Network.enable to the page that waits,Target.resume', told);
+check('a page on another site waits until the guard is in place, however long that takes, and only then goes on', told.join() === 'Target.setPauseOnStart,Network.enable to the page that waits,Target.resume', told);
 const t1 = Date.now(), quiet = await link.evaluate(() => 'silent', null, 500).then(() => 'answered', (e) => e.message);
 check('a page that does not answer is given up on in time', /did not answer/.test(quiet) && Date.now() - t1 < 1500, quiet);
 insp.close(); phoneSide.close();
@@ -268,6 +270,27 @@ await pw.evaluate(() => {
 });
 r = await run({ action: 'tap', text: 'Lower' });
 check('a tap lands on its target though iOS counts the scrolling twice, and on a page moved down by a bar', r.ok && await pw.evaluate(() => window.hits.join()) === 'lower', [r.error, await pw.evaluate(() => window.hits)]);
+// The page is pushed down by a banner between the last look and the finger.
+await pw.goto(site); await pw.evaluate(() => { const b = document.createElement('button'); b.textContent = 'Give now'; b.style.cssText = 'height:60px'; b.onclick = () => { said.textContent = 'gave'; }; window.push = () => { document.body.prepend(b); }; });
+{ const real = page.evaluate; let pushed = false;
+  page.evaluate = async (fn, arg, ms) => { if (!pushed && fn === sayAt) { pushed = true; await pw.evaluate(() => window.push()); } return real(fn, arg, ms); };
+  r = await run({ action: 'tap', text: 'Add to list', until: 'Added' }); page.evaluate = real;
+  check('a banner that pushes the page down at the last moment: measured again, and the finger lands on its target', pushed && r.ok && /button "Add to list"/.test(r.tapped), [r.error, r.tapped, await said()]); }
+// A guard whose command goes unanswered is not in place: the page stays held, and no step is done on it.
+{ let deaf = true; const sent = [];
+  const l = { targets: ['slow-1'], dead: new Set(), send: async (m) => { sent.push(m); if (deaf && m === 'Network.setInterceptionEnabled') throw new Error('the page did not answer within 15 s'); if (m === 'Network.addInterception') throw new Error('Intercept for given url already exists'); return {}; }, evaluate: page.evaluate };
+  let let_go = null; const going = Promise.resolve(me.heard('arriving', {}, 'slow-1', l)).then((ok) => { let_go = ok; });
+  await new Promise((ok) => setTimeout(ok, 500));
+  const early = let_go; me.link = l;
+  await pw.goto(site); r = await run({ action: 'tap', text: 'Add to list' }); const touched = await said();
+  check('a page whose guard is not in place: held, and a step on it is refused before anything is touched', early === null && !r.ok && /Nothing was done: what stops the page from sending/.test(r.error) && touched === 'Nothing yet', [early, r.error, touched]);
+  deaf = false; await going;
+  r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
+  check('the guard is tried again until it is in place; then the page goes on, and the step is done', let_go === true && r.ok, [let_go, r.error]);
+  const old = { targets: ['old-1'], send: async (m) => { if (/ntercept/.test(m)) throw new Error("'" + m + "' was not found"); return {}; }, evaluate: page.evaluate };
+  me.link = old; r = await run({ action: 'tap', text: 'Add to list' });
+  check('a Safari that cannot hold requests up: no step that could send something, and why', !r.ok && /--allow-writes/.test(r.error), r.error);
+  me.link = page; }
 me.guarded = 'inspector';
 { const l = { send: async (m) => { if (m === 'Network.setInterceptionEnabled') throw new Error('gone'); return {}; } };
   await me.guard('page-gone', l);
@@ -278,6 +301,13 @@ await pw.evaluate(() => { const f = document.createElement('form'); f.method = '
   check('a form that opens a new window is stopped in the page, whose own handling still runs', me.blocked === before + 1 && ctx.pages().length === 1 && r.notSent?.requests === 1 && await pw.evaluate(() => window.heardIt === true), [r.notSent, me.blocked - before, ctx.pages().length]); }
 me.state.network = 'offline';
 check('with the connection cut, none goes out', ask('GET') === 'Network.interceptRequestWithError', calls);
+
+me.state.network = 'online';
+{ const real = LIMITS.finishSeconds; LIMITS.finishSeconds = 1;
+  const way = path.join(shelf, 'late.csv.download'); await fs.mkdir(way, { recursive: true });
+  const one = await run({ action: 'wait', ms: 1 }); await fs.rm(way, { recursive: true }); const two = await run({ action: 'wait', ms: 1 }), three = await run({ action: 'wait', ms: 1 });
+  LIMITS.finishSeconds = real;
+  check('a file Safari gives up on after it was said to be on its way: said, once', one.downloads?.[0].state === 'still downloading' && two.downloads?.[0].state === 'did not arrive' && two.downloads[0].name === 'late.csv' && !three.downloads, [one.downloads, two.downloads, three.downloads]); }
 
 await browser.close(); server.close(); await fs.rm(tmp, { recursive: true, force: true });
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');

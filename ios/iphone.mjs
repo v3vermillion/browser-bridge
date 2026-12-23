@@ -44,7 +44,7 @@ export class IPhone {
   constructor({ phone, touch, inspector, page, cfg = {}, secrets = null, readSent = null, machine = '', settle = 1 }) {
     Object.assign(this, { phone, touch, inspector, link: page || null, cfg, secrets, readSent, machine, k: settle });
     this.corner = null; this.state = {}; this.blocked = 0; this.lastLayout = null; this.hiddenSince = null; this.landscape = false; this.address = '';
-    this.downloads = new Downloads(); this.onPhone = null; this.guardedOnes = new Set();
+    this.downloads = new Downloads(); this.onPhone = null; this.held = new Set(); this.awaited = [];
     // The page as the shared parts expect it (Playwright's names).
     this.page = {
       evaluate: (fn, arg, ms) => this.link.evaluate(fn, arg, ms), url: () => this.address, frames: () => [],
@@ -91,6 +91,7 @@ export class IPhone {
     me.inspector.onTab = (t) => { if (me.link) me.inspector.open(t, 5000).then((l) => me.attach(l)).catch(() => {}); };
     await Promise.race([opened, me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
     await me.use((await me.inspector.waitForTab(90000))[0]);
+    await me.sure(6);
     laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
     // What is on the phone before the page is not something the page gave it.
     await me.saved().then((s) => { me.onPhone = s.files; }).catch((e) => { console.log(`files the phone saves cannot be read: ${line1(e)}`); });
@@ -119,31 +120,60 @@ export class IPhone {
     await this.attach(this.link);
   }
   attach(l) {
-    if (l.watched) return l.watched;
     l.on = (method, params, target) => this.heard(method, params, target, l);
-    return (l.watched = this.guard(null, l));
+    return this.guard(null, l);
   }
   // Requests that would send something (forms, POST) are stopped before they leave the phone, unless the session
   // was started to allow them; the connection's condition acts at the same place.
   // target: a page on another site is a new one, and is guarded while it is still arriving, before its scripts run.
-  async guard(target = null, l = this.link) {
-    const send = (m, p) => l.send(m, p, 15000, target);
-    if (target) { if (this.guardedOnes.has(target)) return; this.guardedOnes.add(target); }
-    await send('Page.enable').catch(() => {});
-    await send('Network.enable').catch(() => {});
-    let by = 'script';
-    try {
-      await send('Network.setInterceptionEnabled', { enabled: true });
-      await send('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
-      by = 'inspector';
-    } catch { /* an older Safari: the script below alone */ }
-    if (!target || by === 'inspector') this.guarded = by;   // a page that went away while it arrived says nothing about Safari
-    await send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
+  // The answer is whether all of it is in place. Only a yes is kept: on a busy Mac a command can go unanswered, and is
+  // given again the next time it is asked.
+  guard(target = null, l = this.link) {
+    const it = target || l.targets?.[l.targets.length - 1] || null, key = it || 'the page', sets = (l.guards ||= new Map());
+    if (!sets.has(key)) {
+      const put = this.putGuard(it, l).catch(() => false).then((ok) => { if (!ok) sets.delete(key); return ok; });
+      sets.set(key, put);
+    }
+    return sets.get(key);
+  }
+  async putGuard(target, l) {
+    // Safari answers "already" for what is in place, and "'X' was not found" for what an older one does not have.
+    const has = async (m, p) => { try { await l.send(m, p, 15000, target); return true; } catch (e) { if (/already/i.test(e.message)) return true; if (/^'.*' (domain )?was not found/i.test(e.message)) return false; throw e; } };
+    await has('Page.enable'); await has('Network.enable');
+    const up = await has('Network.setInterceptionEnabled', { enabled: true }) && await has('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
+    this.guarded = up ? 'inspector' : 'script';
+    await has('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') });
     const slow = NETWORKS[this.state.network];
-    if (slow) await send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }).catch(() => {});
+    if (slow) await l.send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }, 15000, target).catch(() => {});
+    return up;
+  }
+  needsGuard() { return this.cfg.blockWrites !== false || this.state.network === 'offline'; }
+  // A new page stays held until its guard is in place, or it is gone.
+  async hold(target, l) {
+    this.held.add(target);
+    try {
+      for (;;) {
+        if (await this.guard(target, l) || !this.needsGuard()) return true;
+        if (l.gone || l.dead?.has(target)) return false;
+        await sleep(300);
+      }
+    } finally { this.held.delete(target); }
+  }
+  // Before a step that does something: the page in front is known to be guarded, or the step is not done.
+  async sure(tries = 2) {
+    if (!this.needsGuard()) return;
+    const l = this.link;
+    if (l.holds === false) l.holds = await l.command('Target.setPauseOnStart', { pauseOnStart: true }).then(() => true, () => false);
+    for (let i = 0; i < tries && l.holds !== false; i++) {
+      if (await this.guard(null, l)) return;
+      if (this.guarded === 'script') throw new Error('This iOS\'s Safari does not let its requests be held up from outside, so nothing could stop the page from sending something. Nothing was done. Use a newer iOS, or a session that may send (--allow-writes).');
+      await sleep(300);
+    }
+    throw new Error('Nothing was done: what stops the page from sending something could not be put in place yet (the phone does not answer in time; it is slow in the first minutes). Do the step again in a moment.');
   }
   heard(method, p, target = null, l = this.link) {
-    if (method === 'arriving' || method === 'target') return this.guard(target, l).catch(() => {});
+    if (method === 'arriving') return this.hold(target, l);
+    if (method === 'target') return this.guard(target, l);
     if (method !== 'Network.requestIntercepted') return undefined;
     const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase(), net = this.state.network;
     const say = (m, more) => l.send(m, { requestId: id, ...more }, 15000, target).catch(() => {});
@@ -251,9 +281,19 @@ export class IPhone {
     let p = await this.find(c);
     if (!p) throw new Error(`${what} needs ref, selector, text, or x/y`);
     let v = await this.where();
-    if (p.box) [p, v] = await this.atRest(c, p, v);
+    // Something can still push the page down after it came to rest (a banner that arrives late): looked at once more
+    // together with what lies under the finger, and measured anew when it has moved.
+    let said = null;
+    for (let i = 0; ; i++) {
+      if (p.box) [p, v] = await this.atRest(c, p, v);
+      said = touchedLine(await this.page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null), c);
+      if (!p.box) break;
+      const now = await this.page.evaluate(findScript({ selector: '[data-bridge-target]', text: c.text, stay: true })).catch(() => null);
+      if (now && !now.missing && Math.abs(now.x - p.x) < 1 && Math.abs(now.y - p.y) < 1 && now.seen.every((n, k) => Math.abs(n - p.seen[k]) < 1)) break;
+      if (i === 5) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} keeps moving on the page, so nothing was touched. Do the step again when the page has come to rest.`);
+      p = await this.find(c); v = await this.where();
+    }
     if (p.x < v.x || p.y < v.y || p.x >= v.x + v.w || p.y >= v.y + v.h) throw new Error(`That place is outside the part of the page that is seen (${Math.round(v.w)}x${Math.round(v.h)} from ${Math.round(v.x)},${Math.round(v.y)}).`);
-    const said = touchedLine(await this.page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null), c);
     if (res && said) res.tapped = said;
     return { ...this.onScreen(p, v), page: { x: p.x, y: p.y } };
   }
@@ -357,11 +397,18 @@ export class IPhone {
   }
   async goto(url) {
     if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('goto needs a web address (http:// or https://).');
-    const before = await this.page.evaluate(() => { window.__bridge_left = 1; return 1; }, null, 3000).catch(() => null);
+    let before = await this.page.evaluate(() => { window.__bridge_left = 1; return 1; }, null, 3000).catch(() => null);
     // From inside the page: iOS 26's inspector no longer has a command for it, and the phone's own way (openurl) opens
-    // another tab. A page that does not answer leaves only that.
-    const from = await this.page.evaluate((u) => { const was = location.href; setTimeout(() => { location.href = u; }, 30); return was; }, String(url), 5000).catch(() => null);
-    if (from === null) await this.phone.open(String(url));
+    // another tab. A page that does not answer leaves only that: an empty tab, guarded before it is sent on.
+    const leave = (u) => this.page.evaluate((to) => { const was = location.href; setTimeout(() => { location.href = to; }, 30); return was; }, u, 5000).catch(() => null);
+    let from = await leave(String(url));
+    if (from === null) {
+      this.phone.open('about:blank').catch(() => {});
+      await this.use((await this.inspector.waitForTab(30000, (t) => t.url === 'about:blank'))[0]);
+      this.corner = null; await this.sure(4);
+      from = await leave(String(url)); before = 1;
+      if (from === null) throw new Error('Safari does not answer, so the page could not be opened. Do the step again in a moment.');
+    }
     const inPlace = from && String(url).includes('#') && from.split('#')[0] === String(url).split('#')[0];   // only another place in the same page
     for (const until = Date.now() + (inPlace ? 600 : 30000); Date.now() < until; await sleep(120)) {
       const gone = await this.page.evaluate(() => (location.href !== 'about:blank' && !window.__bridge_left), null, 4000).catch(() => false);
@@ -426,10 +473,12 @@ export class IPhone {
       if (standing) { this.asked = standing; throw new Error(`${standing.from === 'the phone' ? 'The phone asks' : 'The page shows a message'}: "${String(standing.text).slice(0, 200)}". Answer it first: ${standing.buttons.map((b) => `answer "${b}"`).join(' | ')}`); }
       const untilWords = until ? String(until.gone ?? until.text) : null;
       const was = until ? await this.page.evaluate(wordsScript(untilWords), null, 3000).catch(() => 0) : 0;
+      if (!['observe', 'wait', 'end'].includes(c.action)) await this.sure();
       auto = (await this.act(c, dir, res, wait)) !== false && auto;
       if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
     try { await this.settle(c, dir, res, auto); } catch (e) { res.stateError = line1(e); }
+    if (this.held.size) res.note = [res.note, 'a new page is held back until what stops it from sending something is in place; the next step shows it'].filter(Boolean).join('; ');
     if (c.action !== 'download') await this.returnFiles(dir, res).catch((e) => { res.downloadError = line1(e); });
     if (this.blocked) res.blockedWrites = this.blocked;
     if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };
@@ -735,9 +784,11 @@ export class IPhone {
       }
       this.onPhone = now.files;
       const got = await this.downloads.collect(dir, { tell: (s) => (this.secrets ? this.secrets.scrub(s) : s) });
-      const list = [...(got ? got.list : []), ...now.loading.map((name) => ({ name, state: 'still downloading', note: 'it is returned with the step during which it finishes (for example: wait 5000)' }))];
+      const came = new Set([...now.loading, ...(got ? got.list.map((x) => x.name) : [])]), lost = this.awaited.filter((name) => !came.has(name));
+      this.awaited = now.loading;
+      const list = [...(got ? got.list : []), ...lost.map((name) => ({ name, state: 'did not arrive', note: 'Safari was still loading it before and has given it up, and there is no file; ask for it again' })), ...now.loading.map((name) => ({ name, state: 'still downloading', note: 'it is returned with the step during which it finishes (for example: wait 5000)' }))];
       if (list.length) { res.downloads = list; res.files.push(...(got ? got.files : [])); }
-      return list.length;
+      return list.length - lost.length;
     } finally { await fs.rm(tmp, { recursive: true, force: true }); }
   }
   // "download <target>": tap it, say yes when Safari asks whether to download it, and wait for the file.

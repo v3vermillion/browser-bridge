@@ -101,7 +101,7 @@ export class Inspector {
 
 // One page. Commands go to its current "target": Safari makes a new one when a navigation changes the process.
 export class Link {
-  constructor(inspector, page) { this.i = inspector; this.page = page; this.id = randomUUID().toUpperCase(); this.seq = 0; this.waiting = new Map(); this.targets = []; this.on = () => {}; }
+  constructor(inspector, page) { this.i = inspector; this.page = page; this.id = randomUUID().toUpperCase(); this.seq = 0; this.waiting = new Map(); this.targets = []; this.dead = new Set(); this.on = () => {}; }
   async start(ms = 10000) {
     this.i.links.set(this.id, this);
     this.i.send('_rpc_forwardSocketSetup:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id, WIRMessageDataTypeChunkSupportedKey: 0 });
@@ -123,10 +123,11 @@ export class Link {
       this.i.send('_rpc_forwardSocketData:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id, WIRSocketDataKey: Buffer.from(JSON.stringify({ id, method, params })) });
     });
   }
-  // What has to be in place before the new page does anything is put there while it waits; it goes on in any case.
-  async arrives({ type, targetId, isPaused, isProvisional }) {
-    if (type === 'page' && isProvisional) await Promise.race([Promise.resolve(this.on('arriving', {}, targetId)).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
-    if (isPaused) await this.command('Target.resume', { targetId });
+  // What has to be in place before the new page does anything is put there while it waits. It goes on only then: "on"
+  // answers false for a page that must not (no time limit lets it go; a page let go early once sent a form).
+  async arrives({ type, targetId, isPaused }) {
+    if (type === 'page' && await this.on('arriving', {}, targetId) === false) return;
+    for (let i = 0; isPaused && i < 5 && !this.gone && !this.dead.has(targetId); i++) if (await this.command('Target.resume', { targetId }).then(() => true, () => false)) return;
   }
   close() { this.i.send('_rpc_forwardDidClose:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id }); this.drop('the link to the page was closed'); }
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
@@ -135,6 +136,7 @@ export class Link {
     if (m.method === 'Target.targetCreated') { this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
     else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
     else if (m.method === 'Target.targetDestroyed') {
+      this.dead.add(p.targetId);
       this.targets = this.targets.filter((t) => t !== p.targetId);
       for (const [id, w] of this.waiting) if (w.target === p.targetId) { this.waiting.delete(id); w.no(new Error('the page changed while the script ran')); }
     } else if (m.method === 'Target.dispatchMessageFromTarget') {

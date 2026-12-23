@@ -55,6 +55,12 @@ document.getElementById('keep').onclick = () => { const p = document.createEleme
 </script></body></html>`,
   '/sheet': `${head('A sheet')}<h1>A sheet</h1><button id="open">Open</button>
 <script>document.getElementById('open').onclick = () => { const d = document.createElement('div'); d.id = 'sheet'; d.setAttribute('role', 'dialog'); d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:300px;background:#eee;padding:16px'; d.innerHTML = '<p>Choose a size</p><button id="close">Close</button>'; document.body.appendChild(d); document.getElementById('close').onclick = () => d.remove(); };</script></body></html>`,
+  // A page busy with its own work: the watcher's timer runs three seconds late, so only a look at the step's end
+  // can tell that the loading sign went at the moment the awaited words came.
+  '/late': `${head('Busy')}<h1>Busy</h1><button id="start">Start</button><div id="out"></div>
+<script>const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, f && f.name === 'tick' ? ms + 3000 : ms, ...a);
+document.getElementById('start').onclick = () => { const d = document.createElement('div'); d.id = 'loading'; d.textContent = 'Working on it'; document.getElementById('out').appendChild(d);
+  real(() => { d.style.display = 'none'; const p = document.createElement('p'); p.id = 'done'; p.textContent = 'All done'; document.getElementById('out').appendChild(p); }, 700); };</script></body></html>`,
   '/turns': `${head('Offers')}<h1>Offers</h1><div id="stage" style="position:relative;height:120px"></div>
 <script>const offers = ['Free delivery this week', 'Two for one on tea', 'New: oat biscuits', 'Members save more']; let i = 0;
 setTimeout(function next() { const st = document.getElementById('stage'); st.innerHTML = ''; const d = document.createElement('div'); d.className = 'slide'; d.style.cssText = 'position:absolute;inset:0;background:#def;padding:16px'; d.textContent = offers[i++ % offers.length]; st.appendChild(d); setTimeout(next, 450); }, 450);</script></body></html>`,
@@ -186,6 +192,16 @@ try {
   const files = [...r.files, ...r2.files].filter((f) => /^between\//.test(f));
   check('once a secret is in use, what comes and goes is still told in words but no picture is taken between steps', !!checking && !checking.picture && !files.length && [...(r.between?.notes || []), ...(r2.between?.notes || [])].some((n) => /no pictures between steps: a secret has been used/.test(n)), JSON.stringify({ a: r.between, b: r2.between, files }));
   check('...and the secret is in no result', !JSON.stringify([r, r2]).includes(PASSWORD));
+} finally { await s.close(); }
+
+await openAt('late', `${base}/late`);
+try {
+  await run({ action: 'observe' });
+  const r = await run({ action: 'tap', selector: '#start', until: 'All done', within: 10 });
+  const work = ev(r, 'came-and-went').find((e) => /Working on it/.test(e.text));
+  check('a loading sign that goes at the moment the awaited words come is reported as come and gone, also on a page whose timers run late', r.ok && !!work && work.what === 'loading indicator' && work.shownMs >= 500 && work.shownMs < 2500, r.error || JSON.stringify(r.between));
+  const r2 = await run({ action: 'observe' });
+  check('...once, not again in the next step', r2.ok && r2.between === undefined, JSON.stringify(r2.between));
 } finally { await s.close(); }
 
 await openAt('off', `${base}/`, { between: false });

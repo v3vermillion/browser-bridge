@@ -56,7 +56,7 @@ export const betweenInPage = (opts) => {
   const hidden = new Set();      // elements known to be in the page but not shown: one of them showing is an appearance
   const live = new Map();        // element -> what is shown now and being followed
   const texts = new Map();       // element -> { text, since } for texts that changed
-  let nextId = 1, dirty = false, timer = null, loadedAt = 0, overflow = 0;
+  let nextId = 1, dirty = false, timer = null, loadedAt = 0, overflow = 0, quiet = false;
 
   const follow = (n, r, origin) => {
     for (let p = n.parentElement; p; p = p.parentElement) if (live.has(p) && live.get(p).origin === origin) return;   // inside something already followed
@@ -66,7 +66,7 @@ export const betweenInPage = (opts) => {
     const rec = { id: nextId++, at: Date.now(), origin, element: describe(n), kind: kindOf(n), text: words(n), box: box(r), seen: inView(r) };
     live.set(n, rec);
     for (const [e] of live) if (e !== n && n.contains(e) && live.get(e).origin === origin) live.delete(e);
-    if (rec.seen && origin !== 'initial') send('seen', { ids: [...live.values()].filter((x) => x.seen && x.origin !== 'initial').map((x) => x.id) });
+    if (rec.seen && origin !== 'initial' && !quiet) send('seen', { ids: [...live.values()].filter((x) => x.seen && x.origin !== 'initial').map((x) => x.id) });
   };
   const gone = (n, rec, how) => {
     live.delete(n);
@@ -74,9 +74,10 @@ export const betweenInPage = (opts) => {
     if (!rec.seen) return;       // it was never on the screen: nobody could have seen it
     send('done', { id: rec.id, origin: rec.origin, element: rec.element, what: rec.kind, text: rec.text, box: rec.box, shownMs: Date.now() - rec.at, how, inPicture: rec.at <= S.lastCollect });
   };
-  const tick = () => {
-    timer = null;
-    if (!S.on) return;
+  // A look at everything followed: what has shown itself, what has gone. The timer looks ten times a second, and
+  // the end of a step looks itself (collect) instead of trusting that the timer has run: a page busy with its own
+  // work runs timers late, and what went just before the step's picture would then pass as still being there.
+  const look = () => {
     if (dirty) {
       dirty = false;
       for (const n of hidden) {
@@ -88,7 +89,7 @@ export const betweenInPage = (opts) => {
     for (const [n, rec] of live) {
       const r = shown(n);
       if (!r) { gone(n, rec, n.isConnected ? 'hidden' : 'removed'); continue; }
-      if (!rec.seen && inView(r)) { rec.seen = true; rec.box = box(r); if (rec.origin !== 'initial') send('seen', { ids: [rec.id] }); }
+      if (!rec.seen && inView(r)) { rec.seen = true; rec.box = box(r); if (rec.origin !== 'initial' && !quiet) send('seen', { ids: [rec.id] }); }
       else if (inView(r)) rec.box = box(r);
       // Its words may still be arriving (a toast filled in after it is shown). Once it is in a picture, or for what
       // the page showed at first, the words are the ones seen then.
@@ -98,6 +99,11 @@ export const betweenInPage = (opts) => {
         if (!rec.kind) rec.kind = kindOf(n);
       }
     }
+  };
+  const tick = () => {
+    timer = null;
+    if (!S.on) return;
+    look();
     if (live.size || dirty) arm();
   };
   const arm = () => { if (!timer) timer = setTimeout(tick, 100); };
@@ -185,6 +191,8 @@ export const betweenInPage = (opts) => {
   };
   // The step's own picture has been taken: what is shown now is in it.
   S.collect = () => {
+    quiet = true;                // no picture is asked for here: the step's own has just been taken
+    try { look(); } finally { quiet = false; }
     S.lastCollect = Date.now();
     for (const [n, rec] of live) if (rec.origin === 'initial') live.delete(n);
     const still = [...live.values()].filter((x) => x.seen).map((x) => ({ id: x.id, element: x.element, what: x.kind, text: x.text, box: x.box, shownMs: Date.now() - x.at }));

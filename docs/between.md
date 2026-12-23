@@ -96,8 +96,13 @@ tap and then "Hello World!" (`https://the-internet.herokuapp.com/dynamic_loading
   step 6.2 and has gone, 5.0 s after it appeared`.
 - **Real Edge on Windows** (Edge 159 on Windows Server 2025, the weekly self-check's line): the same two reports,
   `on the screen for 5.1 s`, with the picture.
-- The 23 checks on pages whose toasts, spinners, in-between texts and layout jumps are known in advance pass in
+- The 25 checks on pages whose toasts, spinners, in-between texts and layout jumps are known in advance pass in
   Chromium, Firefox, WebKit and real Edge on Windows Server 2022 and 2025.
+- **A later run found a fault**, since corrected: on one Windows machine the one-step report above came back
+  empty. The loading sign goes at the very moment the awaited words come, and the watcher noticed things going
+  only on its timer, ten times a second; when the step's picture and report were quicker than the timer, the sign
+  passed as still being there. The end of a step now looks for itself, and a test page whose timers run three
+  seconds late checks it.
 
 ## Start time
 

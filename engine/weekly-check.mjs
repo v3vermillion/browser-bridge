@@ -639,7 +639,8 @@ ITEMS.push({
       [/does not run an installed web app/, 'this session runs no installed app'],
     ];
     let seq = 0, done = 0;
-    const run = (c) => s.execute({ ...c, seq: ++seq });
+    // No picture with each step: this is about whether the step is carried out, and it keeps the item short.
+    const run = (c) => s.execute({ shot: false, ...c, seq: ++seq });
     const refused = [], broken = [];
     const here = () => { try { return s.page().url().split('#')[0]; } catch { return ''; } };
     try {

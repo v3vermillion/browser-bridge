@@ -712,8 +712,12 @@ export class IPhone {
       case 'colors': case 'colours': {
         const v = String(c.value ?? c.name ?? '').toLowerCase();
         if (!['dark', 'light'].includes(v)) throw new Error('colors takes one of: dark, light.');
-        await this.phone.colours(v === 'dark'); await wait(700);
-        res.live = { said: [`the phone's own setting is ${v} now: iOS, Safari's bars, the keyboard and pages that follow it change`], now: { ...this.state } }; return true;
+        await this.phone.colours(v === 'dark');
+        // On a busy phone it takes seconds to come through to the page.
+        let through = false;
+        for (const end = Date.now() + 15000 * this.k; !through && Date.now() < end;) { await sleep(200 * this.k); through = await this.page.evaluate((d) => matchMedia('(prefers-color-scheme: dark)').matches === d, v === 'dark', 3000).catch(() => false); }
+        await wait(700);
+        res.live = { said: [through ? `the phone's own setting is ${v} now: iOS, Safari's bars, the keyboard and pages that follow it change` : `the phone's own setting was changed to ${v}, but it has not come through to the page after 15 s; look again (observe) before judging its colours`], now: { ...this.state } }; return true;
       }
       case 'textsize': {
         const v = String(c.value ?? '').toLowerCase().replace(/%$/, ''), pct = v === 'normal' ? 100 : v === 'larger' ? 130 : v === 'largest' ? 200 : Number(v);

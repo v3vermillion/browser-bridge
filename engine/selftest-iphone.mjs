@@ -237,6 +237,11 @@ check('tour: a picture for every screenful, and the layout of the whole page', r
 r = await run({ action: 'orientation', value: 'landscape' });
 check('orientation: the phone is turned, and the stamp says so', r.ok && /734x343/.test(r.live.said[0]) && /orientation landscape/.test(r.conditions.line), [r.error, r.live]);
 r = await run({ action: 'orientation', value: 'portrait' });
+{ const real = phone.colours; phone.colours = async (d) => { setTimeout(() => real(d), 700); };   // a busy phone
+  r = await run({ action: 'colors', value: 'dark' }); const late = r;
+  phone.colours = async () => {}; r = await run({ action: 'colors', value: 'light' });
+  check('colors that come through late are waited for; ones that do not: said', /dark colours/.test(late.conditions.line) && r.ok && /has not come through to the page/.test(r.live.said.join()), [late.conditions?.line, r.live]);
+  phone.colours = real; }
 r = await run({ action: 'colors', value: 'dark' });
 check('colors: the phone\'s own setting', r.ok && /dark colours/.test(r.conditions.line), r.conditions?.line);
 check('while something of the phone\'s own was looked for, the page kept out of the way, and nothing of that stays on it', !loud && await pw.evaluate(() => !document.querySelector('[aria-hidden]')), loud);

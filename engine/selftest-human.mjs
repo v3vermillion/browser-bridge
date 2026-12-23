@@ -45,6 +45,15 @@ const bow = (pts) => { const [a, b] = [pts[0], pts[pts.length - 1]]; const len =
   const sc = scrollPlan(2400, { rand: seeded(5), viewportHeight: 800 });
   check('scrolling comes in strokes that add up exactly, each tailing off', sc.ticks.reduce((s, t) => s + t.dy, 0) === 2400 && sc.strokes >= 3 && sc.strokes <= 8 && sc.ticks[0].dy > sc.ticks[5].dy, `${sc.strokes} strokes`);
   check('scrolling up is the same in reverse', scrollPlan(-900, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === -900);
+  // Found on GitHub's machine: about one plan in 800 ended with a movement of one pixel the other way, to make the sum
+  // come out. At the top of a page the browser had already cut the excess off, so the page ended one pixel down.
+  let wrongWay = 0, inexact = 0;
+  for (let seed = 1; seed <= 4000; seed++) {
+    const d = (seed % 2 ? -1 : 1) * (1 + (seed * 37) % 4500), plan = scrollPlan(d, { rand: seeded(seed), viewportHeight: 900 });
+    if (plan.ticks.some((t) => t.dy * d <= 0)) wrongWay++;
+    if (plan.ticks.reduce((s, t) => s + t.dy, 0) !== d) inexact++;
+  }
+  check('no planned scroll has a movement the other way or of nothing, whatever the distance (4000 plans)', wrongWay === 0 && inexact === 0, `${wrongWay} with a movement the wrong way, ${inexact} not adding up`);
 }
 
 // ------------------------------------------------------------------ in a browser

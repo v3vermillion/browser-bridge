@@ -37,10 +37,14 @@ result says how long each part took.
 | `network offline \| slow \| 3g \| 4g \| online` | For this page's requests, held or refused as they leave Safari |
 | `background [SECONDS]`, `foreground` | The home button, and Safari opened again |
 | `upload FILE` | The page's file field receives the file by script. Tapping the field shows the phone's own chooser |
+| `download 5`, `download "words"`, `download ADDRESS` | Taps the link, answers Safari's "Do you want to download...?" and returns the file Safari saved |
 | `goto`, `reset`, `scroll`, `wait`, `evaluate`, `until`, batches | As in other sessions |
 
 Requests that would send something (a form, POST) are stopped before they leave the phone and counted, unless the
-session was started with `--allow-writes`.
+session was started with `--allow-writes`. The window stays on the form. That covers forms sent to another site and
+forms that open a new window; a page on another site is held until this guard and the chosen network are in place.
+
+A step takes about 2 to 5 seconds with its picture, more on a busy Mac.
 
 ## What it shows faithfully, and what it cannot
 

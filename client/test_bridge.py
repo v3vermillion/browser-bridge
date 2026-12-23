@@ -1534,5 +1534,26 @@ class SessionKey(unittest.TestCase):
                 bridge.SESSION_FILE = old
 
 
+
+class IPhoneSessions(unittest.TestCase):
+    def test_the_button_or_entry_to_press(self):
+        self.assertEqual(build("answer", "Allow While Using App"), {"action": "answer", "text": "Allow While Using App"})
+        self.assertEqual(build("answer", "Don't", "Allow", "until", "refused", "within=5"),
+                         {"action": "answer", "text": "Don't Allow", "until": "refused", "within": 5})
+        with self.assertRaisesRegex(bridge.BridgeError, "answer needs the words"):
+            build("answer")
+
+    def test_the_ios_version(self):
+        for good in ("18", "18.6", "26.5", " 26 "):
+            self.assertEqual(bridge.ios_version(good), good.strip())
+        for bad in ("newest", "8", "18;ls", "../18", ""):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.ios_version(bad)
+
+    def test_a_waiting_iphone_is_not_taken_for_another_kind(self):
+        names = [bridge.pool_name(p) for p in ({}, {"os": "windows"}, {"os": "ios"}, {"os": "ios", "ios": "18"})]
+        self.assertEqual(len(set(names)), 4, names)
+
+
 if __name__ == "__main__":
     unittest.main()

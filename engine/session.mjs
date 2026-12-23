@@ -3345,7 +3345,10 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
 
 // Run the session only when executed directly (not when imported by tests).
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  main().catch(async (e) => {
+  main().then(() => {
+    // Everything is said and sent. Something left open (a request to the phone, a helper) must not keep the machine.
+    setTimeout(() => process.exit(process.exitCode || 0), 5000).unref();
+  }).catch(async (e) => {
     if (PRIVATE) say('the session stopped on an error (its text is not shown in a public log)');
     else console.error(e);
     try { await channel.status('session crashed', { id: ID, state: 'failed', error: oneLine(e), updatedAt: nowIso() }); } catch {}

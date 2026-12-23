@@ -61,18 +61,16 @@ const ITEMS = [
         await run({ action: 'goto', url: own });
         const load = Number(process.env.TRACE) > 2 ? [1, 2, 3].map(() => spawn('yes', { stdio: ['ignore', 'ignore', 'ignore'] })) : [];
         try {
-          for (let i = 1; i <= 40 && Date.now() - t0 < 600000; i++) {
-            if (i % 4 === 1) {
-              await run({ action: 'evaluate', script: `const a = document.createElement('a'); a.href = '/list${i}.zip'; a.textContent = 'Get number ${i}'; a.style.cssText = 'display:block;padding:16px'; document.body.append(a);`, shot: false });
-              const r = await run({ action: 'download', text: `Get number ${i}` });
-              console.log(`TRACE ${at()} download ${i}: ${r.ok} ${JSON.stringify((r.downloads || []).map((d) => [d.name, d.bytes, d.state]))} ${r.error || ''}`);
-              if (!r.ok) await image(r, `download-${i}`);
-            }
-            const say = await run({ action: 'orientation', value: i % 2 ? 'landscape' : 'portrait' }), c0 = JSON.stringify(s.phone.corner);
+          for (let i = 1; i <= 30 && Date.now() - t0 < 720000; i++) {
+            await run({ action: 'tap', text: 'Second page' }); await run({ action: 'edgeswipe' });
+            await run({ action: 'tap', text: 'Far down' });
+            await run({ action: 'colors', value: i % 2 ? 'dark' : 'light' });
+            const say = await run({ action: 'orientation', value: 'landscape' });
             await run({ action: 'scroll', to: 'top' }); await touches();
             const p = await run({ action: 'tap', text: 'Press me' }), hit = await touches(), l = s.phone.lastFelt, fine = p.ok && hit.some((x) => x.kind === 'click' && x.on === 'press');
-            console.log(`TRACE ${at()} turned ${i} ${say.viewport} ${say.error || ''}: ${fine ? 'fine' : 'MISSED'} ${JSON.stringify(hit.map((x) => [x.kind, x.on]))} ${c0} ${JSON.stringify(l)} ${p.error || ''}`);
+            console.log(`TRACE ${at()} turned ${i} ${say.viewport} ${say.error || ''}: ${fine ? 'fine' : 'MISSED'} ${JSON.stringify(hit.map((x) => [x.kind, x.on]))} ${JSON.stringify(l)} ${p.error || ''}`);
             if (!fine) { await image(say, `turned-${i}`); await image(p, `tap-${i}`); const q = await touches(); console.log(`TRACE later: ${JSON.stringify(q)}`); }
+            await run({ action: 'orientation', value: 'portrait' });
           }
         } finally { for (const x of load) x.kill('SIGKILL'); }
         await s.close(); pages.close(); return;

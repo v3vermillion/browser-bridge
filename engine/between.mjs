@@ -21,14 +21,16 @@ export const LIMITS = { pictures: 10, listed: 10, text: 110, tracked: 60, hidden
 export const betweenInPage = (opts) => {
   if (window.__bridgeBetween || window.top !== window) return;
   const S = (window.__bridgeBetween = { on: true, lastCollect: 0, startedAt: Date.now() });
-  // How long something was on the screen is measured on a clock that the session's "clock" step does not move
-  // (the document's timeline; Date and performance.now() are the page's clock and jump with it). wall() is the page's
-  // own clock: when the two disagree, the session moved the clock meanwhile, and the result gives both.
-  const timeline = (() => { try { return typeof document.timeline.currentTime === 'number'; } catch { return false; } })();
-  let lastTick = 0;
-  const steady = () => { if (!timeline) return Date.now(); const t = document.timeline.currentTime; if (typeof t === 'number') lastTick = t + 1; return lastTick; };   // never 0: 0 means "not yet" below
+  // How long something was on the screen is measured on a clock that the session's "clock" step does not move:
+  // the browser's own performance.now, taken here, before the session's clock can put its own in its place (this
+  // script is put into the page first). Date and the page's performance.now() are the page's clock and jump with it.
+  // (The document's timeline will not do: without anything to draw it stands still in Firefox and headless Chromium.)
+  // wall() is the page's own clock: when the two disagree, the session moved the clock meanwhile, and the result
+  // gives both.
+  const ownNow = (() => { try { const p = performance, f = p.now; f.call(p); return () => f.call(p); } catch { return null; } })();
+  const steady = () => (ownNow ? ownNow() + 1 : Date.now());   // never 0: 0 means "not yet" below
   const wall = () => Date.now();
-  const moved = (ms, sinceWall) => { const by = wall() - sinceWall; return timeline && Math.abs(by - ms) > 2000 ? { clockMs: Math.round(by) } : {}; };
+  const moved = (ms, sinceWall) => { const by = wall() - sinceWall; return ownNow && Math.abs(by - ms) > 2000 ? { clockMs: Math.round(by) } : {}; };
   const send = (kind, data) => { try { window.__bridgeBetweenTell && window.__bridgeBetweenTell({ kind, ...data }); } catch {} };
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const short = (s) => { s = clean(s); return s.length > opts.text ? `${s.slice(0, opts.text - 1)}…` : s; };

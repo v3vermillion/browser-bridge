@@ -425,7 +425,7 @@ ITEMS.push({
   },
 });
 ITEMS.push({
-  id: 'live', name: 'Conditions changed mid-session: the connection cut, slowed and restored; a phone turned on its side; dark colours; a slow processor', where: 'any',
+  id: 'live', name: 'Conditions changed mid-session: the connection cut, slowed and restored; a phone turned on its side; dark colours; larger text; a slow processor', where: 'any',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');
     const dirHere = path.dirname(fileURLToPath(import.meta.url));
@@ -464,6 +464,16 @@ ITEMS.push({
         await show('live-landscape', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
         await run({ action: 'orientation', value: 'portrait' });
         await run({ action: 'colors', value: 'light' });
+        // The text size of the phone's browser: the text of a public page twice as large, the window as wide as before.
+        const text = () => s.page().evaluate(() => { const el = [...document.querySelectorAll('main p, article p, p')].find((x) => x.textContent.trim().length > 40 && x.getBoundingClientRect().width > 0); return { px: el ? parseFloat(getComputedStyle(el).fontSize) : 0, w: innerWidth, wide: document.documentElement.scrollWidth }; });
+        const t0 = await text();
+        r = await run({ action: 'textsize', value: 'largest' });
+        const t1 = await text();
+        note(`textsize largest: ${r.live?.said?.[0] || r.error}; a paragraph went from ${t0.px} px to ${t1.px} px, the window stayed ${t1.w} px wide; layout: ${r.layout?.line || 'not looked at'}`);
+        check('textsize largest: the text of a public page is twice as large, the window as wide as before, said in the stamp as approximate', r.ok && t0.px > 0 && Math.abs(t1.px - t0.px * 2) < 1 && t1.w === t0.w && /text size 200% \(approximate\)/.test(r.conditions?.line || ''), JSON.stringify({ t0, t1, e: r.error, line: r.conditions?.line }));
+        await show('live-textsize', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+        r = await run({ action: 'textsize', value: 'normal' });
+        check('textsize normal: back to the size before', r.ok && (await text()).px === t0.px && !/text size/.test(r.conditions?.line || ''), JSON.stringify({ t: await text(), e: r.error }));
       }
       r = await run({ action: 'network', value: 'offline' });
       let p = await page();

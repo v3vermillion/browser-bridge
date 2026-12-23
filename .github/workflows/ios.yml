@@ -27,7 +27,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tmpprobe:
+    if: contains(inputs.job, '"experiment"')
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-15, macos-26]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 30
+    env:
+      RUN_LABEL: ${{ inputs.label }}-${{ matrix.image }}
+      KEEP_DAYS: "30"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: |
+          mkdir -p "$RUNNER_TEMP/wda" && cd "$RUNNER_TEMP/wda"
+          npm pack --silent appium-webdriveragent@17.6.1
+          test "$(openssl dgst -sha512 -binary appium-webdriveragent-17.6.1.tgz | base64)" = "y5iEpaL0bQ/XIDWeGjt8qqlUDDoDgTIz2H3hbKhzx97jBd8SCDTYK9aXhUGv91L1M9YwtGt286gF36X9YtqPuA=="
+          tar xzf *.tgz
+          cd "$GITHUB_WORKSPACE" && mkdir -p out
+          WDA="$RUNNER_TEMP/wda/package" DD="$RUNNER_TEMP/dd" OUT=out node ios/_probe.mjs 2>&1 | tee out/run.log
+      - if: always()
+        env:
+          PUBLISH_KIND: ios
+        run: node engine/publish.mjs out
   ios:
+    if: "!contains(inputs.job, '\"experiment\"')"
     runs-on: macos-15
     timeout-minutes: 40
     env:

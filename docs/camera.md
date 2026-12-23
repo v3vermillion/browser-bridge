@@ -132,7 +132,11 @@ instead of the button on the screen, and a withdrawn camera went on filming. All
 have checks of their own. The address first planned for this proof (a library's demonstration page) no longer
 exists; the weekly self-check uses the first page above.
 
-EDGE
+**Real Edge on Windows** (Edge 159 on Windows Server 2025 and 2022, the weekly self-check's line, same first
+page): `it got Camera (a stand-in), 640x480 at 30 frames a second`, the code was read as soon as the camera was
+allowed, and the page denied the camera said "Camera unavailable" and filmed nothing.
+
+The 45 checks on a test page that reads what it films pass in Chromium, Firefox, WebKit and real Edge.
 
 ## Start time
 

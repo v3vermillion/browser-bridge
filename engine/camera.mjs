@@ -267,7 +267,12 @@ export const cameraInPage = () => {
         t.stop = () => { stop(); feed.tracks.delete(t); feed.ends.delete(t); if (!feed.tracks.size && C.feeds.delete(feed)) tell({ event: 'stopped' }); };
         // The camera is taken away while in use (the person withdraws the permission, the camera is unplugged):
         // the browser ends the track and tells the page with an "ended" event.
-        feed.ends.set(t, () => { stop(); try { t.dispatchEvent(new Event('ended')); } catch {} });
+        // The page is told first, with the track already reading "ended", and the track is stopped after: once a
+        // track has really stopped, Firefox no longer delivers events to the page's listeners on it.
+        let over = false;
+        const state = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(t), 'readyState') || Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'readyState');
+        if (state && state.get) Object.defineProperty(t, 'readyState', { get: () => (over ? 'ended' : state.get.call(t)), configurable: true });
+        feed.ends.set(t, () => { over = true; try { t.dispatchEvent(new Event('ended')); } catch {} stop(); });
         t.clone = () => { const c = clone(); feed.tracks.add(c); return dress(c); };
       } catch {}
       return t;

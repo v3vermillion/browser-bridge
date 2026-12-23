@@ -77,7 +77,7 @@ that do not ask for `--installed` are untouched.
 
 ## Self-check
 
-`engine/selftest-installed.mjs` runs on every change (Chromium): a small web app is installed, found standalone by
+`engine/selftest-installed.mjs` runs on every change (Chromium; it also checks what a pull and back say in an installed app): a small web app is installed, found standalone by
 its CSS and scripts, opened at its `start_url` on the whole screen with safe areas; a new version is deployed and
 found, "Update now" is tapped, a second one is left waiting and takes over on reopening; things under the status bar
 and home indicator are found; an Android phone; a worker that does not wait; a page with no manifest, one with no

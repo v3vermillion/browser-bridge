@@ -43,7 +43,7 @@ says so in a `between:` line with a picture of it; see [between.md](between.md).
 | `reset` | Reload (drops injected changes). |
 | `analyze styles,images,a11y,...` | Run measurements on the current state (meta, styles, images, links, forms, a11y). |
 | `device mobile\|desktop\|tablet\|...` | Switch device, same page. |
-| `goto URL` / `back` / `wait ms` | Navigation and timing. |
+| `goto URL` / `back` / `wait ms` | Navigation and timing. `back` says in words what it did: closed the keyboard or a dialog (Android), went to the view or page before, or found nothing to go back to ([gestures.md](gestures.md)). |
 | `print [paper=a4] [landscape=1] [background=1] [headers=0] [margins=none] [scale=80]` | The page as the browser's print engine lays it out (Chromium, Chrome, Edge): `print.pdf`, each page as `print/page-NN.jpg`, and the text per page. Defaults are the print dialog's. |
 | `download N` / `download "Export"` / `download URL` | Click and wait for a file to download, or fetch an address with the session's cookies. Any step that makes the browser download something returns the file with the step (`downloads/`). See [files.md](files.md). |
 | `save` | The file the window is showing instead of a page (a PDF in Edge's viewer). |
@@ -52,6 +52,7 @@ says so in a `between:` line with a picture of it; see [between.md](between.md).
 | `network offline\|slow\|3g\|4g\|online` · `orientation portrait\|landscape` · `colors dark\|light` · `motion reduced\|normal` · `cpu 4\|normal` | A condition changed at this point of the session; it stays until changed back and is said in the stamp of every result from then on. Slowing the connection or the processor needs Chromium or Edge. See [conditions-live.md](conditions-live.md). |
 | `background [SECONDS]` \| `foreground` · `storage clear\|full\|normal` | Life interrupting: the app goes to the background and comes back (the page is told); the browser removes the site's stored data and the page is opened again; the site's storage is nearly full. See [conditions-live.md](conditions-live.md). |
 | `keyboard` \| `keyboard hide` | On a phone or tablet device: which on-screen keyboard is up (a stand-in drawn in the picture while a text field is in use), or the person closes it. See [keyboard.md](keyboard.md). |
+| `longpress TARGET` \| `pinch out\|in\|reset [TARGET]` \| `pull` \| `drag A to B` \| `edgeswipe` | What a finger does beyond tap and swipe, on a phone or tablet device in Chromium: real touches, and in words what the phone would show (context menu, zoom, refresh). See [gestures.md](gestures.md). |
 | `app` \| `app update` \| `app relaunch` | In a session started with `--installed`: how the installed web app runs, look for a new version now, or close the app and open it again. See [installed.md](installed.md). |
 | `tour` | Every screenful of the page as its own picture, top to bottom, in one step, with the layout check of all of it (`max=N`, `tall=1`). See [layout.md](layout.md). |
 | `zoom X Y W H` | That part of the window at full pixel density (`--detail device` at session start: the device's own, 3 on most phones). |
@@ -267,6 +268,8 @@ kept on the session's results branch next to the screenshots, so the criteria an
 
 ## Tips
 
+- A selector or words that fit several things: a finger goes to the first one that can be seen (a page often keeps
+  a hidden copy earlier in its source: a closed menu, a folded section).
 - A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the
   picture: 29.0 s`), so that a slow page can be told from a slow tool.
 - The element map is a snapshot: after the page changes (menu opens, navigation), `observe` again

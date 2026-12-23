@@ -57,6 +57,7 @@ const TEXT = {
   textSmoothing: (s) => `text smoothing ${s.value}`,
   camera: (s) => `camera ${s.value}${mark(s)}`,
   background: (s) => `${s.value}${mark(s)}`,
+  pinch: (s) => `page enlarged to ${s.value}% by a pinch${mark(s)}`,
   keyboard: (s) => `on-screen keyboard: ${s.value}`,
   app: (s) => `installed web app, display-mode ${s.value}`,
   channel: (s) => `sent through ${s.value}`,

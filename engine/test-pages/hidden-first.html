@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hidden first</title>
+<style>body{font:16px Arial,sans-serif;margin:12px} .menu{display:none} a.go{display:inline-block;padding:14px}</style></head>
+<body><h1>The same link twice</h1>
+<nav class="menu"><a class="go" href="#menu">Offers</a></nav>
+<p><a class="go" href="#page">Offers</a></p>
+<p id="out">nothing yet</p>
+<script>addEventListener('hashchange', () => { document.getElementById('out').textContent = 'went to ' + location.hash; });</script></body></html>

@@ -1085,6 +1085,41 @@ class KeyboardStep(unittest.TestCase):
             bridge.build_command(["keyboard", "show"], self.ns())
 
 
+class Gestures(unittest.TestCase):
+    """What a finger does beyond tap and swipe (docs/gestures.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_each_gesture(self):
+        for words, want in ((["longpress", "5"], {"action": "longpress", "ref": 5}),
+                            (["longpress", "Blue", "kettle", "hold=900"], {"action": "longpress", "text": "Blue kettle", "hold": 900}),
+                            (["longpress", "120,300"], {"action": "longpress", "x": 120.0, "y": 300.0}),
+                            (["pinch", "out"], {"action": "pinch", "direction": "out"}),
+                            (["pinch", "in", "7", "factor=3"], {"action": "pinch", "direction": "in", "ref": 7, "factor": 3}),
+                            (["pinch", "reset"], {"action": "pinch", "direction": "reset"}),
+                            (["pull"], {"action": "pull"}),
+                            (["edgeswipe"], {"action": "edgeswipe"}),
+                            (["back"], {"action": "back"}),
+                            (["drag", "5", "to", "9"], {"action": "drag", "from": {"ref": 5}, "to": {"ref": 9}}),
+                            (["drag", "Item", "A", "to", "100,500", "hold=500"], {"action": "drag", "from": {"text": "Item A"}, "to": {"x": 100.0, "y": 500.0}, "hold": 500})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want, words)
+
+    def test_until_goes_with_a_gesture(self):
+        self.assertEqual(bridge.build_command(["pull", "until", "Updated"], self.ns()), {"action": "pull", "until": "Updated"})
+        self.assertEqual(bridge.build_command(["longpress", "5", "until", "Copy"], self.ns()), {"action": "longpress", "ref": 5, "until": "Copy"})
+
+    def test_wrong_words_are_refused_with_the_right_ones(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "pinch takes: out"):
+            bridge.build_command(["pinch", "5"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "drag needs where the finger goes down"):
+            bridge.build_command(["drag", "5"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "longpress needs what to press"):
+            bridge.build_command(["longpress"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "pull takes no words"):
+            bridge.build_command(["pull", "down"], self.ns())
+
+
 class LiveConditions(unittest.TestCase):
     """Conditions changed mid-session (docs/conditions-live.md)."""
 

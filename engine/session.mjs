@@ -47,7 +47,8 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS } from './live.mjs';
-import { Keyboard, inWords as keyboardInWords } from './keyboard.mjs';
+import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
+import * as gestures from './gestures.mjs';
 import { Installed, installInWords } from './installed.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
@@ -165,6 +166,18 @@ async function appFacts(res, extra = {}) {
   res.app = { line: `installed web app, display-mode ${f ? f.displayMode : '?'}, window ${f ? f.window.join('x') : '?'}${f && f.safeAreas ? `, ${installed.screen.topName} ${f.safeAreas.top} px and ${installed.screen.bottomName} ${f.safeAreas.bottom} px` : ''}; ${f ? f.workerInWords : ''}`, ...(first ? { install: installInWords(installed.said), manifest: installed.said.manifest } : {}), ...extra, ...(f || {}) };
   if (first) res.app.cannotShow = ['the browser\'s own "Add to Home Screen" or "Install app" menu and sheet, the icon on the home screen and the launch screen: there is no home screen here', 'beforeinstallprompt (the page\'s own "Install" button): Chromium does not fire it in this window', 'what iOS does differently with an installed app (separate storage from Safari, no push without permission, its own back gesture): that needs the iPhone mode'];
 }
+
+// What a finger does beyond tap and swipe, and what "back" does (gestures.mjs, docs/gestures.md).
+let pinched = false;
+const gestureEnv = () => ({
+  page, cdp: pc ? null : cdp, mouse, touch: touchEnabled && !pc, installed: !!installed, keyboard,
+  family: touchDevice && !isWindows() ? familyOf(cfg.device, cfg.userAgentNow || '') : null,
+});
+const gesturePoint = async (c, what) => {
+  const p = await pointFor(c);
+  if (!p) throw new Error(`${what} needs a target: an element number from observe, text, a selector, or x and y`);
+  return p;
+};
 
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
 // would take is drawn while a text field has the cursor, and what lies under it is found. Off with "keyboard": false.
@@ -659,8 +672,14 @@ const notFound = (c) => (c.text && c.ref === undefined && !c.selector
   : 'Target not visible (map may be stale: run observe again).');
 async function pointFor(c) {
   if (c.x !== undefined && c.y !== undefined) return { x: Number(c.x), y: Number(c.y) };
-  const loc = locatorFor(c);
+  let loc = locatorFor(c);
   if (!loc) return null;
+  // A selector that fits several things: a finger goes to the first one that can be seen, as with words. (A page
+  // often keeps a hidden copy earlier in its source: a closed menu, a folded section.)
+  if (c.selector && c.ref === undefined) {
+    const seen = page.locator(c.selector).filter({ visible: true }).first();
+    if (!(await loc.isVisible().catch(() => true)) && await seen.count().catch(() => 0)) loc = seen;
+  }
   const there = await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).then(() => true, () => false);
   if (!there && !(await loc.count().catch(() => 1))) throw new Error(notFound(c));
   if (inputScale !== 1) {
@@ -1999,7 +2018,37 @@ async function execute(c, dir = outDirFor(c.seq)) {
         if (health) await health.noteLoad(page);
         await preparePage(page, { hide: cfg.hide, revealLazyContent: true, waitMs: 600 }); break;
       }
-      case 'back': await page.goBack({ waitUntil: 'load', timeout: 30000 }); break;
+      // back: what the back button (Android), the back swipe (iPhone) or the browser's arrow does here, in words.
+      case 'back': case 'edgeswipe': {
+        if (c.action === 'edgeswipe' && !touchEnabled) throw new Error('edgeswipe is the swipe from the left edge of a phone; this session\'s device has no touch screen. "back" is the browser\'s back button.');
+        res.gesture = await gestures.back(gestureEnv(), { how: c.action === 'edgeswipe' ? 'edge' : 'back' });
+        if (res.gesture.did === 'went to the page before' && health) await health.noteLoad(page);
+        if (res.gesture.did === 'closed the keyboard') res.keyboardHidden = res.gesture.line;
+        await sleep(Number(c.waitMs) || 500); break;
+      }
+      case 'longpress': {
+        if (c.ref !== undefined) await assertRef(c);
+        res.gesture = await gestures.longPress(gestureEnv(), await gesturePoint(c, 'longpress'), { holdMs: c.hold ?? c.holdMs ?? c.ms });
+        await sleep(Number(c.waitMs) || 500); break;
+      }
+      case 'pinch': {
+        const vp = await viewport();
+        const dir = String(c.direction || c.value || 'out').toLowerCase();
+        const p = dir === 'reset' ? null : (await pointFor(c)) || { x: vp.width / 2, y: vp.height / 2 };
+        res.gesture = await gestures.pinch(gestureEnv(), p, dir, c.factor ?? c.by);
+        pinched = true;
+        await sleep(Number(c.waitMs) || 400); break;
+      }
+      case 'pull': {
+        res.gesture = await gestures.pull(gestureEnv());
+        if (res.gesture.reloaded) { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }
+        await sleep(Number(c.waitMs) || 400); break;
+      }
+      case 'drag': {
+        if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500');
+        res.gesture = await gestures.fingerDrag(gestureEnv(), await gesturePoint(c.from, 'drag (from)'), await gesturePoint(c.to, 'drag (to)'), { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs });
+        await sleep(Number(c.waitMs) || 500); break;
+      }
       case 'reset': {
         // prescroll=false reloads exactly as a first-time visitor sees it (one-time scroll effects not yet fired).
         await page.reload({ waitUntil: 'load', timeout: 45000 });
@@ -2332,6 +2381,11 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (installed && !appSaid && res.ok) await appFacts(res).catch(() => {});
     mark('waiting and facts');
     await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
+    if (pinched) {   // a page that a pinch enlarged stays so until it is pinched back or a new page loads: in the stamp
+      const z = await page.evaluate(() => (window.visualViewport ? visualViewport.scale : 1)).catch(() => 1);
+      pinched = Math.abs(z - 1) > 0.01;
+      setCondition('pinch', pinched ? setting(Math.round(z * 100), EMULATED) : null);
+    }
     mark('the keyboard');
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
     mark('the picture');

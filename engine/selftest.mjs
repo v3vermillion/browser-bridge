@@ -176,6 +176,10 @@ try {
   w = await where();
   check('a swipe on a list that scrolls by itself moves the list, not the page', r.ok && w.box > 40 && w.page < 40, JSON.stringify({ w, e: r.error, m: r.method }));
   check('the result says how the page was moved where no finger can be had', browserName !== 'webkit' ? !/by script/.test(r.method || '') : /^moved by script \(WebKit at a phone's size takes neither a touch drag nor a wheel/.test(r.method || ''), String(r.method));
+  // A selector that fits a hidden thing first (a closed menu) and a visible one after it.
+  r = await go({ action: 'goto', url: `${base}/hidden-first.html` });
+  r = await go({ action: 'tap', selector: 'a.go' });
+  check('a selector that fits a hidden thing first: the finger goes to the one that can be seen', r.ok && (await phone.page().textContent('#out')) === 'went to #page', JSON.stringify([r.error, await phone.page().textContent('#out').catch(() => null)]));
   // A page wider than the screen: a phone shows it shrunk to fit. The stamp still gives the window's own size, and
   // does not take the difference for a scrollbar.
   r = await go({ action: 'goto', url: `${base}/wide.html` });

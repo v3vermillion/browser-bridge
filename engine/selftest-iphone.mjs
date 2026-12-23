@@ -12,6 +12,7 @@ import { encode, decode } from '../ios/bplist.mjs';
 import { Inspector } from '../ios/inspector.mjs';
 import { chooseDevice, Phone } from '../ios/phone.mjs';
 import { IPhone } from '../ios/iphone.mjs';
+import { Touch } from '../ios/touch.mjs';
 import { guardScript } from '../ios/network.mjs';
 import { sayAt } from './target.mjs';
 import { LIMITS } from './files.mjs';
@@ -233,6 +234,16 @@ check('a file that is still being filled is waited for, not returned empty or cu
   check('a finger that comes down elsewhere: said, with how far away', !r.ok && /came down 200 pixels away/.test(r.error), r.error);
   touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
   check('the same step again works', r.ok, [r.error, before]); }
+// The touch service stops answering: said once, not waited for by each of the things a step asks.
+{ let dead = true; const asked = [], slow = http.createServer((q, w) => { asked.push(q.url); if (!dead) w.end('{"value":{"ready":true}}'); });
+  await new Promise((ok) => slow.listen(0, '127.0.0.1', ok));
+  const t = new Touch({ port: slow.address().port }), why = [], t0 = Date.now();
+  await t.ask('POST', '/one', {}, 300).catch((e) => why.push(e.message));
+  dead = false; await t.ask('POST', '/two', {}, 300).catch((e) => why.push(e.message));
+  check('a touch service that answers again is used again', why.length === 1 && /did not answer .*"\/one"/.test(why[0]) && asked.join() === '/one,/status,/two', [why, asked]);
+  dead = true; await t.ask('POST', '/three', {}, 300).catch(() => {}); await t.ask('POST', '/four', {}).catch((e) => why.push(e.message));
+  check('one that stays silent is not asked again and again: said', /has stopped answering/.test(why[1]) && !asked.includes('/four') && Date.now() - t0 < 8000, [why, asked]);
+  slow.closeAllConnections(); slow.close(); }
 // The page still comes to rest while its place on the screen is measured: the first place found is not the one it has.
 { const kind = touch.kind; let n = 0; me.corner = null;
   touch.kind = async (k, l) => { const all = await kind(k, l); if (k === 'Image' && ++n === 1) for (const e of all) e.rect.y += 300; return all; };

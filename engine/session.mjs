@@ -1357,7 +1357,7 @@ async function watch(c, dir, res) {
   let rec = null, zero = null, collected = null, recording = null, init = null, source = null;
   try {
     // Conditions for this recording only.
-    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: null })); }
+    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
     if (c.network || c.cpu) {
       if (!cdp) notes.push('network/cpu throttling needs Chromium; recorded without it');
       else {

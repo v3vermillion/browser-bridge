@@ -75,4 +75,28 @@ the connection cut (a page load fails and says why), restored, and slowed.
 
 ## Proof on a public page
 
-PROOF
+On GitHub's machines, 23 December 2026, on a public documentation page that follows the system's colours
+(`https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme`).
+
+**Live session at phone size (Chromium)**, started from this change's branch, each a step of its own:
+
+- `colors dark`: the stamp reads `dark colours (emulated)`; the page's background went from brightness 255 to 25
+  (of 255).
+- `orientation landscape`: `the device is held on its side: the window is 734x343`, the page 7,565 px long instead
+  of 11,087, `layout: 11 tap targets under 44 px` (13 upright). `orientation portrait`: back at 393x659.
+- `network offline`, then opening the page again: `The connection is cut (network offline), so the page could not
+  be loaded; the browser shows its own "no connection" page.` `network online`: it loads again in 4.6 s.
+- `network 3g`: the same page takes 11.2 s; on `network slow` 23.9 s. The stamp says which.
+- `cpu 4`: `cpu 4x slower (emulated)` in the stamp of every result after it.
+- `background 3`: `the page is told that it is hidden (visibilitychange, blur) ... after 3 s the page is told that
+  it is visible again`.
+- `storage clear`: `the site's stored data was removed (5 localStorage entries, ...), as Safari does for a site not
+  opened for seven days unless it is installed on the home screen; then the page was opened again`.
+
+**Real Edge on Windows** (Edge 159, Windows Server 2025 and 2022, the weekly self-check's line): the connection
+cut (the page is told, the load fails in the same words), restored, and slowed: 4.1 s against 23.2 s.
+
+The checks on a page that reports what it is told pass in Chromium, Firefox, WebKit and real Edge. The first
+WebKit run found one fault, corrected here: `motion normal` handed the choice back to the machine's own setting,
+which is "reduce" for WebKit on these Linux machines, so the page went on being told to reduce motion. The same
+slip was in `watch ... reduced=1`, which left WebKit sessions on reduced motion afterwards.

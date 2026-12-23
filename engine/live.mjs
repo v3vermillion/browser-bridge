@@ -185,7 +185,7 @@ export class Live {
 
   async media() {
     const e = this.env(), s = this.state;
-    for (const p of e.context.pages()) await p.emulateMedia({ ...(s.colors ? { colorScheme: s.colors } : {}), reducedMotion: s.motion === 'reduced' ? 'reduce' : null }).catch(() => {});
+    for (const p of e.context.pages()) await p.emulateMedia({ ...(s.colors ? { colorScheme: s.colors } : {}), reducedMotion: s.motion === 'reduced' ? 'reduce' : 'no-preference' }   /* not null: that hands the choice to the machine's own setting, which is "reduce" for WebKit on Linux */).catch(() => {});
   }
 
   async turn(v) {

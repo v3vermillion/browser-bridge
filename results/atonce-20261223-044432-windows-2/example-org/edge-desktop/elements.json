@@ -1,0 +1,17 @@
+[
+  {
+    "ref": 1,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Learn more",
+    "href": "https://iana.org/help/example-domains",
+    "box": [
+      916,
+      776,
+      80,
+      21
+    ],
+    "covered": false
+  }
+]

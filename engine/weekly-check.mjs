@@ -631,6 +631,9 @@ ITEMS.push({
       check('pinch reset puts it back', r.ok && (await s.page().evaluate(() => visualViewport.scale)) === 1 && !/by a pinch/.test(r.conditions?.line || ''), JSON.stringify(r.gesture || r.error));
       await run({ action: 'scroll', to: 'top' });   // the hold and the pinch moved the page to the link
       r = await run({ action: 'pull' });
+      // This page moves by itself after it has loaded (a banner comes in above the text), so "the top" may be some
+      // pixels off again by now. The pull then scrolls there and says so; a person pulls once more, and so does this.
+      if (r.ok && r.gesture?.atTop === false) { note(r.gesture.line); r = await run({ action: 'pull' }); }
       note(r.gesture?.line || r.error);
       check('a pull down from the top says what refreshes: the browser, the page, or nothing', r.ok && r.gesture?.atTop === true && typeof r.gesture.reloaded === 'boolean' && /the browser's own refresh: /.test(r.gesture.line), JSON.stringify(r.gesture || r.error));
       r = await run({ action: 'tap', selector: link });

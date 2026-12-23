@@ -45,7 +45,9 @@ Requests that would send something (a form, POST) are stopped before they leave 
 session was started with `--allow-writes`. The window stays on the form. That covers forms sent to another site and
 forms that open a new window; a page on another site is held until this guard and the chosen network are in place.
 
-A step takes about 2 to 5 seconds with its picture, more on a busy Mac.
+A step takes about 2 to 5 seconds with its picture. In the first minutes iOS 26 still does its own chores after being
+switched on, and single steps have taken 20 seconds and more. A question of the phone can then come up later than the
+step that caused it: the next step shows it.
 
 ## What it shows faithfully, and what it cannot
 

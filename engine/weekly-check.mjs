@@ -47,6 +47,9 @@ const ITEMS = [
         return r; };
       const touches = async () => (await run({ action: 'evaluate', script: 'window.touches.splice(0)', shot: false })).value || [];
       const said = async () => (await run({ action: 'evaluate', script: "document.getElementById('said').textContent", shot: false })).value;
+      // A phone that has just been switched on can take many seconds over what takes one later: looked at again until
+      // what is waited for has happened, as a person would, for up to seconds.
+      const lookUntil = async (r, seen, seconds = 30) => { for (const end = Date.now() + seconds * 1000; !seen(r) && Date.now() < end;) r = await run({ action: 'wait', ms: 1500 }); return r; };
       try {
         // A public page.
         let r = await run({ action: 'observe' });
@@ -79,8 +82,14 @@ const ITEMS = [
         r = await run({ action: 'answer', text: r.question?.buttons?.[0] || 'Close' });
         check('its button closes it and the page goes on', r.ok && await said() === 'message closed', r.error);
         r = await run({ action: 'tap', text: 'Where am I', waitMs: 1500 });
+        // Two questions: whether Safari may know the place, then whether this page may.
         let asked = 0;
-        for (; r.question && asked < 3; asked++) r = await run({ action: 'answer', text: r.question.buttons.find((b) => /^Allow Once|^Allow$|^Allow While/.test(b)) || 'Allow' });
+        while (asked < 3) {
+          r = await lookUntil(r, (x) => x.question, asked === 1 ? 15 : asked ? 3 : 30);
+          if (!r.question) break;
+          asked++;
+          r = await run({ action: 'answer', text: r.question.buttons.find((b) => /^Allow Once|^Allow$|^Allow While/.test(b)) || 'Allow' });
+        }
         check('the phone\'s own question about the location is shown and answered', r.ok && asked > 0 && !r.question, r.error || `${asked} questions`);
         r = await run({ action: 'tap', text: 'Send it' });
         check('what the page tries to send is stopped before it leaves the phone', r.notSent?.requests === 1 && !sent.length && await said() === 'not sent', JSON.stringify([r.notSent, sent]));
@@ -88,7 +97,7 @@ const ITEMS = [
         // the form, and it must be stopped there too.
         const toOther = (what) => `const f = document.createElement('form'); f.method = '${what}'; f.action = 'http://127.0.0.1:8766/elsewhere'; document.body.append(f); setTimeout(() => f.submit(), 100);`;
         await run({ action: 'evaluate', script: toOther('post'), shot: false });
-        r = await run({ action: 'wait', ms: 2500 });
+        r = await lookUntil(await run({ action: 'wait', ms: 2500 }), (x) => x.blockedWrites >= 2);
         check('a form sent to another site is stopped as well, and the window stays', r.ok && !sent.length && r.blockedWrites >= 2 && r.url === own, JSON.stringify([r.blockedWrites, r.url, sent, r.error]));
         // Safari zooms in to a field with small letters; a tap further down must still land on its target.
         await run({ action: 'evaluate', script: "const d = document.createElement('div'); d.innerHTML = '<input id=small style=\"font-size:11px;width:120px\" aria-label=Small><div style=\"height:500px\"></div><button onclick=\"document.getElementById(\\'said\\').textContent = \\'ordered\\'\">Order now</button>'; document.body.append(d);", shot: false });
@@ -111,7 +120,7 @@ const ITEMS = [
         await run({ action: 'network', value: 'online' });
         const on = await run({ action: 'evaluate', script: "fetch('/x').then(() => 'answered', () => 'failed').then((a) => a + ' ' + navigator.onLine)", shot: false });
         check('the connection is cut and comes back', off.value === 'failed false' && on.value === 'answered true', JSON.stringify([r.error, off.value, on.value]));
-        r = await run({ action: 'tap', text: 'Second page' });
+        r = await lookUntil(await run({ action: 'tap', text: 'Second page' }), (x) => /\?second/.test(x.url || ''));
         r = await run({ action: 'edgeswipe' });
         check('the swipe from the left edge goes back', r.ok && r.url === own && !/did nothing/.test(r.note || ''), `${r.error || ''} ${r.url} ${r.note || ''} ${r.gesture?.line}`);
         r = await run({ action: 'tap', text: 'Far down' });

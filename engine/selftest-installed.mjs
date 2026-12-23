@@ -77,7 +77,8 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 let seq = 0, s = null;
 const openAt = async (name, url, extra = {}) => { seq = 0; s = await startLocal({ url: `${base}${url}`, outDir: path.join(tmp, name), device: 'mobile', installed: true, ...extra }); };
-const run = async (c) => s.execute({ ...c, seq: ++seq });
+let slowest = { ms: 0, step: '' };
+const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); if (r.ms > slowest.ms) slowest = { ms: r.ms, step: `${c.action} ${c.value || ''}`.trim(), where: r.timeWent }; return r; };
 const text = () => s.page().evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
 
 console.log(`a page opened as an installed web app (Chromium's own installer); results in ${tmp}`);
@@ -164,6 +165,15 @@ try {
   check('...and the app step says how to start one', r.ok === false && /session start URL --installed/.test(r.error), r.error);
 } finally { await s.close(); }
 
+// The tool takes pictures of its own between steps. One taken just as the app's window loads again got stuck, and
+// the step's picture then waited half a minute behind it (seen on a public app: every second start).
+for (let i = 0; i < 5; i++) {
+  await openAt(`again${i}`, '/');
+  await run({ action: 'observe' });
+  await run({ action: 'app', value: 'relaunch' });
+  await s.close();
+}
+check('no step waits behind a picture the tool took while the app was opening', slowest.ms < 10000, JSON.stringify(slowest));
 server.close();
 if (failures) { console.log(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nall checks passed');

@@ -63,6 +63,10 @@ const ERRORS = {
   'platform-not-supported-on-android': 'the manifest names a platform this phone does not support',
 };
 
+// Chromium answers these within a second or two. One start in about twenty on GitHub's machines never answered at
+// all (which call was not found); with a limit, such a start fails with words instead of leaving the session silent.
+const within = (ms, promise, what) => { let t; return Promise.race([promise, new Promise((_, no) => { t = setTimeout(() => no(new Error(`Chromium did not ${what} within ${ms / 1000} seconds. Start the session again; if it keeps happening, the page cannot be opened as an installed app here.`)), ms); })]).finally(() => clearTimeout(t)); };
+
 export class Installed {
   // env: { engine (Playwright's chromium), contextOptions, device, deviceName, prepare(context) }
   constructor(env) { this.env = env; this.context = null; this.page = null; this.dir = null; this.manifestId = null; this.screen = null; this.said = null; }
@@ -81,11 +85,11 @@ export class Installed {
     await tab.goto(url, { waitUntil: 'load', timeout: 45000 });
     await tab.waitForTimeout(700);   // a service worker registers after load
     const cdp = await this.context.newCDPSession(tab);
-    const m = await cdp.send('Page.getAppManifest').catch(() => ({}));
-    const problems = (await cdp.send('Page.getInstallabilityErrors').catch(() => ({ installabilityErrors: [] }))).installabilityErrors || [];
+    const m = await within(20000, cdp.send('Page.getAppManifest'), 'read the manifest').catch(() => ({}));
+    const problems = (await within(20000, cdp.send('Page.getInstallabilityErrors'), 'check its install rules').catch(() => ({ installabilityErrors: [] }))).installabilityErrors || [];
     let manifest = null;
     try { manifest = m.data ? JSON.parse(m.data) : null; } catch { manifest = null; }
-    const inTab = await tab.evaluate(pageFacts).catch(() => null);
+    const inTab = await within(15000, tab.evaluate(pageFacts), 'answer in the tab').catch(() => null);
     const said = { address: url, manifest: manifest ? { address: m.url, name: manifest.name || null, shortName: manifest.short_name || null, startUrl: manifest.start_url || null, scope: manifest.scope || null, display: manifest.display || null, themeColor: manifest.theme_color || null, backgroundColor: manifest.background_color || null, icons: (manifest.icons || []).map((i) => `${i.sizes || '?'}${i.purpose ? ` ${i.purpose}` : ''}`).slice(0, 12), orientation: manifest.orientation || null } : null,
       manifestErrors: (m.errors || []).map((e) => e.message).slice(0, 6), chromeSays: problems.map((p) => ERRORS[p.errorId] || p.errorId), inBrowser: inTab ? { displayMode: inTab.displayMode } : null };
     if (!manifest) {
@@ -95,7 +99,7 @@ export class Installed {
     this.manifestId = (m.manifest && m.manifest.id) || new URL(manifest.id || manifest.start_url || '/', m.url || url).href;
     const bs = await this.context.browser().newBrowserCDPSession();
     try {
-      await bs.send('PWA.install', { manifestId: this.manifestId, installUrlOrBundleUrl: url });
+      await within(60000, bs.send('PWA.install', { manifestId: this.manifestId, installUrlOrBundleUrl: url }), 'finish installing the app');
       await bs.send('PWA.changeAppUserSettings', { manifestId: this.manifestId, displayMode: 'standalone' }).catch(() => {});
     } catch (e) {
       await this.close();
@@ -103,7 +107,7 @@ export class Installed {
     }
     this.bs = bs;
     await this.launch();
-    await tab.close().catch(() => {});
+    await within(10000, tab.close(), 'close the tab').catch(() => {});
     said.startedAt = this.page.url();
     this.said = said;
     return said;
@@ -114,20 +118,21 @@ export class Installed {
     const t = [Date.now()], lap = (name) => { t.push(Date.now()); (this.laps ||= []).push(`${name} ${t[t.length - 1] - t[t.length - 2]} ms`); };
     this.laps = [];
     const opened = this.context.waitForEvent('page', { timeout: 15000 });
-    await this.bs.send('PWA.launch', { manifestId: this.manifestId });
+    opened.catch(() => {});
+    await within(30000, this.bs.send('PWA.launch', { manifestId: this.manifestId }), 'open the app');
     this.page = await opened;
     lap('window');
     await this.page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
     lap('load');
     const scr = this.screen;
     this.cdp = await this.context.newCDPSession(this.page);
-    const cover = await this.page.evaluate(() => /viewport-fit\s*=\s*cover/i.test((document.querySelector('meta[name="viewport"]') || {}).content || '')).catch(() => false);
+    const cover = await within(15000, this.page.evaluate(() => /viewport-fit\s*=\s*cover/i.test((document.querySelector('meta[name="viewport"]') || {}).content || '')), 'answer in the app window').catch(() => false);
     this.insets = !scr.system && (scr.top || scr.bottom) ? { top: scr.top, bottom: scr.bottom } : null;
     // The page is told where the bars are (env(safe-area-inset-*)), as on the phone.
     if (this.insets) await this.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: this.insets }).catch(() => { this.insets = null; });
     // A phone has them from the first moment; a script that reads them once while the page loads must find them.
     lap('insets');
-    if (this.insets) await this.page.reload({ waitUntil: 'load', timeout: 45000 }).catch((e) => { this.laps.push(`reload failed: ${String(e.message || e).split('\n')[0].slice(0, 120)}`); });
+    if (this.insets) await this.page.reload({ waitUntil: 'load', timeout: 45000 }).catch(() => {});
     lap('reload');
     this.cover = cover;
     return this.page;

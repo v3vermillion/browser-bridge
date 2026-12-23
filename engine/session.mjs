@@ -140,7 +140,9 @@ function startHealth() {
 let between = null, cameraNow = false;
 function startBetween() {
   between = cfg.between === false ? null : new Between({
-    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css' })),
+    // A picture of something fleeting is worth nothing a second later, and one asked for as the page loads again is
+    // never answered: left to wait its half minute it holds up every later picture of that page, the step's too.
+    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css', timeout: 1500 })),
   });
 }
 async function reportBetween(c, dir, res) {
@@ -472,7 +474,9 @@ async function openContext(deviceName, url) {
       await blockWrites();
       await restoreSignin();
     } });
-    await app.open(url);
+    // What shows while the app's window opens and loads again is not something between steps.
+    if (between) between.pause(true);
+    try { await app.open(url); } finally { if (between) between.pause(false); }
     installed = app; appSaid = false;
     context = app.context; page = app.page; cdp = app.cdp; browser = app.context.browser();
     cfg.device = deviceName;
@@ -1638,7 +1642,11 @@ let outDirFor;
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
   // On Windows pictures keep the screen's real pixels (125% scale = 1.25 pixels per page pixel), as a person sees them.
-  await page.screenshot({ path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts });
+  const o = { path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts };
+  // A picture asked for at the moment the page loads again (a reload, a redirect) is never answered by the browser.
+  // Left alone it waits out half a minute and then fails; asked again, it comes at once.
+  if (o.fullPage || o.timeout) await page.screenshot(o);
+  else await page.screenshot({ ...o, timeout: 8000 }).catch(() => page.screenshot(o));
   return name;
 };
 
@@ -1659,13 +1667,9 @@ async function autoPicture(dir, res, c) {
   if (!cfg.changes) { res.files.push(await shot(dir, 'shot.jpg')); return; }
   const tmp = path.join(os.tmpdir(), `bridge-screen-${process.pid}`);
   await fs.mkdir(tmp, { recursive: true });
-  const before = await page.evaluate(async () => ({ vis: document.visibilityState, focus: document.hasFocus(), fonts: document.fonts.status, loading: [...document.fonts].filter((f) => f.status === 'loading').length, ready: document.readyState, imgs: [...document.images].filter((i) => !i.complete).length, sw: navigator.serviceWorker && navigator.serviceWorker.controller ? navigator.serviceWorker.controller.state : 'none', raf: await new Promise((r) => { requestAnimationFrame(() => r('frame')); setTimeout(() => r('no frame in 1.5 s'), 1500); }), fontsReady: await Promise.race([document.fonts.ready.then(() => 'ready'), new Promise((r) => setTimeout(() => r('pending after 1 s'), 1000))]) })).catch((e) => String(e.message).slice(0, 80));
-  const ts = Date.now();
   await shot(tmp, 'now.jpg');
-  const tc = Date.now();
   const data = await fs.readFile(path.join(tmp, 'now.jpg'));
   const d = lastScreen && !c.full ? await compareScreens(lastScreen.data, data).catch(() => null) : null;
-  if (Date.now() - ts > 5000 || installed) res.pictureDiag = `screenshot ${tc - ts} ms, compare ${Date.now() - tc} ms, before: ${JSON.stringify(before)}`;
   if (d && d.same) res.screen = { changed: 'nothing', since: lastScreen.seq, note: `the window looks the same as after step ${lastScreen.seq}, so no picture is attached` };
   else if (d && d.box && d.box[2] * d.box[3] <= 0.5 * d.size[0] * d.size[1]) {
     await fs.writeFile(path.join(dir, 'changed.jpg'), d.crop);
@@ -2086,6 +2090,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const what = String(c.value ?? c.name ?? '').toLowerCase();
         if (what === 'update') { const u = await installed.update(); await appFacts(res, { update: u }); res.app.line = `${u.words}. ${res.app.line}`; }
         else if (what === 'relaunch') {
+          if (between) between.pause(true);   // until the step's own picture: the window loads twice while it opens
           const r = await installed.relaunch();
           page = installed.page; cdp = installed.cdp;
           if (keyboard) keyboard.forget();
@@ -2399,10 +2404,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
   res.ms = Date.now() - t0;
   mark('the rest (page health, checks for secrets)');
   // A step that took long says where the time went, so that a slow page can be told from a slow tool.
-  if (res.ms >= 8000 || res.pictureDiag) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
-  if (res.timeWent && res.pictureDiag) res.timeWent += ` [${res.pictureDiag}]`;
-  if (installed && installed.laps) res.timeWent += ` (${installed.laps.join(', ')})`;
-  if (0 && res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
+  if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
+  if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
 }

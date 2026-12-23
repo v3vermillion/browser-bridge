@@ -267,6 +267,8 @@ kept on the session's results branch next to the screenshots, so the criteria an
 
 ## Tips
 
+- A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the
+  picture: 29.0 s`), so that a slow page can be told from a slow tool.
 - The element map is a snapshot: after the page changes (menu opens, navigation), `observe` again
   before using numbers. A stale number fails immediately with that instruction.
 - For design judgment, pair what you see with `perceive.py analyze <shot>` and zoom crops.

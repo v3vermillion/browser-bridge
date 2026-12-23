@@ -81,7 +81,7 @@ that do not ask for `--installed` are untouched.
 its CSS and scripts, opened at its `start_url` on the whole screen with safe areas; a new version is deployed and
 found, "Update now" is tapped, a second one is left waiting and takes over on reopening; things under the status bar
 and home indicator are found; an Android phone; a worker that does not wait; a page with no manifest, one with no
-usable icon, another browser. The weekly check (`installed`) runs the same and then installs a public example web
+usable icon, another browser; and an app opened five times over, where no step may wait (see the proof below). The weekly check (`installed`) runs the same and then installs a public example web
 app.
 
 ## Proof on a public page

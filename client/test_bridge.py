@@ -1021,6 +1021,19 @@ class LayoutTourZoomUntil(unittest.TestCase):
         self.assertIn("layout could not be checked: page closed", out.getvalue())
         self.assertIn('until: "Saving" gone after 0.3 s', out.getvalue())
 
+    def test_a_tap_says_what_it_touched(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_result({"ok": True, "action": "tap", "seq": 3, "ms": 900, "title": "Shop", "url": "https://example.org/",
+                                 "tapped": 'link "Blue kettle", which lies over the words "Only two left" (they show through it)'}, [])
+        self.assertIn('  tapped: link "Blue kettle", which lies over the words "Only two left" (they show through it)', out.getvalue())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bridge.print_result({"ok": True, "action": "observe", "seq": 4, "ms": 90, "title": "Shop", "url": "https://example.org/"}, [])
+        self.assertNotIn("tapped", out.getvalue())
+
 
 
 class BetweenSteps(unittest.TestCase):

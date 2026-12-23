@@ -1718,6 +1718,8 @@ def print_result(res, saved):
     print_tabs(res)
     print_matrix(res)
     print_prompts(res)
+    if res.get("tapped"):
+        print(f"  tapped: {res['tapped']}")
     print_gesture(res)
     print_keyboard(res)
     print_camera(res)

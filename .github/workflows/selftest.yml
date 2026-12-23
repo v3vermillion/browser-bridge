@@ -127,6 +127,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-keyboard.mjs
+      - name: Which thing a step means (words that fit several things, words behind something, a half-covered button), and what was tapped
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-target.mjs
       - name: The phone's own prompts (location, notifications, the share sheet held open until answered and drawn in the picture; vibration reported)
         working-directory: engine
         env:

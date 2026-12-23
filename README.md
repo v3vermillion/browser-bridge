@@ -192,6 +192,10 @@ The AI should then download the client, run `check`, decide how much to capture,
 task is evaluative, look, measure, and report findings tied to evidence, including before/after images
 for proposed changes.
 
+**From a phone:** [docs/guide.md](docs/guide.md) has every command on one page in short lines, for you or for a
+chat (`python3 client/bridge.py guide` prints it). Every command written there is tested against the client on
+each change, and the weekly self-check carries out each of its steps on a public page.
+
 ## Safety and privacy
 
 - **Tokens**: anything pasted into a chat stays in that chat's history. Limit the token to this repo, keep
@@ -260,6 +264,7 @@ docs/conditions-live.md          conditions changed mid-session: the connection,
 docs/keyboard.md                 the on-screen keyboard at phone sizes: the space it takes, which keyboard a field brings up, what it covers; what a stand-in cannot show
 docs/gestures.md                 long press, pinch, pull to refresh, drag, and what back does with a dialog or sheet open; what stands in for the phone's own menus
 docs/prompts.md                  location, notifications, the share sheet and vibration: held open until answered, drawn as a stand-in; what differs between iPhone and Android
+docs/guide.md                    the commands on one page, short enough for a phone; every command in it is tested against the client
 docs/tabs.md                     several tabs in one session: what comes to the front, pop-ups a browser blocks, what a tab behind is told
 docs/clock.md                    the page's clock: set, jump ahead, sleep and wake, through midnight, time zone; what keeps the real time
 docs/matrix.md                   one page on several devices side by side; what an older iPhone lacks, as a list and not a picture

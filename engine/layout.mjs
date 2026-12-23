@@ -254,9 +254,24 @@ export const layoutInPage = ({ touch, minTarget, minText, covered, listed, maxEl
     // Something that goes away again (a keyboard) only matters for what cannot be moved out from under it: things
     // fixed to the window. What scrolls with the page is counted, not listed.
     const stuck = (n) => { for (let e = n; e && e.nodeType === 1; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || (p === 'sticky' && e !== n)) return true; if (p === 'sticky') { const b = parseFloat(getComputedStyle(e).bottom); if (!Number.isNaN(b)) return true; } } return false; };
+    // Only what a person would see there without it: something that a sheet over the page already hides (a search
+    // that covers the article) is not "under the keyboard". Looked up where the two overlap.
+    const seen = (n, r) => {
+      const x = (Math.max(r.left, cx) + Math.min(r.right, cx + cw)) / 2, y = (Math.max(r.top, cy) + Math.min(r.bottom, cy + ch)) / 2;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+      const stack = stackAt(x, y);
+      const at = stack.findIndex((e) => holds(n, e));
+      if (at >= 0) return !stack.slice(0, at).some((e) => !holds(e, n) && opaque(e));
+      // Not found there. A page behind an open dialog is often switched off as a whole (inert), and so is not found
+      // by place at all: then whatever solid thing is found there lies over it. Otherwise (pointer-events off) it
+      // is not ruled out.
+      let off = !!(n.closest && n.closest('[inert]'));
+      if (!off) { try { off = [...document.querySelectorAll('dialog:modal')].some((d) => !holds(d, n)); } catch { /* no :modal here */ } }
+      return !(off && stack.some((e) => !holds(e, n) && opaque(e)));
+    };
     const keep = (n) => { if (!c.stuckOnly || stuck(n)) return true; notMeasured.scrollsFromUnder = (notMeasured.scrollsFromUnder || 0) + 1; return false; };
-    for (const n of controls) { const r = n.getBoundingClientRect(); if (onScreen(r) && hit(r) && shown(n)) { done.add(n); if (keep(n)) out.covered.push(entry(n, r, { under: c.name, what: 'control', ...(c.stuckOnly ? { stuck: true } : {}) })); } }
-    for (const t of letters) if (hit(t.ink) && ![...done].some((d) => holds(d, t.n)) && (!c.stuckOnly || stuck(t.n))) out.covered.push(entry(t.n, t.r, { under: c.name, what: 'text', ...(c.stuckOnly ? { stuck: true } : {}) }));
+    for (const n of controls) { const r = n.getBoundingClientRect(); if (onScreen(r) && hit(r) && shown(n) && seen(n, r)) { done.add(n); if (keep(n)) out.covered.push(entry(n, r, { under: c.name, what: 'control', ...(c.stuckOnly ? { stuck: true } : {}) })); } }
+    for (const t of letters) if (hit(t.ink) && ![...done].some((d) => holds(d, t.n)) && (!c.stuckOnly || stuck(t.n)) && seen(t.n, t.ink)) out.covered.push(entry(t.n, t.r, { under: c.name, what: 'text', ...(c.stuckOnly ? { stuck: true } : {}) }));
   }
 
   const counts = {}, issues = [];

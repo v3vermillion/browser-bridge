@@ -5,7 +5,7 @@ overnight. A deadline shown in Tokyo. None of it can be seen by waiting for it. 
 page lives in.
 
 ```
-python3 client/bridge.py session do <id> 'clock forward 20m until "signed out"'
+python3 client/bridge.py session do 'clock forward 20m until "signed out"'
   clock: 20 min later: Thu 31 Dec 2026 23:30:04 → Thu 31 Dec 2026 23:50:04 (UTC)
     - timers that came due in that time fired once each (a counter that ticks every second ticked once), as in a tab that nobody looked at for that long
     - 1 cookie ran out in that time and was removed, as the browser does: sess (example.org)
@@ -21,7 +21,7 @@ python3 client/bridge.py session do <id> 'clock forward 20m until "signed out"'
 | `clock zone Asia/Tokyo` | **Another time zone**, mid-session (Chromium and Edge). The moment stays, the wall clock and the date may not. |
 | `clock real` | Back to the real time. |
 
-`session start --url URL --clock 2026-12-31T23:50 --timezone Europe/Berlin` puts the clock and the time zone in before
+`session start URL --clock 2026-12-31T23:50 --timezone Europe/Berlin` puts the clock and the time zone in before
 the first page loads (`--timezone` works in every browser; GitHub's machines are in UTC). The clock then runs on
 from that time at normal speed.
 

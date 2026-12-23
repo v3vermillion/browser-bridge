@@ -1452,6 +1452,19 @@ def print_app(res):
             print(f"      - {n}")
 
 
+def cmd_guide():
+    """The commands on one page (docs/guide.md). Needs no token and no network."""
+    page = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "guide.md")
+    if not os.path.isfile(page):
+        raise BridgeError("The guide is docs/guide.md in the browser-bridge repository; this copy of the client is not inside a checkout of it.")
+    with open(page, encoding="utf-8") as f:
+        text = f.read()
+    # As plain text: no markers that only a Markdown viewer needs.
+    text = re.sub(r"<!--.*?-->\n?", "", text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f"docs/{m.group(2)}" if m.group(2).endswith(".md") else m.group(1), text)
+    print(text.rstrip())
+
+
 def print_tabs(res):
     """Several tabs in one session (docs/tabs.md) and the page's clock (docs/clock.md)."""
     t = res.get("tabs")
@@ -2664,7 +2677,7 @@ def cmd_session(token, repo, args):
     seq = st["seq"]
     save_session(st)
     steps = cmd.get("actions", [cmd])
-    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health", "tour"} & {c.get("action") for c in steps}
+    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health", "tour", "matrix"} & {c.get("action") for c in steps}
     waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
     timeout = max(args.timeout, 240, max(waits or [0]) + 120) if slow else args.timeout
     uploads = take_uploads(cmd, seq)
@@ -2747,6 +2760,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("check")
+    sub.add_parser("guide", help="the commands on one page, short enough for a phone (docs/guide.md)")
     r = sub.add_parser("run")
     r.add_argument("job", nargs="?", help="path to job JSON, inline JSON, or - for stdin")
     r.add_argument("--url", help="quick job for a single URL")
@@ -2955,6 +2969,8 @@ def main():
     try:
         if args.cmd == "relay":
             return cmd_relay(args)
+        if args.cmd == "guide":
+            return cmd_guide()
         token = load_token(args)
         repo = load_repo(args)
         {"check": cmd_check, "run": cmd_run, "compare": cmd_compare, "ios": cmd_ios, "status": cmd_status, "fetch": cmd_fetch, "list": cmd_list,

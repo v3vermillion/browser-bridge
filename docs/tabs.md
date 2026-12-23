@@ -5,7 +5,7 @@ twice and signs out in one of them. A session follows all of this the way a pers
 front**, the others stay open behind it, and every result is about the one in front.
 
 ```
-python3 client/bridge.py session do <id> 'click "Help"'
+python3 client/bridge.py session do 'click "Help"'
   tabs: 2 tabs open; in front: tab 2 "Help" (https://example.org/help); behind: tab 1 "Shop" (https://example.org/)
     - a new tab opened (tab 2) and is in front now, as a person sees it; tab 1 is behind it and was told that it is hidden. "tab 1" goes back to it, "tab close" closes this one
 ```

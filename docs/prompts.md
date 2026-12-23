@@ -13,10 +13,10 @@ So on a phone or tablet device a session holds these requests as a phone does:
   (emulated)`, `notifications refused (emulated)`.
 
 ```
-python3 client/bridge.py session do <id> 'tap "Use my location"'
+python3 client/bridge.py session do 'tap "Use my location"'
   prompts: a prompt is open: example.org wants to use your device's location [Allow while visiting the site] [Allow this time] [Never allow]: answer with "location allow", "location LAT,LON" or "location deny"
     - the page asked for the location after a tap
-python3 client/bridge.py session do <id> 'location 48.8584,2.2945 until "Paris"'
+python3 client/bridge.py session do 'location 48.8584,2.2945 until "Paris"'
 ```
 
 | Step | |

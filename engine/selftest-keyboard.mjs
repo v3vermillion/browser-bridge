@@ -53,11 +53,14 @@ const PAGES = {
   '/short': `${head('Short')}<h1>Sign up</h1><p style="height:420px">A page too short to scroll.</p><label for="low">Nickname</label><input id="low"></body></html>`,
   '/auto': `${head('Search')}<h1>Search</h1><label for="s">Search the shop</label><input id="s" type="search" autofocus><script>document.getElementById('s').focus()</script></body></html>`,
   '/frame': `${head('Framed')}<h1>Pay</h1><iframe src="/inner" title="Card" style="width:100%;height:120px;border:1px solid #888"></iframe></body></html>`,
+  '/over': `${head('Article')}<div id="wrap" style="position:fixed;inset:0;overflow:hidden;padding:12px"><h1>Article</h1>${'<p>Text of the article behind the search.</p>'.repeat(14)}<a href="/short" id="more" style="display:block;min-height:48px">More about it</a></div>
+<div id="sheet" style="position:fixed;inset:0;background:#fff;padding:12px;z-index:5"><label for="find">Search the articles</label><input id="find" type="search"><a href="#picked" id="hit" style="display:block;min-height:48px;margin-top:8px">More about it</a></div></body></html>`,
   '/inner': `${head('Inner')}<label for="card">Name on card</label><input id="card"></body></html>`,
   '/dialog': `${head('Dialog')}<h1>Rename</h1><button id="open" onclick="document.getElementById('d').showModal()">Rename</button>
 <dialog id="d" style="width:90%;height:560px"><label for="newname">New name</label><input id="newname"><div style="height:380px"></div><button id="ok">OK</button></dialog></body></html>`,
   '/resizes': `${head('Chat', ', interactive-widget=resizes-content')}<h1>Chat</h1><div class="sp"></div><div id="bar"><input id="msg" aria-label="Message" enterkeyhint="send"></div></body></html>`,
 };
+PAGES['/overinert'] = PAGES['/over'].replace('<div id="wrap" ', '<div id="wrap" inert ');
 const server = http.createServer((req, res) => {
   const body = PAGES[new URL(req.url, 'http://x').pathname];
   if (!body) { res.writeHead(404); return res.end('no'); }
@@ -189,6 +192,20 @@ try {
   check('...until it is tapped', r.ok && r.keyboard?.shown === true && r.keyboard.returnKey === 'search', JSON.stringify(r.keyboard));
   r = await run({ action: 'scroll', dy: 10 });
   check('the keyboard stays up through steps that leave the cursor where it is', r.ok && r.keyboard?.shown === true && !!(await drawn()), JSON.stringify(r.keyboard));
+  r = await run({ action: 'type', selector: 'h1', value: 'hello' });
+  check('typing into something that is no field is refused in plain words, with what it is and what to do', r.ok === false && /^That is not a text field \(it is <h1> "[^"]+"\), so nothing can be typed into it\. Run observe and use the number of a field/.test(r.error), r.error);
+  // Found on a public page (Wikipedia's search on a phone): a search sheet covers the whole article, and the article
+  // behind it, which the page fixes in place meanwhile, was listed as "under the on-screen keyboard".
+  r = await run({ action: 'goto', url: `${base}/over` });
+  r = await run({ action: 'tap', selector: '#find' });
+  check('what a sheet over the page already hides is not listed as under the keyboard', r.ok && r.keyboard?.shown === true && !(r.layout?.issues || []).some((i) => i.kind === 'covered') && !(r.layout?.counts?.covered), JSON.stringify([r.error, r.layout?.counts, (r.layout?.issues || []).filter((i) => i.kind === 'covered').map((i) => i.words.slice(0, 90))]));
+  // ...also when the page behind is switched off as a whole while the sheet is open (inert), as that public page does:
+  // such a page is not found by place at all.
+  r = await run({ action: 'goto', url: `${base}/overinert` });
+  r = await run({ action: 'tap', selector: '#find' });
+  check('...nor when the page behind the sheet is inert meanwhile', r.ok && r.keyboard?.shown === true && !(r.layout?.issues || []).some((i) => i.kind === 'covered') && !(r.layout?.counts?.covered), JSON.stringify([r.error, r.layout?.counts, (r.layout?.issues || []).filter((i) => i.kind === 'covered').map((i) => i.words.slice(0, 90))]));
+  r = await run({ action: 'tap', text: 'More about it' });
+  check('words that fit two things mean the one in front of the person, not the copy that the sheet hides', r.ok && /#picked$/.test(r.url || '') , JSON.stringify([r.error, r.url]));
   r = await run({ action: 'goto', url: `${base}/short` });
   check('a new page starts without a keyboard', r.ok && !r.keyboard?.shown && !(await drawn()) && !/keyboard/.test(r.conditions.line), JSON.stringify(r.keyboard));
 } finally { await s.close(); }

@@ -273,7 +273,11 @@ kept on the session's results branch next to the screenshots, so the criteria an
 ## Tips
 
 - A selector or words that fit several things: a finger goes to the first one that can be seen (a page often keeps
-  a hidden copy earlier in its source: a closed menu, a folded section).
+  a hidden copy earlier in its source: a closed menu, a folded section). With words, that is the first one on the
+  screen that nothing else hides (not the same words in the page behind an open search or dialog); if none is on
+  the screen, the first one further up or down the page.
+- `type` into something that is no field is refused in words that say what the thing is (`Element 3 is not a text
+  field (it is a link "Article")`): take a field's number from `observe`, or tap what opens the field first.
 - A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the
   picture: 29.0 s`), so that a slow page can be told from a slow tool.
 - The element map is a snapshot: after the page changes (menu opens, navigation), `observe` again

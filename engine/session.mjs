@@ -446,6 +446,18 @@ function watchFiles(ctx) {
 const privateResults = () => cfg.channel === 'relay';
 const signedIn = () => secretTyped || secrets.used.size > 0 || !!(restoredSignin && restoredSignin.restored);
 const isWindows = () => cfg.os === 'windows';
+// Real iPhone Safari (docs/iphone.md): a session of its own kind (ios/iphone.mjs) behind the same commands, channels
+// and results. Loaded only on the Mac it needs.
+const isIphone = () => cfg.os === 'ios';
+let iphone = null, iphoneReady = null;
+const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
+async function startIphone() {
+  const { IPhone } = await import('../ios/iphone.mjs');
+  iphone = await IPhone.start(cfg, {
+    ready: iphoneReady, readSent: readSentFile, app: iphoneApp(),
+    write: async (file, res) => { await writeJson(file, res); return JSON.parse(secrets.scrub(JSON.stringify(res))); },
+  });
+}
 const needPc = (what) => { if (!pc) throw new Error(`"${what}" needs a Windows session (start one with --os windows).`); };
 
 // The size of the area the page is drawn in, in CSS pixels. A real window has no fixed size to ask Playwright for.
@@ -2173,6 +2185,7 @@ async function waitUntil(u, before, res) {
 }
 
 async function execute(c, dir = outDirFor(c.seq)) {
+  if (iphone) return iphone.execute(c, dir);
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
@@ -2965,7 +2978,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3125,6 +3138,11 @@ async function main() {
     process.on('unhandledRejection', stop);
   }
   const started = Date.now();
+  if (isIphone()) {
+    // A phone takes a minute or two to switch on: it starts now, while the client is still sending what to open.
+    iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
+    iphoneReady.catch(() => {});   // said when the session starts on it
+  }
   channel = PRIVATE ? relayChannel() : gitChannel();
   try { await channel.open(); }
   catch (e) {
@@ -3138,12 +3156,15 @@ async function main() {
   try {
     readSentFile = channel.readSent;
     await prepareConfig(channel.readSent);
-    if (cfg.health) startHealth();
-    startBetween();
-    if (cfg.camera) await useCamera(cfg.camera);
-    promptSettings();
-    browser = await launchBrowser();
-    await openContext(cfg.device, cfg.url);
+    if (isIphone()) await startIphone();
+    else {
+      if (cfg.health) startHealth();
+      startBetween();
+      if (cfg.camera) await useCamera(cfg.camera);
+      promptSettings();
+      browser = await launchBrowser();
+      await openContext(cfg.device, cfg.url);
+    }
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
     if (pc) status.caveats = pc.baseline();
   } catch (e) {
@@ -3191,6 +3212,7 @@ async function main() {
 }
 
 async function shutdown() {
+  if (iphone) { await iphone.close().catch(() => {}); iphone = null; }
   if (installed) { await installed.close(); installed = null; browser = null; setCondition('app', null); }
   if (pc) await context?.close().catch(() => {});
   await toolBrowser?.close().catch(() => {});
@@ -3207,6 +3229,13 @@ async function shutdown() {
 const SENT_FILE = /^files\/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$/;
 async function prepareConfig(readSent) {
   ownFolder = null;
+  if (isIphone()) {
+    if (!cfg.url) throw new Error('Nothing to open: give a web address.');
+    const not = ['camera', 'signin', 'health', 'clock', 'timezone', 'installed', 'location', 'notifications', 'file'].filter((k) => cfg[k]);
+    if (not.length) throw new Error(`Not offered in iPhone sessions yet: ${not.join(', ')} (docs/iphone.md says what is).`);
+    cfg.browser = 'safari';
+    return;
+  }
   if (!isWindows()) {
     if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
     return;
@@ -3255,7 +3284,7 @@ async function launchBrowser() {
   if (cfg.installed) return null;  // an installed web app runs in a browser of its own, started by openContext
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
-  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, or edge with --os windows)`);
+  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, edge with --os windows, or safari with --os ios)`);
   return ENGINES[cfg.browser].launch(cfg.browser === 'chromium' && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
 }
 

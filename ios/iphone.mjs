@@ -1,0 +1,553 @@
+// A live session on real iPhone Safari (docs/iphone.md): the same steps as every other session, carried out on
+// Apple's simulated iPhone by a finger (touch.mjs), read through the Web Inspector (inspector.mjs), and shown as
+// pictures of the phone's whole screen.
+//
+// Shared with the other modes, not built again: which thing a step means (engine/target.mjs), the numbered
+// elements (engine/inpage.mjs), the layout check (engine/layout.mjs), what "back" did (engine/gestures.mjs), files
+// (engine/files.mjs), the conditions stamp (engine/conditions.mjs), and both channels (engine/session.mjs).
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { mapElements, drawMarks, clearMarks, inspectElement, pageState } from '../engine/inpage.mjs';
+import { refusal, notShown, sayAt, touchedLine } from '../engine/target.mjs';
+import { checkLayout, checkLayoutWholePage, sameFindings } from '../engine/layout.mjs';
+import { isPrivateField } from '../engine/secrets.mjs';
+import { readUploads } from '../engine/files.mjs';
+import * as gestures from '../engine/gestures.mjs';
+import { registerMode, stamp, setting, setCondition, REAL, EMULATED, APPROXIMATE } from '../engine/conditions.mjs';
+import { Inspector } from './inspector.mjs';
+import { Phone, MODELS } from './phone.mjs';
+import { Touch, RUNNER } from './touch.mjs';
+import { findScript, wordsScript } from './find.mjs';
+import { NETWORKS, guardScript } from './network.mjs';
+import { sleep } from './wait.mjs';
+
+const line1 = (e) => String((e && e.message) || e).split('\n')[0];
+const inPt = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+export const CANNOT = {
+  hover: 'a finger cannot hover: there is no pointer over the page on an iPhone',
+  signin: 'signing in with stored secrets is not offered on the iPhone yet: iOS shows the last character typed into a password field for a moment, and it would be in the picture. Use a session in another mode for that',
+  'save-signin': 'saved sign-ins are not offered on the iPhone yet. Use a session in another mode for that',
+  print: 'printing is checked in the Windows mode (--os windows) or in Chromium',
+  livescroll: 'recordings are not offered in iPhone sessions yet; "bridge.py ios" records the keyboard opening',
+  watch: 'recordings are not offered in iPhone sessions yet; "bridge.py ios" records the keyboard opening',
+  frames: 'recordings are not offered in iPhone sessions yet; "bridge.py ios" records the keyboard opening',
+  cpu: 'the simulator runs at the Mac\'s speed and cannot be slowed down; use a phone device in Chromium for that',
+  human: 'every step on the iPhone is already a finger on the screen: use tap, type, swipe, drag',
+  matrix: 'one session is one phone here: start another with --device small, large or tablet, or with --ios',
+};
+
+registerMode('iphone', { label: "Real iPhone Safari on Apple's simulator", devices: MODELS, resolve: (device) => IPhone.model(device) });
+
+export class IPhone {
+  constructor({ phone, touch, inspector, page, cfg = {}, secrets = null, readSent = null, machine = '', settle = 1 }) {
+    Object.assign(this, { phone, touch, inspector, link: page || null, cfg, secrets, readSent, machine, k: settle });
+    this.corner = null; this.state = {}; this.blocked = 0; this.lastLayout = null; this.hiddenSince = null; this.landscape = false; this.address = '';
+    // The page as the shared parts expect it (Playwright's names).
+    this.page = {
+      evaluate: (fn, arg, ms) => this.link.evaluate(fn, arg, ms), url: () => this.address, frames: () => [],
+      goBack: async () => { await this.edgeSwipe(); await this.arrived(8000); }, goForward: async () => {},
+    };
+  }
+
+  // The phone switched on with the touch service on it, before anything is known of the page: started the moment the
+  // machine is, while the client is still sending what to open.
+  static async prepare({ device, ios, app }) {
+    const t0 = Date.now(), laps = [], lap = (what) => laps.push(`${what} after ${Math.round((Date.now() - t0) / 1000)} s`);
+    const phone = await Phone.pick({ device: IPhone.model(device), ios });
+    await phone.boot();
+    lap('the phone was on');
+    const touch = new Touch();
+    await phone.run(['install', phone.udid, app], { timeout: 300000 });
+    await phone.statusBar();
+    await phone.run(['launch', phone.udid, RUNNER], { env: { SIMCTL_CHILD_USE_PORT: '8100' }, timeout: 180000 });
+    await touch.ready();
+    lap('touches worked');
+    return { phone, touch, laps, t0, asked: `${IPhone.model(device)}|${ios || ''}` };
+  }
+  static model(device) { return !device || /^(mobile|iphone|desktop)$/i.test(device) ? 'iphone' : device; }
+  // ready: a phone prepared above. Another one is prepared if the session asks for another model.
+  static async start(cfg, { ready, secrets, readSent, write, app }) {
+    let got = ready ? await ready : null;
+    if (!got || got.asked !== `${IPhone.model(cfg.device)}|${cfg.ios || ''}`) {
+      if (got) await got.phone.run(['shutdown', got.phone.udid]).catch(() => {});
+      got = await IPhone.prepare({ device: cfg.device, ios: cfg.ios, app });
+    }
+    const { phone, touch, laps, t0 } = got;
+    const me = new IPhone({ phone, touch, cfg, secrets, readSent });
+    me.write = write;
+    // Safari first with nothing in it, so that what guards the page is in place before the page loads.
+    await phone.open('about:blank').catch(() => {});
+    await touch.safari();
+    me.inspector = new Inspector(await phone.inspectorSocket());
+    await me.inspector.connect();
+    await me.use((await me.inspector.waitForTab(90000))[0]);
+    laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
+    me.startNote = await me.goto(cfg.url);
+    await me.closeTips();
+    laps.push(`the page was open after ${Math.round((Date.now() - t0) / 1000)} s`);
+    me.startedIn = laps.join(', ');
+    return me;
+  }
+
+  async use(tab) {
+    this.link = await this.inspector.open(tab);
+    this.link.on = (method, params) => this.heard(method, params);
+    await this.guard();
+  }
+  // Requests that would send something (forms, POST) are stopped before they leave the phone, unless the session
+  // was started to allow them; the connection's condition acts at the same place.
+  async guard() {
+    const l = this.link;
+    await l.send('Page.enable').catch(() => {});
+    await l.send('Network.enable').catch(() => {});
+    this.guarded = 'script';
+    try {
+      await l.send('Network.setInterceptionEnabled', { enabled: true });
+      await l.send('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
+      this.guarded = 'inspector';
+    } catch { /* an older Safari: the script below alone */ }
+    await l.send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
+  }
+  heard(method, p) {
+    if (method === 'Network.requestIntercepted') {
+      const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase();
+      const writes = !['GET', 'HEAD', 'OPTIONS'].includes(verb);
+      const net = this.state.network;
+      if (writes && this.cfg.blockWrites !== false) { this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) }; this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'AccessControl' }).catch(() => {}); return; }
+      if (net === 'offline') { this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'General' }).catch(() => {}); return; }
+      const go = () => this.link.send('Network.interceptContinue', { requestId: id, stage: 'request' }).catch(() => {});
+      if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
+    } else if (method === 'target') this.guard().catch(() => {});
+  }
+
+  // ---- where the page is on the phone's screen
+  // Safari's bars and the notch move the page about; an unseen marker in its corner is found the way VoiceOver
+  // finds things, and kept until the window's shape changes.
+  async where() {
+    const v = await this.page.evaluate(() => { const q = visualViewport; return { x: q.offsetLeft, y: q.offsetTop, w: q.width, h: q.height, s: q.scale, ih: innerHeight, iw: innerWidth, land: innerWidth > innerHeight }; });
+    const shape = `${v.land}|${Math.round(v.w * v.s)}`;
+    if (!this.corner || this.corner.shape !== shape) {
+      await this.page.evaluate(() => {
+        document.getElementById('__bridge_corner')?.remove();
+        const d = document.createElement('div'), q = visualViewport;
+        d.id = '__bridge_corner'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'bridge corner');
+        d.style.cssText = `position:absolute;left:${q.pageLeft}px;top:${q.pageTop}px;width:${40 / q.scale}px;height:${40 / q.scale}px;z-index:2147483647;background:rgba(1,2,3,.004);pointer-events:none`;
+        document.documentElement.appendChild(d);
+      });
+      await sleep(120 * this.k);
+      const m = (await this.touch.find("label == 'bridge corner'", 1))[0];
+      await this.page.evaluate(() => { document.getElementById('__bridge_corner')?.remove(); });
+      if (!m) throw new Error('the page could not be found on the phone\'s screen (something of the phone\'s own may be in front of it)');
+      this.corner = { shape, left: m.rect.x, top: m.rect.y };
+    }
+    return { ...v, left: this.corner.left, top: this.corner.top };
+  }
+  // A place in the page's own pixels, as a point on the phone's screen.
+  onScreen(p, v) { return { x: v.left + (p.x - v.x) * v.s, y: v.top + (p.y - v.y) * v.s }; }
+
+  // ---- what a step means
+  ofTarget(c) { return c.ref !== undefined ? `element ${c.ref}` : c.text ? `the words "${String(c.text).slice(0, 40)}"` : 'the target'; }
+  async find(c, { act = true } = {}) {
+    if (c.x !== undefined && c.y !== undefined) return { x: Number(c.x), y: Number(c.y) };
+    if (c.ref === undefined && !c.selector && !c.text) return null;
+    const f = await this.page.evaluate(findScript(c));
+    if (f.missing === 'ref') throw new Error(`Element ${c.ref} is not in the current map (page changed or never mapped). Run observe and use the new numbers.`);
+    if (f.missing) throw new Error(c.text ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words). For something of the phone's own (a menu, a question), use: answer "${c.text}"` : 'Target not visible (map may be stale: run observe again).');
+    delete c.over; delete c.named;
+    if (f.named) c.named = 0;
+    if (act && c.text && c.ref === undefined && !c.selector && notShown(f.j)) throw new Error(refusal(c.text, f.j));
+    if (f.j.state === 'behind' || f.j.state === 'through') c.over = { state: f.j.state, of: this.ofTarget(c) };
+    if (act && !f.inside) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} could not be brought into view (it stays outside the part of the page that is seen after scrolling), so nothing was done. observe shows what is on the screen.`);
+    return f;
+  }
+  async point(c, res, what) {
+    const p = await this.find(c);
+    if (!p) throw new Error(`${what} needs ref, selector, text, or x/y`);
+    const v = await this.where();
+    if (p.x < v.x || p.y < v.y || p.x >= v.x + v.w || p.y >= v.y + v.h) throw new Error(`That place is outside the part of the page that is seen (${Math.round(v.w)}x${Math.round(v.h)} from ${Math.round(v.x)},${Math.round(v.y)}).`);
+    const said = touchedLine(await this.page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null), c);
+    if (res && said) res.tapped = said;
+    return { ...this.onScreen(p, v), page: { x: p.x, y: p.y } };
+  }
+
+  // ---- the phone's own things in front of the page
+  // A question of the system (camera, location), or a message of the page (alert, confirm): the page's script
+  // stands still until it is answered.
+  async question() {
+    const q = await this.touch.question().catch(() => null);
+    if (q) return { from: 'the phone', text: q.text, buttons: q.buttons };
+    const box = await this.touch.pageDialog?.().catch(() => null);
+    return box ? { from: 'the page', ...box } : null;
+  }
+  async answers(ms = 1500) { try { await this.page.evaluate(() => 1, null, ms); return true; } catch { return false; } }
+  async answer(words, res) {
+    const want = String(words || '').trim();
+    if (!want) throw new Error('answer needs the words on the button or menu entry to press, e.g. answer "Allow"');
+    const q = await this.touch.question().catch(() => null);
+    if (q) {
+      const b = q.buttons.find((x) => x.toLowerCase() === want.toLowerCase()) || q.buttons.find((x) => x.toLowerCase().includes(want.toLowerCase()));
+      if (!b) throw new Error(`The phone asks: "${q.text}". Its buttons are: ${q.buttons.map((x) => `"${x}"`).join(', ')}.`);
+      await this.touch.press(b);
+      res.answered = `"${b}" to the phone's question "${String(q.text).split('\n')[0]}"`;
+      return;
+    }
+    const lit = JSON.stringify(want);
+    const found = (await this.touch.find(`(label ==[c] ${lit} OR label CONTAINS[c] ${lit}) AND visible == 1`, 20)).filter((e) => e.rect.width > 1 && e.rect.height > 1);
+    const e = found.find((x) => x.label.toLowerCase() === want.toLowerCase()) || found[0];
+    if (!e) throw new Error(`Nothing of the phone's own on the screen reads "${want}". The picture shows what is there.`);
+    const p = inPt(e.rect);
+    await this.touch.tap(p.x, p.y);
+    res.answered = `"${e.label.slice(0, 60)}" on the phone's screen`;
+  }
+  async closeTips() {
+    // A new phone's Safari shows a first-use tip over the page; a person closes it once.
+    for (const b of await this.touch.find("type == 'XCUIElementTypeButton' AND label IN {'Close', 'close', 'Not Now', 'Continue'}", 3).catch(() => [])) { const p = inPt(b.rect); await this.touch.tap(p.x, p.y).catch(() => {}); await sleep(500 * this.k); }
+  }
+
+  // ---- moving about
+  async edgeSwipe() { const w = await this.size(); await this.touch.swipe(1, w.height * 0.45, w.width * 0.85, w.height * 0.45, { ms: 220 }); await sleep(900 * this.k); }
+  async size() { return (this.screen = (await this.touch.ask('GET', this.touch.s('/window/rect'))).value); }
+  async arrived(ms = 30000) {
+    for (const until = Date.now() + ms; Date.now() < until;) {
+      const st = await this.page.evaluate(() => [document.readyState, location.href], null, 4000).catch(() => null);
+      if (st) { this.address = st[1]; if (st[0] === 'complete') return true; }
+      await sleep(150);
+    }
+    return false;
+  }
+  async goto(url) {
+    if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('goto needs a web address (http:// or https://).');
+    const before = await this.page.evaluate(() => { window.__bridge_left = 1; return 1; }, null, 3000).catch(() => null);
+    await this.link.send('Page.navigate', { url: String(url) }).catch(() => this.phone.open(String(url)));
+    for (const until = Date.now() + 30000; Date.now() < until; await sleep(120)) {
+      const gone = await this.page.evaluate(() => (location.href !== 'about:blank' && !window.__bridge_left), null, 4000).catch(() => false);
+      if (gone || !before) break;
+    }
+    if (!await this.arrived(40000)) return 'the page had not finished loading after 40 s';
+    await sleep(500 * this.k);
+    return null;
+  }
+
+  // ---- pictures: the phone's whole screen, one picture pixel for each point (zoom gives every pixel)
+  async shot(dir, name) {
+    await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+    await this.phone.picture(path.join(dir, name), { points: true });
+    return name;
+  }
+  async lookAtLayout(c, res) {
+    if (this.cfg.layout === false || res.layout || !res.files.some((f) => /\.jpg$/.test(f)) || res.question) return;
+    const covered = [];
+    if (res.keyboard?.shown) covered.push({ what: 'the on-screen keyboard', top: res.keyboard.top });
+    const found = await checkLayout(this.page, { touch: true, covered });
+    if (this.lastLayout && sameFindings(this.lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${this.lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: this.lastLayout.seq, ms: found.ms };
+    else { res.layout = found; this.lastLayout = { seq: c.seq, found }; }
+  }
+
+  // The keyboard as it is on the screen: which one, how much of the page it leaves.
+  async keyboard() {
+    const f = await this.page.evaluate(() => {
+      let el = document.activeElement; while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+      const typed = el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|file|color|image|hidden)$/i.test(el.type)));
+      const v = visualViewport;
+      return { field: typed ? (el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].innerText.trim()) || el.placeholder || el.name || el.tagName.toLowerCase()).slice(0, 50) : null, type: el && el.type, mode: el && el.inputMode, seen: Math.round(v.height * v.scale), window: Math.round(v.height + v.offsetTop) };
+    });
+    if (!f.field) return null;
+    const k = (await this.touch.find("type == 'XCUIElementTypeKeyboard'", 1).catch(() => []))[0];
+    if (!k || k.rect.height < 60) return { shown: false, field: f.field, line: `"${f.field}" has the cursor and no on-screen keyboard is up` };
+    const kind = { email: 'letters with @', url: 'letters for addresses', tel: 'telephone keys', number: 'numbers', search: 'letters with a search key' }[f.type] || { numeric: 'numbers', decimal: 'numbers with a point', tel: 'telephone keys', email: 'letters with @', url: 'letters for addresses', search: 'letters with a search key' }[f.mode] || 'letters';
+    return { shown: true, real: true, kind, field: f.field, height: Math.round(k.rect.height), top: f.window, line: `the iPhone's own keyboard is up for "${f.field}" (${kind}): it takes ${Math.round(k.rect.height)} of the screen's ${Math.round((this.screen || await this.size()).height)} points, and ${f.seen} points of the page are left` };
+  }
+  async hideKeyboard() {
+    const b = (await this.touch.find("type == 'XCUIElementTypeButton' AND label IN {'Done', 'selected', 'Hide keyboard', 'Dismiss'}", 3)).pop();
+    if (b) { const p = inPt(b.rect); await this.touch.tap(p.x, p.y); return 'the keyboard was closed with its own button'; }
+    await this.page.evaluate(() => document.activeElement && document.activeElement.blur());
+    return 'the keyboard has no button to close it here, so the field was left by script';
+  }
+
+  // ---- one step
+  async execute(c, dir) {
+    await fs.mkdir(dir, { recursive: true });
+    const res = { seq: c.seq, action: c.action, ok: true, files: [] }, t0 = Date.now(), blockedBefore = this.blocked;
+    let auto = c.shot !== false;
+    const wait = (ms) => sleep((Number(c.waitMs) || ms) * (c.waitMs ? 1 : this.k));
+    const until = c.until ? { gone: typeof c.until === 'object' ? c.until.gone : undefined, text: typeof c.until === 'object' ? c.until.text : c.until } : null;
+    try {
+      if (CANNOT[c.action]) throw new Error(`${c.action}: ${CANNOT[c.action]}.`);
+      if (c.secret) throw new Error(`type secret:${c.secret}: ${CANNOT.signin}.`);
+      // A question in front of the page: only its answer goes on.
+      const standing = this.asked && !['answer', 'observe', 'wait', 'end'].includes(c.action) ? await this.question() : null;
+      if (standing) { this.asked = standing; throw new Error(`${standing.from === 'the phone' ? 'The phone asks' : 'The page shows a message'}: "${String(standing.text).slice(0, 200)}". Answer it first: ${standing.buttons.map((b) => `answer "${b}"`).join(' | ')}`); }
+      const untilWords = until ? String(until.gone ?? until.text) : null;
+      const was = until ? await this.page.evaluate(wordsScript(untilWords), null, 3000).catch(() => 0) : 0;
+      auto = (await this.act(c, dir, res, wait)) !== false && auto;
+      if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
+    } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
+    try { await this.settle(c, dir, res, auto); } catch (e) { res.stateError = line1(e); }
+    if (this.blocked) res.blockedWrites = this.blocked;
+    if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };
+    res.device = this.phone.name; res.ms = Date.now() - t0;
+    if (this.startedIn) { res.startedIn = this.startedIn; this.startedIn = null; if (this.startNote) res.note = [res.note, this.startNote].filter(Boolean).join('; '); }
+    return this.write ? this.write(path.join(dir, 'result.json'), res) : (await fs.writeFile(path.join(dir, 'result.json'), JSON.stringify(res, null, 2)), res);
+  }
+  async waitUntil(words, gone, before, seconds, res) {
+    const t0 = Date.now(), out = { text: words, waitedFor: gone ? 'the words to go' : 'the words to appear' };
+    const n = () => this.page.evaluate(wordsScript(words), null, 3000).catch(() => (gone ? 1 : 0));
+    if (!gone && before > 0 && await n() > 0) { res.until = { ...out, met: true, alreadyThere: true, afterMs: Date.now() - t0, note: `"${words}" was already on the screen before this step, so it does not show that the step worked` }; return; }
+    let met = false;
+    while (Date.now() - t0 < seconds * 1000) { const k = await n(); if (gone ? k === 0 : k > 0) { met = true; break; } await sleep(80); }
+    res.until = { ...out, met, afterMs: Date.now() - t0 };
+    if (!met) { res.ok = false; res.error = gone ? `The step was done, but "${words}" was still on the screen after ${seconds} s. The result shows the page as it was then.` : `The step was done, but "${words}" did not appear within ${seconds} s. The result shows the page as it was then.`; }
+  }
+
+  // After a step: is something of the phone's own in front, which tab is seen, the picture, the facts.
+  async settle(c, dir, res, auto) {
+    if (c.action === 'end') return;
+    this.asked = null;
+    if (!await this.answers()) {
+      this.asked = await this.question();
+      if (!this.asked && !await this.answers(6000)) res.note = [res.note, 'the page does not answer (its script may be busy, or something of the phone\'s own is in front of it; the picture shows the screen)'].filter(Boolean).join('; ');
+    } else if (['tap', 'click', 'goto', 'reset', 'answer', 'observe', 'type', 'wait'].includes(c.action)) this.asked = await this.question();
+    if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
+    const blockedPage = this.asked && this.asked.from === 'the page';
+    if (!blockedPage) await this.follow(res);
+    if (auto && !res.files.length) res.files.push(await this.shot(dir, 'shot.jpg'));
+    if (blockedPage) { res.conditions = this.conditions(null); return; }
+    const kb = this.asked ? null : await this.keyboard().catch(() => null);
+    if (kb) res.keyboard = kb;
+    setCondition('keyboard', kb && kb.shown ? setting(`${kb.kind}, the iPhone's own`, REAL) : null);
+    const st = await this.page.evaluate(pageState);
+    this.address = st.url;
+    const seen = st.seen; delete st.seen;
+    Object.assign(res, st);
+    res.viewport = st.layoutViewport;
+    if (seen && seen[2] && Math.abs(seen[2] - 1) > 0.02) res.shownAt = Math.round(seen[2] * 100);
+    if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
+    res.conditions = this.conditions(res);
+    for (const k of ['pixelRatio', 'forcedColors', 'dark', 'contentType']) delete res[k];
+    if (!res.scrollbarWidth) delete res.scrollbarWidth;
+    await this.lookAtLayout(c, res).catch((e) => { res.layoutError = line1(e); });
+  }
+  // A link that opens a new tab: Safari shows the new one, and so does the session.
+  async follow(res) {
+    if (!this.inspector) return;
+    const tabs = this.inspector.tabs();
+    if (tabs.length < 2) return;
+    if (await this.page.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible') return;
+    if (this.hiddenSince) return;
+    for (const t of tabs) {
+      if (t.page === this.link.page.page && t.app === this.link.page.app) continue;
+      const l = await this.inspector.open(t).catch(() => null);
+      if (l && await l.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible') {
+        await this.use(t); this.corner = null; await this.arrived(15000);
+        res.note = [res.note, `Safari shows another tab now (${tabs.length} are open)`].filter(Boolean).join('; ');
+        return;
+      }
+    }
+  }
+
+  conditions(m) {
+    if (m) this.measured = m;
+    const x = this.measured || { layoutViewport: ['?', '?'], pixelRatio: 3 }, s = this.state;
+    setCondition('network', s.network ? setting(s.network, APPROXIMATE) : null);
+    setCondition('orientation', s.orientation ? setting(s.orientation, REAL) : null);
+    setCondition('textsize', s.textsize ? setting(`${s.textsize} (the phone's setting)`, REAL) : null);
+    return stamp('iphone', {
+      os: setting(`iOS ${this.phone.ios}`, REAL), browser: setting('Safari', REAL),
+      device: setting(`${this.phone.name}, Apple's simulator`, EMULATED),
+      window: setting(x.layoutViewport.join('x'), REAL), scale: setting(Math.round((x.pixelRatio || 3) * 100), REAL),
+      pixelRatio: setting(x.pixelRatio || 3, REAL), scrollbar: setting(x.scrollbarWidth || 0, REAL),
+      contrast: setting(x.forcedColors ? 'forced colours' : 'off', REAL), colours: setting(x.dark ? 'dark' : 'light', REAL),
+      input: { ...setting('real touches', REAL) },
+    });
+  }
+
+  async act(c, dir, res, wait) {
+    const t = this.touch;
+    switch (c.action) {
+      case 'observe': {
+        if (this.asked || !await this.answers()) return true;
+        const els = await this.page.evaluate(mapElements, Number(c.maxElements) || 60);
+        res.elements = els;
+        res.files.push(await this.shot(dir, 'shot.jpg'));
+        if (c.marks !== false && els.length) {
+          await this.page.evaluate(drawMarks, els); await sleep(120 * this.k);
+          res.files.push(await this.shot(dir, 'marks.jpg'));
+          await this.page.evaluate(clearMarks);
+        }
+        return false;
+      }
+      case 'goto': { const said = await this.goto(c.url); if (said) res.note = said; return true; }
+      case 'reset': await this.page.evaluate(() => { window.__bridge_left = 1; }); await this.link.send('Page.reload', {}); await sleep(400 * this.k); await this.arrived(); await wait(500); return true;
+      case 'back': case 'edgeswipe':
+        res.gesture = await gestures.back({ page: this.page, cdp: null, family: 'iphone', touch: true, keyboard: null }, { how: 'edge' });
+        await wait(300); return true;
+      case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await t.tap(p.x, p.y); await wait(700); return true; }
+      case 'longpress': {
+        const p = await this.point(c, res, 'longpress'), hold = Math.min(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 5000);
+        await t.tap(p.x, p.y, hold); await wait(700);
+        res.gesture = { did: 'long press', heldMs: hold, line: `a finger rested ${hold} ms on ${res.tapped || 'that place'}; the picture shows what iOS did (a preview and menu for a link or picture, a selection for text, nothing for most buttons)` };
+        return true;
+      }
+      case 'type': case 'fill': {
+        const value = String(c.value ?? c.textValue ?? '');
+        const p = await this.point(c, res, 'type');
+        const f = await this.page.evaluate(`(${(priv) => { const e = document.querySelector('[data-bridge-target]'); return { priv: priv(e), text: e.isContentEditable || e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|range|file|color|image)$/i.test(e.type)), had: e.isContentEditable ? e.innerText : e.value, tag: e.tagName.toLowerCase(), date: /^(date|time|month|week|datetime-local)$/.test(e.type) }; }})(${isPrivateField})`);
+        if (f.priv) throw new Error('This is a password (or one-time-code / card) field, and what is typed would be in the command and the pictures, so plain text is not typed into it.');
+        if (!f.text) throw new Error(`${c.ref !== undefined ? `Element ${c.ref}` : 'That'} is not a text field (it is a <${f.tag}>), so nothing can be typed into it. Run observe and use the number of a field; if the field only appears after a tap, tap that first.`);
+        if (f.date) throw new Error('This field opens the phone\'s own date or time wheels: tap it, and use answer "..." for what they show.');
+        await t.tap(p.x, p.y); await sleep(700 * this.k);
+        // What was in the field is replaced, as in the other modes.
+        if (f.had) { await this.page.evaluate(() => { const e = document.querySelector('[data-bridge-target]'); e.focus(); if (e.select) e.select(); else getSelection().selectAllChildren(e); }); await t.keys('\b'); }
+        await t.keys(value + (c.submit ? '\n' : ''));
+        await wait(400);
+        const now = await this.page.evaluate(() => { const e = document.querySelector('[data-bridge-target]'); return e ? (e.isContentEditable ? e.innerText : e.value) : null; }, null, 4000).catch(() => null);
+        if (now !== null && now !== value && !c.submit) res.typedAs = { asked: value, became: now, line: `the field holds "${String(now).slice(0, 80)}", not what was typed: the page or the phone's correction changed it` };
+        return true;
+      }
+      case 'press': {
+        const key = String(c.key || 'Enter'), is = { enter: '\n', return: '\n', backspace: '\b', delete: '\b', tab: '\t', space: ' ' }[key.toLowerCase()];
+        if (!is && key.length !== 1) throw new Error(`An iPhone's keyboard has no "${key.slice(0, 20)}" key (press Enter, Backspace, Tab, Space, or one character).`);
+        await t.keys(is || key); await wait(400); return true;
+      }
+      case 'keyboard': if (/^(hide|close|away)$/.test(String(c.value || ''))) { res.note = await this.hideKeyboard(); await wait(700); } return true;
+      case 'answer': await this.answer(c.text ?? c.value, res); await wait(1000); return true;
+      case 'swipe': {
+        const v = await this.where(), d = String(c.direction || 'up'), p = (c.ref !== undefined || c.text || c.selector) ? await this.point(c, null, 'swipe') : { x: v.left + v.w * v.s / 2, y: v.top + v.h * v.s / 2 };
+        const w = v.w * v.s, h = v.h * v.s, far = { up: [0, -h * 0.5], down: [0, h * 0.5], left: [-w * 0.6, 0], right: [w * 0.6, 0] }[d];
+        if (!far) throw new Error('swipe takes up, down, left or right.');
+        const clamp = (x, a, b) => Math.min(Math.max(x, a), b), y = (n) => clamp(n, v.top + 8, v.top + h - 8), x = (n) => clamp(n, v.left + 24, v.left + w - 24);
+        const before = await this.page.evaluate(() => innerHeight);
+        await t.swipe(x(p.x - far[0] / 2), y(p.y - far[1] / 2), x(p.x + far[0] / 2), y(p.y + far[1] / 2), { ms: Number(c.ms) || 220 });
+        await wait(1100);
+        const after = await this.page.evaluate(() => innerHeight, null, 4000).catch(() => before);
+        if (Math.abs(after - before) > 20) res.bars = `Safari's address bar ${after > before ? 'folded away' : 'came back'}: the window is ${after} px high now (it was ${before})`;
+        res.method = 'touch'; return true;
+      }
+      case 'scroll': {
+        if (c.to !== undefined && c.to !== null) await this.page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);
+        else if (c.ref !== undefined || c.selector || c.text) await this.find(c, { act: false });
+        else await this.page.evaluate((dy) => scrollBy({ top: dy || innerHeight * 0.8, behavior: 'instant' }), Number(c.dy) || 0);
+        res.method = 'moved by script (a swipe moves it like a finger, with momentum, and folds the address bar)';
+        await wait(500); return true;
+      }
+      case 'drag': {
+        if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag 100,200 to 100,500');
+        const a = await this.point(c.from, res, 'drag (from)'), b = await this.point({ ...c.to, stay: true }, null, 'drag (to)');
+        await t.swipe(a.x, a.y, b.x, b.y, { ms: Number(c.ms ?? c.durationMs) || 600, hold: Number(c.hold ?? c.holdMs) || 0, rest: 150 });
+        await wait(600); return true;
+      }
+      case 'pinch': {
+        const d = String(c.direction || c.value || 'out').toLowerCase(), v = await this.where();
+        const p = (c.ref !== undefined || c.text || c.selector) ? await this.point(c, null, 'pinch') : { x: v.left + v.w * v.s / 2, y: v.top + v.h * v.s / 2 };
+        const f = Math.min(Math.max(Number(c.factor ?? c.by) || 2, 1.1), 5);
+        await t.pinch(p.x, p.y, d === 'out' ? f : d === 'in' ? 1 / f : 0.2); await wait(700);
+        const z = await this.page.evaluate(() => visualViewport.scale);
+        res.gesture = { did: 'pinch', line: Math.abs(z - v.s) < 0.02 ? `two fingers moved ${d === 'out' ? 'apart' : 'together'} and the page stayed at ${Math.round(z * 100)}%` : `two fingers moved ${d === 'out' ? 'apart' : 'together'}: the page is shown at ${Math.round(z * 100)}% (it was ${Math.round(v.s * 100)}%)` };
+        return true;
+      }
+      case 'pull': {
+        await this.page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); window.__bridge_left = 1; }); await sleep(300 * this.k);
+        const v = await this.where(), h = v.h * v.s;
+        await t.swipe(v.left + v.w * v.s / 2, v.top + h * 0.15, v.left + v.w * v.s / 2, v.top + h * 0.9, { ms: 500, rest: 250 });
+        await sleep(1500 * this.k); await this.arrived(20000);
+        const again = !await this.page.evaluate(() => window.__bridge_left === 1).catch(() => false);
+        res.gesture = { did: 'pull', reloaded: again, line: again ? 'pulling the page down from its top loaded it again, as Safari does' : 'pulling the page down from its top did not load it again (the page may handle or prevent the pull)' };
+        return true;
+      }
+      case 'zoom': {
+        let box = c.clip ? [Number(c.clip.x), Number(c.clip.y), Number(c.clip.width), Number(c.clip.height)] : null;
+        if (!box) { const f = await this.find(c, { act: false }); if (!f || !f.box) throw new Error('zoom needs ref, selector, text, or X Y W H'); box = f.box; }
+        const v = await this.where(), a = this.onScreen({ x: Math.max(box[0], v.x), y: Math.max(box[1], v.y) }, v), b = this.onScreen({ x: Math.min(box[0] + box[2], v.x + v.w), y: Math.min(box[1] + box[3], v.y + v.h) }, v);
+        if (b.x - a.x < 1 || b.y - a.y < 1) throw new Error('zoom: that place is outside the part of the page that is seen (scroll first if it is further down the page)');
+        await this.phone.picture(path.join(dir, 'zoom.jpg'), { crop: [a.x, a.y, b.x - a.x, b.y - a.y] });
+        res.files.push('zoom.jpg'); return false;
+      }
+      case 'inspect': {
+        if (!await this.find(c, { act: false })) throw new Error('inspect needs ref, selector, or text');
+        res.inspect = await this.page.evaluate(`(${inspectElement})(document.querySelector('[data-bridge-target]'))`); return true;
+      }
+      case 'tour': {
+        const max = Math.min(Math.max(Number(c.max) || 15, 1), 30), shots = [];
+        const lay = await checkLayoutWholePage(this.page, { touch: true }, { screens: max, settleMs: Number(c.waitMs) || 300 * this.k, each: async (i) => { shots.push(await this.shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
+        res.files.push(...shots);
+        res.tour = { screens: shots.length, pageHeight: lay.pageHeight, screenHeight: lay.screenHeight, wholePage: lay.allOfIt, note: `${shots.length} screen${shots.length === 1 ? '' : 's'}, top to bottom${lay.allOfIt ? '' : ' (the page goes on: max=30 takes more)'}, each the phone's whole screen` };
+        if (this.cfg.layout !== false) { const { pageHeight: _p, screenHeight: _s, allOfIt: _a, ...found } = lay; res.layout = found; }
+        return false;
+      }
+      case 'orientation': {
+        const v = String(c.value ?? c.name ?? '').toLowerCase();
+        if (!['portrait', 'landscape'].includes(v)) throw new Error('orientation takes one of: portrait, landscape.');
+        await t.turn(v === 'landscape'); this.landscape = v === 'landscape'; this.corner = null; this.screen = null; this.state.orientation = v; await wait(1500);
+        const w = await this.page.evaluate(() => [innerWidth, innerHeight]);
+        res.live = { said: [`the phone is held ${v === 'landscape' ? 'on its side' : 'upright'}: Safari's window is ${w.join('x')}, with its bars and the notch where iOS puts them`], now: { ...this.state } }; return true;
+      }
+      case 'colors': case 'colours': {
+        const v = String(c.value ?? c.name ?? '').toLowerCase();
+        if (!['dark', 'light'].includes(v)) throw new Error('colors takes one of: dark, light.');
+        await this.phone.colours(v === 'dark'); await wait(700);
+        res.live = { said: [`the phone's own setting is ${v} now: iOS, Safari's bars, the keyboard and pages that follow it change`], now: { ...this.state } }; return true;
+      }
+      case 'textsize': {
+        const v = String(c.value ?? '').toLowerCase().replace(/%$/, ''), pct = v === 'normal' ? 100 : v === 'larger' ? 130 : v === 'largest' ? 200 : Number(v);
+        const steps = [[82, 'extra-small'], [88, 'small'], [94, 'medium'], [100, 'large'], [112, 'extra-large'], [123, 'extra-extra-large'], [135, 'extra-extra-extra-large'], [160, 'accessibility-medium'], [190, 'accessibility-large'], [235, 'accessibility-extra-large'], [275, 'accessibility-extra-extra-large'], [310, 'accessibility-extra-extra-extra-large']];
+        if (!(pct >= 50 && pct <= 320)) throw new Error('textsize takes a percentage from 82 to 310, or larger (130), largest (200), normal.');
+        const [near, name] = steps.reduce((a, b) => (Math.abs(b[0] - pct) < Math.abs(a[0] - pct) ? b : a));
+        await this.phone.textSize(name); await wait(900);
+        this.state.textsize = near === 100 ? undefined : `${near}%`;
+        res.live = { said: [near === 100 ? 'the phone\'s text size is the normal one again' : `the phone's own text size is set to "${name.replace(/-/g, ' ')}" (about ${near}%). In Safari only pages that ask for the system's text styles (font: -apple-system-body) follow it; others stay as they are, on a real iPhone too`], now: { ...this.state } }; return true;
+      }
+      case 'network': {
+        const v = String(c.value ?? '').toLowerCase();
+        if (!['offline', 'slow', '3g', '4g', 'online'].includes(v)) throw new Error('network takes one of: offline, slow, 3g, 4g, online.');
+        if (this.guarded !== 'inspector') throw new Error('This iOS\'s Safari does not let its requests be held up from outside, so the connection cannot be changed here.');
+        res.live = { said: [await this.network(v)], now: { ...this.state } }; await wait(300); return true;
+      }
+      case 'background': case 'foreground': {
+        const away = c.action === 'background', n = Number(c.value ?? c.seconds) || 0;
+        if (away) { if (this.hiddenSince) throw new Error('Safari is already in the background. Bring it back with: foreground'); await t.home(); this.hiddenSince = Date.now(); await sleep(1200 * this.k); }
+        if (!away && !this.hiddenSince) throw new Error('Safari is not in the background.');
+        if (away && !n) { res.live = { said: ['the home screen is in front and Safari is in the background; it stays so until "foreground". iOS stops the page\'s script after a few seconds, as on a phone'], now: { ...this.state } }; res.files.push(await this.shot(dir, 'shot.jpg')); return true; }
+        if (away) await sleep(Math.min(n, 60) * 1000);
+        await t.safari(); const s = Math.round((Date.now() - this.hiddenSince) / 100) / 10; this.hiddenSince = null; await wait(1000);
+        res.live = { said: [`Safari came back to the front after ${s} s in the background; what the page shows now is what a person returning to it sees`], now: { ...this.state } }; return true;
+      }
+      case 'upload': await this.upload(c, res); await wait(800); return true;
+      case 'evaluate': res.value = await this.page.evaluate(`(${c.script})`).catch(() => this.page.evaluate(`(async () => { ${c.script} })()`)); return true;
+      case 'wait': await sleep(Number(c.ms) || 1000); return true;
+      case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
+      case 'end': return false;
+      default: throw new Error(`"${c.action}" is not something an iPhone session does (yet). It does: ${KNOWN.join(', ')}.`);
+    }
+  }
+  async network(v) {
+    this.state.network = v === 'online' ? undefined : v;
+    await this.link.send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, v === 'offline') }).catch(() => {});
+    await this.page.evaluate((off) => { if (off) Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false }); else Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => true }); window.dispatchEvent(new Event(off ? 'offline' : 'online')); }, v === 'offline');
+    const p = NETWORKS[v];
+    await this.link.send('Network.setEmulatedConditions', p ? { bytesPerSecondLimit: p.down } : {}).catch(() => {});
+    return v === 'offline' ? 'the connection is cut for this page: it is told that it is offline, and each request it makes from now on fails (the phone itself stays connected)' : v === 'online' ? 'the connection is back, and the page is told that it is online' : `the connection of this page is ${p.words}, for requests made from now on`;
+  }
+  // The file is put into the phone's "On My iPhone" folder and handed to the page's file field.
+  async upload(c, res) {
+    const files = await readUploads(c.files ?? c.file, this.readSent);
+    const target = c.ref !== undefined || c.text || c.selector ? await this.find(c, { act: false }) : null;
+    const put = await this.page.evaluate(async ({ files: list, has }) => {
+      let el = has ? document.querySelector('[data-bridge-target]') : null;
+      if (el && el.tagName === 'LABEL' && el.control) el = el.control;
+      if (el && !(el.tagName === 'INPUT' && el.type === 'file')) el = el.querySelector('input[type=file]') || (el.closest('label') && el.closest('label').querySelector('input[type=file]'));
+      const all = [...document.querySelectorAll('input[type=file]')];
+      if (!el) { if (all.length !== 1) return { error: all.length ? `the page has ${all.length} file fields: say which (its number from observe, its words, or selector=...)` : 'the page has no file field' }; el = all[0]; }
+      if (el.disabled) return { error: 'the file field is switched off' };
+      if (list.length > 1 && !el.multiple) return { error: 'the file field takes one file at a time' };
+      const d = new DataTransfer();
+      for (const f of list) d.items.add(new File([Uint8Array.from(atob(f.data), (ch) => ch.charCodeAt(0))], f.name, { type: f.type }));
+      el.files = d.files;
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+      return { got: [...el.files].map((f) => ({ name: f.name, bytes: f.size })), accept: el.accept };
+    }, { files: files.map((f) => ({ name: f.name, type: f.mimeType, data: f.buffer.toString('base64') })), has: !!target }, 60000);
+    if (put.error) throw new Error(`upload: ${put.error}.`);
+    res.upload = { received: put.got, how: 'handed to the page\'s file field by script; the phone\'s own chooser was not opened (tap the field to see it)' };
+  }
+  async close() { this.inspector?.close?.(); }
+}
+export const KNOWN = ['observe', 'tap', 'type', 'press', 'swipe', 'scroll', 'back', 'edgeswipe', 'longpress', 'drag', 'pinch', 'pull', 'answer', 'keyboard', 'zoom', 'inspect', 'tour', 'goto', 'reset', 'orientation', 'colors', 'textsize', 'network', 'background', 'foreground', 'upload', 'evaluate', 'wait', 'end'];

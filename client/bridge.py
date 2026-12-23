@@ -1323,10 +1323,19 @@ def where_is_run(token, repo, sid):
     return "The machine is running."
 
 
+def ios_version(text):
+    v = str(text).strip()
+    if not re.fullmatch(r"\d{2}(\.\d{1,2}){0,2}", v):
+        raise BridgeError("--ios takes an iOS version, e.g. 18, 18.5 or 26.")
+    return v
+
+
 def pool_name(public):
     """Where machines of one kind wait to be claimed (the same name is made in engine/session.mjs)."""
     if public.get("os") == "windows":
         return f"pool|windows-{'10' if public.get('windows') == '10' else '11'}|edge"
+    if public.get("os") == "ios":
+        return f"pool|ios-{public.get('ios') or 'newest'}|safari"
     return f"pool|linux|{public.get('browser') or 'chromium'}"
 
 
@@ -1627,6 +1636,19 @@ def print_matrix(res):
 
 def print_prompts(res):
     """The phone's own prompts (docs/prompts.md): what the page asked for, what is open, how to answer."""
+    if res.get("startedIn"):
+        print(f"  the phone: {res['startedIn']}")
+    if res.get("answered"):
+        print(f"  pressed: {res['answered']}")
+    if (res.get("question") or {}).get("line"):
+        print(f"  {res['question']['line']}")
+    for part in ("typedAs", "notSent"):
+        if res.get(part):
+            print(f"  note: {res[part].get('line') or res[part].get('note')}")
+    if res.get("bars"):
+        print(f"  {res['bars']}")
+    if res.get("shownAt"):
+        print(f"  note: Safari shows the page at {res['shownAt']}% (it shrinks a page that is wider than the screen, or it was zoomed)")
     p = res.get("prompts")
     if not p:
         return
@@ -1663,7 +1685,8 @@ def print_keyboard(res):
             print(f"    {'; '.join(bits)}")
         for n in k.get("notes") or []:
             print(f"    - {n}")
-        print(f"    ({k.get('figures')})")
+        if k.get("figures"):
+            print(f"    ({k['figures']})")
 
 
 def print_live(res):
@@ -1959,6 +1982,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "location", "notifications", "share",
            # what a finger does beyond tap and swipe (docs/gestures.md); "back" says what it did
            "longpress", "pinch", "pull", "drag", "edgeswipe",
+           # real iPhone sessions (docs/iphone.md): press a button or menu entry of the phone's own
+           "answer",
            # a page opened as an installed web app (docs/installed.md)
            "app",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
@@ -2234,6 +2259,13 @@ def parse_action(tokens, args):
         elif words:
             raise BridgeError(f"{a} takes no words.")
         rest = [t for t in rest if re.fullmatch(r"[a-z_]+=.*", t)]
+    elif a == "answer":
+        # answer "Allow": the phone's own question, a message of the page, or an entry of one of iOS's menus
+        words = [t for t in rest if not re.match(r"(waitMs|within)=", t)]
+        if not words:
+            raise BridgeError('answer needs the words on the button or menu entry to press: answer "Allow"')
+        cmd["text"] = " ".join(words)
+        rest = [t for t in rest if t not in words]
     elif a == "keyboard":
         # keyboard: which on-screen keyboard is up. keyboard hide: the person closes it (docs/keyboard.md).
         words = [t for t in rest if "=" not in t]
@@ -2507,13 +2539,17 @@ def cmd_session(token, repo, args):
             public["os"] = "windows"
             if args.windows == "10":
                 public["windows"] = "10"
+        iphone = args.os == "ios"
+        if iphone:
+            public.update({"os": "ios", "browser": "safari", **({"ios": ios_version(args.ios)} if args.ios else {})})
+        kind = "Windows machine" if windows else "Mac with an iPhone" if iphone else "Linux machine"
         ref = args.ref or default_branch(token, repo)
         wid = "w" + os.urandom(8).hex()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
-        print(f"warming a {'Windows' if windows else 'Linux'} machine ({public['browser']}); it is usually waiting within a minute and stops by itself "
+        print(f"warming a {kind} ({public['browser']}); it is usually waiting within {'three minutes' if iphone else 'a minute'} and stops by itself "
               f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
-              f"Then: session start --private{' --os windows' if windows else ''} --url ...")
+              f"Then: session start --private{' --os ' + args.os if windows or iphone else ''}{' --ios ' + args.ios if iphone and args.ios else ''} --url ...")
         return
     if args.session_cmd == "start":
         if args.address:   # "session start URL" and "session start --url URL" are the same
@@ -2551,6 +2587,20 @@ def cmd_session(token, repo, args):
         if not re.match(r"^[A-Za-z0-9._-]{1,60}$", sid):
             raise BridgeError("Session id may only contain letters, numbers, dot, dash, underscore.")
         windows = args.os == "windows"
+        iphone = args.os == "ios"
+        if args.ios and not iphone:
+            raise BridgeError("--ios chooses the iPhone's iOS: add --os ios.")
+        if iphone:
+            # Real iPhone Safari (docs/iphone.md). What it does not offer is said before a machine is started.
+            not_yet = [n for n, v in (("--camera", args.camera), ("--installed", args.installed), ("--health", args.health), ("--signin", args.signin),
+                                      ("--clock", args.clock), ("--timezone", args.timezone), ("--location", args.location),
+                                      ("--notifications", args.notifications)) if v]
+            if not_yet:
+                raise BridgeError(f"{', '.join(not_yet)}: not offered in iPhone sessions (docs/iphone.md says why, and which mode has it).")
+            if args.browser:
+                raise BridgeError("An iPhone session runs Safari; leave --browser out.")
+            if args.timeout == 300:
+                args.timeout = 720   # a Mac is slower to come, and its phone to switch on
         files = args.file or []
         if not windows and (files or args.screen or args.scale or args.contrast or args.dark or args.zoom or args.browser == "edge"):
             raise BridgeError("--file, --screen, --scale, --contrast, --dark, --zoom and Edge belong to Windows sessions: add --os windows.")
@@ -2565,7 +2615,10 @@ def cmd_session(token, repo, args):
             for f in files:
                 if not re.match(r"https?://", f) and not os.path.isfile(f):
                     raise BridgeError(f"--file {f}: no such file.")
-        browser = "edge" if windows else (args.browser or "chromium")
+        browser = "edge" if windows else "safari" if iphone else (args.browser or "chromium")
+        if iphone and args.device == "desktop":
+            args.device = "iphone"
+        where_on = " on Windows" if windows else f", {'iOS ' + args.ios if args.ios else 'the newest iOS'}, on a Mac" if iphone else ""
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
@@ -2633,6 +2686,11 @@ def cmd_session(token, repo, args):
             if not re.fullmatch(r"[A-Za-z0-9_]{1,50}", args.signin):
                 raise BridgeError("--signin takes the name of a saved sign-in (letters, numbers, underscores).")
             config["signin"] = args.signin.upper()
+        if iphone:
+            config = {k: v for k, v in config.items() if k in ("url", "device", "browser", "maxMinutes", "idleMinutes", "layout", "blockWrites")}
+            config["os"] = "ios"
+            if args.ios:
+                config["ios"] = ios_version(args.ios)
         if windows:
             config.pop("detail")  # a real screen has the pixel ratio Windows gives it
             config["os"] = "windows"
@@ -2660,7 +2718,7 @@ def cmd_session(token, repo, args):
                 config["file"], config["files"] = sent[0], sent[1:]
         if private:
             # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
-            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows") if k in config}}
+            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows", "ios") if k in config}}
             st.update({"channel": "relay", "name": own_name})
             sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
             st["startedAt"] = time.time()
@@ -2676,7 +2734,7 @@ def cmd_session(token, repo, args):
                 st["keyed"] = True
                 dispatch()
                 save_session(st)
-                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) with a key "
+                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{where_on}) with a key "
                       f"of its own (no relay key is set here); its public name is {sid}; brief: {st['brief']}.")
                 offer, deadline = None, time.time() + args.timeout
                 while not offer:
@@ -2723,7 +2781,7 @@ def cmd_session(token, repo, args):
                 if not seen["claimed"]:
                     dispatch()
                 save_session(st)
-                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{' on Windows' if windows else ''}) through the relay"
+                print(f"starting private live session {own_name or ''} ({browser}/{args.device}{where_on}) through the relay"
                       + (", on a machine that was kept warm" if seen["claimed"] else f"; its public name is {sid}") + f"; brief: {st['brief']}.")
 
             def tick():
@@ -2760,8 +2818,8 @@ def cmd_session(token, repo, args):
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
         save_session(st)
-        print(f"starting live session {sid} ({browser}/{args.device}{' on Windows' if windows else ''}); brief: {st['brief']}. "
-              f"{'A Windows machine is usually ready in under a minute...' if windows else 'Usually ready in about a minute...'}")
+        print(f"starting live session {sid} ({browser}/{args.device}{where_on}); brief: {st['brief']}. "
+              f"{'A Windows machine is usually ready in under a minute...' if windows else 'A Mac and its iPhone usually take three to five minutes...' if iphone else 'Usually ready in about a minute...'}")
         out_branch = f"bs-{sid}-out"
         deadline = time.time() + args.timeout
         last_run_check = time.time() - 9
@@ -3025,8 +3083,10 @@ def main():
                     "With --os windows, a PC: desktop (1920x1080, 100%%) | laptop (125%%) | laptop-150 | laptop-hd (1366x768) | WxH[@scale]")
     st.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox", "edge"],
                     help="chrome = Google Chrome: plays H.264/MP4 video, which Playwright's chromium can't. Default chromium; edge with --os windows")
-    st.add_argument("--os", choices=["linux", "windows"], default="linux",
-                    help="windows = real Microsoft Edge in a real window on a Windows machine (docs/windows.md)")
+    st.add_argument("--os", choices=["linux", "windows", "ios"], default="linux",
+                    help="windows = real Microsoft Edge in a real window on a Windows machine (docs/windows.md); "
+                         "ios = real iPhone Safari on Apple's simulator, on a Mac (docs/iphone.md)")
+    st.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version: 18 is the older one, the default is the newest")
     st.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
     st.add_argument("--screen", help="(--os windows) screen resolution, e.g. 1600x900 (overrides the device's)")
     st.add_argument("--scale", type=int, help="(--os windows) Windows display scale in percent: 100, 125, 150, 175...")
@@ -3104,7 +3164,8 @@ def main():
     st.add_argument("--brief", help="expert brief markdown file; kept with the session's evidence")
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
     sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
-    sw.add_argument("--os", choices=["linux", "windows"], default="linux")
+    sw.add_argument("--os", choices=["linux", "windows", "ios"], default="linux")
+    sw.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version")
     sw.add_argument("--windows", choices=["11", "10"], default="11")
     sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])
     sw.add_argument("--minutes", type=int, default=10, help="how long it waits to be claimed (1 to 20)")

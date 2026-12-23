@@ -1,0 +1,18 @@
+# The app that puts real touches on the simulated iPhone (ios/build-touch.sh), in the folder touch-app: kept from an
+# earlier run when there is one for this Mac's Xcode, else built from its pinned source (about a minute and a half).
+name: Touches for the iPhone
+description: Restore or build the touch app for Apple's iPhone simulator
+runs:
+  using: composite
+  steps:
+    - id: xcode
+      shell: bash
+      run: echo "version=$(xcodebuild -version | tr -dc '0-9A-Za-z.')" >> "$GITHUB_OUTPUT"
+    - id: kept
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: touch-app
+        key: iphone-touch-${{ hashFiles('ios/build-touch.sh') }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}
+    - if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash ios/build-touch.sh touch-app

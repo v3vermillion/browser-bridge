@@ -64,6 +64,20 @@ export class Phone {
   open(url) { return simctl(['openurl', this.udid, url], { timeout: 90000 }); }
   inspectorSocket() { return simctl(['getenv', this.udid, 'RWI_LISTEN_SOCKET']); }
   shot(file, type = 'jpeg') { return simctl(['io', this.udid, 'screenshot', `--type=${type}`, file], { timeout: 60000 }); }
+  // The screen as a JPEG: one picture pixel for each point of the screen (points), or a part of it at every pixel
+  // the screen has (crop: [x, y, width, height] in points). sips is macOS's own picture tool.
+  async picture(file, { points = false, crop = null } = {}) {
+    const raw = `${file}.png`;
+    await this.shot(raw, 'png');
+    try {
+      const info = await sh('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', raw]), W = Number(/pixelWidth: (\d+)/.exec(info)[1]);
+      this.density = this.density || (/iPad|SE/.test(this.name) ? 2 : 3);
+      const args = ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82'];
+      if (crop) { const [x, y, w, h] = crop.map((n) => Math.max(1, Math.round(n * this.density))); args.push('-c', String(h), String(w), '--cropOffset', String(y), String(x)); }
+      else if (points) args.push('--resampleWidth', String(Math.round(W / this.density)));
+      await sh('sips', [...args, raw, '--out', file]);
+    } finally { await fs.rm(raw, { force: true }); }
+  }
   colours(dark) { return simctl(['ui', this.udid, 'appearance', dark ? 'dark' : 'light']); }
   textSize(category) { return simctl(['ui', this.udid, 'content_size', category]); }
   // "On My iPhone" in the Files app: where a file waits to be chosen, and where Safari puts what it downloads.

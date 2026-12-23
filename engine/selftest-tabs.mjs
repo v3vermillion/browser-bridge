@@ -15,6 +15,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { startLocal } from './session.mjs';
+import { Tabs, ownPage } from './tabs.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-tabs-test-'));
 const browserName = process.env.BROWSER || 'chromium';
@@ -93,7 +94,7 @@ console.log(`several tabs in one session (${browserName}); results in ${tmp}`);
     r = await run({ action: 'click', selector: '#receipt' });
     check('window.open() in a click: followed in the same way', r.ok && fronts(r) === '1:/ 2:/help 4*:/receipt' && r.title === 'Receipt', J(r.tabs || r.error));
     r = await run({ action: 'click', selector: '#closeme' });
-    check('a tab that closes itself: said, and the tab that opened it is in front again', r.ok && fronts(r) === '1*:/ 2:/help' && r.title === 'Shop' && (T(r).did || []).some((d) => /tab 4 was closed by the page; tab 1 is in front again/.test(d)), J(r.tabs || r.error));
+    check('a tab that closes itself: said, and the tab that opened it is in front again', r.ok && fronts(r) === '1*:/ 2:/help' && r.title === 'Shop' && (T(r).did || []).some((d) => /tab 4 was closed by the page; tab 1 is in front again/.test(d)), J([r.ok, r.error, r.title, r.tabs]));
 
     r = await run({ action: 'click', selector: '#flash', waitMs: 900 });
     check('a tab that opens and closes again by itself is said, and nothing else changes', r.ok && fronts(r) === '1*:/ 2:/help' && (T(r).did || []).some((d) => /a new tab opened from tab 1 and closed again by itself/.test(d)), J(r.tabs || r.error));
@@ -136,6 +137,24 @@ console.log(`several tabs in one session (${browserName}); results in ${tmp}`);
     r = await run({ action: 'wait', ms: 3000 });
     check('...it comes during the wait (within the five seconds a browser allows) and is followed; on an iPhone the result warns that Safari may block it', r.ok && r.title === 'Receipt' && (r.tabs?.did || []).some((d) => /a new tab opened \(tab 2\) and is in front now/.test(d)) && (r.tabs?.did || []).some((d) => /the tab opened about \d\.\d s after the tap: Safari only lets a page open a window while the tap is being handled/.test(d)), J(r.tabs || r.error));
   } finally { await s.close(); }
+}
+
+{
+  // Found on Windows: Edge opens its Downloads panel as a page of its own (edge://downloads-hub) when a file arrives;
+  // the session took it for a new tab, went to it, and the next steps clicked into nothing. (The Windows checks with
+  // real Edge show the whole of it; this is the rule by itself.)
+  const tabs = new Tabs();
+  const context = { pages: () => [], on() {} };
+  const fake = (url) => ({ url: () => url, on() {}, isClosed: () => false });
+  tabs.watch(context);
+  const panel = tabs.add(fake('edge://downloads-hub/'), context);
+  const real = tabs.add(fake('https://example.org/'), context);
+  const late = fake('about:blank');
+  const t = tabs.add(late, context);
+  late.url = () => 'edge://downloads-hub/';
+  if (ownPage(late.url())) tabs.drop(t);
+  const news = tabs.take();
+  check("a page of the browser itself (Edge's Downloads panel, edge://downloads-hub) is no tab: not counted and no news of it, also when its address is known only later", panel === null && real && tabs.list.length === 1 && tabs.list[0] === real && news.length === 1 && news[0].t === real && ownPage('chrome://version') && ownPage('devtools://devtools/x') && !ownPage('about:blank') && !ownPage('https://edge.example/') && !ownPage('chrome-error://chromewebdata/'), J([panel, tabs.list.length, news.length]));
 }
 
 server.close();

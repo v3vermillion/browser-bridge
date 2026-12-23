@@ -18,6 +18,9 @@ export const ACTIVATION_MS = 5000;
 // Safari is stricter: about a second.
 export const SAFARI_MS = 1500;
 export const MAX_TABS = 8;
+// A page of the browser itself, not one a person has as a tab: Edge's Downloads panel (edge://downloads-hub), which
+// Edge opens over the window when a file arrives, the developer tools, an extension's page.
+export const ownPage = (url) => /^(edge|chrome|chrome-untrusted|chrome-extension|devtools|moz-extension|webkit-extension):/i.test(String(url || ''));
 
 export class Tabs {
   constructor() { this.list = []; this.n = 0; this.events = []; this.context = null; }
@@ -35,6 +38,7 @@ export class Tabs {
   }
   add(p, context) {
     if (context !== this.context || this.list.some((t) => t.page === p)) return null;
+    if (ownPage(p.url())) return null;
     const t = { n: ++this.n, page: p, by: 'page', at: Date.now(), loadedAt: 0, hidden: false, quiet: false };
     this.list.push(t);
     this.events.push({ kind: 'opened', t });
@@ -57,6 +61,8 @@ export class Tabs {
     this.events = this.events.filter((e) => e.t !== t);
     return t;
   }
+  // Not a tab after all (a page of the browser itself): forgotten without news, and left open.
+  drop(t) { t.quiet = true; const i = this.list.indexOf(t); if (i >= 0) this.list.splice(i, 1); this.events = this.events.filter((e) => e.t !== t); }
   of(p) { return this.list.find((t) => t.page === p) || null; }
   number(n) { return this.list.find((t) => t.n === Number(n)) || null; }
   take() { const e = this.events; this.events = []; return e; }

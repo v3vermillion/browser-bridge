@@ -58,6 +58,8 @@ says so.
 | The pop-up blocker | **The rule, not the browser's own blocker** (these browsers run with it switched off): opened during a step in which the session taps, clicks or types, or within five seconds after one, in the document that was tapped. A person's settings ("always allow pop-ups from this site") are not reproduced. |
 | The tab strip, the "pop-up blocked" icon, a window with its own size (`window.open(…, "width=400")`) | Not in the pictures, except in the Windows mode's `screen` picture, which shows Edge's own tab strip. A sized pop-up is shown as a tab. |
 | An installed web app (`--installed`) | A window the app opens is followed like any other, and `tab 1` goes back to the app. The stamp says "installed web app" only while the app's own window is in front. |
+| The browser's own pages (Edge's Downloads panel, which Edge opens over the window as a page of its own; the developer tools) | **Not tabs**: not counted, not followed, not closed. The Downloads panel is named in the result of the step it opened in. |
+| A tab that closes while it is being tapped (its own "Close" button) | The step counts as done, and the result says which tab is in front now. Some browsers end such a click with an error of their own; a person sees a tab that closed. |
 
 **Time:** nothing at session start and nothing per step while one tab is open; `tab new` takes about as long as
 `goto`, `tab 2` about 0.3 s.
@@ -73,6 +75,6 @@ Run from this change's branch on GitHub's machines (Chromium 153 on Linux, a pri
 
 ## Self-check
 
-`engine/selftest-tabs.mjs` (22 checks, in every browser on each push; four more in the Windows self-test with the
+`engine/selftest-tabs.mjs` (23 checks, in every browser on each push; four more in the Windows self-test with the
 clock) and the weekly check's `tabs` line, which runs the test pages and a public page that opens a new window
 (`CHECK_TABS`).

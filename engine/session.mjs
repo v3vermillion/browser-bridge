@@ -47,7 +47,7 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
-import { Tabs, tabsLine, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS } from './tabs.mjs';
+import { Tabs, tabsLine, ownPage, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS } from './tabs.mjs';
 import { Clock, readZone } from './clock.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
 import * as gestures from './gestures.mjs';
@@ -324,10 +324,14 @@ async function settleTabs(c, res, t0) {
   for (const e of events.filter((x) => x.kind === 'opened')) {
     const t = e.t;
     if (t.by === 'session') continue;
+    // A page of the browser itself (Edge's Downloads panel is one: edge://downloads-hub) is no tab of the person's:
+    // it is left alone, not followed and not closed (closing that panel's page never returns).
+    if (ownPage(t.page.url())) { tabs.drop(t); continue; }
     t.opener = await t.page.opener().catch(() => null);
     const from = t.opener && tabs.of(t.opener) ? ` from tab ${tabs.of(t.opener).n}` : '';
     if (events.some((x) => x.kind === 'closed' && x.t === t) || t.page.isClosed()) { did.push(`a new tab opened${from} and closed again by itself`); continue; }
     await t.page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
+    if (ownPage(t.page.url())) { tabs.drop(t); continue; }
     // A browser lets a page open a window for about five seconds after a tap, and only the document that was tapped.
     const g = gesture ? { start: t0, end: Date.now() } : lastGesture;
     const from1 = (t.opener && tabs.of(t.opener)) || tabs.of(page);
@@ -2676,6 +2680,10 @@ async function execute(c, dir = outDirFor(c.seq)) {
   } catch (e) {
     res.ok = false;
     res.error = String(e.message || e).split('\n')[0];
+    // The tab closed under the step (its own "Close" button, a window that closes itself when it is done): for a
+    // person the tap worked and the tab is gone. Some browsers end the click with "the page has been closed" then.
+    // Which tab is in front now is said with the tabs.
+    if (page && page.isClosed() && GESTURES.has(c.action) && /has been closed|Target closed/i.test(res.error)) { res.ok = true; delete res.error; }
     // A step that waited for words nobody can see on the page: say that, not which timer ran out.
     const named = c.after && c.action === 'watch' ? c.after : c;
     if (/Timeout \d+ms exceeded/.test(res.error) && named.text && named.ref === undefined && !named.selector && page && !(await locatorFor(named).count().catch(() => 1))) res.error = notFound(named);

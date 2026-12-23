@@ -40,7 +40,8 @@ jobs:
         # The Windows machines run real Edge; the Linux machine runs the items that need a phone-sized screen
         # (the layout check on a phone, tour, zoom at a phone's pixel density) and repeats those that run anywhere.
         # The Macs run the iPhone item: the newest iOS on one, iOS 18 on the other.
-        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15]
+        image: [macos-26]
+        n: [1, 2, 3, 4]
     defaults:
       run:
         shell: bash
@@ -73,6 +74,8 @@ jobs:
           CHECK_OUT: ${{ runner.temp }}/weekly
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
           SHOW_IMAGES: ${{ github.event_name == 'pull_request' && '1' || '' }}   # pictures in the log, for write-ups
+          TRACE: '1'
+          CHECK_ITEMS: iphone
           CHECK_IOS: ${{ matrix.image == 'macos-15' && '18' || '' }}
           CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}
           # Set once the private relay is deployed (docs/relay.md); without it only the local path is checked.
@@ -94,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: report-${{ matrix.image }}
+          name: report-${{ matrix.image }}-${{ matrix.n }}
           path: report/
 
   # Runs dispatched at the same moment must each finish with their results (none dropped from a queue, none

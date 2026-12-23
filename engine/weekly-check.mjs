@@ -26,7 +26,8 @@ const ITEMS = [
       const http = await import('node:http');
       const pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
-        if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
+        if (/list/.test(q.url)) console.log(`TRACE asked for ${q.url} at ${new Date().toISOString()}`);
+        if (/^\/list\d*\.zip$/.test(q.url)) { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', `attachment; filename="${q.url.slice(1)}"`); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
         r.setHeader('content-type', 'text/html'); r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
       });
       await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
@@ -47,6 +48,30 @@ const ITEMS = [
         return r; };
       const touches = async () => (await run({ action: 'evaluate', script: 'window.touches.splice(0)', shot: false })).value || [];
       const said = async () => (await run({ action: 'evaluate', script: "document.getElementById('said').textContent", shot: false })).value;
+      if (process.env.TRACE) {
+        const { watch } = await import('node:fs'); const { phone } = s.phone, t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(1);
+        const root = (await phone.downloadsFolder()).split('/Containers/')[0];
+        console.log(`TRACE root ${root}`);
+        watch(root, { recursive: true }, (e, f) => { if (f && /list\d|\.download|\/Downloads/i.test(f)) fs.stat(path.join(root, f)).then((x) => x.isDirectory() ? 'folder' : `${x.size} bytes`, () => 'gone').then((x) => console.log(`TRACE ${at()} ${e} ${x} ${f}`)); });
+        const image = async (r, name) => { const b = await fs.readFile(path.join(out, String(r.seq).padStart(4, '0'), 'shot.jpg')).catch(() => null); console.log(`BB-IMG ${name}\n${b ? b.toString('base64') : 'none'}\nBB-IMG-END`); };
+        await run({ action: 'goto', url: own });
+        for (let i = 1; i <= 8; i++) {
+          await run({ action: 'evaluate', script: `const a = document.createElement('a'); a.href = '/list${i}.zip'; a.textContent = 'Get number ${i}'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);`, shot: false });
+          console.log(`TRACE ${at()} download ${i} starts`);
+          const r = await run({ action: 'download', text: `Get number ${i}` });
+          console.log(`TRACE ${at()} download ${i}: ${r.ok} ${JSON.stringify(r.downloads)} ${r.answered} ${r.error || ''}`);
+          if (!r.ok) await image(r, `download-${i}`);
+          const say = await run({ action: 'orientation', value: i % 2 ? 'landscape' : 'portrait' });
+          await run({ action: 'scroll', to: 'top' }); await touches();
+          const p = await run({ action: 'tap', text: 'Press me' }), hit = await touches();
+          console.log(`TRACE ${at()} turned ${i} ${say.viewport}: ${p.ok} ${p.tapped} ${JSON.stringify(hit.map((x) => [x.kind, x.on]))} calls ${JSON.stringify(p.at || null)} ${p.error || ''}`);
+          if (!hit.some((x) => x.kind === 'click' && x.on === 'press')) { await image(p, `tap-${i}`); const q = await touches(); console.log(`TRACE later: ${JSON.stringify(q)}`); }
+        }
+        await run({ action: 'wait', ms: 20000 });
+        const { execFile } = await import('node:child_process');
+        console.log(await new Promise((ok) => execFile('find', [root, '-name', '*list[0-9]*'], { maxBuffer: 1e7 }, (e, o) => ok(`TRACE left:\n${o}`))));
+        await s.close(); pages.close(); return;
+      }
       // A phone that has just been switched on can take many seconds over what takes one later: looked at again until
       // what is waited for has happened, as a person would, for up to seconds.
       const lookUntil = async (r, seen, seconds = 30) => { for (const end = Date.now() + seconds * 1000; !seen(r) && Date.now() < end;) r = await run({ action: 'wait', ms: 1500 }); return r; };

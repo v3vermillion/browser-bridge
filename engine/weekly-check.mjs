@@ -389,34 +389,33 @@ ITEMS.push({
     const failed = results.filter((m) => m[1] === 'FAIL');
     check(`the stand-in camera on a test page that reads what it films (${results.length} checks)`, results.length >= 36 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
-    // A public scanner page (the demonstration page of an open-source barcode library): it must read the code that
-    // was made here, through its own request for a camera.
-    const [scanner, start, code] = (process.env.CHECK_CAMERA || 'https://zxing-js.github.io/library/examples/barcode-camera/|Start|4006381333931').split('|');
+    // A public scanner page: it asks for the camera as it opens, shows what the camera sees, and shows the number
+    // it has read. The person's answer is left open at first, so that the number can only come from the reading.
+    const [scanner, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|4006381333931|Camera unavailable').split('|');
     const dir = path.join(OUT, 'camera');
     let s;
-    try { s = await startLocal({ url: scanner, outDir: dir, camera: { barcode: code }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { far: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
     catch (e) { check('the public scanner page opens', false, String(e.message || e).split('\n')[0]); return; }
     let seq = 0;
     const run = (c) => s.execute({ ...c, seq: ++seq });
     try {
       let r = await run({ action: 'observe' });
       note(`${scanner}. Conditions: ${r.conditions?.line}`);
-      r = await run({ action: 'tap', text: start, until: code, within: 20 });
-      note(`tap "${start}" until "${code}": ${r.until?.met ? `read after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error}`);
+      note(`before the answer: ${r.camera?.line || 'the page has not asked for the camera'}`);
+      r = await run({ action: 'camera', answer: 'allow', until: code, within: 25 });
+      note(`camera allow until "${code}": ${r.until?.met ? `read after ${(r.until.afterMs / 1000).toFixed(1)} s` : r.error || r.untilError}`);
       note(`camera: ${r.camera?.line}`);
       for (const d of r.camera?.did || []) note(`  ${d}`);
-      check('a public scanner page reads the barcode that the camera shows', r.ok && r.until?.met === true && !r.until.alreadyThere && r.camera?.filming?.length >= 1, r.error || JSON.stringify({ u: r.until, cam: r.camera }));
+      check('a public scanner page reads the barcode that the camera shows', r.ok && r.until?.met === true && !r.until.alreadyThere && (r.camera?.did || []).some((d) => /^it got /.test(d)), r.error || JSON.stringify({ u: r.until, cam: r.camera }));
       await show('camera', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
-      // The same page, denied the camera: it must be refused, and the result must say so.
-      await run({ action: 'camera', answer: 'deny' });
-      await run({ action: 'goto', url: scanner });
-      const tapped = await run({ action: 'tap', text: start });
-      await new Promise((ok) => setTimeout(ok, 1500));
-      r = await run({ action: 'camera' });
-      const all = [...(tapped.camera?.did || []), ...(r.camera?.did || [])].join('; ');
-      note(`denied: ${r.camera?.line}; ${all}`);
-      check('the same page, denied the camera, is refused and films nothing', r.ok && r.camera?.filming?.length === 0 && /refused: denied/.test(all) && /camera denied/.test(r.conditions?.line || ''), JSON.stringify({ tapped: tapped.camera, now: r.camera }));
-      await show('camera-denied', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      // The same page, denied the camera: it films nothing, and says so to the person.
+      r = await run({ action: 'camera', answer: 'deny' });
+      for (const d of r.camera?.did || []) note(`  ${d}`);
+      r = await run({ action: 'goto', url: scanner, until: refusedWords, within: 15 });
+      const now = await run({ action: 'camera' });
+      note(`denied: ${now.camera?.line}; the page says "${refusedWords}": ${r.until?.met ? 'yes' : 'no'}`);
+      check('the same page, denied the camera, films nothing and tells the person', r.ok && r.until?.met === true && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ u: r.until, now: now.camera }));
+      await show('camera-denied', path.join(dir, String(seq - 1).padStart(4, '0'), 'shot.jpg'));
     } catch (e) {
       check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
     } finally { await s.close().catch(() => {}); }

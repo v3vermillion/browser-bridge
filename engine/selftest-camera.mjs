@@ -243,6 +243,14 @@ try {
   r = await run({ action: 'camera', answer: 'deny', until: 'no camera', within: 5 });
   check('...or is refused when the answer is no', r.ok && r.until?.met === true && /no camera: NotAllowedError/.test(await inPage(() => document.getElementById('state').textContent)), JSON.stringify({ u: r.until, e: r.error }));
 
+  // The permission withdrawn while the page is filming: the video ends and the page is told, as in a browser.
+  await run({ action: 'camera', answer: 'allow' });
+  await inPage(async () => { await window.start(); window.__ended = 0; for (const t of document.getElementById('v').srcObject.getVideoTracks()) t.addEventListener('ended', () => { window.__ended++; }); });
+  r = await run({ action: 'camera', answer: 'deny' });
+  const taken = await inPage(() => ({ ended: window.__ended, states: document.getElementById('v').srcObject.getVideoTracks().map((t) => t.readyState) }));
+  check('deny while the page is filming: its video ends, the page is told, and the result says so', r.ok && taken.ended === 1 && taken.states.every((x) => x === 'ended') && r.camera.filming.length === 0 && (r.camera.did || []).some((d) => /taken from the page while it was filming \(the permission was withdrawn\)/.test(d)) && /the page is not filming/.test(r.camera.line), JSON.stringify({ taken, cam: r.camera, e: r.error }));
+  await inPage(() => window.stop());
+
   // The same after the page is loaded again, and in a frame inside another page.
   await run({ action: 'camera', answer: 'allow' });
   await run({ action: 'goto', url: `${base}/outer` });

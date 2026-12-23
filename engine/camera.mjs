@@ -233,12 +233,16 @@ export const cameraInPage = () => {
         t.getSettings = settings;
         t.getCapabilities = () => ({ width: { min: 160, max: 1920 }, height: { min: 120, max: 1920 }, aspectRatio: { min: 0.08, max: 16 }, frameRate: { min: 1, max: 30 }, deviceId: cam.deviceId, groupId: cam.groupId, resizeMode: ['none'], facingMode: cam.facingMode ? [cam.facingMode] : [] });
         t.getConstraints = () => (typeof video === 'object' ? { ...video } : {});
-        t.stop = () => { stop(); feed.tracks.delete(t); if (!feed.tracks.size && C.feeds.delete(feed)) tell({ event: 'stopped' }); };
+        t.stop = () => { stop(); feed.tracks.delete(t); feed.ends.delete(t); if (!feed.tracks.size && C.feeds.delete(feed)) tell({ event: 'stopped' }); };
+        // The camera is taken away while in use (the person withdraws the permission, the camera is unplugged):
+        // the browser ends the track and tells the page with an "ended" event.
+        feed.ends.set(t, () => { stop(); try { t.dispatchEvent(new Event('ended')); } catch {} });
         t.clone = () => { const c = clone(); feed.tracks.add(c); return dress(c); };
       } catch {}
       return t;
     };
     feed.tracks = new Set([track]);
+    feed.ends = new Map();
     dress(track);
     C.granted = true;
     tell({ event: 'started', camera: cam.label, facing: cam.facingMode, width: w, height: h, rate, frame: window.top !== window });
@@ -274,6 +278,10 @@ export const cameraInPage = () => {
   C.set = (st) => {
     C.state = st;
     load(st);
+    if ((st.answer === 'deny' || st.answer === 'none') && C.feeds.size) {
+      for (const feed of [...C.feeds]) { C.feeds.delete(feed); for (const end of [...feed.ends.values()]) end(); feed.tracks.clear(); feed.ends.clear(); }
+      tell({ event: 'taken', why: st.answer === 'deny' ? 'the permission was withdrawn' : 'the camera is gone' });
+    }
     if (st.answer !== 'ask') { const w = C.waiting; C.waiting = []; for (const ok of w) ok(); }
     return { feeds: C.feeds.size, waiting: C.waiting.length };
   };
@@ -389,6 +397,7 @@ export class Camera {
       else if (e.event === 'started') did.push(`it got ${e.camera}, ${e.width}x${e.height} at ${e.rate} frames a second`);
       else if (e.event === 'refused') did.push(`it was refused: ${e.why}`);
       else if (e.event === 'stopped') did.push('the page stopped the camera');
+      else if (e.event === 'taken') did.push(`the camera was taken from the page while it was filming (${e.why}): its video ended, as it does in a browser`);
       else if (e.event === 'sound') did.push('it asked for the microphone too, and got the picture only: there is no microphone here');
       else if (e.event === 'unsupported') did.push('this browser build cannot film a canvas, so no camera stream could be made');
     }

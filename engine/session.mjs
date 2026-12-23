@@ -547,22 +547,29 @@ async function assertRef(c) {
 function locatorFor(c) {
   if (c.ref !== undefined) return page.locator(`[data-bridge-ref="${Number(c.ref)}"]`).first();
   if (c.selector) return page.locator(c.selector).first();
-  if (c.text) return page.getByText(c.text, { exact: false }).first();
+  // By its words: the first thing a person could see. A page often keeps a hidden copy of the same words (a
+  // closed menu, another state of the same screen) earlier in its source.
+  if (c.text) return page.getByText(c.text, { exact: false }).filter({ visible: true }).first();
   return null;
 }
+// Why a target was not found, in words.
+const notFound = (c) => (c.text && c.ref === undefined && !c.selector
+  ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words).`
+  : 'Target not visible (map may be stale: run observe again).');
 async function pointFor(c) {
   if (c.x !== undefined && c.y !== undefined) return { x: Number(c.x), y: Number(c.y) };
   const loc = locatorFor(c);
   if (!loc) return null;
-  await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  const there = await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).then(() => true, () => false);
+  if (!there && !(await loc.count().catch(() => 1))) throw new Error(notFound(c));
   if (inputScale !== 1) {
     // Zoomed Edge: measure in the page's own pixels (mouse.* converts them).
     const r = await loc.evaluate((el) => { const q = el.getBoundingClientRect(); return q.width && q.height ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, null, { timeout: 5000 });
-    if (!r) throw new Error('Target not visible (map may be stale: run observe again).');
+    if (!r) throw new Error(notFound(c));
     return { x: r[0], y: r[1] };
   }
-  const b = await loc.boundingBox({ timeout: 5000 });
-  if (!b) throw new Error('Target not visible (map may be stale: run observe again).');
+  const b = await loc.boundingBox({ timeout: 5000 }).catch((e) => { if (/Timeout/.test(String(e.message))) return null; throw e; });
+  if (!b) throw new Error(notFound(c));
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
@@ -2135,6 +2142,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
   } catch (e) {
     res.ok = false;
     res.error = String(e.message || e).split('\n')[0];
+    // A step that waited for words nobody can see on the page: say that, not which timer ran out.
+    const named = c.after && c.action === 'watch' ? c.after : c;
+    if (/Timeout \d+ms exceeded/.test(res.error) && named.text && named.ref === undefined && !named.selector && page && !(await locatorFor(named).count().catch(() => 1))) res.error = notFound(named);
   }
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;

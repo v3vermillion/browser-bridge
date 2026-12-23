@@ -6,11 +6,11 @@ there: the "install me" banner goes, the layout reaches under the notch, and the
 there.
 
 ```
-bridge.py session start https://example.org/app/ --device mobile --installed --brief brief.md
-bridge.py session cmd app              # how it runs: display mode, window, service worker
-bridge.py session cmd app update       # look for a new version now
-bridge.py session cmd tap "Update now" until "Updated"
-bridge.py session cmd app relaunch     # the person closes the app and opens it again
+python3 client/bridge.py session start https://example.org/app/ --device mobile --installed --brief brief.md
+python3 client/bridge.py session do 'app'   # how it runs: display mode, window, service worker
+python3 client/bridge.py session do 'app update'   # look for a new version now
+python3 client/bridge.py session do 'tap "Update now" until "Updated"'
+python3 client/bridge.py session do 'app relaunch'   # the person closes the app and opens it again
 ```
 
 This is not an imitation of an installed app. **Chromium itself installs the page**, with its own web-app
@@ -36,8 +36,8 @@ Everything else in a session works as before (steps, the layout check, the keybo
 Keep the session open, deploy the new version of the site, then:
 
 ```
-bridge.py session cmd app update                          # "a new version was found and installed; it waits ..."
-bridge.py session cmd tap "Update now" until "version 2"  # the page's own button
+python3 client/bridge.py session do 'app update'   # "a new version was found and installed; it waits ..."
+python3 client/bridge.py session do 'tap "Update now" until "version 2"'   # the page's own button
 ```
 
 or, for an app that shows no button: `app relaunch`, which is what a person does without knowing it. The session

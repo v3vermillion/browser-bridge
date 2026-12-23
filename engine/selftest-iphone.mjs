@@ -232,6 +232,13 @@ check('a file that is still being filled is waited for, not returned empty or cu
   check('a finger that the page does not feel: said, not called a tap', !r.ok && /did not feel the finger/.test(r.error), r.error);
   touch.tap = (x, y) => tap(x, y + 200); r = await run({ action: 'tap', text: 'Shop' });
   check('a finger that comes down elsewhere: said, with how far away', !r.ok && /came down 200 pixels away/.test(r.error), r.error);
+  const ev = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x, y: y - TOP }] : [] });
+  touch.tap = async (x, y) => { await ev('touchStart', x, y); await ev('touchCancel'); }; r = await run({ action: 'tap', text: 'Add to list' });
+  check('a touch that iOS takes away again for a gesture of its own: said, not called a tap', !r.ok && /iOS then took the touch away/.test(r.error), r.error);
+  await pw.evaluate(() => { said.textContent = 'none'; }); touch.tap = async (x, y) => { setTimeout(() => tap(x, y), 400); }; r = await run({ action: 'tap', text: 'Add to list' });
+  check('a touch that a busy phone hands on late is waited for until it is a click', r.ok && await pw.evaluate(() => window.__bridge_felt.click), [r.error, r.note]);
+  await pw.evaluate(() => { add.addEventListener('touchend', (e) => e.preventDefault(), { once: true }); }); touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list' });
+  check('a page that keeps the touch for itself is no fault of the tap', r.ok && !/no click/.test(r.note || ''), [r.error, r.note]);
   touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
   check('the same step again works', r.ok, [r.error, before]); }
 // The touch service stops answering: said once, not waited for by each of the things a step asks.

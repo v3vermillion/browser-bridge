@@ -30,7 +30,7 @@
     // What a finger did, as the page was told: the kinds of events and the time between touching and lifting.
     window.touches = [];
     let down = 0;
-    for (const kind of ['touchstart', 'touchend', 'contextmenu', 'click'])
+    for (const kind of ['touchstart', 'touchend', 'touchcancel', 'contextmenu', 'click'])
       addEventListener(kind, (e) => { if (kind === 'touchstart') down = performance.now(); touches.push({ kind, on: e.target.id, trusted: e.isTrusted, after: Math.round(performance.now() - down) }); }, { capture: true, passive: true });
     const say = (t) => { document.getElementById('said').textContent = t; };
     press.onclick = () => setTimeout(() => say('Pressed'), 400);

@@ -322,30 +322,39 @@ export class IPhone {
     return { ...this.onScreen(p, v), page: { x: p.x, y: p.y } };
   }
 
-  // Whether the page felt the finger. The touch service says only that it moved one: something of the phone's own can
-  // have been in front, or the page not where it was measured. Not asked where the page could not tell (a frame of
-  // another site), nor when the page went on to another or stands still with a question.
+  // Whether the page felt the finger, and until it lifted. The touch service says only that it moved one: something of
+  // the phone's own can have been in front, the page not where it was measured, or iOS have taken the touch for a gesture
+  // of its own; and a busy phone hands a touch on late. Not asked where the page could not tell (a frame of another
+  // site), nor when the page went on to another or stands still with a question.
   feel(p) {
     return this.page.evaluate((at) => {
-      const e = document.elementFromPoint(at.x, at.y);
-      if (window.__bridge_felt) removeEventListener('touchstart', window.__bridge_felt.on, true);
-      const f = window.__bridge_felt = { tells: !(e && /^(IFRAME|OBJECT|EMBED|FRAME)$/.test(e.tagName)), at: null, on: (t) => { const o = t.changedTouches[0]; f.at ||= [o.clientX, o.clientY]; } };
-      addEventListener('touchstart', f.on, { capture: true, passive: true });
+      const e = document.elementFromPoint(at.x, at.y), kinds = ['touchstart', 'touchend', 'touchcancel', 'click'];
+      if (window.__bridge_felt) for (const k of kinds) removeEventListener(k, window.__bridge_felt.on, true);
+      const f = window.__bridge_felt = { tells: !(e && /^(IFRAME|OBJECT|EMBED|FRAME)$/.test(e.tagName)), clicks: !!(e && e.closest('a[href],button,input,summary,[role=button]')), at: null, end: null, since: 0, click: false,
+        on: (t) => { if (t.type === 'touchstart') { const o = t.changedTouches[0]; f.at ||= [o.clientX, o.clientY]; } else if (t.type === 'click') f.click = true; else if (!f.end) { f.end = t.type; f.since = Date.now(); setTimeout(() => { f.kept = t.defaultPrevented; }); } } };
+      for (const k of kinds) addEventListener(k, f.on, { capture: true, passive: true });
     }, p.page, 3000).catch(() => {});
   }
-  async felt(p) {
+  async felt(p, res) {
     let f = null;
-    for (const end = Date.now() + 5000 * this.k; ; await sleep(250)) {
-      f = await this.page.evaluate(() => { const f = window.__bridge_felt; return f ? { tells: f.tells, at: f.at, scale: visualViewport.scale } : null; }, null, 3000).catch(() => null);
-      if (!f || !f.tells || f.at || Date.now() > end) break;
+    for (const end = Date.now() + 5000 * this.k; ; await sleep(150)) {
+      f = await this.page.evaluate(() => { const f = window.__bridge_felt; return f ? { tells: f.tells, clicks: f.clicks, at: f.at, end: f.end, ago: f.end ? Date.now() - f.since : 0, click: f.click, kept: f.kept, scale: visualViewport.scale } : null; }, null, 3000).catch(() => null);
+      // Safari can wait a third of a second for a second tap before it makes the click.
+      if (!f || !f.tells || (f.end && (f.click || !f.clicks || f.kept || f.end !== 'touchend' || f.ago > 600)) || Date.now() > end) break;
     }
     this.lastFelt = { asked: p, felt: f, corner: this.corner };
     if (!f || !f.tells) return;
-    const off = f.at && Math.hypot(f.at[0] - p.page.x, f.at[1] - p.page.y);
-    if (f.at && (off < 12 || f.scale > 1.01)) return;   // on an enlarged page iOS counts from elsewhere
-    if (!f.at && await this.question().catch(() => null)) return;   // said with the step
+    const off = f.at && f.scale <= 1.01 ? Math.hypot(f.at[0] - p.page.x, f.at[1] - p.page.y) : 0;   // on an enlarged page iOS counts from elsewhere
+    if (f.at && off < 12 && f.end === 'touchend') {
+      if (f.clicks && !f.click && !f.kept) res.note = [res.note, 'the page felt the finger, but Safari made no click of it'].filter(Boolean).join('; ');
+      return;
+    }
+    if (f.end !== 'touchend' && await this.question().catch(() => null)) return;   // said with the step
     this.corner = null;   // the next step measures anew where the page is
-    throw new Error(f.at ? `The finger came down ${Math.round(off)} pixels away from its target, because the page had moved on the screen. Look at the picture, and do the step again if it is still wanted.` : 'The page did not feel the finger: something of the phone\'s own was in front of it, or the page had moved on the screen. Do the step again.');
+    throw new Error(!f.at ? 'The page did not feel the finger: something of the phone\'s own was in front of it, or the page had moved on the screen. Do the step again.'
+      : off >= 12 ? `The finger came down ${Math.round(off)} pixels away from its target, because the page had moved on the screen. Look at the picture, and do the step again if it is still wanted.`
+        : f.end ? 'The page felt the finger come down, but iOS then took the touch away from it (for a gesture of its own), so it was no tap. Do the step again.'
+          : 'The page felt the finger come down but not lift again. Look at the picture, and do the step again if it is still wanted.');
   }
 
   // ---- the phone's own things in front of the page
@@ -642,7 +651,7 @@ export class IPhone {
         if (this.wentBackBy === undefined || (!this.wentBackBy && res.gesture.did === 'went to the page before')) { delete res.gesture; throw new Error('the page did not answer for 20 s, so what going back did cannot be said. The picture and the next observe show where Safari is'); }
         if (this.wentBackBy && this.wentBackBy !== this.backBy) res.note = this.wentBackBy === 'arrow' ? 'the swipe from the edge did nothing here, so Safari\'s back arrow was pressed' : 'Safari\'s back arrow was not on the screen, so the page was swiped back from the left edge';
         await wait(300); return true;
-      case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await this.feel(p); await t.tap(p.x, p.y); await wait(700); await this.felt(p); return true; }
+      case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await this.feel(p); await t.tap(p.x, p.y); await wait(700); await this.felt(p, res); return true; }
       case 'longpress': {
         const p = await this.point(c, res, 'longpress'), hold = Math.min(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 5000);
         await t.tap(p.x, p.y, hold); await wait(700);

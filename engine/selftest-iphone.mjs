@@ -89,7 +89,7 @@ const TOP = 59, calls = [];
 let asks = null, keyboardUp = false;
 const page = {
   page: { page: 1, app: 'x' }, send: async (m, p) => { calls.push([m, p]); if (m === 'Page.navigate') await pw.goto(p.url); if (m === 'Page.reload') await pw.reload(); return {}; },
-  evaluate: (fn, arg, ms = 8000) => { if (asks) return new Promise((_, no) => setTimeout(() => no(new Error('the page did not answer')), Math.min(ms, 200))); return typeof fn === 'function' ? pw.evaluate(fn, arg) : pw.evaluate(`(async () => await (${fn}))()`); },
+  evaluate: (fn, arg, ms = 8000) => { if (asks?.blocks) return new Promise((_, no) => setTimeout(() => no(new Error('the page did not answer')), Math.min(ms, 200))); return typeof fn === 'function' ? pw.evaluate(fn, arg) : pw.evaluate(`(async () => await (${fn}))()`); },
 };
 const touch = {
   s: (x) => x, ask: async () => ({ value: { width: 393, height: 852 } }),
@@ -148,6 +148,14 @@ check('the layout check goes on with the keyboard up', !!r.layout?.line, r.layou
 keyboardUp = false; await pw.evaluate(() => document.activeElement.blur());
 r = await run({ action: 'upload', files: ['files/list.csv'] });
 check('upload: the page\'s file field gets the file, and how is said', r.ok && r.upload.received[0].name === 'list.csv' && await said() === 'got list.csv 8' && /by script/.test(r.upload.how), [r.error, await said()]);
+asks = { text: 'Hello from the page', buttons: ['Close'], blocks: true };
+r = await run({ action: 'observe' });
+check('a message of the page, whose script stands still: said as the page\'s, with its button', r.question?.from === 'the page' && /answer "Close"/.test(r.question.line), r.question);
+r = await run({ action: 'answer', text: 'Close' });
+check('its button closes it, and the page answers again', r.ok && !r.question && !!r.layout, r);
+asks = { text: 'Name Password Add to list', buttons: ['Add to list'] };
+r = await run({ action: 'observe' });
+check('a small form that the touch service takes for a dialog is not a question', r.ok && !r.question && r.elements.length > 3, r.question);
 asks = { text: '"127.0.0.1" Would Like to Access the Camera', buttons: ['Don’t Allow', 'Allow'] };
 r = await run({ action: 'observe' });
 check('a question of the phone in front of the page: said with its answers, and shown', r.ok && r.question?.from === 'the phone' && /answer "Allow"/.test(r.question.line) && r.files.length === 1, r);

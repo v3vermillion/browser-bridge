@@ -345,11 +345,12 @@ export class IPhone {
   // After a step: is something of the phone's own in front, which tab is seen, the picture, the facts.
   async settle(c, dir, res, auto) {
     if (c.action === 'end') return;
+    const asked = this.asked;
     this.asked = null;
     if (!await this.answers()) {
       this.asked = await this.question(false);
       if (!this.asked && !await this.answers(6000)) res.note = [res.note, 'the page does not answer (its script may be busy, or something of the phone\'s own is in front of it; the picture shows the screen)'].filter(Boolean).join('; ');
-    } else if (['tap', 'click', 'goto', 'reset', 'answer', 'observe', 'type', 'wait'].includes(c.action)) this.asked = await this.question();
+    } else if (['tap', 'click', 'goto', 'reset', 'answer', 'type', 'wait'].includes(c.action) || (c.action === 'observe' && asked)) this.asked = await this.question();
     if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
     const blockedPage = this.asked && this.asked.from === 'the page';
     if (!blockedPage) await this.follow(res);
@@ -409,7 +410,9 @@ export class IPhone {
     const t = this.touch;
     switch (c.action) {
       case 'observe': {
-        if (this.asked || !await this.answers()) return true;
+        const free = await this.answers();
+        this.asked = await this.question(free);
+        if (this.asked || !free) return true;
         const els = await this.page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
         res.files.push(await this.shot(dir, 'shot.jpg', { notch: true }));

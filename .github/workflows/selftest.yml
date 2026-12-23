@@ -137,6 +137,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-prompts.mjs
+      - name: One page on several devices side by side (matrix), and what an older iPhone lacks (compat)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-matrix.mjs
       - name: What a finger does beyond tap and swipe (long press, pinch, pull to refresh, drag) and what back does with a dialog or sheet open
         if: matrix.browser == 'chromium'
         working-directory: engine

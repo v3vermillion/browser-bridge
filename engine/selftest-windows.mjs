@@ -83,6 +83,7 @@ try {
   onlyReal('whole-screen picture taken', await exists(path.join(dirOf(seq), 'screen.jpg')));
   await show('desktop-screen', path.join(dirOf(seq), 'screen.jpg'));
   await show('desktop-page', path.join(dirOf(seq), 'shot.jpg'));
+  { const r = await run({ action: 'matrix' }); check('matrix (several emulated devices side by side) is refused in words on a real PC', !r.ok && /the Windows mode has one real screen/.test(r.error || ''), r.error); }
   onlyReal('Windows fonts: Segoe UI is installed and used', await value(`document.fonts.check('16px "Segoe UI"') && document.fonts.check('16px Calibri')`));
 
   // 2. Typing, and what may not be typed.

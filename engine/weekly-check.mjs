@@ -59,6 +59,8 @@ const ITEMS = [
         const { spawn } = await import('node:child_process'); const t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(1);
         const image = async (r, name) => { const b = await fs.readFile(path.join(out, String(r.seq).padStart(4, '0'), 'shot.jpg')).catch(() => null); console.log(`BB-IMG ${name}\n${b ? b.toString('base64') : 'none'}\nBB-IMG-END`); };
         await run({ action: 'goto', url: own });
+        let stepAt = 0, stepOf = ''; const real = s.execute.bind(s); s.execute = async (c) => { stepAt = Date.now(); stepOf = c.action; try { return await real(c); } finally { stepAt = 0; } };
+        setInterval(() => { if (stepAt && Date.now() - stepAt > 40000) console.log(`TRACE ${at()} ${stepOf} is taking ${Math.round((Date.now() - stepAt) / 1000)} s; last asked of the touch service: ${s.phone.touch.now}; of simctl: ${globalThis.simctlNow}`); }, 20000).unref();
         const load = Number(process.env.TRACE) > 2 ? [1, 2, 3].map(() => spawn('yes', { stdio: ['ignore', 'ignore', 'ignore'] })) : [];
         try {
           for (let i = 1; i <= 30 && Date.now() - t0 < 720000; i++) {

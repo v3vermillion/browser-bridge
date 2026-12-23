@@ -20,6 +20,7 @@ export class Touch {
       if (!await fetch(`${this.at}/status`, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false)) throw Object.assign(new Error('the phone\'s touch service has stopped answering, so nothing on the phone can be touched or looked for. Try the step again; if it stays so, end the session and start another'), { kind: 'timeout' });
       this.silent = false;
     }
+    this.now = `${method} ${where.replace(/^\/session\/[^/]*/, '')} since ${new Date().toISOString()}`;
     const j = await fetch(this.at + where, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms) }).then((r) => r.json())
       .catch((e) => { if (e.name === 'TimeoutError' && where !== '/status') this.silent = true; throw e.name === 'TimeoutError' ? Object.assign(new Error(`the phone did not answer the touch service's request "${where.replace(/^\/session\/[^/]*/, '')}" within ${Math.round(ms / 1000)} s (it is very busy, or stuck)`), { kind: 'timeout' }) : e; });
     if (j.value && j.value.error) throw Object.assign(new Error(String(j.value.message || j.value.error).split('\n')[0].slice(0, 240)), { kind: j.value.error });

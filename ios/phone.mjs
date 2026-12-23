@@ -11,7 +11,7 @@ export const sh = (cmd, args, { timeout = 120000, env, input } = {}) => new Prom
   });
   if (input !== undefined) p.stdin.end(input);
 });
-const simctl = (args, o) => sh('xcrun', ['simctl', ...args], o);
+const simctl = (args, o) => (globalThis.simctlNow = `${args.join(' ').slice(0, 120)} since ${new Date().toISOString()}`) && sh('xcrun', ['simctl', ...args], o);
 const newest = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return (x[0] - y[0]) || ((x[1] || 0) - (y[1] || 0)); };
 
 // The names a session gives (--device), and the models they mean, best first.

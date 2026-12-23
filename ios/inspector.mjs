@@ -106,14 +106,15 @@ export class Link {
     } else if (m.method === 'Target.dispatchMessageFromTarget') {
       const inner = JSON.parse(p.message);
       const w = this.waiting.get(inner.id);
-      if (w) { this.waiting.delete(inner.id); inner.error ? w.no(new Error(inner.error.message)) : w.ok(inner.result); } else if (inner.method) this.on(inner.method, inner.params);
+      if (w) { this.waiting.delete(inner.id); inner.error ? w.no(new Error(inner.error.message)) : w.ok(inner.result); } else if (inner.method) this.on(inner.method, inner.params, p.targetId);
     } else if (m.error && this.waiting.has(m.id)) { const w = this.waiting.get(m.id); this.waiting.delete(m.id); w.no(new Error(m.error.message)); }
   }
-  async send(method, params = {}, ms = 15000) {
+  // to: one target by its name (a page that is still arriving asks before it is the current one).
+  async send(method, params = {}, ms = 15000, to = null) {
     if (this.gone) throw new Error(this.gone);
     const end = Date.now() + ms;
-    while (!this.targets.length) { if (Date.now() > end) throw new Error('the page did not answer the inspector'); await new Promise((r) => setTimeout(r, 20)); }
-    const id = ++this.seq, target = this.targets[this.targets.length - 1];
+    while (!to && !this.targets.length) { if (Date.now() > end) throw new Error('the page did not answer the inspector'); await new Promise((r) => setTimeout(r, 20)); }
+    const id = ++this.seq, target = to || this.targets[this.targets.length - 1];
     const data = Buffer.from(JSON.stringify({ id, method: 'Target.sendMessageToTarget', params: { targetId: target, message: JSON.stringify({ id, method, params }) } }));
     return new Promise((ok, no) => {
       const t = setTimeout(() => { this.waiting.delete(id); no(new Error(`the page did not answer within ${Math.round(ms / 1000)} s`)); }, ms);

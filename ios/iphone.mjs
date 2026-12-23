@@ -59,8 +59,11 @@ export class IPhone {
     const touch = new Touch();
     await phone.run(['install', phone.udid, app], { timeout: 300000 });
     await phone.statusBar();
-    await phone.run(['launch', phone.udid, RUNNER], { env: { SIMCTL_CHILD_USE_PORT: '8100' }, timeout: 180000 });
-    await touch.ready();
+    // On a busy Mac this command can hang for minutes although the service it starts has long been up: what counts is
+    // that the service answers. If it does not, what the command said is the reason given.
+    let said = '';
+    phone.run(['launch', phone.udid, RUNNER], { env: { SIMCTL_CHILD_USE_PORT: '8100' }, timeout: 240000 }).catch((e) => { said = e.message; });
+    await touch.ready(240000).catch((e) => { throw new Error(said ? `${e.message} (${said})` : e.message); });
     lap('touches worked');
     return { phone, touch, laps, t0, asked: `${IPhone.model(device)}|${ios || ''}` };
   }
@@ -76,10 +79,12 @@ export class IPhone {
     const me = new IPhone({ phone, touch, cfg, secrets, readSent });
     me.write = write;
     // Safari first with nothing in it, so that what guards the page is in place before the page loads.
-    await phone.open('about:blank').catch(() => {});
     await touch.safari();
     me.inspector = new Inspector(await phone.inspectorSocket());
     await me.inspector.connect();
+    // The command that opens the empty page can hang long after the page is there, so either sign will do. Going on
+    // with neither would let the empty page arrive late, over the real one.
+    await Promise.race([phone.open('about:blank').catch(() => {}), me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
     await me.use((await me.inspector.waitForTab(90000))[0]);
     laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
     me.startNote = await me.goto(cfg.url);
@@ -91,7 +96,7 @@ export class IPhone {
 
   async use(tab) {
     this.link = await this.inspector.open(tab);
-    this.link.on = (method, params) => this.heard(method, params);
+    this.link.on = (method, params, target) => this.heard(method, params, target);
     await this.guard();
   }
   // Requests that would send something (forms, POST) are stopped before they leave the phone, unless the session
@@ -108,14 +113,14 @@ export class IPhone {
     } catch { /* an older Safari: the script below alone */ }
     await l.send('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') }).catch(() => {});
   }
-  heard(method, p) {
+  heard(method, p, target = null) {
     if (method === 'Network.requestIntercepted') {
       const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase();
       const writes = !['GET', 'HEAD', 'OPTIONS'].includes(verb);
       const net = this.state.network;
-      if (writes && this.cfg.blockWrites !== false) { this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) }; this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'AccessControl' }).catch(() => {}); return; }
-      if (net === 'offline') { this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'General' }).catch(() => {}); return; }
-      const go = () => this.link.send('Network.interceptContinue', { requestId: id, stage: 'request' }).catch(() => {});
+      if (writes && this.cfg.blockWrites !== false) { this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) }; this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'AccessControl' }, 15000, target).catch(() => {}); return; }
+      if (net === 'offline') { this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'General' }, 15000, target).catch(() => {}); return; }
+      const go = () => this.link.send('Network.interceptContinue', { requestId: id, stage: 'request' }, 15000, target).catch(() => {});
       if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
     } else if (method === 'target') this.guard().catch(() => {});
   }

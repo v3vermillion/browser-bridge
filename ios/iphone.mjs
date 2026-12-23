@@ -223,19 +223,26 @@ export class IPhone {
     const v = await this.page.evaluate(() => { const q = visualViewport, e = document.documentElement, o = e.getBoundingClientRect(), m = getComputedStyle(e); return { x: q.pageLeft + o.left - (parseFloat(m.marginLeft) || 0), y: q.pageTop + o.top - (parseFloat(m.marginTop) || 0), w: q.width, h: q.height, s: q.scale, ih: innerHeight, iw: innerWidth, land: innerWidth > innerHeight }; });
     const shape = `${v.land}|${Math.round(v.w * v.s)}`;
     if (!this.corner || this.corner.shape !== shape) {
-      await this.page.evaluate(() => {
-        document.getElementById('__bridge_corner')?.remove();
-        const d = document.createElement('div'), q = visualViewport;
+      // Put where the window begins now; says whether it had moved since the last time.
+      const put = () => this.page.evaluate(() => {
+        const q = visualViewport, is = [q.pageLeft, q.pageTop, q.width, q.scale].map(Math.round).join(), old = document.getElementById('__bridge_corner');
+        if (old && old.dataset.at === is) return true;
+        old?.remove();
+        const d = document.createElement('div'); d.dataset.at = is;
         d.id = '__bridge_corner'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'bridge corner');
         d.style.cssText = `position:absolute;left:${q.pageLeft}px;top:${q.pageTop}px;width:${40 / q.scale}px;height:${40 / q.scale}px;z-index:2147483647;background:rgba(1,2,3,.004);pointer-events:none`;
-        document.documentElement.appendChild(d);
+        document.documentElement.appendChild(d); return false;
       });
-      let m = null;
-      for (let i = 0; i < 5; i++) {   // a page still moving or turning gives a marker of the wrong size: look again
+      await put();
+      // A page still moving or turning gives a marker of the wrong size, or one that is somewhere else a moment later:
+      // it counts when it is found twice in the same place and the page has not moved meanwhile.
+      let m = null, last = null;
+      for (let i = 0; i < 10 && !m; i++) {
         await sleep(120 * this.k);
-        m = (await this.quiet(() => this.touch.kind('Image'))).find((e) => e.label === 'bridge corner');
-        if (m && Math.abs(m.rect.width - 40) < 4 && Math.abs(m.rect.height - 40) < 4) break;
-        m = null;
+        const n = (await this.quiet(() => this.touch.kind('Image'))).find((e) => e.label === 'bridge corner');
+        const good = await put() && n && Math.abs(n.rect.width - 40) < 4 && Math.abs(n.rect.height - 40) < 4;
+        if (good && last && Math.abs(n.rect.x - last.x) < 1 && Math.abs(n.rect.y - last.y) < 1) m = n;
+        last = good ? n.rect : null;
       }
       await this.page.evaluate(() => { document.getElementById('__bridge_corner')?.remove(); });
       if (!m) throw new Error('the page could not be found on the phone\'s screen (something of the phone\'s own may be in front of it)');

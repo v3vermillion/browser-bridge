@@ -38,6 +38,13 @@ const ITEMS = [
       try { s = await startLocal({ url: PAGE.replace('//en.wiki', '//en.m.wiki'), outDir: out, filesDir: path.join(out, 'sent'), os: 'ios', device: 'iphone', ios: process.env.CHECK_IOS || undefined }); }
       catch (e) { check('an iPhone starts and Safari opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
       let seq = 0;
+      // What the phone showed when a check failed, for the log: the last step that took a picture. The pages are public or our own.
+      const say = check, shots = await import('node:fs');
+      check = (what, ok, why) => {
+        say(what, ok, why);
+        if (ok || !process.env.SHOW_IMAGES) return;
+        for (let n = seq; n > Math.max(0, seq - 4); n--) try { console.log(`BB-IMG failed-${n}\n${shots.readFileSync(path.join(out, String(n).padStart(4, '0'), 'shot.jpg')).toString('base64')}\nBB-IMG-END`); return; } catch { /* that step took none */ }
+      };
       const times = {};
       const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`);
         if (r.ms > 15000) {   // what kept the Mac busy, for the log

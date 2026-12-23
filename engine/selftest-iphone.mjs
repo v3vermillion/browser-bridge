@@ -233,6 +233,11 @@ check('a file that is still being filled is waited for, not returned empty or cu
   check('a finger that comes down elsewhere: said, with how far away', !r.ok && /came down 200 pixels away/.test(r.error), r.error);
   touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
   check('the same step again works', r.ok, [r.error, before]); }
+// The page still comes to rest while its place on the screen is measured: the first place found is not the one it has.
+{ const kind = touch.kind; let n = 0; me.corner = null;
+  touch.kind = async (k, l) => { const all = await kind(k, l); if (k === 'Image' && ++n === 1) for (const e of all) e.rect.y += 300; return all; };
+  r = await run({ action: 'tap', text: 'Add to list', until: 'Added' }); touch.kind = kind;
+  check('a page that still moves while its place on the screen is measured: measured until it rests, then tapped', r.ok && n >= 3 && me.corner.top === TOP, [r.error, n, me.corner]); }
 // Under the home bar, at the very bottom of the glass, Safari makes no click of a touch.
 await pw.evaluate(() => { const b = document.createElement('button'); b.id = 'edge'; b.textContent = 'At the edge'; b.style.cssText = `position:absolute;left:16px;margin:0;top:${innerHeight - 20}px;height:44px`; document.body.append(b); scrollTo(0, 0); });
 calls.length = 0; r = await run({ action: 'tap', text: 'At the edge' });

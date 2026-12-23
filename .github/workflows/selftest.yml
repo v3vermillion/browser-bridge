@@ -38,15 +38,10 @@ jobs:
         working-directory: engine
         run: npm ci --no-audit --no-fund
 
-      - name: Cache browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      - name: Browser
+        uses: ./.github/actions/browser
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ matrix.browser }}
-
-      - name: Install browser
-        working-directory: engine
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+          browsers: ${{ matrix.browser }}
 
       - name: Self-test
         working-directory: engine

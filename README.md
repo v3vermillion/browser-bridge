@@ -305,6 +305,7 @@ engine/between.mjs               watches a page between steps: what appeared and
 engine/layout.mjs                the layout check: what is cut off, overlapping, too wide, too small or too faint on a screen, in words
 engine/addresses.mjs             which addresses may be opened: web addresses and files sent with a session, never the machine's own files
 client/check_runs.py             dispatches several runs at once and confirms each finishes with its results
+.github/actions/browser          the Linux browser and its system packages, from the cache when they are there (used by every workflow)
 .github/workflows/capture.yml    batch runs -> `results` branch
 .github/workflows/session.yml    live sessions -> `bs-<id>-cmd` / `bs-<id>-out` branches
 .github/workflows/ios.yml        iPhone Simulator runs

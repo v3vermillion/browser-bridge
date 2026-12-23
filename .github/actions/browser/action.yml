@@ -1,0 +1,83 @@
+name: Browser for the engine
+description: >
+  The engine's browser and the system packages it needs (fonts above all). Both come from the Actions cache when
+  they are there, so that a start asks Ubuntu's package mirror for nothing: a slow mirror once made one session
+  start take 17 minutes instead of half a minute. Linux only.
+
+inputs:
+  browsers:
+    description: chromium, firefox, webkit (one or several, separated by spaces), or chrome
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The packages fit one runner image: its version is part of the key, so a new image fetches them afresh.
+    - id: key
+      shell: bash
+      run: |
+        echo "lock=${{ hashFiles('engine/package-lock.json') }}" >> "$GITHUB_OUTPUT"
+        echo "names=$(echo '${{ inputs.browsers }}' | tr -s ' ' '+')" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-linux}-${ImageVersion:-0}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache browsers
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-${{ steps.key.outputs.lock }}-${{ inputs.browsers }}
+
+    - name: System packages from the cache
+      id: debs
+      if: inputs.browsers != 'chrome'
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/bridge-debs
+        key: debs-${{ steps.key.outputs.image }}-${{ steps.key.outputs.lock }}-${{ steps.key.outputs.names }}
+
+    - name: Install
+      id: install
+      shell: bash
+      working-directory: engine
+      run: |
+        # chrome = the Google Chrome preinstalled on GitHub's Ubuntu runners (plays H.264/MP4 video)
+        if [ "${{ inputs.browsers }}" = chrome ]; then
+          google-chrome --version || npx playwright install chrome
+          exit 0
+        fi
+        debs="$HOME/.cache/bridge-debs"
+        began=$(date +%s)
+        # For the weekly self-check, which says where the packages came from and how long it took.
+        tell() { echo "BRIDGE_BROWSER_INSTALL=$1 $(( $(date +%s) - began ))" >> "$GITHUB_ENV"; }
+        if [ -f "$debs/complete" ]; then
+          # Exactly the packages this image fetched the first time, installed without asking the mirror.
+          # --auto-deconfigure as apt itself passes it: two packages that must change together (libasound2-data
+          # breaks the older libasound2t64) are refused without it.
+          if ! ls "$debs"/*.deb >/dev/null 2>&1 || sudo dpkg -i --auto-deconfigure "$debs"/*.deb > "$RUNNER_TEMP/dpkg.log" 2>&1; then
+            echo "System packages: $(ls "$debs"/*.deb 2>/dev/null | wc -l) from the cache; the package mirror was not asked."
+            npx playwright install ${{ inputs.browsers }}
+            tell cache
+            exit 0
+          fi
+          echo "The cached packages did not install (see below); fetching them from the mirror instead."
+          grep -i -A2 "^dpkg: error" "$RUNNER_TEMP/dpkg.log" | head -30 || true
+          # Leave nothing half installed for the mirror's turn.
+          sudo apt-get update -qq || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get -y --fix-broken install || true
+        fi
+        echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-bridge-keep > /dev/null
+        sudo rm -f /var/cache/apt/archives/*.deb
+        npx playwright install --with-deps ${{ inputs.browsers }}
+        rm -rf "$debs" && mkdir -p "$debs"
+        cp /var/cache/apt/archives/*.deb "$debs"/ 2>/dev/null || true
+        touch "$debs/complete"
+        echo "System packages: $(ls "$debs"/*.deb 2>/dev/null | wc -l) fetched from the mirror and kept for the next start."
+        echo "fetched=1" >> "$GITHUB_OUTPUT"
+        tell mirror
+
+    # Saved at once, not when the job ends: a session can run for an hour, or be stopped.
+    - name: Keep the system packages for the next start
+      if: steps.install.outputs.fetched == '1'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/bridge-debs
+        key: debs-${{ steps.key.outputs.image }}-${{ steps.key.outputs.lock }}-${{ steps.key.outputs.names }}

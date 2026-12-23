@@ -3,7 +3,7 @@
 // Run by .github/workflows/weekly-check.yml. Writes a report (markdown) and exits 1 if anything failed.
 //
 // Each capability of browser-bridge that depends on machines or software outside this repo adds one ITEM here:
-//   { id, name, where: 'windows' | 'linux', run(check, note) }
+//   { id, name, where: 'windows' | 'linux', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
 // "check(name, passed, detail)" records one result; "note(text)" adds a line to the report.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -596,8 +596,34 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+// What a start costs before the browser opens. The browser's system packages (fonts above all) come from the
+// Actions cache; only the first start on a new runner image asks Ubuntu's package mirror, which was once so slow
+// for one machine (17 minutes) that the session was dead before its machine joined.
+function installReport(told) {
+  const m = /^(cache|mirror) (\d+)$/.exec(String(told || '').trim());
+  if (!m) return { ok: null, line: 'not told by this job (run outside GitHub\'s machines)' };
+  const from = m[1], s = Number(m[2]);
+  const where = from === 'cache' ? 'from the cache, the package mirror was not asked' : 'fetched from Ubuntu\'s package mirror and kept for the next start (the first start on a new runner image)';
+  return { ok: s <= 180, from, seconds: s, line: `the browser and its system packages were ready after ${s} s: ${where}` };
+}
+ITEMS.push({
+  id: 'install', name: 'Before a start: the browser and its system packages, and how long they took', where: 'linux',
+  run: async (check, note) => {
+    const r = installReport(process.env.BRIDGE_BROWSER_INSTALL);
+    note(r.line);
+    if (r.ok === null) {
+      // On GitHub's machines the install step always tells; not told there means that it no longer does.
+      const there = !!process.env.GITHUB_ACTIONS;
+      check(there ? 'the install step says where the packages came from' : 'outside GitHub\'s machines there is nothing to measure', !there, 'BRIDGE_BROWSER_INSTALL is not set');
+      return;
+    }
+    check(`ready within 3 minutes (${r.seconds} s, ${r.from === 'cache' ? 'from the cache' : 'from the mirror'})`, r.ok,
+      `${r.seconds} s: a session start waits this long before its browser opens; the client gives a start 5 minutes`);
+  },
+});
 ITEMS.push({
   id: 'guide', name: 'The command guide: every command written in it is one the client accepts, and each of its steps is carried out on a public page', where: 'linux',
+  minutes: 12,   // 75 steps on a public page: 5 to 7 minutes on GitHub's machine
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');
     const client = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client');
@@ -620,11 +646,12 @@ ITEMS.push({
       '    if code in skip: continue',
       '    a = argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)',
       "    out.append({'step': code, 'cmd': bridge.build_command(shlex.split(code), a)})",
-      'print(json.dumps(out))',
+      "back = {k: bridge.build_command(shlex.split(v), argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)) for k, v in {'cpu': 'cpu 1', 'network': 'network online'}.items()}",
+      "print(json.dumps({'steps': out, 'back': back}))",
     ].join('\n');
     const listed = await new Promise((resolve) => execFile('python3', ['-c', py], { cwd: client, maxBuffer: 4 * 1024 * 1024, timeout: 60000 }, (err, stdout, stderr) => resolve(err ? { error: String(stderr || err.message).trim().split('\n').pop() } : stdout)));
-    let steps = [];
-    try { steps = JSON.parse(listed); } catch { check("the guide's steps are read from docs/guide.md", false, listed.error || String(listed).slice(0, 200)); return; }
+    let steps = [], back = {};
+    try { ({ steps, back } = JSON.parse(listed)); } catch { check("the guide's steps are read from docs/guide.md", false, listed.error || String(listed).slice(0, 200)); return; }
     const url = process.env.CHECK_GUIDE || 'https://en.m.wikipedia.org/wiki/Barcode';
     const dir = path.join(OUT, 'guide');
     let s;
@@ -641,14 +668,20 @@ ITEMS.push({
     let seq = 0, done = 0;
     // No picture with each step: this is about whether the step is carried out, and it keeps the item short.
     const run = (c) => s.execute({ shot: false, ...c, seq: ++seq });
-    const refused = [], broken = [];
+    const refused = [], broken = [], took = [];
     const here = () => { try { return s.page().url().split('#')[0]; } catch { return ''; } };
     try {
       for (const { step, cmd } of steps) {
         if (here() !== url.split('#')[0]) await run({ action: 'goto', url }).catch(() => {});
         if (/"ref":/.test(JSON.stringify(cmd))) await run({ action: 'observe' }).catch(() => {});   // numbers come from the last observe
         let r;
+        const began = Date.now();
         try { r = await run(cmd); } catch (e) { r = { ok: false, error: `threw: ${String(e.message || e).split('\n')[0]}` }; }
+        took.push([Date.now() - began, step]);
+        // A slow processor or a poor connection is put back at once: left on, every step after it is slow too, and
+        // the item ran close to the time an item is given.
+        const undo = back[cmd.action];
+        if (undo && JSON.stringify(undo) !== JSON.stringify(cmd)) await run(undo).catch(() => {});
         if (r.ok) { done++; continue; }
         const why = wants.find(([re]) => re.test(r.error || ''));
         (why ? refused : broken).push(`\`${step}\`: ${why ? `${why[1]} ("${String(r.error).slice(0, 110)}")` : r.error}`);
@@ -656,6 +689,7 @@ ITEMS.push({
     } catch (e) { broken.push(`the run stopped: ${String(e.message || e).split('\n')[0]}`); } finally { await s.close().catch(() => {}); }
     note(`${url}: ${done} of the guide's ${steps.length} steps carried out; ${refused.length} refused for want of what the example needs`);
     for (const x of refused) note(`  refused, as it should be: ${x}`);
+    note(`  the slowest steps: ${took.sort((x, y) => y[0] - x[0]).slice(0, 5).map(([ms, st]) => `\`${st}\` ${(ms / 1000).toFixed(1)} s`).join(', ')}`);
     for (const x of broken) note(`  BROKEN: ${x}`);
     check(`every step written in the guide is carried out on a public page, or refused only for want of what its example needs (${done} carried out, ${refused.length} refused)`, !broken.length && done >= 50, broken.join('; ') || `only ${done} carried out`);
   },
@@ -863,7 +897,7 @@ for (const item of ITEMS) {
     await fs.mkdir(OUT, { recursive: true });
     const partFile = path.join(OUT, `part-${item.id}.json`);
     await fs.rm(partFile, { force: true });
-    spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, CHECK_PART: partFile, CHECK_ITEMS: item.id }, timeout: 8 * 60000 });
+    spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { stdio: 'inherit', env: { ...process.env, CHECK_PART: partFile, CHECK_ITEMS: item.id }, timeout: (item.minutes || 8) * 60000 });
     let part = null;
     try { part = JSON.parse(await fs.readFile(partFile, 'utf8')); } catch {}
     if (!part) { broken.push(item.id); lines.push(`## BROKEN: ${item.name} (\`${item.id}\`)`, '', '- **FAILED**: the check stopped before it could report (crash or time-out)', ''); continue; }

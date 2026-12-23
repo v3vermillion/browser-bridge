@@ -5,6 +5,10 @@ description: Restore or build the touch app for Apple's iPhone simulator
 runs:
   using: composite
   steps:
+    # Spotlight starts indexing the phone's files as they appear and takes a third of the Mac while the phone starts.
+    # In the background: the command itself takes ten seconds on a busy Mac.
+    - shell: bash
+      run: (sudo mdutil -a -i off > /dev/null 2>&1 &)
     - id: xcode
       shell: bash
       run: echo "version=$(xcodebuild -version | tr -dc '0-9A-Za-z.')" >> "$GITHUB_OUTPUT"

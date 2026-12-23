@@ -84,14 +84,6 @@ export class Phone {
   async pixels(file) { const f = await fs.open(file), b = Buffer.alloc(24); try { await f.read(b, 0, 24, 0); } finally { await f.close(); } return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
   colours(dark) { return simctl(['ui', this.udid, 'appearance', dark ? 'dark' : 'light']); }
   textSize(category) { return simctl(['ui', this.udid, 'content_size', category]); }
-  // "On My iPhone" in the Files app: where a file waits to be chosen, and where Safari puts what it downloads.
-  async filesFolder() {
-    if (this.folder) return this.folder;
-    const groups = await simctl(['get_app_container', this.udid, 'com.apple.DocumentsApp', 'groups']);
-    const line = groups.split('\n').find((l) => /group\.com\.apple\.FileProvider\.LocalStorage/.test(l));
-    if (!line) throw new Error('the Files app has no storage of its own here');
-    const dir = path.join(line.split('\t').pop().trim(), 'File Provider Storage');
-    await fs.mkdir(dir, { recursive: true });
-    return (this.folder = dir);
-  }
+  // Where Safari keeps what it downloads, each file in a folder of its own.
+  async downloadsFolder() { return path.join(await simctl(['get_app_container', this.udid, 'com.apple.mobilesafari', 'data']), 'Library/Safari/Downloads'); }
 }

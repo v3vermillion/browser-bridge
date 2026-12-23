@@ -77,7 +77,13 @@ export class Inspector {
       await new Promise((r) => setTimeout(r, 100));
     }
   }
-  async open(page) { const l = new Link(this, page); await l.start(); return l; }
+  // A page takes one link at a time: a second one is never answered, so the one there is is used again.
+  async open(page, ms) {
+    const had = [...this.links.values()].find((l) => l.page.page === page.page && l.page.app === page.app && !l.gone && l.targets.length);
+    if (had) return had;
+    const l = new Link(this, page);
+    try { await l.start(ms); return l; } catch (e) { l.close(); throw e; }
+  }
   close() { this.sock?.destroy(); }
 }
 
@@ -94,6 +100,7 @@ export class Link {
       await new Promise((r) => setTimeout(r, 30));
     }
   }
+  close() { this.i.send('_rpc_forwardDidClose:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id }); this.drop('the link to the page was closed'); }
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
   take(m) {
     (this.log ||= []).push(`${Date.now() % 1e6} < ${JSON.stringify(m).slice(0, 260)}`); if (this.log.length > 400) this.log.shift(); // TEMPORARY

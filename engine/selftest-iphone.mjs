@@ -86,9 +86,9 @@ const ctx = await browser.newContext({ ...devices['iPhone 15'], defaultBrowserTy
 const pw = await ctx.newPage(), cdp = await ctx.newCDPSession(pw);
 // The page sits below a status bar and beside nothing, as in Safari: 59 points down.
 const TOP = 59, calls = [];
-let asks = null, keyboardUp = false;
+let asks = null, keyboardUp = false, loud = false;
 const page = {
-  page: { page: 1, app: 'x' }, send: async (m, p) => { calls.push([m, p]); if (m === 'Page.navigate') await pw.goto(p.url); if (m === 'Page.reload') await pw.reload(); return {}; },
+  page: { page: 1, app: 'x' }, send: async (m, p) => { calls.push([m, p]); if (m === 'Page.reload') await pw.reload(); return {}; },
   evaluate: (fn, arg, ms = 8000) => { if (asks?.blocks) return new Promise((_, no) => setTimeout(() => no(new Error('the page did not answer')), Math.min(ms, 200))); return typeof fn === 'function' ? pw.evaluate(fn, arg) : pw.evaluate(`(async () => await (${fn}))()`); },
 };
 const touch = {
@@ -97,14 +97,18 @@ const touch = {
   swipe: async (x1, y1, x2, y2) => { calls.push(['swipe', x1, y1, x2, y2]); await pw.evaluate((dy) => scrollBy(0, dy), y1 - y2); },
   edge: async () => { calls.push(['edge']); await pw.goBack(); }, menu: async () => [], pinch: async () => {}, turn: async (l) => pw.setViewportSize(l ? { width: 734, height: 343 } : { width: 393, height: 659 }), home: async () => {}, safari: async () => {},
   keys: async (t) => { for (const k of t) { if (k === '\b') await pw.keyboard.press('Backspace'); else if (k === '\n') await pw.keyboard.press('Enter'); else await pw.keyboard.type(k); } },
-  find: async (p) => {
-    if (/bridge corner/.test(p)) { const r = await pw.evaluate(() => { const b = document.getElementById('__bridge_corner').getBoundingClientRect(); return { x: b.x, y: b.y }; }); return [{ label: 'bridge corner', rect: { x: r.x, y: r.y + TOP, width: 40, height: 40 } }]; }
-    if (/Keyboard/.test(p)) return keyboardUp ? [{ rect: { x: 0, y: 517, width: 393, height: 335 }, label: '' }] : [];
+  kind: async (k) => {
+    loud = loud || (!asks?.blocks && await pw.evaluate(() => [...document.body.children].some((e) => !/^(SCRIPT|STYLE)$/.test(e.tagName) && e.getAttribute('aria-hidden') !== 'true')));
+    if (k === 'Image') { const r = await pw.evaluate(() => { const b = document.getElementById('__bridge_corner').getBoundingClientRect(); return { x: b.x, y: b.y }; }); return [{ label: '', rect: { x: 9, y: 9, width: 40, height: 40 } }, { label: 'bridge corner', rect: { x: r.x, y: r.y + TOP, width: 40, height: 40 } }]; }
+    if (k === 'Keyboard') return keyboardUp ? [{ rect: { x: 0, y: 517, width: 393, height: 335 }, label: '' }] : [];
+    if (k === 'Alert') return asks && !asks.system ? [{ label: '', rect: { x: 60, y: 300, width: 270, height: 150 } }] : [];
     return [];
   },
-  picture: async () => pw.screenshot({ type: 'png' }), question: async () => asks, press: async (b) => { calls.push(['press', b]); asks = null; },
+  find: async () => [],
+  picture: async () => pw.screenshot({ type: 'png' }), systemQuestion: async () => (asks?.system ? { ...asks, app: 'com.apple.springboard' } : null), safariQuestion: async () => asks && !asks.system && { ...asks, app: 'com.apple.mobilesafari' }, press: async (b) => { calls.push(['press', b]); asks?.pressed?.(b); asks = null; },
 };
-const phone = { name: 'iPhone 17', ios: '26.5', picture: async (f, o) => { calls.push(['picture', o]); await pw.screenshot({ path: f, type: 'jpeg' }); }, colours: async (d) => pw.emulateMedia({ colorScheme: d ? 'dark' : 'light' }), textSize: async () => {} };
+const phone = { name: 'iPhone 17', ios: '26.5', picture: async (f, o) => { calls.push(['picture', o]); await pw.screenshot({ path: f, type: 'jpeg' }); }, colours: async (d) => pw.emulateMedia({ colorScheme: d ? 'dark' : 'light' }), textSize: async () => {}, downloadsFolder: async () => shelf };
+const shelf = path.join(tmp, 'phone-files'), put = async (n, s) => { const d = path.join(shelf, `${n}-1`); await fs.mkdir(d, { recursive: true }); await fs.writeFile(path.join(d, n), s); };
 await pw.goto(site);
 const me = new IPhone({ phone, touch, page, cfg: {}, settle: 0.1, readSent: async () => Buffer.from('a,b\n1,2\n') });
 let seq = 0;
@@ -153,10 +157,21 @@ r = await run({ action: 'observe' });
 check('a message of the page, whose script stands still: said as the page\'s, with its button', r.question?.from === 'the page' && /answer "Close"/.test(r.question.line), r.question);
 r = await run({ action: 'answer', text: 'Close' });
 check('its button closes it, and the page answers again', r.ok && !r.question && !!r.layout, r);
+await fs.mkdir(shelf, { recursive: true }); await fs.writeFile(path.join(shelf, 'Downloads.plist'), 'list'); await put('old.txt', 'was there before');
+me.onPhone = (await me.saved()).files;
+const arrives = (name, s) => async (b) => { if (b !== 'Download') return; await fs.writeFile(path.join(shelf, 'Downloads.plist'), 'longer list'); await fs.mkdir(path.join(shelf, 'x', `${name}.download`), { recursive: true }); setTimeout(async () => { await put(name, s); await fs.rm(path.join(shelf, 'x'), { recursive: true }); }, 700); };
+asks = null; setTimeout(() => { asks = { text: 'Do you want to download “list.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: arrives('list.csv', 'a,b\n1,2\n') }; }, 1200);
+r = await run({ action: 'download', text: 'Add to list' });
+check('download: Safari\'s question answered, the file waited for and returned, a picture too; what was there before is not', r.ok && r.downloads?.length === 1 && r.downloads[0].name === 'list.csv' && r.downloads[0].bytes === 8 && /"Download" to the phone/.test(r.answered) && r.files.join() === 'shot.jpg,downloads/list.csv' && await fs.readFile(path.join(tmp, 'out', String(seq), 'downloads/list.csv'), 'utf8') === 'a,b\n1,2\n', [r.error, r.downloads, r.files, r.answered]);
+await put('later.json', '{"a":1}');
+r = await run({ action: 'observe' });
+check('a file that arrives by any other step comes back with it', r.downloads?.[0]?.name === 'later.json' && r.files.includes('downloads/later.json') && r.files.includes('marks.jpg'), [r.downloads, r.files]);
+r = await run({ action: 'download', text: 'Add to list', wait: 1 });
+check('a tap after which no file comes: said', !r.ok && /no file arrived on the phone within 1 s/.test(r.error), r.error);
 asks = { text: 'Name Password Add to list', buttons: ['Add to list'] };
 r = await run({ action: 'observe' });
 check('a small form that the touch service takes for a dialog is not a question', r.ok && !r.question && r.elements.length > 3, r.question);
-asks = { text: '"127.0.0.1" Would Like to Access the Camera', buttons: ['Don’t Allow', 'Allow'] };
+asks = { text: '"127.0.0.1" Would Like to Access the Camera', buttons: ['Don’t Allow', 'Allow'], system: true };
 r = await run({ action: 'observe' });
 check('a question of the phone in front of the page: said with its answers, and shown', r.ok && r.question?.from === 'the phone' && /answer "Allow"/.test(r.question.line) && r.files.length === 1, r);
 r = await run({ action: 'tap', text: 'Add to list' });
@@ -178,6 +193,7 @@ check('orientation: the phone is turned, and the stamp says so', r.ok && /734x34
 r = await run({ action: 'orientation', value: 'portrait' });
 r = await run({ action: 'colors', value: 'dark' });
 check('colors: the phone\'s own setting', r.ok && /dark colours/.test(r.conditions.line), r.conditions?.line);
+check('while something of the phone\'s own was looked for, the page kept out of the way, and nothing of that stays on it', !loud && await pw.evaluate(() => !document.querySelector('[aria-hidden]')), loud);
 await run({ action: 'goto', url: `${site}/two` });
 r = await run({ action: 'edgeswipe' });
 check('back: the swipe from the left edge, and what it did in words', r.ok && /back went to the page before/.test(r.gesture.line), r.gesture || r.error);

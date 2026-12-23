@@ -27,23 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tmpboot:
-    if: contains(inputs.job, '"boot"')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {image: macos-26, want: "26.5", how: spotlight}
-          - {image: macos-26, want: "26.5", how: quiet}
-          - {image: macos-15, want: "18", how: quiet}
-    runs-on: ${{ matrix.image }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/touch
-      - run: mkdir -p out && bash ios/_boot.sh "${{ matrix.want }}" "${{ matrix.how }}"
   ios:
-    if: "!contains(inputs.job, '\"boot\"')"
     # The older iOS (18) and its iPhones are on this Mac; the newest iOS is on the other (docs/ios.md).
     runs-on: ${{ startsWith(fromJSON(inputs.job || '{}').ios, '26') && 'macos-26' || 'macos-15' }}
     timeout-minutes: 40

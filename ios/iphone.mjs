@@ -7,11 +7,12 @@
 // (engine/files.mjs), the conditions stamp (engine/conditions.mjs), and both channels (engine/session.mjs).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { mapElements, drawMarks, clearMarks, inspectElement, pageState } from '../engine/inpage.mjs';
 import { refusal, notShown, sayAt, touchedLine } from '../engine/target.mjs';
 import { checkLayout, checkLayoutWholePage, sameFindings } from '../engine/layout.mjs';
 import { isPrivateField } from '../engine/secrets.mjs';
-import { readUploads } from '../engine/files.mjs';
+import { readUploads, Downloads, LIMITS } from '../engine/files.mjs';
 import * as gestures from '../engine/gestures.mjs';
 import { registerMode, stamp, setting, setCondition, REAL, EMULATED, APPROXIMATE } from '../engine/conditions.mjs';
 import { Inspector } from './inspector.mjs';
@@ -33,6 +34,7 @@ export const CANNOT = {
   frames: 'recordings are not offered in iPhone sessions yet; "bridge.py ios" records the keyboard opening',
   cpu: 'the simulator runs at the Mac\'s speed and cannot be slowed down; use a phone device in Chromium for that',
   human: 'every step on the iPhone is already a finger on the screen: use tap, type, swipe, drag',
+  save: 'the phone returns a file when Safari saves it: use download with the link that leads to it',
   matrix: 'one session is one phone here: start another with --device small, large or tablet, or with --ios',
 };
 
@@ -42,6 +44,7 @@ export class IPhone {
   constructor({ phone, touch, inspector, page, cfg = {}, secrets = null, readSent = null, machine = '', settle = 1 }) {
     Object.assign(this, { phone, touch, inspector, link: page || null, cfg, secrets, readSent, machine, k: settle });
     this.corner = null; this.state = {}; this.blocked = 0; this.lastLayout = null; this.hiddenSince = null; this.landscape = false; this.address = '';
+    this.downloads = new Downloads(); this.onPhone = null;
     // The page as the shared parts expect it (Playwright's names).
     this.page = {
       evaluate: (fn, arg, ms) => this.link.evaluate(fn, arg, ms), url: () => this.address, frames: () => [],
@@ -87,6 +90,8 @@ export class IPhone {
     await Promise.race([phone.open('about:blank').catch(() => {}), me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
     await me.use((await me.inspector.waitForTab(90000))[0]);
     laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
+    // What is on the phone before the page is not something the page gave it.
+    await me.saved().then((s) => { me.onPhone = s.files; }).catch((e) => { console.log(`files the phone saves cannot be read: ${line1(e)}`); });
     me.startNote = await me.goto(cfg.url);
     await me.closeTips();
     laps.push(`the page was open after ${Math.round((Date.now() - t0) / 1000)} s`);
@@ -142,7 +147,7 @@ export class IPhone {
       let m = null;
       for (let i = 0; i < 5; i++) {   // a page still moving or turning gives a marker of the wrong size: look again
         await sleep(120 * this.k);
-        m = (await this.touch.find("label == 'bridge corner'", 1))[0];
+        m = (await this.quiet(() => this.touch.kind('Image'))).find((e) => e.label === 'bridge corner');
         if (m && Math.abs(m.rect.width - 40) < 2 && Math.abs(m.rect.height - 40) < 2) break;
         m = null;
       }
@@ -193,8 +198,25 @@ export class IPhone {
   // ---- the phone's own things in front of the page
   // A question of the system (camera, location), or a message of the page (alert, confirm): the page's script
   // stands still until it is answered.
+  // Looking for something of the phone's own costs iOS seconds on a long page, because it describes every part of the
+  // page first. While fn runs, the page's parts are marked as not for VoiceOver: nothing on the screen changes, the
+  // search takes a tenth of the time, and a button of the page is never taken for one of the phone's.
+  async quiet(fn) {
+    const on = await this.page.evaluate(() => {
+      const mine = window.__bridge_quiet ||= [];
+      for (const e of document.body ? document.body.children : []) if (!/^(SCRIPT|STYLE|TEMPLATE|LINK)$/.test(e.tagName) && !e.hasAttribute('aria-hidden')) { e.setAttribute('aria-hidden', 'true'); mine.push(e); }
+      return true;
+    }, null, 1500).catch(() => false);
+    try { return await fn(); } finally { if (on) await this.page.evaluate(() => { for (const e of window.__bridge_quiet || []) e.removeAttribute('aria-hidden'); delete window.__bridge_quiet; }, null, 3000).catch(() => {}); }
+  }
   async question(answers = true) {
-    const q = await this.touch.question().catch(() => null);
+    let q = await this.touch.systemQuestion().catch(() => null);
+    // A page with a question of Safari's in front of it says that it has not the focus.
+    if (!q && !answers) q = await this.touch.safariQuestion().catch(() => null);
+    else if (!q) {
+      const focus = await this.page.evaluate(() => document.hasFocus(), null, 2000).catch(() => false);
+      q = await this.quiet(async () => (!focus || (await this.touch.kind('Alert', 1)).length ? this.touch.safariQuestion() : null)).catch(() => null);
+    }
     if (!q || !q.buttons.length) return null;
     // The touch service takes a small form in the middle of a page for a dialog. One whose words and buttons are
     // the page's own is not a question.
@@ -205,22 +227,22 @@ export class IPhone {
       }, q, 3000).catch(() => false);
       if (own) return null;
     }
-    return { from: answers ? 'the phone' : 'the page', text: q.text, buttons: q.buttons };
+    return { from: answers || q.app === 'com.apple.springboard' ? 'the phone' : 'the page', text: q.text, buttons: q.buttons, app: q.app };   // app: which program shows it, for the finger that answers
   }
   async answers(ms = 1500) { try { await this.page.evaluate(() => 1, null, ms); return true; } catch { return false; } }
   async answer(words, res) {
     const want = String(words || '').trim();
     if (!want) throw new Error('answer needs the words on the button or menu entry to press, e.g. answer "Allow"');
-    const q = await this.touch.question().catch(() => null);
+    const q = await this.question(await this.answers());
     if (q) {
       const b = q.buttons.find((x) => x.toLowerCase() === want.toLowerCase()) || q.buttons.find((x) => x.toLowerCase().includes(want.toLowerCase()));
       if (!b) throw new Error(`The phone asks: "${q.text}". Its buttons are: ${q.buttons.map((x) => `"${x}"`).join(', ')}.`);
-      await this.touch.press(b);
+      if (q.from === 'the page') await this.touch.press(b, q); else await this.quiet(() => this.touch.press(b, q));
       res.answered = `"${b}" to the phone's question "${String(q.text).split('\n')[0]}"`;
       return;
     }
     const lit = JSON.stringify(want);
-    const found = (await this.touch.find(`(label ==[c] ${lit} OR label CONTAINS[c] ${lit}) AND visible == 1`, 20)).filter((e) => e.rect.width > 1 && e.rect.height > 1);
+    const found = (await this.quiet(() => this.touch.find('predicate string', `(label ==[c] ${lit} OR label CONTAINS[c] ${lit}) AND visible == 1`, 20))).filter((e) => e.rect.width > 1 && e.rect.height > 1);
     const e = found.find((x) => x.label.toLowerCase() === want.toLowerCase()) || found[0];
     if (!e) throw new Error(`Nothing of the phone's own on the screen reads "${want}". The picture shows what is there.`);
     const p = inPt(e.rect);
@@ -229,7 +251,7 @@ export class IPhone {
   }
   async closeTips() {
     // A new phone's Safari shows a first-use tip over the page; a person closes it once.
-    for (const b of await this.touch.find("type == 'XCUIElementTypeButton' AND label IN {'Close', 'close', 'Not Now', 'Continue'}", 3).catch(() => [])) { const p = inPt(b.rect); await this.touch.tap(p.x, p.y).catch(() => {}); await sleep(500 * this.k); }
+    for (const b of (await this.quiet(() => this.touch.kind('Button')).catch(() => [])).filter((x) => /^(close|not now|continue)$/i.test(x.label))) { const p = inPt(b.rect); await this.touch.tap(p.x, p.y).catch(() => {}); await sleep(500 * this.k); }
   }
 
   // ---- moving about
@@ -240,7 +262,7 @@ export class IPhone {
     await here(); const from = await here();
     const swipe = async () => { const w = await this.size(); await this.touch.edge(w.width, w.height * 0.45); };
     const arrow = async () => {
-      const b = (await this.touch.find("type == 'XCUIElementTypeButton' AND label == 'Back' AND enabled == 1", 1))[0];
+      const b = (await this.quiet(() => this.touch.find('class chain', '**/XCUIElementTypeButton[`label == "Back" AND enabled == 1`]', 1)))[0];
       if (!b) return false;
       const p = inPt(b.rect); await this.touch.tap(p.x, p.y); return true;
     };
@@ -262,8 +284,12 @@ export class IPhone {
   async goto(url) {
     if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('goto needs a web address (http:// or https://).');
     const before = await this.page.evaluate(() => { window.__bridge_left = 1; return 1; }, null, 3000).catch(() => null);
-    await this.link.send('Page.navigate', { url: String(url) }).catch(() => this.phone.open(String(url)));
-    for (const until = Date.now() + 30000; Date.now() < until; await sleep(120)) {
+    // From inside the page: iOS 26's inspector no longer has a command for it, and the phone's own way (openurl) opens
+    // another tab. A page that does not answer leaves only that.
+    const from = await this.page.evaluate((u) => { const was = location.href; setTimeout(() => { location.href = u; }, 30); return was; }, String(url), 5000).catch(() => null);
+    if (from === null) await this.phone.open(String(url));
+    const inPlace = from && String(url).includes('#') && from.split('#')[0] === String(url).split('#')[0];   // only another place in the same page
+    for (const until = Date.now() + (inPlace ? 600 : 30000); Date.now() < until; await sleep(120)) {
       const gone = await this.page.evaluate(() => (location.href !== 'about:blank' && !window.__bridge_left), null, 4000).catch(() => false);
       if (gone || !before) break;
     }
@@ -298,14 +324,14 @@ export class IPhone {
       return { field: typed ? (el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].innerText.trim()) || el.placeholder || el.name || el.tagName.toLowerCase()).slice(0, 50) : null, type: el && el.type, mode: el && el.inputMode, seen: Math.round(v.height * v.scale), window: Math.round(v.height + v.offsetTop) };
     });
     if (!f.field) return null;
-    const k = (await this.touch.find("type == 'XCUIElementTypeKeyboard'", 1).catch(() => []))[0];
+    const k = (await this.quiet(() => this.touch.kind('Keyboard', 1)).catch(() => []))[0];
     if (!k || k.rect.height < 60) return { shown: false, field: f.field, line: `"${f.field}" has the cursor and no on-screen keyboard is up` };
     const tall = Math.round((this.screen || await this.size()).height);
     const kind = { email: 'letters with @', url: 'letters for addresses', tel: 'telephone keys', number: 'numbers', search: 'letters with a search key' }[f.type] || { numeric: 'numbers', decimal: 'numbers with a point', tel: 'telephone keys', email: 'letters with @', url: 'letters for addresses', search: 'letters with a search key' }[f.mode] || 'letters';
     return { shown: true, real: true, kind, field: f.field, height: Math.round(k.rect.height), top: f.window, line: `the iPhone's own keyboard is up for "${f.field}" (${kind}): with the bars around it it covers ${tall - Math.round(k.rect.y)} of the screen's ${tall} points, and ${f.seen} points of the page are left` };
   }
   async hideKeyboard() {
-    const b = (await this.touch.find("type == 'XCUIElementTypeButton' AND label IN {'Done', 'selected', 'Hide keyboard', 'Dismiss'}", 3)).pop();
+    const b = (await this.quiet(() => this.touch.kind('Button'))).filter((x) => /^(done|selected|hide keyboard|dismiss)$/i.test(x.label)).pop();
     if (b) { const p = inPt(b.rect); await this.touch.tap(p.x, p.y); return 'the keyboard was closed with its own button'; }
     await this.page.evaluate(() => document.activeElement && document.activeElement.blur());
     return 'the keyboard has no button to close it here, so the field was left by script';
@@ -331,6 +357,7 @@ export class IPhone {
       if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
     try { await this.settle(c, dir, res, auto); } catch (e) { res.stateError = line1(e); }
+    if (c.action !== 'download') await this.returnFiles(dir, res).catch((e) => { res.downloadError = line1(e); });
     if (this.blocked) res.blockedWrites = this.blocked;
     if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };
     res.device = this.phone.name; res.ms = Date.now() - t0;
@@ -352,14 +379,14 @@ export class IPhone {
     if (c.action === 'end') return;
     const asked = this.asked;
     this.asked = null;
-    if (!await this.answers()) {
+    if (!await this.answers() && !await this.follow(res)) {
       this.asked = await this.question(false);
       if (!this.asked && !await this.answers(6000)) res.note = [res.note, 'the page does not answer (its script may be busy, or something of the phone\'s own is in front of it; the picture shows the screen)'].filter(Boolean).join('; ');
     } else if (['tap', 'click', 'goto', 'reset', 'answer', 'type', 'wait'].includes(c.action) || (c.action === 'observe' && asked)) this.asked = await this.question();
     if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
     const blockedPage = this.asked && this.asked.from === 'the page';
     if (!blockedPage) await this.follow(res);
-    if (auto && !res.files.length) res.files.push(await this.shot(dir, 'shot.jpg'));
+    if (auto && !res.files.some((f) => !f.startsWith('downloads/'))) res.files.unshift(await this.shot(dir, 'shot.jpg'));
     if (blockedPage) { res.conditions = this.conditions(null); return; }
     const kb = this.asked ? null : await this.keyboard().catch(() => null);
     if (kb) res.keyboard = kb;
@@ -379,20 +406,19 @@ export class IPhone {
   }
   // A link that opens a new tab: Safari shows the new one, and so does the session.
   async follow(res) {
-    if (!this.inspector) return;
-    const tabs = this.inspector.tabs();
-    if (tabs.length < 2) return;
-    if (await this.page.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible') return;
-    if (this.hiddenSince) return;
-    for (const t of tabs) {
-      if (t.page === this.link.page.page && t.app === this.link.page.app) continue;
-      const l = await this.inspector.open(t).catch(() => null);
-      if (l && await l.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible') {
-        await this.use(t); this.corner = null; await this.arrived(15000);
-        res.note = [res.note, `Safari shows another tab now (${tabs.length} are open)`].filter(Boolean).join('; ');
-        return;
-      }
-    }
+    if (!this.inspector || this.hiddenSince) return false;
+    const mine = this.link.page, tabs = this.inspector.tabs();
+    if (tabs.length < 2) return false;
+    if (await this.page.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible') return false;
+    const seen = await Promise.all(tabs.filter((t) => t.page !== mine.page || t.app !== mine.app).map(async (t) => {
+      const l = await this.inspector.open(t, 3000).catch(() => null);
+      return l && await l.evaluate(() => document.visibilityState, null, 1500).catch(() => 'hidden') === 'visible' ? t : null;
+    }));
+    const now = seen.filter(Boolean).sort((a, b) => b.page - a.page)[0];
+    if (!now) return false;
+    await this.use(now); this.corner = null; await this.arrived(15000);
+    res.note = [res.note, `Safari shows another tab now (${tabs.length} are open)`].filter(Boolean).join('; ');
+    return true;
   }
 
   conditions(m) {
@@ -439,7 +465,7 @@ export class IPhone {
       case 'longpress': {
         const p = await this.point(c, res, 'longpress'), hold = Math.min(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 5000);
         await t.tap(p.x, p.y, hold); await wait(700);
-        const menu = await t.menu();
+        const menu = await this.quiet(() => t.menu());
         res.gesture = { did: 'long press', heldMs: hold, line: `a finger rested ${hold} ms on ${res.tapped || 'that place'}; ${menu.length ? `iOS opened its menu: ${menu.map((m) => `"${m}"`).join(', ')} (answer "${menu[0]}" presses one)` : 'iOS opened no menu; the picture shows whether text was selected'}`, menu };
         return true;
       }
@@ -566,6 +592,7 @@ export class IPhone {
         await t.safari(); const s = Math.round((Date.now() - this.hiddenSince) / 100) / 10; this.hiddenSince = null; await wait(1000);
         res.live = { said: [`Safari came back to the front after ${s} s in the background; what the page shows now is what a person returning to it sees`], now: { ...this.state } }; return true;
       }
+      case 'download': await this.download(c, dir, res); await wait(400); return true;
       case 'upload': await this.upload(c, res); await wait(800); return true;
       case 'evaluate': res.value = await this.page.evaluate(`(${c.script})`).catch(() => this.page.evaluate(`(async () => { ${c.script} })()`)); return true;
       case 'wait': await sleep(Number(c.ms) || 1000); return true;
@@ -583,7 +610,64 @@ export class IPhone {
     await this.link.send('Network.setEmulatedConditions', p ? { bytesPerSecondLimit: p.down } : {}).catch(() => {});
     return v === 'offline' ? 'the connection is cut for this page: it is told that it is offline, and each request it makes from now on fails (the phone itself stays connected)' : v === 'online' ? 'the connection is back, and the page is told that it is online' : `the connection of this page is ${p.words}, for requests made from now on`;
   }
-  // The file is put into the phone's "On My iPhone" folder and handed to the page's file field.
+  // ---- files out: what Safari has downloaded, from its own folder on the phone
+  // -> { files: Map(path -> size), loading: [names of files still arriving] }
+  async saved() {
+    const files = new Map(), loading = [];
+    const look = async (dir, deep) => {
+      for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        if (/\.download$/i.test(e.name)) loading.push(e.name.replace(/\.download$/i, ''));   // Safari's own name for a file on its way
+        else if (e.name.startsWith('.')) continue;
+        else if (e.isDirectory()) { if (deep < 3) await look(path.join(dir, e.name), deep + 1); }
+        else if (deep) {   // each file lies in a folder of its own; beside those folders lies Safari's own list
+          const s = await fs.stat(path.join(dir, e.name)).catch(() => null); if (s) files.set(path.join(dir, e.name), `${s.size}|${s.mtimeMs}`);
+        }
+      }
+    };
+    await look(this.shelf ||= await this.phone.downloadsFolder(), 0);
+    return { files, loading };
+  }
+  // Whatever arrived there since the last step is returned with this one. start: how long to wait for one to begin.
+  async returnFiles(dir, res, { start = 0, seconds = LIMITS.finishSeconds } = {}) {
+    if (!this.onPhone) return;
+    const t0 = Date.now();
+    let now;
+    for (;;) {
+      now = await this.saved();
+      const fresh = [...now.files].some(([f, is]) => this.onPhone.get(f) !== is);
+      if (now.loading.length ? Date.now() - t0 > seconds * 1000 : fresh || Date.now() - t0 >= start * 1000) break;
+      await sleep(300);
+    }
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'phone-'));
+    try {
+      for (const [f, is] of now.files) {
+        if (this.onPhone.get(f) === is) continue;
+        const copy = path.join(tmp, `${this.downloads.count}`);   // the phone keeps its own
+        await fs.copyFile(f, copy);
+        this.downloads.add({ name: path.basename(f), from: this.address, file: copy, how: 'downloaded by the phone\'s Safari' });
+      }
+      this.onPhone = now.files;
+      const got = await this.downloads.collect(dir, { tell: (s) => (this.secrets ? this.secrets.scrub(s) : s) });
+      const list = [...(got ? got.list : []), ...now.loading.map((name) => ({ name, state: 'still downloading', note: 'it is returned with the step during which it finishes (for example: wait 5000)' }))];
+      if (list.length) { res.downloads = list; res.files.push(...(got ? got.files : [])); }
+      return list.length;
+    } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+  }
+  // "download <target>": tap it, say yes when Safari asks whether to download it, and wait for the file.
+  async download(c, dir, res) {
+    if (c.url) {
+      if (!/^https?:\/\//i.test(c.url)) throw new Error('download takes a web address (http:// or https://) or something on the page to tap.');
+      await this.page.evaluate((u) => { setTimeout(() => { location.href = u; }, 50); }, String(c.url));
+    } else { const p = await this.point(c, res, 'tap'); await this.touch.tap(p.x, p.y); }
+    const seconds = Math.min(Math.max(Number(c.wait) || LIMITS.startSeconds, 1), 300);
+    let q = null;
+    for (const end = Date.now() + 5000; !q && Date.now() < end && !(await this.saved()).loading.length;) { await sleep(300 * this.k); q = await this.question(); }
+    const yes = q && q.buttons.find((b) => /^download$/i.test(b));
+    if (q && !yes) return;   // another question: said with the step
+    if (yes) { await this.quiet(() => this.touch.press(yes, q)); res.answered = `"${yes}" to the phone's question "${String(q.text).split('\n')[0]}"`; }
+    if (!await this.returnFiles(dir, res, { start: seconds, seconds: Math.max(seconds, LIMITS.finishSeconds) })) throw new Error(`no file arrived on the phone within ${seconds} s. The picture shows what Safari did instead (it opens many files in the window; what a page only shows is not on the phone)`);
+  }
+  // The file is handed to the page's file field; the phone's own chooser is not opened.
   async upload(c, res) {
     const files = await readUploads(c.files ?? c.file, this.readSent);
     const target = c.ref !== undefined || c.text || c.selector ? await this.find(c, { act: false }) : null;
@@ -606,4 +690,4 @@ export class IPhone {
   }
   async close() { this.inspector?.close?.(); }
 }
-export const KNOWN = ['observe', 'tap', 'type', 'press', 'swipe', 'scroll', 'back', 'edgeswipe', 'longpress', 'drag', 'pinch', 'pull', 'answer', 'keyboard', 'zoom', 'inspect', 'tour', 'goto', 'reset', 'orientation', 'colors', 'textsize', 'network', 'background', 'foreground', 'upload', 'evaluate', 'wait', 'end'];
+export const KNOWN = ['observe', 'tap', 'type', 'press', 'swipe', 'scroll', 'back', 'edgeswipe', 'longpress', 'drag', 'pinch', 'pull', 'answer', 'keyboard', 'zoom', 'inspect', 'tour', 'goto', 'reset', 'orientation', 'colors', 'textsize', 'network', 'background', 'foreground', 'upload', 'download', 'evaluate', 'wait', 'end'];

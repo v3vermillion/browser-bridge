@@ -132,6 +132,11 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-keyboard.mjs
+      - name: The phone's own prompts (location, notifications, the share sheet held open until answered and drawn in the picture; vibration reported)
+        working-directory: engine
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node selftest-prompts.mjs
       - name: What a finger does beyond tap and swipe (long press, pinch, pull to refresh, drag) and what back does with a dialog or sheet open
         if: matrix.browser == 'chromium'
         working-directory: engine

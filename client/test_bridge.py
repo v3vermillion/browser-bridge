@@ -1085,6 +1085,33 @@ class KeyboardStep(unittest.TestCase):
             bridge.build_command(["keyboard", "show"], self.ns())
 
 
+class Prompts(unittest.TestCase):
+    """The phone's own prompts (docs/prompts.md)."""
+
+    def ns(self):
+        return argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)
+
+    def test_each_answer(self):
+        for words, want in ((["location"], {"action": "location"}),
+                            (["location", "allow"], {"action": "location", "value": "allow"}),
+                            (["location", "48.8584,2.2945"], {"action": "location", "value": "48.8584,2.2945"}),
+                            (["location", "-33.86,", "151.21", "accuracy=50"], {"action": "location", "value": "-33.86,151.21", "accuracy": 50}),
+                            (["notifications", "deny"], {"action": "notifications", "value": "deny"}),
+                            (["notifications"], {"action": "notifications"}),
+                            (["share", "done"], {"action": "share", "value": "done"}),
+                            (["share", "cancel"], {"action": "share", "value": "cancel"}),
+                            (["location", "allow", "until", "You", "are", "at"], {"action": "location", "value": "allow", "until": "You are at"})):
+            self.assertEqual(bridge.build_command(words, self.ns()), want, words)
+
+    def test_wrong_words_are_refused_with_the_right_ones(self):
+        with self.assertRaisesRegex(bridge.BridgeError, "location takes: allow, deny, ask, or a place as LAT,LON"):
+            bridge.build_command(["location", "Paris"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "notifications takes: allow, deny or ask"):
+            bridge.build_command(["notifications", "on"], self.ns())
+        with self.assertRaisesRegex(bridge.BridgeError, "share takes: done"):
+            bridge.build_command(["share", "send"], self.ns())
+
+
 class Gestures(unittest.TestCase):
     """What a finger does beyond tap and swipe (docs/gestures.md)."""
 

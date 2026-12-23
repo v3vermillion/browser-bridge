@@ -85,14 +85,19 @@ export function scrollPlan(distance, { rand = seeded(), viewportHeight = 800 } =
   let first = true;
   while (left > 0) {
     const stroke = Math.min(left, Math.round(viewportHeight * between(rand, 0.4, 0.75)));
-    const n = Math.max(3, Math.round(between(rand, 8, 14) * Math.min(1, stroke / 200)));
+    const n = Math.min(stroke, Math.max(3, Math.round(between(rand, 8, 14) * Math.min(1, stroke / 200))));
     // Weights that fall away like a flick losing speed.
     const w = Array.from({ length: n }, (_, i) => Math.exp(-3.2 * i / n) * between(rand, 0.85, 1.15));
     const sum = w.reduce((a, b) => a + b, 0);
-    let done = 0;
-    w.forEach((x, i) => {
-      const dy = i === n - 1 ? stroke - done : Math.max(1, Math.round(stroke * x / sum));
-      done += dy;
+    // Every movement goes the stroke's way and is at least a pixel. What rounding leaves over or takes too much is
+    // settled on the largest movement, never by a last movement the other way: at the end of a page the browser
+    // cuts the excess off, and one pixel back would then leave the page a pixel away from its end.
+    const dys = w.map((x) => Math.max(1, Math.round(stroke * x / sum)));
+    for (let over = dys.reduce((a, b) => a + b, 0) - stroke; over !== 0;) {
+      const k = dys.indexOf(Math.max(...dys)), take = over > 0 ? Math.min(over, dys[k] - 1) : over;
+      dys[k] -= take; over -= take;
+    }
+    dys.forEach((dy, i) => {
       ticks.push({ dy: sign * dy, wait: Math.round(i === 0 ? (first ? 0 : between(rand, 260, 620)) : between(rand, 11, 22) + i * 1.5) });
     });
     left -= stroke;

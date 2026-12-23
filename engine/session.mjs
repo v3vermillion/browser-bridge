@@ -49,6 +49,7 @@ import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS } from './live.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
 import * as gestures from './gestures.mjs';
+import { Prompts, readPlace } from './prompts.mjs';
 import { Installed, installInWords } from './installed.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
@@ -216,6 +217,55 @@ async function useCamera(c) {
   const said = await camera.set(c);
   setCondition('camera', setting(camera.stamp(), EMULATED));
   return said;
+}
+
+// The phone's own prompts (prompts.mjs): a page's requests for the location, for notifications and for the share
+// sheet are held open until the session answers them, drawn in the picture, and said in the result; vibration is
+// reported. On phone and tablet devices, and on any device once a session uses `location` or `notifications`.
+// Off with "prompts": false. Not in the Windows mode.
+let prompts = null, promptsNow = false, promptNotes = [];
+const promptsEnv = () => ({ family: touchDevice ? familyOf(cfg.device, cfg.userAgentNow || '') : null, phone: touchDevice, installed: !!(installed || cfg.installed) });
+const usePrompts = (always = false) => (cfg.prompts === false || isWindows() || (!touchDevice && !always && !prompts) ? null : (prompts ??= new Prompts(promptsEnv)));
+function stampPrompts() {
+  const st = prompts ? prompts.stamp() : {};
+  setCondition('location', st.location ? setting(st.location, EMULATED) : null);
+  setCondition('notifications', st.notifications ? setting(st.notifications, EMULATED) : null);
+}
+async function installPrompts(ctx) {
+  const pr = usePrompts();
+  if (!pr) return;
+  await pr.install(ctx);
+  const onPage = (p) => {
+    p.on('framenavigated', (f) => { if (f === p.mainFrame() && prompts) prompts.newPage(); });
+    p.on('pageerror', (e) => { const n = Prompts.missing(String(e && e.message), promptsEnv().family); if (n && !promptNotes.includes(n)) promptNotes.push(n); });
+  };
+  for (const p of ctx.pages()) onPage(p);
+  ctx.on('page', onPage);
+}
+// What a session start asks for: "location": "LAT,LON" | "allow" | "deny", "notifications": "allow" | "deny".
+function promptSettings() {
+  if (cfg.location === undefined && cfg.notifications === undefined) return;
+  const pr = usePrompts(true);
+  if (!pr) throw new Error(isWindows() ? 'location and notifications are not available in the Windows mode yet (docs/prompts.md).' : 'location and notifications were asked for, and prompts are switched off for this session.');
+  if (cfg.location !== undefined) { const place = readPlace(cfg.location); pr.setLocation(place ? { place } : { answer: String(cfg.location).toLowerCase() }); }
+  if (cfg.notifications !== undefined) pr.setNotifications(String(cfg.notifications).toLowerCase());
+  stampPrompts();
+}
+// After a step: draw the open prompt, and say what the page asked for.
+async function settlePrompts(c, res) {
+  if (!prompts) return;
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches).catch(() => false);
+  const r = prompts.report({ said: res.promptSaid || [] });
+  delete res.promptSaid;
+  if (r || promptsNow) {
+    const words = { allow: 'allowed', deny: 'refused', ask: 'not asked for yet' };
+    const now = r || { line: `no prompt is open; location: ${words[prompts.state.location.answer]}; notifications: ${words[prompts.state.notifications.answer]}`, open: [] };
+    if (promptNotes.length) now.notes = [...(now.notes || []), ...promptNotes];
+    res.prompts = now;
+  } else if (promptNotes.length) res.prompts = { line: promptNotes[0], open: [], notes: promptNotes.slice(1) };
+  promptNotes = [];
+  await prompts.draw(page, { dark });
+  stampPrompts();
 }
 
 function watchFiles(ctx) {
@@ -479,11 +529,13 @@ async function openContext(deviceName, url) {
     if (!url) throw new Error('An installed web app needs the address of the page to install.');
     const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
     touchDevice = !!dev.hasTouch; touchEnabled = !!o.hasTouch;
+    cfg.device = deviceName;   // before anything is put into the app's pages (see below)
     const app = new Installed({ engine: ENGINES.chromium, contextOptions: o, device: dev, deviceName, prepare: async (ctx) => {
       context = ctx;
       watchFiles(ctx);
       if (between) await between.watch(ctx);
       if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(ctx); }
+      await installPrompts(ctx);
       await blockWrites();
       await restoreSignin();
     } });
@@ -506,15 +558,16 @@ async function openContext(deviceName, url) {
   touchDevice = !!dev.hasTouch;
   touchEnabled = !!opts.hasTouch;
   context = await browser.newContext(opts);
+  cfg.device = deviceName;   // before anything is put into the pages: what a page finds depends on which phone it is on
   watchFiles(context);
   if (between) await between.watch(context);
   if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(context); }
+  await installPrompts(context);
   await blockWrites();
   await restoreSignin();
   page = await context.newPage();
   // cfg.cdp === false makes Chromium behave like WebKit/Firefox (no protocol access); used to test those paths.
   cdp = (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false ? await context.newCDPSession(page) : null;
-  cfg.device = deviceName;
   if (url) {
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     if (health) await health.noteLoad(page);
@@ -1982,7 +2035,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     await hideShownSecrets();
     if (['watch', 'livescroll', 'frames'].includes(c.action) || (c.action === 'human' && c.clip)) exposed = await secretsOnShow().catch(() => []);
     if (c.action === 'human' && c.clip && c.secret) throw new Error('A secret is not recorded while it is typed: leave out clip=1 for this step.');
-    cameraNow = false;
+    cameraNow = false; promptsNow = false;
     if (between) { between.stepStarts(); between.pause(['watch', 'livescroll', 'frames', 'tour', 'fullpage', 'print'].includes(c.action) || (c.action === 'human' && c.clip)); }
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
@@ -2317,6 +2370,22 @@ async function execute(c, dir = outDirFor(c.seq)) {
         askedChooser = null; filePutIn = true;
         await sleep(Number(c.waitMs) || 700); break;
       }
+      // location allow|deny|ask | location LAT,LON | notifications allow|deny|ask | share done|cancel (prompts.mjs)
+      case 'location': case 'notifications': case 'share': {
+        const pr = usePrompts(true);
+        if (!pr) throw new Error(isWindows() ? `${c.action} is not available in the Windows mode yet (docs/prompts.md).` : `${c.action}: prompts are switched off for this session ("prompts": false).`);
+        await pr.install(context);
+        promptsNow = true;
+        const value = c.value === undefined ? undefined : String(c.value);
+        if (c.action === 'share') {
+          if (value !== undefined) res.promptSaid = [await pr.answerShare(context.pages(), value.toLowerCase())];
+        } else if (value !== undefined || c.accuracy !== undefined) {
+          const place = c.action === 'location' && value !== undefined ? readPlace(value) : null;
+          res.promptSaid = c.action === 'location' ? pr.setLocation(place ? { place, accuracy: c.accuracy } : { answer: value === undefined ? undefined : value.toLowerCase(), accuracy: c.accuracy }) : pr.setNotifications(value.toLowerCase());
+          await pr.push(context.pages());
+        }
+        await sleep(Number(c.waitMs) || 400); break;
+      }
       case 'camera': {
         // camera FILE [FILE] | camera barcode DIGITS | camera allow|deny|ask|none|busy, each with ways to hold it
         // (blurred, dim, glare, tilted, curved, damaged, moving, far). With nothing: what the camera is doing now.
@@ -2381,6 +2450,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (installed && !appSaid && res.ok) await appFacts(res).catch(() => {});
     mark('waiting and facts');
     await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
+    await settlePrompts(c, res).catch((e) => { res.promptsError = String(e.message || e).split('\n')[0]; });
     if (pinched) {   // a page that a pinch enlarged stays so until it is pinched back or a new page loads: in the stamp
       const z = await page.evaluate(() => (window.visualViewport ? visualViewport.scale : 1)).catch(() => 1);
       pinched = Math.abs(z - 1) > 0.01;
@@ -2734,6 +2804,7 @@ async function main() {
     if (cfg.health) startHealth();
     startBetween();
     if (cfg.camera) await useCamera(cfg.camera);
+    promptSettings();
     browser = await launchBrowser();
     await openContext(cfg.device, cfg.url);
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
@@ -2873,6 +2944,9 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (overrides.between === undefined) delete cfg.between;
   startBetween();
   camera = null; setCondition('camera', null);
+  prompts = null; promptNotes = []; stampPrompts();
+  if (overrides.location === undefined) delete cfg.location;
+  if (overrides.notifications === undefined) delete cfg.notifications;
   if (live) live.forget();
   live = null;
   if (keyboard) keyboard.forget();
@@ -2881,6 +2955,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (overrides.installed === undefined) delete cfg.installed;
   if (overrides.camera === undefined) delete cfg.camera;
   if (cfg.camera) await useCamera(cfg.camera);
+  promptSettings();
   browser = await launchBrowser();
   await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);

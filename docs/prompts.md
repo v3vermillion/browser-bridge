@@ -105,4 +105,50 @@ place, which the page must show) and a public page with a share button.
 
 ## Proof on a public page
 
-PROOF
+Run from this pull request's branch on GitHub's machines (Chromium 153 on Linux, private sessions).
+
+**The location question**, on `https://the-internet.herokuapp.com/geolocation` (Android device):
+
+```
+python3 client/bridge.py session do 'tap "Where am I?"'
+python3 client/bridge.py session do 'location 48.8584,2.2945 until "48.8584"'
+python3 client/bridge.py session do 'location ask'
+python3 client/bridge.py session do 'tap "Where am I?"'
+python3 client/bridge.py session do 'location deny'
+python3 client/bridge.py session do 'tap "Where am I?"'
+```
+
+- After the tap: `a prompt is open: the-internet.herokuapp.com wants to use your device's location [Allow while
+  visiting the site] [Allow this time] [Never allow]`, `the page asked for the location after a tap`, the stamp says
+  `location prompt open (emulated)`, and the picture shows the page dimmed behind the stand-in drawing of the
+  prompt, labelled `a stand-in drawing of the phone's own prompt; its wording differs by version`.
+- Answered with a place: `the phone is at 48.8584, 2.2945 (within 20 m); the page is allowed the location`, and
+  `until: "48.8584" there after 0.0 s`: the page shows the place it was given.
+- Refused, then tapped again: `the page asked for the location and was refused at once: it had been told no, and a
+  phone does not ask a second time`, with `a page that keeps a "use my location" button should say so` (this page
+  keeps its button and says nothing).
+- On an iPhone device the same tap gives the iPhone's words: `“the-internet.herokuapp.com” would like to use your
+  current location. [Don’t Allow] [Allow]`.
+
+**The share sheet**, on MDN's example `https://mdn.github.io/dom-examples/web-share/`: after `tap "Share MDN!"`,
+`the share sheet is open (title "MDN", text "Learn web development on MDN!", address
+https://developer.mozilla.org/)`; `share done` gives `the person shared it (...); the page is told that the share
+went through`; `share cancel` gives `the person closed the share sheet; the page is told that the share was
+cancelled (AbortError)`.
+
+**Notifications**, on MDN's example web app `https://mdn.github.io/pwa-examples/js13kpwa/`, which turned up two
+things about that page that a reviewer would want:
+
+- Android: after `tap "Request dummy notifications"`, `a prompt is open: mdn.github.io wants to send you
+  notifications [Allow] [Block]`. After `notifications allow`: `the page tried to show a notification with new
+  Notification("Spacewrecked") and failed`, `Chrome on Android refuses new Notification(...) with an error
+  ("Illegal constructor"): a notification there has to be shown through the service worker`.
+- iPhone (after `device mobile`): `The page used Notification and its script failed there: Safari on an iPhone has
+  no notifications for a page in a browser tab, only for a web app added to the home screen.`
+
+Vibration is shown by the self-test's pages only: no public page was found that vibrates on a tap.
+
+**A fault found by this proof and corrected here**: after `device mobile` in a session started on Android, the
+page still had Android's notifications and vibration, and the result explained Chrome on Android's rule on an
+iPhone. The parts put into the page were installed before the session knew its new device. Two new checks change
+the device in mid-session and ask the page what it finds; they fail without the correction.

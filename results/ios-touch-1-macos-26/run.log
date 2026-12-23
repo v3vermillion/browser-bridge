@@ -1,0 +1,45 @@
+[0.2s] 26.7.3 Xcode 26.6 Build version 17F113 3 7516192768
+[5.5s] iOS-26-4 iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone 17, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad Air 13-inch (M4), iPad Air 11-inch (M4), iPad (A16)
+[5.5s] iOS-26-5 iPhone 17 Pro, iPhone 17 Pro Max, iPhone 17e, iPhone Air, iPhone 17, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad Air 13-inch (M4), iPad Air 11-inch (M4), iPad (A16)
+[5.5s] iOS-26-2 iPhone 17 Pro, iPhone 17 Pro Max, iPhone Air, iPhone 17, iPhone 16e, iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad mini (A17 Pro), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3)
+[8.5s] sdk 26.5
+[8.5s] device iPhone 17 com.apple.CoreSimulator.SimRuntime.iOS-26-5
+[118.0s] boot 108472ms 
+[476.3s] build WebDriverAgent 464591ms built
+[476.4s] size 20M	/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app
+[534.1s] install 57785ms 
+[542.2s] launch 8005ms com.facebook.WebDriverAgentRunner.xctrunner: 11179
+[561.7s] touch service up 19501ms true
+[614.8s] open page 53098ms !! xcrun simctl openurl 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE http://localhost:8765/: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open http://localhost:8765/.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+
+[643.5s] socket /private/var/tmp/com.apple.launchd.39beTT17xb/com.apple.webinspectord_sim.socket
+[659.1s] [{"app":"PID:13856","page":1,"url":"http://localhost:8765/","title":"probe","type":"WIRTypeWebPage"}]
+[661.8s] inspector 18029ms 
+[661.8s] evaluate 18ms {"iw":402,"ih":714,"sw":402,"sh":874,"vv":[402,714,0],"sx":0,"sy":0,"ot":874,"dpr":3,"wd":false,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1"}
+[665.9s] shot out/01-open.jpg 4103ms
+[667.6s] session 1652ms 
+[667.7s] settings 57ms 
+[668.8s] window 1175ms {"y":0,"width":402,"x":0,"height":874}
+[668.9s] active app 79ms com.apple.mobilesafari
+[669.1s] web view FAILED 158ms no such element: unable to find an element using 'class name', value 'XCUIElementTypeWebView'
+[669.8s] tap h1 at 201,166 663ms 
+[670.5s]   events 9ms [[45964,"touchstart","BODY",201,104,201,104],[45984,"touchend","BODY",201,104,201,104]]
+[670.9s] tap #b at 70,237 359ms 
+[671.6s]   events FAILED 11ms ReferenceError: Can't find variable: L
+[671.6s] NO TOUCH ARRIVED
+file:///Users/runner/work/browser-bridge/browser-bridge/ios/inspector.mjs:128
+    if (r.wasThrown) throw new Error(r.result?.description || String(r.result?.value ?? 'the script failed'));
+                           ^
+
+Error: TypeError: null is not an object (evaluating 'document.querySelector(s).getBoundingClientRect')
+    at Link.evaluate (file:///Users/runner/work/browser-bridge/browser-bridge/ios/inspector.mjs:128:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async tapSel (file:///Users/runner/work/browser-bridge/browser-bridge/ios/_probe.mjs:64:56)
+    at async file:///Users/runner/work/browser-bridge/browser-bridge/ios/_probe.mjs:68:1
+
+Node.js v24.24.0

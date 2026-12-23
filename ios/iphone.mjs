@@ -169,6 +169,7 @@ export class IPhone {
     if (f.missing) throw new Error(c.text ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words). For something of the phone's own (a menu, a question), use: answer "${c.text}"` : 'Target not visible (map may be stale: run observe again).');
     delete c.over; delete c.named;
     if (f.named) c.named = 0;
+    if (act && !c.text && (!f.box || f.box[2] <= 0 || f.box[3] <= 0)) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} is on the page but not shown now (it takes no space), so there is nothing to touch. Run observe and use the new numbers.`);
     if (act && c.text && c.ref === undefined && !c.selector && notShown(f.j)) throw new Error(refusal(c.text, f.j));
     if (f.j.state === 'behind' || f.j.state === 'through') c.over = { state: f.j.state, of: this.ofTarget(c) };
     if (act && !f.inside) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} could not be brought into view (it stays outside the part of the page that is seen after scrolling), so nothing was done. observe shows what is on the screen.`);
@@ -187,11 +188,19 @@ export class IPhone {
   // ---- the phone's own things in front of the page
   // A question of the system (camera, location), or a message of the page (alert, confirm): the page's script
   // stands still until it is answered.
-  async question() {
+  async question(answers = true) {
     const q = await this.touch.question().catch(() => null);
-    if (q) return { from: 'the phone', text: q.text, buttons: q.buttons };
-    const box = await this.touch.pageDialog?.().catch(() => null);
-    return box ? { from: 'the page', ...box } : null;
+    if (!q || !q.buttons.length) return null;
+    // The touch service takes a small form in the middle of a page for a dialog. One whose words and buttons are
+    // the page's own is not a question.
+    if (answers) {
+      const own = await this.page.evaluate(({ text, buttons }) => {
+        const flat = (s) => String(s || '').replace(/\s+/g, '').toLowerCase(), all = flat(document.body && document.body.innerText) + flat([...document.querySelectorAll('input,button,[aria-label]')].map((e) => `${e.value || ''}${e.getAttribute('aria-label') || ''}${e.textContent}`).join(''));
+        return buttons.every((b) => all.includes(flat(b))) && all.includes(flat(text).slice(0, 12));
+      }, q, 3000).catch(() => false);
+      if (own) return null;
+    }
+    return { from: answers ? 'the phone' : 'the page', text: q.text, buttons: q.buttons };
   }
   async answers(ms = 1500) { try { await this.page.evaluate(() => 1, null, ms); return true; } catch { return false; } }
   async answer(words, res) {
@@ -304,11 +313,12 @@ export class IPhone {
     let auto = c.shot !== false;
     const wait = (ms) => sleep((Number(c.waitMs) || ms) * (c.waitMs ? 1 : this.k));
     const until = c.until ? { gone: typeof c.until === 'object' ? c.until.gone : undefined, text: typeof c.until === 'object' ? c.until.text : c.until } : null;
+    if (c.action === 'debug') { try { await this.act(c, dir, res, wait); } catch (e) { res.ok = false; res.error = line1(e); } res.ms = Date.now() - t0; return this.write(path.join(dir, 'result.json'), res); } // TEMPORARY
     try {
       if (CANNOT[c.action]) throw new Error(`${c.action}: ${CANNOT[c.action]}.`);
       if (c.secret) throw new Error(`type secret:${c.secret}: ${CANNOT.signin}.`);
       // A question in front of the page: only its answer goes on.
-      const standing = this.asked && !['answer', 'observe', 'wait', 'end'].includes(c.action) ? await this.question() : null;
+      const standing = this.asked && !['answer', 'observe', 'wait', 'end'].includes(c.action) ? await this.question(this.asked.from === 'the phone') : null;
       if (standing) { this.asked = standing; throw new Error(`${standing.from === 'the phone' ? 'The phone asks' : 'The page shows a message'}: "${String(standing.text).slice(0, 200)}". Answer it first: ${standing.buttons.map((b) => `answer "${b}"`).join(' | ')}`); }
       const untilWords = until ? String(until.gone ?? until.text) : null;
       const was = until ? await this.page.evaluate(wordsScript(untilWords), null, 3000).catch(() => 0) : 0;
@@ -337,7 +347,7 @@ export class IPhone {
     if (c.action === 'end') return;
     this.asked = null;
     if (!await this.answers()) {
-      this.asked = await this.question();
+      this.asked = await this.question(false);
       if (!this.asked && !await this.answers(6000)) res.note = [res.note, 'the page does not answer (its script may be busy, or something of the phone\'s own is in front of it; the picture shows the screen)'].filter(Boolean).join('; ');
     } else if (['tap', 'click', 'goto', 'reset', 'answer', 'observe', 'type', 'wait'].includes(c.action)) this.asked = await this.question();
     if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
@@ -551,6 +561,7 @@ export class IPhone {
       case 'upload': await this.upload(c, res); await wait(800); return true;
       case 'evaluate': res.value = await this.page.evaluate(`(${c.script})`).catch(() => this.page.evaluate(`(async () => { ${c.script} })()`)); return true;
       case 'wait': await sleep(Number(c.ms) || 1000); return true;
+      case 'debug': res.value = await (new Function('me', 'c', `return (async () => { ${c.script} })()`))(this, c); return false; // TEMPORARY
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': return false;
       default: throw new Error(`"${c.action}" is not something an iPhone session does (yet). It does: ${KNOWN.join(', ')}.`);

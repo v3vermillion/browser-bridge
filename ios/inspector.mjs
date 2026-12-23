@@ -96,6 +96,7 @@ export class Link {
   }
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
   take(m) {
+    (this.log ||= []).push(`${Date.now() % 1e6} < ${JSON.stringify(m).slice(0, 260)}`); if (this.log.length > 400) this.log.shift(); // TEMPORARY
     const p = m.params || {};
     if (m.method === 'Target.targetCreated') { if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
     else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p); }

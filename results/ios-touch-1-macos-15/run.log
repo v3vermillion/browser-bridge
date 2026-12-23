@@ -1,0 +1,89 @@
+[0.1s] 15.8.3 Xcode 16.4 Build version 16F6 3 7516192768
+[45.9s] iOS-18-5 iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone SE (3rd generation), iPad Pro 11-inch (M4), iPad Pro 13-inch (M4), iPad mini (A17 Pro), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3), iPad Air 11-inch (M2), iPad Air 13-inch (M2), iPad (10th generation)
+[45.9s] iOS-18-6 iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone SE (3rd generation), iPad Pro 11-inch (M4), iPad Pro 13-inch (M4), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3), iPad Air 11-inch (M2), iPad Air 13-inch (M2), iPad mini (A17 Pro), iPad (10th generation)
+[45.9s] iOS-26-0 iPhone 17 Pro, iPhone 17 Pro Max, iPhone Air, iPhone 17, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone SE (3rd generation), iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad Pro 11-inch (M4), iPad Pro 13-inch (M4), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3), iPad Air 11-inch (M2), iPad Air 13-inch (M2), iPad mini (A17 Pro), iPad (10th generation)
+[45.9s] iOS-26-1 iPhone 17 Pro, iPhone 17 Pro Max, iPhone Air, iPhone 17, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone SE (3rd generation), iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad Pro 11-inch (M4), iPad Pro 13-inch (M4), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3), iPad Air 11-inch (M2), iPad Air 13-inch (M2), iPad mini (A17 Pro), iPad (10th generation)
+[45.9s] iOS-26-2 iPhone 17 Pro, iPhone 17 Pro Max, iPhone Air, iPhone 17, iPhone 16 Pro, iPhone 16 Pro Max, iPhone 16e, iPhone 16, iPhone 16 Plus, iPhone SE (3rd generation), iPad Pro 13-inch (M5), iPad Pro 11-inch (M5), iPad Pro 11-inch (M4), iPad Pro 13-inch (M4), iPad (A16), iPad Air 13-inch (M3), iPad Air 11-inch (M3), iPad Air 11-inch (M2), iPad Air 13-inch (M2), iPad mini (A17 Pro), iPad (10th generation)
+[49.4s] sdk 18.5
+[49.4s] device iPhone 16 com.apple.CoreSimulator.SimRuntime.iOS-18-5
+[121.3s] boot 71946ms 
+[397.7s] build WebDriverAgent 345590ms built
+[397.8s] size 18M	/Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/WebDriverAgentRunner-Runner.app
+[414.9s] install 17109ms 
+[427.1s] launch 12217ms com.facebook.WebDriverAgentRunner.xctrunner: 11737
+[438.8s] touch service up 11731ms true
+[443.3s] open page 4478ms 
+[461.4s] socket /private/tmp/com.apple.launchd.UKDzs5ZpBA/com.apple.webinspectord_sim.socket
+[466.7s] [{"app":"PID:12506","page":1,"url":"http://localhost:8765/","title":"probe","type":"WIRTypeWebPage"}]
+[466.7s] inspector 5280ms 
+[466.8s] evaluate 93ms {"iw":393,"ih":659,"sw":393,"sh":852,"vv":[393,659,0],"sx":0,"sy":0,"ot":852,"dpr":3,"wd":false,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"}
+[470.2s] shot out/01-open.jpg 3405ms
+[470.4s] session 212ms 
+[470.5s] settings 39ms 
+[470.8s] window 317ms {"y":0,"width":393,"x":0,"height":852}
+[470.8s] active app 44ms com.apple.mobilesafari
+[471.2s] web view 361ms {"y":0,"x":0,"width":393,"height":852}
+[471.6s] tap h1 at 197,66 389ms 
+[472.4s]   events 8ms [[18243,"touchstart","BODY",196,7,196,7],[18287,"touchend","BODY",196,7,196,7]]
+[472.7s] tap #b at 76,129 385ms 
+[473.5s]   events 5ms [[19289,"touchstart","H1",76,69,76,69],[19353,"touchend","H1",76,69,76,69]]
+[473.5s] offset of the page on screen was off by -60
+[474.2s] tap #b at 76,189 531ms 
+[474.9s]   events 50ms [[20605,"touchstart","b",76,129,76,129],[20687,"touchend","b",76,129,76,129],[20712,"click","b",76,130,76,130],[20723,"click button"]]
+[475.4s] tap #b at 76,189 475ms 
+[476.2s]   events 45ms [[21990,"touchstart","b",76,129,76,129],[22083,"touchend","b",76,129,76,129],[22089,"click","b",76,130,76,130],[22090,"click button"]]
+[477.4s] tap #b at 76,189 1245ms 
+[478.1s]   events 18ms [[23121,"touchstart","b",76,129,76,129],[24005,"touchend","b",76,129,76,129]]
+[481.3s] shot out/02-after-long-press.jpg 3193ms
+[484.6s] tap #txt at 143,325 2311ms 
+[487.5s]   events 2103ms [[29204,"touchstart","txt",142,266,142,266],[29286,"touchend","txt",142,266,142,266],[29362,"focusin","txt",null,null,null,null],[29363,"click","txt",143,266,143,266]]
+[490.8s] shot out/03-keyboard-text.jpg 2537ms
+[490.8s] viewport with keyboard 6ms {"ih":742,"vv":[490.25,19.875],"y":20}
+[491.4s] type keys 546ms 
+[491.8s] value 6ms hello teh World 
+[493.5s] shot out/04-typed.jpg 1692ms
+[493.6s] keyboard in tree 165ms {"y":561,"x":0,"width":393,"height":233}
+[496.9s] dismiss keyboard FAILED 3293ms invalid element state: Error Domain=com.facebook.WebDriverAgent Code=1 "Did not know how to dismiss the keyboard. Try to dismiss it in the way supported by your application under test." UserInfo={NSLocalizedDescription=Did 
+[499.3s] shot out/05-dismissed.jpg 1797ms
+[499.6s] blur 329ms 
+[501.0s] tap #email at 143,248 367ms 
+[501.9s]   events 213ms [[47526,"touchstart","BODY",160,213,160,233],[47603,"touchend","BODY",160,213,160,233],[47959,"focusin","email",null,null,null,null],[47962,"click","email",157,209,157,229]]
+[520.1s] shot out/06-keyboard-email.jpg 17533ms
+[521.1s] blur 932ms 
+[522.1s] tap #num at 143,382 377ms 
+[522.9s]   events 2ms [[68691,"touchstart","BODY",160,363,160,363],[68770,"touchend","BODY",160,363,160,363]]
+[527.7s] shot out/07-keyboard-number.jpg 4176ms
+[527.8s] blur 21ms 
+[528.9s] tap #s at 63,431 509ms 
+[529.7s]   events 25ms [[75414,"touchstart","f",70,418,70,418],[75495,"touchend","f",70,418,70,418],[75505,"click","f",71,419,71,419]]
+[532.2s] shot out/08-select.jpg 1836ms
+[533.7s] tap #f at 239,479 385ms 
+[534.4s]   events 3ms [[80241,"touchstart","BODY",268,472,268,472],[80319,"touchend","BODY",268,472,268,472]]
+[537.7s] shot out/09-file.jpg 2290ms
+[539.3s] tap #cam at 70,527 400ms 
+[555.0s]   events FAILED 15007ms the page did not answer within 15 s
+[558.6s] shot out/10-camera.jpg 2126ms
+[559.2s] alert text FAILED 590ms no such alert: An attempt was made to operate on a modal dialog when one was not open
+[559.5s] alert buttons FAILED 332ms no such alert: An attempt was made to operate on a modal dialog when one was not open
+[560.0s] dismiss FAILED 434ms no such alert: No alert is open
+[575.5s] alert blocks the page the page did not answer within 15 s
+[577.3s] shot out/11-alert.jpg 1857ms
+[577.7s] alert text FAILED 334ms no such alert: An attempt was made to operate on a modal dialog when one was not open
+[578.0s] accept FAILED 296ms no such alert: No alert is open
+[579.2s] swipe up 690ms 
+[595.4s] scrolled FAILED 15005ms the page did not answer within 15 s
+[597.6s] shot out/12-scrolled.jpg 2226ms
+[597.9s] web view now 262ms {"y":0,"x":0,"width":393,"height":852}
+[598.4s] swipe down 559ms 
+[614.9s] to top FAILED 15003ms the page did not answer within 15 s
+[630.4s] the page did not answer within 15 s
+[647.0s] url FAILED 15006ms the page did not answer within 15 s
+[651.1s] shot out/13-second.jpg 4095ms
+[651.9s] edge swipe back 832ms 
+[668.7s] url FAILED 15009ms the page did not answer within 15 s
+[671.1s] shot out/14-back.jpg 2381ms
+[672.4s] dark 1324ms 
+[675.2s] landscape 2223ms 
+[680.5s] shot out/15-landscape-dark.jpg 3750ms
+[695.5s] size FAILED 15006ms the page did not answer within 15 s
+[695.5s] done

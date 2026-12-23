@@ -708,24 +708,30 @@ export class IPhone {
     if (!this.onPhone) return;
     const t0 = Date.now();
     let now, was = '', since = 0;
-    for (;;) {
-      now = await this.saved();
-      const at = Date.now() - t0, fresh = [...now.files].filter(([f, is]) => this.onPhone.get(f) !== is), is = JSON.stringify(fresh);
-      if (is !== was) { was = is; since = at; }
-      // Safari can put the file's name there first and fill it after: it has arrived when it no longer changes, and
-      // one with nothing in it only when that stays so.
-      const rest = fresh.some(([, x]) => x.startsWith('0|')) ? 5000 : 300;
-      if (at > Math.max(seconds, start) * 1000) break;
-      if (!now.loading.length && (fresh.length ? at - since >= rest : at >= start * 1000)) break;
-      await sleep(300);
-    }
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'phone-'));
     try {
-      for (const [f, is] of now.files) {
-        if (this.onPhone.get(f) === is) continue;
-        const copy = path.join(tmp, `${this.downloads.count}`);   // the phone keeps its own
-        await fs.copyFile(f, copy);
-        this.downloads.add({ name: path.basename(f), from: this.address, file: copy, how: 'downloaded by the phone\'s Safari' });
+      for (;;) {
+        now = await this.saved();
+        const at = Date.now() - t0, fresh = [...now.files].filter(([f, is]) => this.onPhone.get(f) !== is), is = JSON.stringify(fresh), late = at > Math.max(seconds, start) * 1000;
+        if (is !== was) { was = is; since = at; }
+        // Safari can put the file's name there first and fill it after: it has arrived when it no longer changes, and
+        // one with nothing in it only when that stays so.
+        const rest = fresh.some(([, x]) => x.startsWith('0|')) ? 15000 : 300;
+        if (late || (!now.loading.length && (fresh.length ? at - since >= rest : at >= start * 1000))) {
+          // The phone keeps its own. One that is gone before it is copied had not arrived: iOS 26 puts another in its place.
+          const copies = [];
+          for (const [f] of fresh) {
+            const copy = path.join(tmp, `${this.downloads.count + copies.length}`);
+            if (await fs.copyFile(f, copy).then(() => true, (e) => { if (e.code !== 'ENOENT') throw e; return false; })) copies.push([f, copy]);
+          }
+          if (copies.length === fresh.length || late) {
+            for (const [f] of fresh) if (!copies.some(([x]) => x === f)) now.files.delete(f);
+            for (const [f, copy] of copies) this.downloads.add({ name: path.basename(f), from: this.address, file: copy, how: 'downloaded by the phone\'s Safari' });
+            break;
+          }
+          was = '';
+        }
+        await sleep(300);
       }
       this.onPhone = now.files;
       const got = await this.downloads.collect(dir, { tell: (s) => (this.secrets ? this.secrets.scrub(s) : s) });

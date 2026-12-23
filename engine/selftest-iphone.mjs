@@ -184,6 +184,12 @@ check('a file that arrives by any other step comes back with it', r.downloads?.[
 asks = null; setTimeout(() => { asks = { text: 'Do you want to download “slow.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await put('slow.csv', ''); setTimeout(() => put('slow.csv', 'a,b\n'), 900); setTimeout(() => put('slow.csv', 'a,b\n1,2\n'), 1100); } }; }, 300);
 r = await run({ action: 'download', text: 'Add to list' });
 check('a file that is still being filled is waited for, not returned empty or cut off', r.downloads?.[0]?.name === 'slow.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads]);
+// iOS 26 takes the first file away and puts the finished one in its place.
+{ const saved = me.saved.bind(me); let looks = 0;
+  asks = null; setTimeout(() => { asks = { text: 'Do you want to download “swap.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await put('swap.csv', 'half'); } }; }, 300);
+  me.saved = async () => { const s = await saved(); if ([...s.files.keys()].some((f) => f.endsWith('swap.csv')) && ++looks === 2) { await fs.rm(path.join(shelf, 'swap.csv-1'), { recursive: true }); setTimeout(() => put('swap.csv', 'a,b\n1,2\n'), 500); } return s; };
+  r = await run({ action: 'download', text: 'Add to list' }); me.saved = saved;
+  check('a file that is taken away before it is copied is waited for until the finished one is there', r.ok && r.downloads?.length === 1 && r.downloads[0].name === 'swap.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads, looks]); }
 r = await run({ action: 'download', text: 'Add to list', wait: 1 });
 check('a tap after which no file comes: said', !r.ok && /no file arrived on the phone within 1 s/.test(r.error), r.error);
 asks = { text: 'Name Password Add to list', buttons: ['Add to list'] };

@@ -272,7 +272,7 @@ export const cameraInPage = () => {
         let over = false;
         const state = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(t), 'readyState') || Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'readyState');
         if (state && state.get) Object.defineProperty(t, 'readyState', { get: () => (over ? 'ended' : state.get.call(t)), configurable: true });
-        feed.ends.set(t, () => { over = true; try { t.dispatchEvent(new Event('ended')); } catch {} stop(); });
+        feed.ends.set(t, () => { over = true; let told; try { told = String(t.dispatchEvent(new Event('ended'))); } catch (e) { told = `error: ${e && e.message}`; } stop(); return told; });
         t.clone = () => { const c = clone(); feed.tracks.add(c); return dress(c); };
       } catch {}
       return t;
@@ -315,7 +315,7 @@ export const cameraInPage = () => {
     C.state = st;
     load(st);
     if ((st.answer === 'deny' || st.answer === 'none') && C.feeds.size) {
-      for (const feed of [...C.feeds]) { C.feeds.delete(feed); for (const end of [...feed.ends.values()]) end(); feed.tracks.clear(); feed.ends.clear(); }
+      for (const feed of [...C.feeds]) { C.feeds.delete(feed); C.lastEnd = [...feed.ends.values()].map((end) => end()); feed.tracks.clear(); feed.ends.clear(); }
       tell({ event: 'taken', why: st.answer === 'deny' ? 'the permission was withdrawn' : 'the camera is gone' });
     }
     if (st.answer !== 'ask') { const w = C.waiting; C.waiting = []; for (const ok of w) ok(); }

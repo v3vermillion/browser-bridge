@@ -273,9 +273,15 @@ try {
 
   // The permission withdrawn while the page is filming: the video ends and the page is told, as in a browser.
   await run({ action: 'camera', answer: 'allow' });
-  await inPage(async () => { await window.start(); window.__ended = 0; for (const t of document.getElementById('v').srcObject.getVideoTracks()) t.addEventListener('ended', () => { window.__ended++; }); });
+  await inPage(async () => {
+    await window.start(); window.__ended = 0; window.__on = 0; window.__probe = 0;
+    for (const t of document.getElementById('v').srcObject.getVideoTracks()) {
+      t.addEventListener('ended', () => { window.__ended++; }); t.onended = () => { window.__on++; };
+      t.addEventListener('probe', () => { window.__probe++; }); t.dispatchEvent(new Event('probe'));
+    }
+  });
   r = await run({ action: 'camera', answer: 'deny' });
-  const taken = await inPage(() => ({ ended: window.__ended, states: document.getElementById('v').srcObject.getVideoTracks().map((t) => t.readyState) }));
+  const taken = await inPage(() => ({ on: window.__on, probe: window.__probe, told: window.__bridgeCamera && window.__bridgeCamera.lastEnd, ended: window.__ended, states: document.getElementById('v').srcObject.getVideoTracks().map((t) => t.readyState) }));
   check('deny while the page is filming: its video ends, the page is told, and the result says so', r.ok && taken.ended === 1 && taken.states.every((x) => x === 'ended') && r.camera.filming.length === 0 && (r.camera.did || []).some((d) => /taken from the page while it was filming \(the permission was withdrawn\)/.test(d)) && /the page is not filming/.test(r.camera.line), JSON.stringify({ taken, cam: r.camera, e: r.error }));
   await inPage(() => window.stop());
 

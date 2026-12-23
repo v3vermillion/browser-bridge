@@ -72,7 +72,40 @@ For recorded jobs (`run`), a job's `devices` list already gives one result per d
 
 ## Proof on a public page
 
-PROOF
+Run from this change's branch on GitHub's machines (Chromium 153 on Linux, private sessions), on `https://en.wikipedia.org/wiki/Barcode`, the session at iPhone size.
+
+**`matrix`** (18 s for the four devices on this page):
+
+```
+matrix: 4 devices side by side in matrix.jpg: iPhone SE (3rd gen) 375x667, iPhone 15 Pro Max 430x739, Pixel 7 412x839, iPad (gen 7) 810x1080
+  iPhone SE (3rd gen) (a small iPhone): 6 tap targets under 44 px  [matrix/01-iphone-se-3rd-gen.jpg]
+  iPhone 15 Pro Max (a large iPhone): 6 tap targets under 44 px  [matrix/02-iphone-15-pro-max.jpg]
+  Pixel 7 (an Android phone): 5 tap targets under 44 px  [matrix/03-pixel-7.jpg]
+  iPad (gen 7) (a tablet): 10 tap targets under 44 px  [matrix/04-ipad-gen-7.jpg]
+  (the session is back on mobile, at the same address (the page was loaded again: what was typed into it or scrolled is gone))
+an older iOS: on an iPhone that stops at iOS 15, 2 things this page uses are missing: content-visibility (iOS 18), overflow: clip (iOS 16)
+```
+
+The picture shows the four next to each other at their relative sizes. It also shows something the words alone would not: on that day the two iPhones got the site's donation banner over the article and the Pixel and the iPad did not.
+
+**`compat ios=16`**: `on an iPhone that stops at iOS 16, 1 thing this page uses is missing: content-visibility (iOS 18)`, in 56 ms, nothing reloaded.
+
+**With a condition in force** (`textsize largest`, then `matrix "iPhone SE (3rd gen)" "Galaxy S24" laptop ios=0`):
+
+```
+  iPhone SE (3rd gen) (a small iPhone): 3 tap targets under 44 px
+  Galaxy S24: 2 texts cut off, 3 tap targets under 44 px
+  laptop: 10 tap targets under 24 px
+    not on this device: text size 200% does not hold on this device: only the text of a phone or tablet in Chromium can be enlarged (here: zoom)
+  what differs:
+    - only on Galaxy S24: 2 texts cut off
+```
+
+The phones' columns show the page with its text twice as large; on the 360 px wide Galaxy S24 the banner's three buttons no longer fit their row, which is the kind of difference the step is for. Afterwards the stamp still says `mobile (emulated) | window 393x659 (emulated) | ... | text size 200% (approximate)`. `device laptop` then says `text size 200% does not hold on this device ...; it is no longer in force`.
+
+**Two faults found by this proof and corrected with it**: after a matrix with a laptop in it the session's text size was gone without a word; and every page of the matrix was reported as jumping "without being touched", because its text was enlarged only after it had loaded. Conditions are now in force from each page's first moment and are kept through the matrix; what cannot hold on a device is said, in the matrix and after `device`. Four new checks fail without the correction.
+
+What the between-steps report lists for a matrix step comes from the pages loaded on the way, on any of its devices (here: the banner pushing the article down as it came in).
 
 ## Self-check
 

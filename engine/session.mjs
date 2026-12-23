@@ -575,6 +575,7 @@ async function openContext(deviceName, url) {
   if (between) await between.watch(context);
   if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(context); }
   await installPrompts(context);
+  if (live) await live.before(context, { touch: touchDevice, chromium: (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false, windows: false });
   await blockWrites();
   await restoreSignin();
   page = await context.newPage();
@@ -2314,7 +2315,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         try {
           for (const n of names) {
             await openContext(n, url);
-            if (live) await live.apply();
+            const notThere = live ? await live.apply({ keep: true }) : [];
             await hideShownSecrets();
             const file = `matrix/${String(cells.length + 1).padStart(2, '0')}-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`;
             await fs.mkdir(path.join(dir, 'matrix'), { recursive: true });
@@ -2324,7 +2325,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
             const words = lay ? lay.byKind : {};
             const size = page.viewportSize();   // the device's own window (a page wider than it makes the browser report more)
             cells.push({ device: n, role: roleOf(n), window: size ? [size.width, size.height] : st.layoutViewport, picture: file, pageHeight: st.pageHeight, overflow: st.pageWidth > st.clientWidth + 2 ? st.pageWidth - st.clientWidth : 0,
-              ...(lay ? { layout: lay.line, found: lay.found, counts: lay.counts, words, first: lay.issues.slice(0, 3).map((e) => e.words) } : {}) });
+              ...(lay ? { layout: lay.line, found: lay.found, counts: lay.counts, words, first: lay.issues.slice(0, 3).map((e) => e.words) } : {}), ...(notThere && notThere.length ? { notThere } : {}) });
             res.files.push(file);
             if (!old && /iphone|ipad/i.test(n) && c.ios !== 0 && c.ios !== '0') old = await olderIos(page, sheetText, { ios: c.ios ?? 15 }).catch((e) => ({ line: `the older-iOS list could not be made: ${String(e.message || e).split('\n')[0]}`, uses: [] }));
           }
@@ -2362,7 +2363,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
           if (live) await live.apply();
           res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
         } else await openContext(String(c.name || 'desktop'), url);
-        if (live) await live.apply();   // the connection, the colours and the rest hold across a change of device
+        // The connection, the colours and the rest hold across a change of device; what cannot hold there is said.
+        const dropped = live ? await live.apply() : [];
+        if (dropped && dropped.length) res.live = { said: dropped.map((d) => `${d}; it is no longer in force`), now: live.now() };
         res.device = cfg.device; break;
       }
       case 'theme': case 'contrast': {

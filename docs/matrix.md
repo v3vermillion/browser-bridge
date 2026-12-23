@@ -35,7 +35,10 @@ What comes back:
 
 Afterwards the session is back on the device it was on, at the same address. The page was loaded again on the way:
 what was typed into it or scrolled is gone, and the result says so. Sign-in, blocked writes, hidden secrets and the
-conditions in force (dark colours, a slow connection, text size) hold on every device of the matrix.
+conditions in force (dark colours, a slow connection, text size) hold on every device of the matrix. They are in
+force from the first moment of each page (a page does not load at the normal text size and then grow), and they are
+still in force afterwards. Where one cannot hold on a device, that column says so (`not on this device: text size
+150% does not hold on this device ...` under a laptop).
 
 ## An older iOS
 

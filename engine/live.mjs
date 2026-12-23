@@ -247,19 +247,32 @@ export class Live {
   }
 
   // After the page or the whole browser context was replaced (another device, a restart): put back what holds.
-  async apply() {
-    const e = this.env(), s = this.state;
+  // Returns, in words, what cannot hold on the device the session has now. Those are dropped from the session unless
+  // keep is set (a matrix passes through devices and comes back to its own).
+  async apply({ keep = false } = {}) {
+    const e = this.env(), s = this.state, dropped = [];
     if (s.network) await this.network(s.network).catch(() => {});
     if (s.colors || s.motion) await this.media();
     if (s.cpu && e.cdp) await e.cdp.send('Emulation.setCPUThrottlingRate', { rate: s.cpu }).catch(() => {});
-    if (s.textsize) { if (e.touch && e.cdp && !e.windows) await this.textSize().catch(() => {}); else s.textsize = undefined; }
+    if (s.textsize) {
+      if (e.touch && e.cdp && !e.windows) await this.textSize().catch(() => {});
+      else { dropped.push(`text size ${s.textsize}% does not hold on this device: only the text of a phone or tablet in Chromium can be enlarged (here: zoom)`); if (!keep) s.textsize = undefined; }
+    }
     // A new page is not in the background, and a new browser has its normal storage.
     this.hiddenSince = null; setCondition('background', null);
     if (s.orientation) {
       this.upright = null;
       if (e.touch && !e.windows && s.orientation === 'landscape') await this.turn('landscape').catch(() => {});
-      else if (!e.touch) s.orientation = undefined;
+      else if (!e.touch) { dropped.push(`orientation ${s.orientation} does not hold on this device: it is not one that is turned in the hand`); if (!keep) s.orientation = undefined; }
     }
     this.stamp();
+    return dropped;
+  }
+
+  // Before the first page of a new browser context loads (another device): what must be in force from the first
+  // moment. A page that loads at the normal text size and then has its text enlarged jumps; a phone set to larger
+  // text shows the page large from the start.
+  async before(context, { touch, chromium, windows }) {
+    if (this.state.textsize && touch && chromium && !windows) await context.addInitScript(textSizeInPage, { v: (this.textVersion = (this.textVersion || 0) + 1), pct: this.state.textsize }).catch(() => {});
   }
 }

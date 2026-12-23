@@ -94,6 +94,22 @@ try {
 
   r = await run({ action: 'matrix', devices: ['iPhone 8', 'laptop'], ios: 0 });
   check('devices of one\'s own choice, and without the older-iOS list', r.ok && J(r.matrix.devices.map((d) => [d.device, d.role, d.window[0]])) === J([['iPhone 8', null, 375], ['laptop', null, r.matrix.devices[1].window[0]]]) && r.matrix.devices[1].window[0] > 1000 && !r.matrix.olderIos && r.files.length === 3, J(r.matrix || r.error));
+  // Conditions in force go through the matrix and are still in force afterwards (found on a public page: a text size
+  // was gone, without a word, after a matrix with a laptop in it, and each page jumped as its text grew after loading).
+  if (browserName === 'chromium') {
+    const px = () => s.page().evaluate(() => parseFloat(getComputedStyle(document.querySelector('h1, p, a, button') || document.body).fontSize));
+    const px0 = await px();
+    await run({ action: 'colors', value: 'dark' });
+    await run({ action: 'textsize', value: '150' });
+    r = await run({ action: 'matrix', devices: ['iPhone 8', 'laptop'], ios: 0 });
+    check('with larger text in force: the laptop column says that it does not hold there, the phone column says nothing', r.ok && !r.matrix.devices[0].notThere && /text size 150% does not hold on this device/.test(J(r.matrix.devices[1].notThere)), J(r.matrix?.devices?.map((d) => d.notThere) || r.error));
+    check('...and afterwards the session still has its larger text and dark colours, in the page and in the stamp', r.ok && Math.abs((await px()) - px0 * 1.5) < 0.6 && /text size 150% \(approximate\)/.test(r.conditions.line) && /dark colours/.test(r.conditions.line), J([px0, await px(), r.conditions?.line]));
+    check('...and no page of the matrix is reported as jumping because its text grew after it had loaded', !(r.between?.events || []).some((e) => e.kind === 'jump'), J((r.between?.events || []).map((e) => e.words)));
+    r = await run({ action: 'device', name: 'laptop' });
+    check('device laptop with larger text in force: the result says that the text size does not hold there and is dropped', r.ok && /text size 150% does not hold on this device.*no longer in force/.test(J(r.live?.said)) && !/text size/.test(r.conditions.line), J([r.live, r.conditions?.line]));
+    await run({ action: 'device', name: 'mobile' });
+    await run({ action: 'colors', value: 'light' });
+  }
   r = await run({ action: 'matrix', devices: ['iPhone 8', 'Nokia 3310'] });
   check('an unknown device stops the step before anything changes', r.ok === false && /Unknown device "Nokia 3310"/.test(r.error) && J(await s.page().evaluate(() => [innerWidth, innerHeight])) === J(before), r.error);
 } finally { await s.close(); }

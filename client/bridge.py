@@ -1461,6 +1461,8 @@ def print_matrix(res):
             role = f" ({d['role']})" if d.get("role") else ""
             print(f"    {d['device']}{role}: {d.get('layout') or 'layout not checked'}"
                   f"{'; the page is ' + str(d['overflow']) + ' px wider than the screen' if d.get('overflow') else ''}  [{d.get('picture')}]")
+            for n in d.get("notThere") or []:
+                print(f"      not on this device: {n}")
         print("    what differs:")
         for x in m.get("differences") or []:
             print(f"      - {x}")

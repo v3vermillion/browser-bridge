@@ -573,6 +573,7 @@ ITEMS.push({
       await show('gestures-pinch', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
       r = await run({ action: 'pinch', direction: 'reset' });
       check('pinch reset puts it back', r.ok && (await s.page().evaluate(() => visualViewport.scale)) === 1 && !/by a pinch/.test(r.conditions?.line || ''), JSON.stringify(r.gesture || r.error));
+      await run({ action: 'scroll', to: 'top' });   // the hold and the pinch moved the page to the link
       r = await run({ action: 'pull' });
       note(r.gesture?.line || r.error);
       check('a pull down from the top says what refreshes: the browser, the page, or nothing', r.ok && r.gesture?.atTop === true && typeof r.gesture.reloaded === 'boolean' && /the browser's own refresh: /.test(r.gesture.line), JSON.stringify(r.gesture || r.error));

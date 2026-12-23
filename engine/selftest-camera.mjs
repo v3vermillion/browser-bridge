@@ -243,6 +243,21 @@ try {
   r = await run({ action: 'camera', answer: 'deny', until: 'no camera', within: 5 });
   check('...or is refused when the answer is no', r.ok && r.until?.met === true && /no camera: NotAllowedError/.test(await inPage(() => document.getElementById('state').textContent)), JSON.stringify({ u: r.until, e: r.error }));
 
+  // A page that changes its wishes while filming (scanner pages ask for a larger picture once they have one):
+  // a phone held upright still gives an upright frame, whole, not a strip cut out of the middle.
+  await run({ action: 'camera', answer: 'allow', barcode: '4006381333931' });
+  await inPage(() => window.start());
+  const resized = await inPage(async () => {
+    const v = document.getElementById('v'), t = v.srcObject.getVideoTracks()[0];
+    await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } });
+    for (let i = 0; i < 40 && v.videoWidth !== t.getSettings().width; i++) await new Promise((ok) => setTimeout(ok, 50));
+    return { settings: [t.getSettings().width, t.getSettings().height], video: [v.videoWidth, v.videoHeight], wishes: t.getConstraints(), upright: innerHeight > innerWidth };
+  });
+  r = await run({ action: 'camera' });
+  const want = resized.upright ? [720, 1280] : [1280, 720];
+  check('a page that asks for a larger picture while filming gets it whole and the right way up, and the code still reads', String(resized.settings) === String(want) && String(resized.video) === String(want) && resized.wishes.width?.ideal === 1280 && (await readAny()) === '4006381333931' && (r.camera.did || []).some((d) => d.includes(`it now gets ${want[0]}x${want[1]}`)), JSON.stringify({ resized, did: r.camera.did }));
+  await inPage(() => window.stop());
+
   // The permission withdrawn while the page is filming: the video ends and the page is told, as in a browser.
   await run({ action: 'camera', answer: 'allow' });
   await inPage(async () => { await window.start(); window.__ended = 0; for (const t of document.getElementById('v').srcObject.getVideoTracks()) t.addEventListener('ended', () => { window.__ended++; }); });

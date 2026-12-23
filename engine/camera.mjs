@@ -225,6 +225,7 @@ export const cameraInPage = () => {
     if (!track) { tell({ event: 'unsupported' }); throw fail('NotSupportedError', 'Not supported'); }
     C.feeds.add(feed);
     if (!running) { running = true; requestAnimationFrame(loop); }
+    let wishes = typeof video === 'object' && video ? { ...video } : {};
     const settings = () => ({ width: w, height: h, aspectRatio: w / h, frameRate: rate, deviceId: cam.deviceId, groupId: cam.groupId, resizeMode: 'none', ...(cam.facingMode ? { facingMode: cam.facingMode } : {}) });
     const dress = (t) => {
       const stop = t.stop.bind(t), clone = t.clone.bind(t);
@@ -232,7 +233,30 @@ export const cameraInPage = () => {
         Object.defineProperty(t, 'label', { get: () => cam.label, configurable: true });
         t.getSettings = settings;
         t.getCapabilities = () => ({ width: { min: 160, max: 1920 }, height: { min: 120, max: 1920 }, aspectRatio: { min: 0.08, max: 16 }, frameRate: { min: 1, max: 30 }, deviceId: cam.deviceId, groupId: cam.groupId, resizeMode: ['none'], facingMode: cam.facingMode ? [cam.facingMode] : [] });
-        t.getConstraints = () => (typeof video === 'object' ? { ...video } : {});
+        t.getConstraints = () => ({ ...wishes });
+        // The page changes its wishes while filming (a scanner asking for a sharper or wider picture): the camera
+        // gives the nearest it has, upright on a phone held upright, as when it was first asked. Left to the
+        // browser, a filmed canvas would be cropped to the new shape instead, which no camera does.
+        t.applyConstraints = async (cons) => {
+          const c = cons && typeof cons === 'object' ? cons : {};
+          const cw = pick(c, 'width'), ch = pick(c, 'height'), ar = pick(c, 'aspectRatio');
+          const has = (r) => r.exact !== undefined || r.ideal !== undefined || r.min !== undefined || r.max !== undefined;
+          const shape = Number(ar.exact ?? ar.ideal) || 0;
+          let nw = w, nh = h;
+          if (has(cw) || has(ch)) {
+            nw = has(cw) ? num(cw, 640, 160, 1920, 'width') : Math.round(num(ch, 480, 120, 1920, 'height') * (shape || 4 / 3));
+            nh = has(ch) ? num(ch, Math.round(nw * 0.75), 120, 1920, 'height') : Math.round(nw / (shape || 4 / 3));
+          } else if (shape) { const long = Math.max(w, h); [nw, nh] = shape >= 1 ? [long, Math.round(long / shape)] : [Math.round(long * shape), long]; }
+          nw = Math.max(160, Math.min(1920, nw)); nh = Math.max(120, Math.min(1920, nh));
+          if (phone() && window.innerHeight > window.innerWidth && nw > nh && cw.exact === undefined && ch.exact === undefined) [nw, nh] = [nh, nw];
+          wishes = { ...c };
+          if (nw !== w || nh !== h) {
+            w = nw; h = nh;
+            canvas.width = w; canvas.height = h;
+            try { draw(feed, performance.now()); } catch {}
+            tell({ event: 'resized', width: w, height: h });
+          }
+        };
         t.stop = () => { stop(); feed.tracks.delete(t); feed.ends.delete(t); if (!feed.tracks.size && C.feeds.delete(feed)) tell({ event: 'stopped' }); };
         // The camera is taken away while in use (the person withdraws the permission, the camera is unplugged):
         // the browser ends the track and tells the page with an "ended" event.
@@ -397,6 +421,7 @@ export class Camera {
       else if (e.event === 'started') did.push(`it got ${e.camera}, ${e.width}x${e.height} at ${e.rate} frames a second`);
       else if (e.event === 'refused') did.push(`it was refused: ${e.why}`);
       else if (e.event === 'stopped') did.push('the page stopped the camera');
+      else if (e.event === 'resized') did.push(`the page changed what it wants of the camera while filming; it now gets ${e.width}x${e.height}`);
       else if (e.event === 'taken') did.push(`the camera was taken from the page while it was filming (${e.why}): its video ended, as it does in a browser`);
       else if (e.event === 'sound') did.push('it asked for the microphone too, and got the picture only: there is no microphone here');
       else if (e.event === 'unsupported') did.push('this browser build cannot film a canvas, so no camera stream could be made');

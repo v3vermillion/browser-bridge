@@ -1347,6 +1347,8 @@ def print_watch(w):
 def print_windows(res):
     """What a Windows + Edge result says about the PC it was shown on, and anything only approximated."""
     env = res if (res.get("conditions") or {}).get("mode") == "windows" else None
+    if res.get("timeWent"):
+        print(f"  this step took {res.get('ms', 0) / 1000:.0f} s: {res['timeWent']}")
     if res.get("scrollbarWidth"):
         print(f"  scrollbar: {res['scrollbarWidth']}px wide and takes up space; the page can use {res.get('clientWidth')}px of the window's "
               f"{(res.get('layoutViewport') or ['?'])[0]}px (100vw is the larger number)")

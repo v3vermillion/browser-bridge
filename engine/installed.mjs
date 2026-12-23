@@ -111,10 +111,14 @@ export class Installed {
 
   // The app opened from the home screen: its own window, at the manifest's start_url.
   async launch() {
+    const t = [Date.now()], lap = (name) => { t.push(Date.now()); (this.laps ||= []).push(`${name} ${t[t.length - 1] - t[t.length - 2]} ms`); };
+    this.laps = [];
     const opened = this.context.waitForEvent('page', { timeout: 15000 });
     await this.bs.send('PWA.launch', { manifestId: this.manifestId });
     this.page = await opened;
+    lap('window');
     await this.page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
+    lap('load');
     const scr = this.screen;
     this.cdp = await this.context.newCDPSession(this.page);
     const cover = await this.page.evaluate(() => /viewport-fit\s*=\s*cover/i.test((document.querySelector('meta[name="viewport"]') || {}).content || '')).catch(() => false);
@@ -122,7 +126,9 @@ export class Installed {
     // The page is told where the bars are (env(safe-area-inset-*)), as on the phone.
     if (this.insets) await this.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: this.insets }).catch(() => { this.insets = null; });
     // A phone has them from the first moment; a script that reads them once while the page loads must find them.
+    lap('insets');
     if (this.insets) await this.page.reload({ waitUntil: 'load', timeout: 45000 }).catch(() => {});
+    lap('reload');
     this.cover = cover;
     return this.page;
   }
@@ -188,13 +194,17 @@ export class Installed {
     const old = this.page;
     for (const p of this.context.pages()) if (p !== old) await p.close().catch(() => {});
     // Keep the browser alive while its only window closes.
+    const t0 = Date.now();
     const keep = await this.context.newPage();
+    const t1 = Date.now();
     await old.close().catch(() => {});
+    const t2 = Date.now();
     await keep.waitForTimeout(600);
     await this.launch();
+    const t3 = Date.now();
     await keep.close().catch(() => {});
     await this.page.waitForTimeout(500);
-    return { waitingBefore: waiting, startedAt: this.page.url() };
+    return { waitingBefore: waiting, startedAt: this.page.url(), laps: [`spare window ${t1 - t0} ms`, `closing the app ${t2 - t1} ms`, ...this.laps, `closing the spare window ${Date.now() - t3 - 500} ms`] };
   }
 
   async close() {

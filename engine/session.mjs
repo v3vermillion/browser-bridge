@@ -1940,6 +1940,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
+  const marks = []; let markAt = t0;
+  const mark = (name) => { const now = Date.now(); marks.push([name, now - markAt]); markAt = now; };
   let scanNow = false;
   let autoShot = c.shot !== false;
   let exposed = [];
@@ -2296,6 +2298,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     // With the connection cut, a page that cannot be opened is the expected thing: say so in words.
     if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
+  mark('the step itself');
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
   try {
@@ -2318,10 +2321,15 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
     }
     if (installed && !appSaid && res.ok) await appFacts(res).catch(() => {});
+    mark('waiting and facts');
     await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
+    mark('the keyboard');
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
+    mark('the picture');
     if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
+    mark('what happened between steps');
     await measure();
+    mark('the layout check and the page description');
     Object.assign(res, windowOf(await page.evaluate(pageState)));
     const vp = await viewport();
     res.viewport = [vp.width, vp.height];
@@ -2385,6 +2393,10 @@ async function execute(c, dir = outDirFor(c.seq)) {
   }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
+  mark('the rest (page health, checks for secrets)');
+  // A step that took long says where the time went, so that a slow page can be told from a slow tool.
+  if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
+  if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
 }

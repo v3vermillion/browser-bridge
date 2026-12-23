@@ -1,0 +1,69 @@
+[   0.4s] host: {'macOS': '15.8.3', 'safaridriver': 'Included with Safari 27.2 (20625.2.8.18.4)'}
+[   2.1s] candidates: ['iPhone 16e iOS 18.6', 'iPhone 16e iOS 18.5', 'iPhone Air iOS 26.2']
+[   2.1s] device: {'udid': '85AE23BB-367A-4ABA-9EA4-74AEDDF6F211', 'name': 'iPhone 16e', 'ios': '18.6', 'state': 'Shutdown'}
+[ 113.6s] booted
+[ 273.9s] session attempt failed: session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote S
+[ 403.8s] safaridriver session: {'safari:platformVersion': '18.6', 'browserVersion': '18.6', 'platformName': 'iOS'}
+[ 429.4s] step set-dark: ok
+[ 441.3s] step reload-dark: ok
+[ 444.0s] step boot-dark: ok
+[ 466.0s] step wait: ok
+[ 468.3s] step home-dark: ok
+[ 480.2s] keyboard via webdriver-tap: open=False vv 663 -> 663
+[ 488.1s] keyboard via send-keys: open=False vv 663 -> 663
+[ 505.5s] keyboard via simulator-app+webdriver-tap: open=False vv 663 -> 663
+[ 506.4s] step search-keyboard: ok
+[ 509.5s] step typed: ok
+[ 513.8s] step results: ok
+[ 515.1s] step failed: WebDriverError: javascript error: A JavaScript exception occured: null is not an object (evaluating 'document.querySelector('#list .row').click')
+[ 515.1s] step open-item: error
+[ 517.1s] step item-sheet: ok
+[ 520.5s] step close-item: ok
+[ 524.0s] step open-settings: ok
+[ 526.3s] step settings-dark: ok
+[ 530.1s] step privacy: ok
+[ 532.4s] step privacy-dark: ok
+# iOS Safari run ios-20261223-222705-d233
+
+Device: **iPhone 16e**, iOS 18.6 Simulator (real Mobile Safari, Safari 18.6). Status: **partial**.
+
+## Page as loaded
+
+- Screen 390x844 pt at 3x; layout viewport 390x663 CSS px; visual viewport 390x663.
+- Safe-area insets (notch / Dynamic Island / home indicator): {'bottom': 0, 'top': 0, 'right': 0, 'left': 0} (0 on edges Safari's own bars cover, and unless the page uses `viewport-fit=cover`).
+- JavaScript measurements: working.
+
+## On-screen keyboard
+
+- `#q`: keyboard **did NOT appear**.
+  - webdriver-tap: open=False, focused=None, visual viewport 663 -> 663; screen motion 1892..1925 ms after the action. Shot: `shots/06-keyboard-webdriver-tap.jpg`, filmstrip: `keyboard-06-1/filmstrip.jpg`
+  - send-keys: open=False, focused={'id': 'q', 'inputmode': 'search', 'type': 'search', 'tag': 'input'}, visual viewport 663 -> 663. Shot: `shots/07-keyboard-send-keys.jpg`, filmstrip: `keyboard-07-2/filmstrip.jpg`
+  - simulator-app+webdriver-tap: open=False, focused={'id': 'q', 'inputmode': 'search', 'type': 'search', 'tag': 'input'}, visual viewport 663 -> 663; screen motion 599..599 ms after the action. Shot: `shots/08-keyboard-simulator-app-webdriver-tap.jpg`, filmstrip: `keyboard-08-3/filmstrip.jpg`
+
+## Steps
+
+| # | step | result | keyboard | shot |
+|---|---|---|---|---|
+| 1 | set-dark | ok | False | `shots/01-set-dark.jpg` |
+| 2 | reload-dark | ok | False | `shots/02-reload-dark.jpg` |
+| 3 | boot-dark | ok | False | `shots/03-boot-dark.jpg` |
+| 4 | wait | ok | False | `shots/04-wait.jpg` |
+| 5 | home-dark | ok | False | `shots/05-home-dark.jpg` |
+| 6 | search-keyboard | ok | False | `` |
+| 7 | typed | field value now '' | False | `shots/09-typed.jpg` |
+| 8 | results | ok | False | `shots/10-results.jpg` |
+| 9 | open-item | error: WebDriverError: javascript error: A JavaScript exception occured: null is not an object (evaluating 'document.querySelector('#list .row').click') | None | `shots/11-open-item-error.jpg` |
+| 10 | item-sheet | ok | False | `shots/12-item-sheet.jpg` |
+| 11 | close-item | ok | False | `shots/13-close-item.jpg` |
+| 12 | open-settings | ok | False | `shots/14-open-settings.jpg` |
+| 13 | settings-dark | ok | False | `shots/15-settings-dark.jpg` |
+| 14 | privacy | ok | False | `shots/16-privacy.jpg` |
+| 15 | privacy-dark | ok | False | `shots/17-privacy-dark.jpg` |
+
+## Notes
+
+- launching Safari on iPhone 16e iOS 18.6 timed out
+- safaridriver could not connect to Safari on iPhone 16e iOS 18.6 (attempt 1): session not created: Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote S
+
+Shots are the whole device screen (Safari's bars, keyboard, pickers included). `steps.json` has every measurement; `keyboard-*/` has the video, frames, and filmstrip of each keyboard attempt.
+

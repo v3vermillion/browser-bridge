@@ -139,4 +139,43 @@ public page on an Android phone: hold a link, enlarge the page, pull it down, fo
 
 ## Proof on a public page
 
-PROOF
+Run from this pull request's branch on GitHub's machines (Chromium 153 on Linux), on the public page
+`https://en.m.wikipedia.org/wiki/Barcode`:
+
+```
+python3 client/bridge.py session start https://en.m.wikipedia.org/wiki/Barcode --device android --no-brief "proof"
+python3 client/bridge.py session do 'longpress "Universal Product Code"'
+python3 client/bridge.py session do 'pinch out'
+python3 client/bridge.py session do 'pinch reset'
+python3 client/bridge.py session do 'pull'
+python3 client/bridge.py session do 'tap "Universal Product Code"'
+python3 client/bridge.py session do 'back'
+python3 client/bridge.py session do 'back'
+python3 client/bridge.py session do 'device mobile'
+python3 client/bridge.py session do 'longpress "Universal Product Code"'
+```
+
+- **Long press** (Android): `long press (700 ms) on the link "Universal Product Code": Chrome on Android shows
+  Chrome's menu for the link (open in new tab, copy link address, share…)`, with `Not drawn in the picture: Chrome's
+  own menu, preview and selection handles`. The page was not left: a hold is not a tap.
+- **Pinch**: `the browser zoomed the page from 100% to 200%; the picture shows the part around the fingers (206x420
+  px of the page)`, the picture is the enlarged middle of the window, and the stamp carries `page enlarged to 200%
+  by a pinch (emulated)` until `pinch reset` (`the page is back at 100%`).
+- **Pull**, further down the page: `the page was 3404 px down, so the pull scrolled it (to 2999 px). Pull again at
+  the top to see what a refresh does`. At the top: `pull down from the top: the browser's own refresh: Chrome
+  reloads the page (shown by reloading it: these browsers have no pull-to-refresh of their own)`.
+- **Back** after following the link: `Android's back button (or back gesture): back went to the page before:
+  /wiki/Barcode`. Once more: `there is nothing to go back to in this tab, so on a phone back now leaves the site`.
+- **The same hold on an iPhone**: `Safari on an iPhone shows Safari's preview of the link with its menu (Open, Open
+  in New Tab, Copy Link, Share…)`.
+- The weekly check's line (`gestures`) does the same on this page.
+
+A dialog, a popover, a sheet tied to history and one that is not, a page that forbids zoom, and a page with its own
+refresh are shown by the self-test's pages, where what must happen is known in advance; no public page was found
+that holds still for all of them.
+
+**A fault found by this proof and corrected here**: the first pull on this page came back with `The page refreshed
+itself AND the browser reloads it: two refreshes for one pull`. Wikipedia has no refresh of its own. The requests
+that the browser's reload makes were being counted as the page's, so every pull that ended in a reload said this.
+They no longer are, and a page that asks its server all the time anyway is watched for half a second first with no
+finger on it; two new checks fail without the correction.

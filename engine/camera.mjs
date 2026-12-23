@@ -272,7 +272,28 @@ export const cameraInPage = () => {
         let over = false;
         const state = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(t), 'readyState') || Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'readyState');
         if (state && state.get) Object.defineProperty(t, 'readyState', { get: () => (over ? 'ended' : state.get.call(t)), configurable: true });
-        feed.ends.set(t, () => { over = true; let told; try { told = String(t.dispatchEvent(new Event('ended'))); } catch (e) { told = `error: ${e && e.message}`; } stop(); return told; });
+        // Firefox was seen to hand such an event to the page's `onended` but not to its listeners, so the stand-in
+        // keeps the listeners for "ended" itself and calls them where its own listener did not hear the event.
+        const heard = new Map(), add = t.addEventListener.bind(t), remove = t.removeEventListener.bind(t);
+        let reached = false;
+        add('ended', () => { reached = true; });
+        t.addEventListener = (type, fn, opts) => { if (type === 'ended' && fn) heard.set(fn, opts); return add(type, fn, opts); };
+        t.removeEventListener = (type, fn, opts) => { if (type === 'ended') heard.delete(fn); return remove(type, fn, opts); };
+        feed.ends.set(t, () => {
+          over = true;
+          const ev = new Event('ended');
+          let told = 'by the event';
+          try { t.dispatchEvent(ev); } catch (e) { told = `error: ${e && e.message}`; }
+          if (!reached) {
+            told = `by calling its ${heard.size} listener(s)`;
+            for (const [fn, opts] of [...heard]) {
+              if (opts && typeof opts === 'object' && opts.once) heard.delete(fn);
+              try { if (typeof fn === 'function') fn.call(t, ev); else if (fn && typeof fn.handleEvent === 'function') fn.handleEvent(ev); } catch {}
+            }
+          }
+          stop();
+          return told;
+        });
         t.clone = () => { const c = clone(); feed.tracks.add(c); return dress(c); };
       } catch {}
       return t;

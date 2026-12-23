@@ -321,8 +321,12 @@ export class IPhone {
   // One page back: by the swipe from the left edge, or by Safari's back arrow. Whichever did not act, the other is
   // tried, and that is said. Safari's arrow is grey when there is nowhere to go.
   async goBack(how) {
-    const here = () => this.page.evaluate(() => { const was = window.__bridge_going; window.__bridge_going = 1; return `${location.href}|${history.state ? JSON.stringify(history.state).slice(0, 200) : ''}|${was ? 'same' : 'new'}`; }, null, 4000).catch(() => 'new');
-    await here(); const from = await here();
+    const here = () => this.page.evaluate(() => { const was = window.__bridge_going; window.__bridge_going = 1; return `${location.href}|${history.state ? JSON.stringify(history.state).slice(0, 200) : ''}|${was ? 'same' : 'new'}`; }, null, 4000).catch(() => null);
+    // A page that does not answer in time (a busy Mac) has not said that it is another one: asked again.
+    const known = async () => { for (const end = Date.now() + (this.patience || 20000); ;) { const h = await here(); if (h !== null || Date.now() > end) return h; await sleep(200); } };
+    this.wentBackBy = undefined;   // not known
+    await known(); const from = await known();
+    if (from === null) return;
     const swipe = async () => { const w = await this.size(); await this.touch.edge(w.width, w.height * 0.45); };
     const arrow = async () => {
       const b = (await this.quiet(() => this.touch.find('class chain', '**/XCUIElementTypeButton[`label == "Back" AND enabled == 1`]', 1)))[0];
@@ -333,7 +337,12 @@ export class IPhone {
       if (await run() === false) continue;
       // iOS sometimes misses a swipe while the page before is still settling; a person swipes again. A swipe that was
       // taken shows within a quarter of a second, so this is long enough not to go back twice.
-      for (let i = 0; i < 16; i++) { await sleep(150 * this.k); if (await here() !== from) { this.wentBackBy = way; return; } }
+      for (let i = 0; i < 16; i++) {
+        await sleep(150 * this.k);
+        const at = await known();
+        if (at === null) return;
+        if (at !== from) { this.wentBackBy = way; return; }
+      }
     }
     this.wentBackBy = null;
   }
@@ -526,6 +535,7 @@ export class IPhone {
       case 'back': case 'edgeswipe':
         this.backBy = c.action === 'back' ? 'arrow' : 'edge';
         res.gesture = await gestures.back({ page: this.page, cdp: null, family: 'iphone', touch: true, keyboard: null }, { how: c.action === 'back' ? 'back' : 'edge' });
+        if (this.wentBackBy === undefined || (!this.wentBackBy && res.gesture.did === 'went to the page before')) { delete res.gesture; throw new Error('the page did not answer for 20 s, so what going back did cannot be said. The picture and the next observe show where Safari is'); }
         if (this.wentBackBy && this.wentBackBy !== this.backBy) res.note = this.wentBackBy === 'arrow' ? 'the swipe from the edge did nothing here, so Safari\'s back arrow was pressed' : 'Safari\'s back arrow was not on the screen, so the page was swiped back from the left edge';
         await wait(300); return true;
       case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await t.tap(p.x, p.y); await wait(700); return true; }

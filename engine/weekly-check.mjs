@@ -38,7 +38,13 @@ const ITEMS = [
       catch (e) { check('an iPhone starts and Safari opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
       let seq = 0;
       const times = {};
-      const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
+      const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`);
+        if (r.ms > 15000) {   // what kept the Mac busy, for the log
+          const { execFile } = await import('node:child_process');
+          const top = await new Promise((ok) => execFile('ps', ['-Aceo', 'pcpu,comm', '-r'], { timeout: 10000 }, (e, o) => ok(e ? '' : String(o).split('\n').slice(1, 7).map((l) => l.trim()).join(', '))));
+          console.log(`  step ${seq} ${c.action} took ${Math.round(r.ms / 1000)} s; busiest on the Mac: ${top}`);
+        }
+        return r; };
       const touches = async () => (await run({ action: 'evaluate', script: 'window.touches.splice(0)', shot: false })).value || [];
       const said = async () => (await run({ action: 'evaluate', script: "document.getElementById('said').textContent", shot: false })).value;
       try {

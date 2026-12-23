@@ -215,6 +215,18 @@ check('while something of the phone\'s own was looked for, the page kept out of 
 await run({ action: 'goto', url: `${site}/two` });
 r = await run({ action: 'edgeswipe' });
 check('back: the swipe from the left edge, and what it did in words', r.ok && /back went to the page before/.test(r.gesture.line), r.gesture || r.error);
+// A page that is silent for a while (a busy Mac) has not said that it is another one.
+{ await pw.goto(`${site}?one`); await pw.goto(`${site}?two`);
+  const real = me.page.evaluate, edge = me.touch.edge; let swipes = 0, mute = 0;
+  me.page.evaluate = async (...a) => { if (mute > 0) { mute--; throw new Error('no answer'); } return real(...a); };
+  me.touch.edge = async () => { mute = 3; if (++swipes === 2) await pw.goBack(); };   // the first swipe is missed
+  r = await run({ action: 'edgeswipe' });
+  check('a page silent after a swipe that was missed is not taken for the page before: swiped again', r.ok && swipes === 2 && /\?one$/.test(pw.url()) && /went to the page before/.test(r.gesture?.line) && !r.note, [r.error, swipes, pw.url(), r.gesture?.line, r.note]);
+  me.patience = 400; me.touch.edge = async () => { mute = 9; };
+  await pw.goto(`${site}?two`);
+  r = await run({ action: 'edgeswipe' });
+  check('a page that stays silent: what back did is not claimed', !r.ok && /cannot be said/.test(r.error) && !r.gesture, [r.error, r.gesture]);
+  me.page.evaluate = real; me.touch.edge = edge; me.patience = 0; }
 r = await run({ action: 'hover', ref: 1 });
 const r2 = await run({ action: 'clock' });
 check('what an iPhone session cannot do is refused in words', !r.ok && /cannot hover/.test(r.error) && !r2.ok && /not something an iPhone session does/.test(r2.error), [r.error, r2.error]);

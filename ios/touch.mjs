@@ -35,6 +35,14 @@ export class Touch {
     return this.fingers([{ type: 'pointerMove', duration: 0, x: x1, y: y1 }, { type: 'pointerDown', button: 0 }, ...(hold ? [{ type: 'pause', duration: hold }] : []),
       { type: 'pointerMove', duration: ms, x: x2, y: y2 }, ...(rest ? [{ type: 'pause', duration: rest }] : []), { type: 'pointerUp', button: 0 }]);
   }
+  // The swipe that goes back starts at the very edge of the glass; Apple's own drag gesture is taken for one there.
+  edge(width, y) { return this.ask('POST', this.s('/wda/dragfromtoforduration'), { fromX: 0, fromY: y, toX: width * 0.9, toY: y, duration: 0.05 }); }
+  // The entries of a menu iOS has opened over the page (a long press, a select, a file field), as a person reads them.
+  async menu() {
+    const r = await this.ask('POST', this.s('/elements'), { using: 'class chain', value: '**/XCUIElementTypeCollectionView/**/XCUIElementTypeButton[`visible == 1`]' }).catch(() => ({ value: [] }));
+    const all = await Promise.all((r.value || []).slice(0, 14).map((e) => this.ask('GET', this.s(`/element/${Object.values(e)[0]}/attribute/label`)).then((x) => x.value, () => '')));
+    return [...new Set(all.map((x) => String(x || '').trim()).filter(Boolean))];
+  }
   pinch(x, y, factor, ms = 400) {
     const near = 30, far = Math.min(150, near * Math.max(factor, 1 / factor)), [a, b] = factor >= 1 ? [near, far] : [far, near];
     const one = (k) => [{ type: 'pointerMove', duration: 0, x, y: y + k * a }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: ms, x, y: y + k * b }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }];

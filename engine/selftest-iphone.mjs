@@ -94,15 +94,15 @@ const page = {
 const touch = {
   s: (x) => x, ask: async () => ({ value: { width: 393, height: 852 } }),
   tap: async (x, y, hold = 60) => { calls.push(['tap', x, y, hold]); if (asks) return; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y - TOP }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); },
-  swipe: async (x1, y1, x2, y2) => { calls.push(['swipe', x1, y1, x2, y2]); if (x1 < 5) { await pw.goBack(); return; } await pw.evaluate((dy) => scrollBy(0, dy), y1 - y2); },
-  pinch: async () => {}, turn: async (l) => pw.setViewportSize(l ? { width: 734, height: 343 } : { width: 393, height: 659 }), home: async () => {}, safari: async () => {},
+  swipe: async (x1, y1, x2, y2) => { calls.push(['swipe', x1, y1, x2, y2]); await pw.evaluate((dy) => scrollBy(0, dy), y1 - y2); },
+  edge: async () => { calls.push(['edge']); await pw.goBack(); }, menu: async () => [], pinch: async () => {}, turn: async (l) => pw.setViewportSize(l ? { width: 734, height: 343 } : { width: 393, height: 659 }), home: async () => {}, safari: async () => {},
   keys: async (t) => { for (const k of t) { if (k === '\b') await pw.keyboard.press('Backspace'); else if (k === '\n') await pw.keyboard.press('Enter'); else await pw.keyboard.type(k); } },
   find: async (p) => {
     if (/bridge corner/.test(p)) { const r = await pw.evaluate(() => { const b = document.getElementById('__bridge_corner').getBoundingClientRect(); return { x: b.x, y: b.y }; }); return [{ label: 'bridge corner', rect: { x: r.x, y: r.y + TOP, width: 40, height: 40 } }]; }
     if (/Keyboard/.test(p)) return keyboardUp ? [{ rect: { x: 0, y: 517, width: 393, height: 335 }, label: '' }] : [];
     return [];
   },
-  question: async () => asks, press: async (b) => { calls.push(['press', b]); asks = null; },
+  picture: async () => pw.screenshot({ type: 'png' }), question: async () => asks, press: async (b) => { calls.push(['press', b]); asks = null; },
 };
 const phone = { name: 'iPhone 17', ios: '26.5', picture: async (f, o) => { calls.push(['picture', o]); await pw.screenshot({ path: f, type: 'jpeg' }); }, colours: async (d) => pw.emulateMedia({ colorScheme: d ? 'dark' : 'light' }), textSize: async () => {} };
 await pw.goto(site);
@@ -143,7 +143,8 @@ check('a stored secret is refused, and why', !r.ok && /shows the last character 
 r = await run({ action: 'type', text: 'Add to list', value: 'x' });
 check('something that is no field: said', !r.ok && /not a text field/.test(r.error), r.error);
 keyboardUp = true; await pw.focus('#name'); r = await run({ action: 'keyboard' });
-check('the keyboard: the phone\'s own, its kind, its height, what it leaves', r.keyboard?.shown && r.keyboard.real && /takes 335 of the screen's 852 points/.test(r.keyboard.line) && /on-screen keyboard: letters, the iPhone's own/.test(r.conditions.line), [r.keyboard, r.conditions?.line]);
+check('the keyboard: the phone\'s own, its kind, its height, what it leaves', r.keyboard?.shown && r.keyboard.real && /covers 335 of the screen's 852 points/.test(r.keyboard.line) && /on-screen keyboard: letters, the iPhone's own/.test(r.conditions.line), [r.keyboard, r.conditions?.line]);
+check('the layout check goes on with the keyboard up', !!r.layout?.line, r.layoutError);
 keyboardUp = false; await pw.evaluate(() => document.activeElement.blur());
 r = await run({ action: 'upload', files: ['files/list.csv'] });
 check('upload: the page\'s file field gets the file, and how is said', r.ok && r.upload.received[0].name === 'list.csv' && await said() === 'got list.csv 8' && /by script/.test(r.upload.how), [r.error, await said()]);
@@ -170,8 +171,8 @@ r = await run({ action: 'orientation', value: 'portrait' });
 r = await run({ action: 'colors', value: 'dark' });
 check('colors: the phone\'s own setting', r.ok && /dark colours/.test(r.conditions.line), r.conditions?.line);
 await run({ action: 'goto', url: `${site}/two` });
-r = await run({ action: 'back' });
-check('back: the swipe from the left edge, and what it did in words', r.ok && calls.some((c) => c[0] === 'swipe' && c[1] < 5) && /the swipe from the left edge: back went to the page before/.test(r.gesture.line), r.gesture || r.error);
+r = await run({ action: 'edgeswipe' });
+check('back: the swipe from the left edge, and what it did in words', r.ok && /back went to the page before/.test(r.gesture.line), r.gesture || r.error);
 r = await run({ action: 'hover', ref: 1 });
 const r2 = await run({ action: 'clock' });
 check('what an iPhone session cannot do is refused in words', !r.ok && /cannot hover/.test(r.error) && !r2.ok && /not something an iPhone session does/.test(r2.error), [r.error, r2.error]);

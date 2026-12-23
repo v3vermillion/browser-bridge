@@ -650,8 +650,6 @@ def build_ios_job(args):
         job["steps"].append({"action": "keyboard", "selector": args.keyboard, "name": "keyboard"})
     if args.probe or not args.url:
         job["probe"] = True
-    if args.idb:
-        job["idb"] = True
     return job
 
 
@@ -3061,7 +3059,6 @@ def main():
     io.add_argument("--steps", help="JSON list of steps, or a file holding one (docs/ios.md)")
     io.add_argument("--keyboard", metavar="SELECTOR", help="shortcut: tap this field and record the real keyboard opening")
     io.add_argument("--probe", action="store_true", help="run the built-in keyboard/picker/address-bar probe")
-    io.add_argument("--idb", action="store_true", help="also install idb for real HID touches (slower start)")
     io.add_argument("--label")
     io.add_argument("--ref", help="branch holding the workflow (default: repo default branch)")
     io.add_argument("--no-wait", action="store_true")

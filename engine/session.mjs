@@ -3304,6 +3304,10 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
+  if (isIphone()) {
+    await startIphone();
+    return { execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => iphone.page, close: shutdown, config: () => ({ ...cfg }), phone: iphone };
+  }
   health = null; healthSeen = null; lastLayout = null;
   if (overrides.layout === undefined) delete cfg.layout;
   if (cfg.health) startHealth();

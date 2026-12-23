@@ -1,0 +1,69 @@
+# A live session on real iPhone Safari
+
+`session start URL --os ios` opens the page in the real Safari of iOS, on Apple's simulated iPhone, and takes the
+same steps as every other session. A finger touches the screen, the iPhone's own keyboard comes up and is in the
+pictures, and every picture is the phone's whole screen: status bar, notch, Safari's bars, menus, questions.
+
+```bash
+bridge.py session start https://example.org --os ios --brief brief.md      # an iPhone with the newest iOS
+bridge.py session start https://example.org --os ios --ios 18 ...          # the older iOS
+bridge.py session start https://example.org --os ios --device small ...    # small | large | tablet | "iPhone 17 Pro"
+bridge.py session do tap "Add to list" until "Added"
+bridge.py session do type 4 rice
+bridge.py session do edgeswipe
+bridge.py session end --cleanup
+```
+
+It runs on GitHub's Macs, which are free for public repositories, and works over the private relay like any session.
+
+## Start time
+
+@@START@@
+
+`session warm --os ios` starts one ahead of need (with the relay).
+
+## Steps
+
+| Step | On the iPhone |
+|---|---|
+| `observe`, `tour`, `zoom`, `inspect` | As in other sessions; pictures show the whole screen. The layout check comes with every look |
+| `tap`, `longpress`, `swipe`, `drag`, `pinch`, `pull`, `edgeswipe`, `back` | A finger on the screen, through Apple's own test framework. The page gets trusted touch events; a long press opens iOS's own preview or menu; a swipe has momentum and folds Safari's address bar (said in the result) |
+| `type`, `press` | The field is tapped and the text goes in key by key. The result names the keyboard, its height and what it leaves of the page. If the field then holds something else than was typed, that is said |
+| `keyboard hide` | Puts the keyboard away with its own "Done" button |
+| `answer "Allow"` | Presses a button of whatever is in front of the page: a question of the phone (camera, location), a message of the page (`alert`, `confirm`), an entry of a menu, a list, the share sheet or the file chooser. While a question stands, the result says it with its answers, and other steps wait |
+| `orientation`, `colors`, `textsize` | The phone's own settings, so iOS, Safari's bars and the keyboard change too |
+| `network offline \| slow \| 3g \| 4g \| online` | For this page's requests, held or refused as they leave Safari |
+| `background [SECONDS]`, `foreground` | The home button, and Safari opened again |
+| `upload FILE` | The page's file field receives the file by script. Tapping the field shows the phone's own chooser |
+| `goto`, `reset`, `scroll`, `wait`, `evaluate`, `until`, batches | As in other sessions |
+
+Requests that would send something (a form, POST) are stopped before they leave the phone and counted, unless the
+session was started with `--allow-writes`.
+
+## What it shows faithfully, and what it cannot
+
+Real: iOS, Safari and its engine, layout and fonts, touches, the keyboard, bars, menus, pickers and questions, safe
+areas, dark mode, text size, turning.
+
+The phone itself is Apple's simulator on a Mac, and every result says so. So these are not shown:
+
+- **Speed.** The Mac's processor and graphics do the work. Loading and smoothness say nothing about a phone.
+- **Camera.** Apple's simulator has none: a page that asks is told there is no camera. For a camera use
+  `--device iphone --camera FILE` without `--os ios` ([camera.md](camera.md)).
+- **Vibration, Face ID, Apple Pay, phone calls, real notifications.**
+- **Autocorrect.** The text goes in as keys, and iOS does not correct it as it does under a thumb.
+- **Installing to the home screen** and service workers there: [installed.md](installed.md) says what is known.
+
+Not offered yet, and refused in words: signing in with stored secrets (iOS shows the last letter typed into a password
+field, and it would be in the picture), `--camera`, `--installed`, `--health`, `--clock`, `--location`, recordings,
+several tabs, and what appears and vanishes between steps.
+
+## How it works
+
+`ios/touch.mjs` speaks to WebDriverAgent (Appium, open source), an app built from pinned source on the Mac and
+installed on the simulated phone; it uses Apple's XCTest to touch the screen. `ios/inspector.mjs` reads the page through
+Safari's Web Inspector, so Safari is an ordinary window and not an automated one: `navigator.webdriver` is false.
+Everything else (which element a step means, the layout check, the conditions stamp, the channels) is shared with the
+other modes.
+
+The weekly self-check runs `iphone` on both Macs, the newest iOS and iOS 18.

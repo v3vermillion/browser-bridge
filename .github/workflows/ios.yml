@@ -27,38 +27,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tmpprobe:
-    if: contains(inputs.job, '"experiment"')
+  tmpboot:
+    if: contains(inputs.job, '"boot"')
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-15, macos-26]
+        include:
+          - {image: macos-26, want: "26"}
+          - {image: macos-26, want: "26.2"}
+          - {image: macos-15, want: "26"}
+          - {image: macos-15, want: "18"}
     runs-on: ${{ matrix.image }}
     timeout-minutes: 30
-    env:
-      RUN_LABEL: ${{ inputs.label }}-${{ matrix.image }}
-      KEEP_DAYS: "30"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - id: xcode
-        run: |
-          mkdir -p out
-          echo "version=$(xcodebuild -version | tr -dc '0-9A-Za-z.' )" >> "$GITHUB_OUTPUT"
-      - id: touch
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: touch-app
-          key: iphone-touch-17.6.1-${{ runner.arch }}-${{ steps.xcode.outputs.version }}
-      - if: steps.touch.outputs.cache-hit != 'true'
-        run: bash ios/build-touch.sh touch-app
-      - run: APP="$PWD/touch-app/WebDriverAgentRunner-Runner.app" node ios/_probe.mjs 2>&1 | tee out/run.log
-      - if: always()
-        env:
-          PUBLISH_KIND: ios
-        run: node engine/publish.mjs out
+      - uses: ./.github/actions/touch
+      - run: mkdir -p out && bash ios/_boot.sh "${{ matrix.want }}"
   ios:
-    if: "!contains(inputs.job, '\"experiment\"')"
-    runs-on: macos-15
+    if: "!contains(inputs.job, '\"boot\"')"
+    # The older iOS (18) and its iPhones are on this Mac; the newest iOS is on the other (docs/ios.md).
+    runs-on: ${{ startsWith(fromJSON(inputs.job || '{}').ios, '26') && 'macos-26' || 'macos-15' }}
     timeout-minutes: 40
     env:
       JOB_JSON: ${{ inputs.job || '{"probe":true,"notes":"Automatic keyboard probe for a pull request"}' }}
@@ -74,26 +62,17 @@ jobs:
       - name: Install image tools
         run: pip install --quiet pillow imageio-ffmpeg
 
-      - name: Install idb (optional real-touch fallback)
-        # Used only if safaridriver's own taps don't bring up the keyboard. The run works without it.
-        # Opt-in only. Building it needs the newest Xcode, and every run that selected that Xcode (even briefly)
-        # then failed to start a Safari session ("Could not find Simulator.app"), so the default probe skips it.
-        if: contains(inputs.job, '"idb":true')
-        continue-on-error: true
-        timeout-minutes: 20
-        run: |
-          brew tap facebook/fb
-          brew install facebook/fb/idb-companion
-          pip install --quiet fb-idb
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
 
-      - name: Enable safaridriver
-        run: |
-          sudo safaridriver --enable
-          xcodebuild -version
-          xcrun simctl list runtimes | grep -i ios || true
+      # The app that puts real touches on the simulated iPhone, kept from an earlier run (.github/actions/touch).
+      - name: Touches for the iPhone
+        uses: ./.github/actions/touch
 
       - name: Run
         env:
+          TOUCH_APP: ${{ github.workspace }}/touch-app/WebDriverAgentRunner-Runner.app
           PRINT_THUMBS: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: |
           mkdir -p out
@@ -102,7 +81,7 @@ jobs:
 
       - name: Keep frames out of published results
         if: always()
-        run: rm -rf out/keyboard-*/frames out/_mark.jpg
+        run: rm -rf out/keyboard-*/frames
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

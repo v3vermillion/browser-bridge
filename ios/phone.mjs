@@ -65,19 +65,23 @@ export class Phone {
   inspectorSocket() { return simctl(['getenv', this.udid, 'RWI_LISTEN_SOCKET']); }
   shot(file, type = 'jpeg') { return simctl(['io', this.udid, 'screenshot', `--type=${type}`, file], { timeout: 60000 }); }
   // The screen as a JPEG: one picture pixel for each point of the screen (points), or a part of it at every pixel
-  // the screen has (crop: [x, y, width, height] in points). sips is macOS's own picture tool.
-  async picture(file, { points = false, crop = null } = {}) {
+  // the screen has (crop: [x, y, width, height] in points). from: a picture already taken (touch.mjs takes one in
+  // a fifth of a second); without it simctl takes it, which is slower and also draws the notch or Dynamic Island.
+  // sips is macOS's own picture tool.
+  async picture(file, { points = false, crop = null, from = null, landscape = false } = {}) {
     const raw = `${file}.png`;
-    await this.shot(raw, 'png');
+    if (from) await fs.writeFile(raw, from); else await this.shot(raw, 'png');
     try {
-      const info = await sh('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', raw]), W = Number(/pixelWidth: (\d+)/.exec(info)[1]);
-      this.density = this.density || (/iPad|SE/.test(this.name) ? 2 : 3);
       const args = ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82'];
-      if (crop) { const [x, y, w, h] = crop.map((n) => Math.max(1, Math.round(n * this.density))); args.push('-c', String(h), String(w), '--cropOffset', String(y), String(x)); }
-      else if (points) args.push('--resampleWidth', String(Math.round(W / this.density)));
+      if (landscape && !from) args.push('--rotate', '270');   // simctl's picture is always upright
+      const k = this.density || (/iPad|SE/.test(this.name) ? 2 : 3);
+      if (crop) { const [x, y, w, h] = crop.map((n) => Math.max(1, Math.round(n * k))); args.push('-c', String(h), String(w), '--cropOffset', String(y), String(x)); }
+      else if (points) args.push('--resampleHeightWidthMax', String(Math.round(Math.max(...(await this.pixels(raw))) / k)));
       await sh('sips', [...args, raw, '--out', file]);
     } finally { await fs.rm(raw, { force: true }); }
   }
+  // Width and height of a PNG, from its header.
+  async pixels(file) { const f = await fs.open(file), b = Buffer.alloc(24); try { await f.read(b, 0, 24, 0); } finally { await f.close(); } return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
   colours(dark) { return simctl(['ui', this.udid, 'appearance', dark ? 'dark' : 'light']); }
   textSize(category) { return simctl(['ui', this.udid, 'content_size', category]); }
   // "On My iPhone" in the Files app: where a file waits to be chosen, and where Safari puts what it downloads.

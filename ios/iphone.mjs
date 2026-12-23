@@ -45,7 +45,7 @@ export class IPhone {
     // The page as the shared parts expect it (Playwright's names).
     this.page = {
       evaluate: (fn, arg, ms) => this.link.evaluate(fn, arg, ms), url: () => this.address, frames: () => [],
-      goBack: async () => { await this.edgeSwipe(); await this.arrived(8000); }, goForward: async () => {},
+      goBack: async () => { await this.goBack(this.backBy); await this.arrived(8000); }, goForward: async () => {},
     };
   }
 
@@ -134,8 +134,13 @@ export class IPhone {
         d.style.cssText = `position:absolute;left:${q.pageLeft}px;top:${q.pageTop}px;width:${40 / q.scale}px;height:${40 / q.scale}px;z-index:2147483647;background:rgba(1,2,3,.004);pointer-events:none`;
         document.documentElement.appendChild(d);
       });
-      await sleep(120 * this.k);
-      const m = (await this.touch.find("label == 'bridge corner'", 1))[0];
+      let m = null;
+      for (let i = 0; i < 5; i++) {   // a page still moving or turning gives a marker of the wrong size: look again
+        await sleep(120 * this.k);
+        m = (await this.touch.find("label == 'bridge corner'", 1))[0];
+        if (m && Math.abs(m.rect.width - 40) < 2 && Math.abs(m.rect.height - 40) < 2) break;
+        m = null;
+      }
       await this.page.evaluate(() => { document.getElementById('__bridge_corner')?.remove(); });
       if (!m) throw new Error('the page could not be found on the phone\'s screen (something of the phone\'s own may be in front of it)');
       this.corner = { shape, left: m.rect.x, top: m.rect.y };
@@ -150,7 +155,16 @@ export class IPhone {
   async find(c, { act = true } = {}) {
     if (c.x !== undefined && c.y !== undefined) return { x: Number(c.x), y: Number(c.y) };
     if (c.ref === undefined && !c.selector && !c.text) return null;
-    const f = await this.page.evaluate(findScript(c));
+    let f = await this.page.evaluate(findScript(c));
+    // Something fixed to the window that the keyboard has pushed out of view does not come back by script: a finger
+    // moves the page to it, as a person would.
+    for (let i = 0; act && !f.missing && !f.inside && f.j.state !== 'behind' && i < 2; i++) {
+      const v = await this.where(), by = (f.y - (v.y + v.h / 2)) * v.s, h = v.h * v.s, x = v.left + v.w * v.s - 12, mid = v.top + h / 2, go = Math.max(-h * 0.7, Math.min(h * 0.7, by));
+      if (Math.abs(by) < 1) break;
+      await this.touch.swipe(x, mid + go / 2, x, mid - go / 2, { ms: 400, rest: 200 });
+      await sleep(500 * this.k);
+      f = { ...await this.page.evaluate(findScript({ ...c, stay: true })), scrolled: true };
+    }
     if (f.missing === 'ref') throw new Error(`Element ${c.ref} is not in the current map (page changed or never mapped). Run observe and use the new numbers.`);
     if (f.missing) throw new Error(c.text ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words). For something of the phone's own (a menu, a question), use: answer "${c.text}"` : 'Target not visible (map may be stale: run observe again).');
     delete c.over; delete c.named;
@@ -205,7 +219,23 @@ export class IPhone {
   }
 
   // ---- moving about
-  async edgeSwipe() { const w = await this.size(); await this.touch.swipe(1, w.height * 0.45, w.width * 0.85, w.height * 0.45, { ms: 220 }); await sleep(900 * this.k); }
+  // One page back: by the swipe from the left edge, or by Safari's back arrow. Whichever did not act, the other is
+  // tried, and that is said. Safari's arrow is grey when there is nowhere to go.
+  async goBack(how) {
+    const here = () => this.page.evaluate(() => { const was = window.__bridge_going; window.__bridge_going = 1; return `${location.href}|${history.state ? JSON.stringify(history.state).slice(0, 200) : ''}|${was ? 'same' : 'new'}`; }, null, 4000).catch(() => 'new');
+    await here(); const from = await here();
+    const swipe = async () => { const w = await this.size(); await this.touch.edge(w.width, w.height * 0.45); };
+    const arrow = async () => {
+      const b = (await this.touch.find("type == 'XCUIElementTypeButton' AND label == 'Back' AND enabled == 1", 1))[0];
+      if (!b) return false;
+      const p = inPt(b.rect); await this.touch.tap(p.x, p.y); return true;
+    };
+    for (const [way, run] of how === 'edge' ? [['edge', swipe], ['arrow', arrow]] : [['arrow', arrow], ['edge', swipe]]) {
+      if (await run() === false) continue;
+      for (let i = 0; i < 12; i++) { await sleep(150 * this.k); if (await here() !== from) { this.wentBackBy = way; return; } }
+    }
+    this.wentBackBy = null;
+  }
   async size() { return (this.screen = (await this.touch.ask('GET', this.touch.s('/window/rect'))).value); }
   async arrived(ms = 30000) {
     for (const until = Date.now() + ms; Date.now() < until;) {
@@ -228,17 +258,19 @@ export class IPhone {
     return null;
   }
 
-  // ---- pictures: the phone's whole screen, one picture pixel for each point (zoom gives every pixel)
-  async shot(dir, name) {
+  // ---- pictures: the phone's whole screen, one picture pixel for each point (zoom gives every pixel). notch: with
+  // the notch or Dynamic Island drawn, which takes a second or more longer (each observe has one such picture).
+  async shot(dir, name, { notch = false } = {}) {
     await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true });
-    await this.phone.picture(path.join(dir, name), { points: true });
+    const from = notch ? null : await this.touch.picture().catch(() => null);
+    await this.phone.picture(path.join(dir, name), { points: true, from, landscape: this.landscape });
     return name;
   }
   async lookAtLayout(c, res) {
     if (this.cfg.layout === false || res.layout || !res.files.some((f) => /\.jpg$/.test(f)) || res.question) return;
     const covered = [];
-    if (res.keyboard?.shown) covered.push({ what: 'the on-screen keyboard', top: res.keyboard.top });
-    const found = await checkLayout(this.page, { touch: true, covered });
+    if (res.keyboard?.shown) covered.push({ name: 'the on-screen keyboard', box: [0, res.keyboard.top, res.layoutViewport[0], 2000], stuckOnly: true });
+    const found = await checkLayout(this.page, { touch: true, covered, ...(covered.length ? {} : { knows: 'no on-screen keyboard is up, so nothing is checked against one; the notch and the home bar are in the picture' }) });
     if (this.lastLayout && sameFindings(this.lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${this.lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: this.lastLayout.seq, ms: found.ms };
     else { res.layout = found; this.lastLayout = { seq: c.seq, found }; }
   }
@@ -254,8 +286,9 @@ export class IPhone {
     if (!f.field) return null;
     const k = (await this.touch.find("type == 'XCUIElementTypeKeyboard'", 1).catch(() => []))[0];
     if (!k || k.rect.height < 60) return { shown: false, field: f.field, line: `"${f.field}" has the cursor and no on-screen keyboard is up` };
+    const tall = Math.round((this.screen || await this.size()).height);
     const kind = { email: 'letters with @', url: 'letters for addresses', tel: 'telephone keys', number: 'numbers', search: 'letters with a search key' }[f.type] || { numeric: 'numbers', decimal: 'numbers with a point', tel: 'telephone keys', email: 'letters with @', url: 'letters for addresses', search: 'letters with a search key' }[f.mode] || 'letters';
-    return { shown: true, real: true, kind, field: f.field, height: Math.round(k.rect.height), top: f.window, line: `the iPhone's own keyboard is up for "${f.field}" (${kind}): it takes ${Math.round(k.rect.height)} of the screen's ${Math.round((this.screen || await this.size()).height)} points, and ${f.seen} points of the page are left` };
+    return { shown: true, real: true, kind, field: f.field, height: Math.round(k.rect.height), top: f.window, line: `the iPhone's own keyboard is up for "${f.field}" (${kind}): with the bars around it it covers ${tall - Math.round(k.rect.y)} of the screen's ${tall} points, and ${f.seen} points of the page are left` };
   }
   async hideKeyboard() {
     const b = (await this.touch.find("type == 'XCUIElementTypeButton' AND label IN {'Done', 'selected', 'Hide keyboard', 'Dismiss'}", 3)).pop();
@@ -314,6 +347,7 @@ export class IPhone {
     if (blockedPage) { res.conditions = this.conditions(null); return; }
     const kb = this.asked ? null : await this.keyboard().catch(() => null);
     if (kb) res.keyboard = kb;
+    this.keyboardWasUp = !!(kb && kb.shown);
     setCondition('keyboard', kb && kb.shown ? setting(`${kb.kind}, the iPhone's own`, REAL) : null);
     const st = await this.page.evaluate(pageState);
     this.address = st.url;
@@ -368,7 +402,7 @@ export class IPhone {
         if (this.asked || !await this.answers()) return true;
         const els = await this.page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
-        res.files.push(await this.shot(dir, 'shot.jpg'));
+        res.files.push(await this.shot(dir, 'shot.jpg', { notch: true }));
         if (c.marks !== false && els.length) {
           await this.page.evaluate(drawMarks, els); await sleep(120 * this.k);
           res.files.push(await this.shot(dir, 'marks.jpg'));
@@ -379,13 +413,16 @@ export class IPhone {
       case 'goto': { const said = await this.goto(c.url); if (said) res.note = said; return true; }
       case 'reset': await this.page.evaluate(() => { window.__bridge_left = 1; }); await this.link.send('Page.reload', {}); await sleep(400 * this.k); await this.arrived(); await wait(500); return true;
       case 'back': case 'edgeswipe':
-        res.gesture = await gestures.back({ page: this.page, cdp: null, family: 'iphone', touch: true, keyboard: null }, { how: 'edge' });
+        this.backBy = c.action === 'back' ? 'arrow' : 'edge';
+        res.gesture = await gestures.back({ page: this.page, cdp: null, family: 'iphone', touch: true, keyboard: null }, { how: c.action === 'back' ? 'back' : 'edge' });
+        if (this.wentBackBy && this.wentBackBy !== this.backBy) res.note = this.wentBackBy === 'arrow' ? 'the swipe from the edge did nothing here, so Safari\'s back arrow was pressed' : 'Safari\'s back arrow was not on the screen, so the page was swiped back from the left edge';
         await wait(300); return true;
       case 'tap': case 'click': { const p = await this.point(c, res, 'tap'); await t.tap(p.x, p.y); await wait(700); return true; }
       case 'longpress': {
         const p = await this.point(c, res, 'longpress'), hold = Math.min(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 5000);
         await t.tap(p.x, p.y, hold); await wait(700);
-        res.gesture = { did: 'long press', heldMs: hold, line: `a finger rested ${hold} ms on ${res.tapped || 'that place'}; the picture shows what iOS did (a preview and menu for a link or picture, a selection for text, nothing for most buttons)` };
+        const menu = await t.menu();
+        res.gesture = { did: 'long press', heldMs: hold, line: `a finger rested ${hold} ms on ${res.tapped || 'that place'}; ${menu.length ? `iOS opened its menu: ${menu.map((m) => `"${m}"`).join(', ')} (answer "${menu[0]}" presses one)` : 'iOS opened no menu; the picture shows whether text was selected'}`, menu };
         return true;
       }
       case 'type': case 'fill': {
@@ -420,7 +457,7 @@ export class IPhone {
         await t.swipe(x(p.x - far[0] / 2), y(p.y - far[1] / 2), x(p.x + far[0] / 2), y(p.y + far[1] / 2), { ms: Number(c.ms) || 220 });
         await wait(1100);
         const after = await this.page.evaluate(() => innerHeight, null, 4000).catch(() => before);
-        if (Math.abs(after - before) > 20) res.bars = `Safari's address bar ${after > before ? 'folded away' : 'came back'}: the window is ${after} px high now (it was ${before})`;
+        if (Math.abs(after - before) > 20 && !this.keyboardWasUp) res.bars = `Safari's address bar ${after > before ? 'folded away' : 'came back'}: the window is ${after} px high now (it was ${before})`;
         res.method = 'touch'; return true;
       }
       case 'scroll': {
@@ -459,7 +496,7 @@ export class IPhone {
         if (!box) { const f = await this.find(c, { act: false }); if (!f || !f.box) throw new Error('zoom needs ref, selector, text, or X Y W H'); box = f.box; }
         const v = await this.where(), a = this.onScreen({ x: Math.max(box[0], v.x), y: Math.max(box[1], v.y) }, v), b = this.onScreen({ x: Math.min(box[0] + box[2], v.x + v.w), y: Math.min(box[1] + box[3], v.y + v.h) }, v);
         if (b.x - a.x < 1 || b.y - a.y < 1) throw new Error('zoom: that place is outside the part of the page that is seen (scroll first if it is further down the page)');
-        await this.phone.picture(path.join(dir, 'zoom.jpg'), { crop: [a.x, a.y, b.x - a.x, b.y - a.y] });
+        await this.phone.picture(path.join(dir, 'zoom.jpg'), { crop: [a.x, a.y, b.x - a.x, b.y - a.y], from: await this.touch.picture() });
         res.files.push('zoom.jpg'); return false;
       }
       case 'inspect': {

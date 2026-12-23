@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone test page</title>
+<style>
+  body { margin: 0; padding: 16px; font: 17px/1.5 -apple-system, system-ui, sans-serif; background: #fff; color: #111; }
+  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } }
+  button, input, select, a { display: block; min-height: 44px; margin: 12px 0; font: inherit; box-sizing: border-box; }
+  button, input, select { width: 100%; }
+  .tall { height: 1600px; }
+</style>
+</head>
+<body>
+  <h1>Phone test page</h1>
+  <p id="said" role="status">Nothing yet</p>
+  <button id="press">Press me</button>
+  <label>Email <input id="email" type="email" autocomplete="off"></label>
+  <label>Amount <input id="amount" inputmode="decimal" autocomplete="off"></label>
+  <label>Unit <select id="unit"><option>pound</option><option>kilogram</option></select></label>
+  <button id="alert">Show a message</button>
+  <button id="where">Where am I</button>
+  <button id="send">Send it</button>
+  <input type="file" id="file" aria-label="Attach a file">
+  <a href="?second">Second page</a>
+  <div class="tall"></div>
+  <button id="low">Far down</button>
+  <script>
+    // What a finger did, as the page was told: the kinds of events and the time between touching and lifting.
+    window.touches = [];
+    let down = 0;
+    for (const kind of ['touchstart', 'touchend', 'contextmenu', 'click'])
+      addEventListener(kind, (e) => { if (kind === 'touchstart') down = performance.now(); touches.push({ kind, on: e.target.id, trusted: e.isTrusted, after: Math.round(performance.now() - down) }); }, { capture: true, passive: true });
+    const say = (t) => { document.getElementById('said').textContent = t; };
+    press.onclick = () => setTimeout(() => say('Pressed'), 400);
+    low.onclick = () => say('low');
+    document.getElementById('alert').onclick = () => { alert('Hello from the page'); say('message closed'); };
+    where.onclick = () => navigator.geolocation.getCurrentPosition(() => say('located'), (e) => say(e.code === 1 ? 'location refused' : 'location allowed, no place known'));
+    send.onclick = () => fetch('/sink', { method: 'POST', body: 'x' }).then(() => say('sent'), () => say('not sent'));
+    file.onchange = () => say(`got ${file.files[0].name} ${file.files[0].size}`);
+    unit.onchange = () => say(`unit ${unit.value}`);
+  </script>
+</body>
+</html>

@@ -661,7 +661,7 @@ ITEMS.push({
     // be no text field, and this session has no secrets and runs no installed app. Such a step is refused in words
     // that say so; anything else is a step that broke.
     const wants = [
-      [/^Nothing to be seen on the page reads|is not a text field|not in the current map|Target not visible/, 'this page has no such thing'],
+      [/^Nothing to be seen on the page reads|is not a text field|not in the current map|Target not visible|is in front of it, so a finger cannot reach it|is on the page but cannot be seen/, 'this page has no such thing'],
       [/^No secret named/, 'this session has no secrets'],
       [/does not run an installed web app/, 'this session runs no installed app'],
     ];
@@ -692,6 +692,46 @@ ITEMS.push({
     note(`  the slowest steps: ${took.sort((x, y) => y[0] - x[0]).slice(0, 5).map(([ms, st]) => `\`${st}\` ${(ms / 1000).toFixed(1)} s`).join(', ')}`);
     for (const x of broken) note(`  BROKEN: ${x}`);
     check(`every step written in the guide is carried out on a public page, or refused only for want of what its example needs (${done} carried out, ${refused.length} refused)`, !broken.length && done >= 50, broken.join('; ') || `only ${done} carried out`);
+  },
+});
+ITEMS.push({
+  id: 'target', name: 'Which thing a step means: words behind something are not tapped, and the result names what was', where: 'linux',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-target.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`on test pages (${results.length} checks)`, results.length >= 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page with a search that opens over the article: the article's words are still on the page, behind it.
+    const [url, opener] = (process.env.CHECK_TARGET || 'https://en.m.wikipedia.org/wiki/Barcode|Search').split('|');
+    const dir = path.join(OUT, 'target');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'mobile' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ shot: false, ...c, seq: ++seq });
+    try {
+      // Words of the article that are on the screen now and stand there once: the search that opens over them
+      // suggests other pages, whose names may hold the heading's words. (No such link: the heading.)
+      const behind = (await s.page().evaluate(() => {
+        const all = document.body.innerText;
+        const links = [...document.querySelectorAll('p a')].filter((a) => { const r = a.getBoundingClientRect(); return r.width && r.top >= 0 && r.bottom <= innerHeight; }).map((a) => a.innerText.trim());
+        const once = links.filter((t) => t.length > 7 && all.split(t).length === 2).sort((a, b) => b.length - a.length)[0];
+        return once || (document.querySelector('h1') || {}).innerText || '';
+      }).catch(() => '')).trim().slice(0, 40);
+      let r = await run({ action: 'tap', text: opener });
+      note(`${url}, tap "${opener}": ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
+      check('a tap by words on a public page says what it tapped', r.ok && String(r.tapped || '').toLowerCase().includes(`"${opener.toLowerCase()}"`), JSON.stringify([r.ok, r.error, r.tapped]));
+      const before = s.page().url();
+      r = await run({ action: 'tap', text: behind });
+      note(`with that open, tap "${behind}" (words of the page, now behind it): ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
+      check('words that are behind what opened are not tapped, and the result says what is in front',
+        !!behind && !r.ok && /is in front of it|cannot be seen/.test(r.error || '') && s.page().url() === before, JSON.stringify([behind, r.ok, r.error, r.tapped, s.page().url()]));
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
   },
 });
 ITEMS.push({

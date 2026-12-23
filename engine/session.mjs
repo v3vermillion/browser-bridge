@@ -38,6 +38,7 @@ import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
+import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
@@ -903,32 +904,45 @@ function locatorFor(c) {
   if (c.selector) return page.locator(c.selector).first();
   // By its words: the first thing a person could see. A page often keeps a hidden copy of the same words (a
   // closed menu, another state of the same screen) earlier in its source.
-  if (c.text) { const all = page.getByText(c.text, { exact: false }).filter({ visible: true }); return c.nth ? all.nth(c.nth) : all.first(); }
+  if (c.text) {
+    // ...or, when no words on the screen fit, what carries them as its name (an icon button): see whichOf.
+    if (c.named !== undefined) return page.locator(NAMED).filter({ visible: true }).nth(c.named);
+    const all = page.getByText(c.text, { exact: false }).filter({ visible: true });
+    return c.nth ? all.nth(c.nth) : all.first();
+  }
   return null;
 }
-// Words that fit several things: a person names what is in front of them. So of the things that read like that, the
-// first one that is on the screen and not hidden behind something else (a search sheet over the article, a dialog
-// over the page); else the first one further up or down the page; else the first. Settled once, when the step starts.
+// Words that fit several things: a person names what is in front of them. So, in this order (target.mjs):
+//   words on the screen that a finger can reach; an icon button or picture on the screen that carries the words as
+//   its name; the same two further up or down the page; words that show through something lying over them.
+// Words that are only behind something painted, or fully transparent, stay the target, and pointFor says why
+// nothing is done with them. Settled once, when the step starts.
 async function whichOf(c) {
   for (const t of [c, c.after, c.from, c.to]) {
     if (!t || typeof t !== 'object' || !t.text || t.ref !== undefined || t.selector || !page) continue;
-    const states = await page.getByText(t.text, { exact: false }).filter({ visible: true }).evaluateAll((els) => {
-      const up = (n) => n.parentNode instanceof ShadowRoot ? n.parentNode.host : n.parentElement;
-      const holds = (a, b) => { for (let e = b; e; e = up(e)) if (e === a) return true; return false; };
-      const top = (x, y) => { let e = document.elementFromPoint(x, y); while (e && e.shadowRoot) { const d = e.shadowRoot.elementFromPoint(x, y); if (!d || d === e) break; e = d; } return e; };
-      return els.slice(0, 60).map((el) => {
-        const r = el.getBoundingClientRect();
-        const x = Math.max(r.left, 0) + (Math.min(r.right, innerWidth) - Math.max(r.left, 0)) / 2, y = Math.max(r.top, 0) + (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / 2;
-        if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return 'off';
-        const t = top(x, y);
-        return !t || holds(el, t) || holds(t, el) ? 'seen' : 'hidden';
-      });
-    }).catch(() => []);
-    if (states.length < 2) continue;
-    const seenAt = states.indexOf('seen'), off = states.indexOf('off');
-    const nth = seenAt >= 0 ? seenAt : off >= 0 ? off : 0;
-    if (nth) t.nth = nth;
+    delete t.nth; delete t.named; delete t.over;
+    // of several in the same state, one that reads just the words before one that only holds them ("Share" before "Shared with you")
+    const first = (list, state) => { const i = list.findIndex((j) => j && j.state === state && j.exact); return i >= 0 ? i : list.findIndex((j) => j && j.state === state); };
+    const texts = await page.getByText(t.text, { exact: false }).filter({ visible: true }).evaluateAll(judge, { limit: 1000, text: String(t.text) }).catch(() => []);
+    let i = first(texts, 'seen');
+    if (i >= 0) { if (i) t.nth = i; continue; }
+    const named = await page.locator(NAMED).filter({ visible: true }).evaluateAll(judge, { limit: 1000, words: String(t.text) }).catch(() => []);
+    const pick = [[named, 'seen'], [texts, 'off'], [named, 'off'], [texts, 'through'], [named, 'through']].find(([list, state]) => first(list, state) >= 0);
+    if (pick) { i = first(pick[0], pick[1]); if (pick[0] === named) t.named = i; else if (i) t.nth = i; continue; }
+    if (!texts.length && named.some(Boolean)) t.named = named.findIndex(Boolean);
   }
+}
+// One target, judged where it is now: can a finger reach it, and where (target.mjs)?
+const judged = async (loc) => (await loc.evaluateAll(judge, { limit: 1 }).catch(() => []))[0] || null;
+const byWords = (c) => !!c.text && c.ref === undefined && !c.selector;
+const ofTarget = (c) => (byWords(c) ? `the words "${String(c.text).slice(0, 40)}"` : c.ref !== undefined ? `element ${c.ref}` : 'the target');
+// What a finger put at p touches, as the result's "tapped" line.
+async function touched(p, c, res) {
+  const what = await page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null);
+  const line = touchedLine(what, c);
+  if (line) { res.tapped = line; return; }
+  const vp = await viewport().catch(() => null);
+  if (vp && (p.x < 0 || p.y < 0 || p.x >= vp.width || p.y >= vp.height)) res.tapped = 'nothing: that place is outside the window';
 }
 // Why a target was not found, in words.
 const notFound = (c) => (c.text && c.ref === undefined && !c.selector
@@ -946,15 +960,31 @@ async function pointFor(c) {
   }
   const there = await loc.scrollIntoViewIfNeeded({ timeout: 5000 }).then(() => true, () => false);
   if (!there && !(await loc.count().catch(() => 1))) throw new Error(notFound(c));
+  // A finger touches what is on top. Where the target is free, that is where it goes (the middle, if that is free);
+  // words that nothing shows are not acted on; and if something lies over all of it, the result says what.
+  const j = there ? await judged(loc) : null;
+  delete c.over;
+  if (j && byWords(c) && notShown(j)) throw new Error(refusal(c.text, j));
+  if (j && (j.state === 'behind' || j.state === 'through')) c.over = { state: j.state, of: ofTarget(c) };
+  const fx = j && j.state === 'seen' ? j.fx : 0.5, fy = j && j.state === 'seen' ? j.fy : 0.5;
   if (inputScale !== 1) {
     // Zoomed Edge: measure in the page's own pixels (mouse.* converts them).
-    const r = await loc.evaluate((el) => { const q = el.getBoundingClientRect(); return q.width && q.height ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, null, { timeout: 5000 });
+    const r = await loc.evaluate((el, f) => { const q = el.getBoundingClientRect(); return q.width && q.height ? [q.left + q.width * f[0], q.top + q.height * f[1]] : null; }, [fx, fy], { timeout: 5000 });
     if (!r) throw new Error(notFound(c));
     return { x: r[0], y: r[1] };
   }
   const b = await loc.boundingBox({ timeout: 5000 }).catch((e) => { if (/Timeout/.test(String(e.message))) return null; throw e; });
   if (!b) throw new Error(notFound(c));
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  const p = { x: b.x + b.width * fx, y: b.y + b.height * fy };
+  // Still outside the window after scrolling to it: a finger put there touches nothing, so that is not called done.
+  if (j && j.state === 'off') {
+    const vp = await viewport();
+    if (p.x < 0 || p.y < 0 || p.x >= vp.width || p.y >= vp.height) {
+      const of = ofTarget(c);
+      throw new Error(`${of[0].toUpperCase()}${of.slice(1)} could not be brought into the window (it stays outside it after scrolling), so nothing was done. observe shows what is on the screen.`);
+    }
+  }
+  return p;
 }
 
 async function swipe(c) {
@@ -1631,7 +1661,7 @@ async function human(c, res) {
   let did;
   switch (what) {
     case 'move': did = await hand.move(io, await point(c, 'a target')); break;
-    case 'click': case 'tap': did = await hand.click(io, await point(c, 'a target')); break;
+    case 'click': case 'tap': { const p = await point(c, 'a target'); await touched(p, c, res); did = await hand.click(io, p); break; }
     case 'hover': {
       const p = await point(c, 'a target');
       const before = c.until ? null : await page.evaluate(appearedProbe);
@@ -2305,7 +2335,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'longpress': {
         if (c.ref !== undefined) await assertRef(c);
-        res.gesture = await gestures.longPress(gestureEnv(), await gesturePoint(c, 'longpress'), { holdMs: c.hold ?? c.holdMs ?? c.ms });
+        const p = await gesturePoint(c, 'longpress');
+        await touched(p, c, res);
+        res.gesture = await gestures.longPress(gestureEnv(), p, { holdMs: c.hold ?? c.holdMs ?? c.ms });
         await sleep(Number(c.waitMs) || 500); break;
       }
       case 'pinch': {
@@ -2335,14 +2367,24 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'click': {
         const loc = locatorFor(c);
-        if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
-        else { const p = await pointFor(c); if (!p) throw new Error('click needs ref, selector, text, or x/y'); await mouse.click(p.x, p.y); }
+        // Words that nothing shows are not clicked; words under a see-through layer are clicked where they are
+        // (the driver's own click would wait for the layer to go away).
+        if (loc && inputScale === 1 && await loc.isVisible().catch(() => false)) await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+        const j = loc && inputScale === 1 ? await judged(loc) : null;
+        if (j && byWords(c) && notShown(j)) throw new Error(refusal(c.text, j));
+        if (loc && inputScale === 1 && !(j && byWords(c) && j.state === 'through')) {
+          if (j && j.self && j.state === 'seen') res.tapped = touchedLine(j.self, c);
+          // its middle covered and another part free: clicked there
+          const aside = j && j.state === 'seen' && (Math.abs(j.fx - 0.5) > 0.02 || Math.abs(j.fy - 0.5) > 0.02) ? { position: { x: j.w * j.fx, y: j.h * j.fy } } : {};
+          await loc.click({ timeout: Number(c.timeoutMs) || 8000, ...aside });
+        } else { const p = await pointFor(c); if (!p) throw new Error('click needs ref, selector, text, or x/y'); await touched(p, c, res); await mouse.click(p.x, p.y); }
         await sleep(Number(c.waitMs) || 700); break;
       }
       case 'tap': {
         let p = await pointFor(c);
         if (!p) throw new Error('tap needs ref, selector, text, or x/y');
         if (keyboard && keyboard.up) p = await keyboard.reach(p, c.text ? `"${String(c.text).replace(/^selector=/, '').slice(0, 40)}"` : c.ref !== undefined ? `Element ${c.ref}` : c.selector ? `"${String(c.selector).slice(0, 40)}"` : 'That point', c.x === undefined ? () => pointFor(c) : null);
+        await touched(p, c, res);
         if (touchEnabled) await page.touchscreen.tap(p.x, p.y);
         else await mouse.click(p.x, p.y);
         await sleep(Number(c.waitMs) || 700); break;
@@ -2757,6 +2799,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
   mark('the step itself');
+  if (!res.ok) delete res.tapped;   // it was found, and then not touched
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
   try {

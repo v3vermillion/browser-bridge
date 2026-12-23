@@ -272,10 +272,33 @@ kept on the session's results branch next to the screenshots, so the criteria an
 
 ## Tips
 
-- A selector or words that fit several things: a finger goes to the first one that can be seen (a page often keeps
-  a hidden copy earlier in its source: a closed menu, a folded section). With words, that is the first one on the
-  screen that nothing else hides (not the same words in the page behind an open search or dialog); if none is on
-  the screen, the first one further up or down the page.
+- A selector that fits several things: a finger goes to the first one that can be seen (a page often keeps a
+  hidden copy earlier in its source: a closed menu, a folded section).
+- Words (`tap "Share"`) mean what a person would mean by them, and a finger touches whatever is on top:
+  - Of several things that carry the words, the one a finger can reach: first one on the screen, and of those
+    one that reads just the words before one that only holds them ("Share" before "Shared with you"); then an
+    icon button or picture on the screen that carries them only as its name (`aria-label`, `title`, `alt`, a
+    field's hint); then the same further up or down the page, which is scrolled to.
+  - A target whose middle is covered (a badge over a wide button) is touched where it is free. This holds for
+    numbers and selectors too.
+  - Words that are on the page but that nothing shows are **not acted on**: behind something painted (a round
+    "+" button over a closed menu's words, a sheet, a page dimmed behind a dialog) or fully transparent. The step
+    fails and says what is in front, with its number when observe has numbered it: `"Share" is on the page, but
+    button "Add" (element 4) is in front of it, so a finger cannot reach it: nothing was done. If that is what
+    opens it, tap that (tap 4); if it is in the way, close it first.` Before this, the
+    tap went to whatever was on top.
+  - Words that show through something that paints nothing there (a link stretched over its whole card) are
+    tapped, and the result says where the tap went.
+  - Every tap, click and long press says what it touched: `tapped: button "Share" (element 7)`, or `tapped: link
+    "Blue kettle", which lies over the words "Only two left" (they show through it)`. A number from observe that
+    something covers (`[covered]` in the list) is tapped as before, and the line says what it landed on.
+  - An icon button that keeps its words for screen readers under its icon (one pixel in size, or transparent) is
+    tapped by those words. Words in a part of the page that is folded away, or that stay outside the window after
+    scrolling, are refused in words; a tap at a place outside the window says `tapped: nothing`.
+  - Limits: "in front" is judged at seven places of the target (its middle, the middle of its first line, and
+    five across the part inside the window), so something small over another spot is not noticed. Whether what
+    is in front paints anything is read from its colours, pictures and own words; a layer drawn only by a shadow
+    or a border counts as see-through. Words inside a frame are not found by words (use the place).
 - `type` into something that is no field is refused in words that say what the thing is (`Element 3 is not a text
   field (it is a link "Article")`): take a field's number from `observe`, or tap what opens the field first.
 - A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the

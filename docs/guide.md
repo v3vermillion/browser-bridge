@@ -51,6 +51,8 @@ What goes in place of `STEP`. Numbers come from the last `observe`; words in quo
 ### Touch
 
 - `tap 7` or `tap "Add to basket"`: tap it.
+  The result names what was touched. Words that are on the page but behind something else are not tapped:
+  the step says what is in front.
 - `tap "Add to basket" until "Added"`: tap, then wait for those words instead of guessing how long.
 - `type 3 hello@example.org`: write into field 3.
 - `press Enter`: a key.

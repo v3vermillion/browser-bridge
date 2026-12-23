@@ -294,6 +294,7 @@ engine/health.mjs                page health: errors in every window, the browse
 engine/camera.mjs                the camera stand-in: a stream that shows a picture, a video or a made barcode, and the answers to the browser's question
 engine/live.mjs                  conditions changed mid-session (network, orientation, colors, motion, cpu), kept across page loads and devices
 engine/keyboard.mjs              the on-screen keyboard stand-in for phone and tablet devices
+engine/target.mjs                which thing a step means by its words, where a finger can reach it, and what a tap touched
 engine/gestures.mjs              long press, pinch, pull, drag, and what back does
 engine/prompts.mjs               the phone's own prompts (location, notifications, share sheet) and vibration
 engine/tabs.mjs                  the tabs of a session, and the rule for pop-ups

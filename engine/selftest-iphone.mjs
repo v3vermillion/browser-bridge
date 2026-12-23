@@ -316,9 +316,12 @@ me.state.network = 'online';
 // iOS 18 shows an empty page for a stopped form, and not at once.
 { await pw.goto(site); const ios = phone.ios; phone.ios = '18.6'; const to = `${site}/elsewhere`;
   await pw.route('**/elsewhere', (q) => q.fulfill({ contentType: 'text/html', body: '' }));
-  me.stoppedForm = { url: to, at: Date.now() }; setTimeout(() => pw.goto(to).catch(() => {}), 900);
+  let came = false;
+  me.heard('Network.requestIntercepted', { requestId: 'late', request: { method: 'POST', url: to, headers: { Accept: 'text/html' } } });
+  const arriving = new Promise((ok) => setTimeout(() => pw.goto(to).then(() => { came = true; }, () => {}).then(ok), 900));
   r = await run({ action: 'wait', ms: 1 });
-  check('the empty page that comes late after a stopped form is left again, back to the form', r.ok && pw.url().replace(/\/$/, '') === site && r.url?.replace(/\/$/, '') === site, [pw.url(), r.url]);
+  await arriving; await new Promise((ok) => setTimeout(ok, 500));
+  check('the empty page that comes late after a stopped form is left again, back to the form', came && r.ok && pw.url().replace(/\/$/, '') === site && r.url?.replace(/\/$/, '') === site, [came, pw.url(), r.url]);
   phone.ios = ios; me.stoppedForm = null; }
 { const real = LIMITS.finishSeconds; LIMITS.finishSeconds = 1;
   const way = path.join(shelf, 'late.csv.download'); await fs.mkdir(way, { recursive: true });

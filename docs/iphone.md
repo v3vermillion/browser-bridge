@@ -19,7 +19,7 @@ It runs on GitHub's Macs, which are free for public repositories, and works over
 ## Start time
 
 Minutes, because a Mac has to switch a whole phone on. Measured from the moment the Mac was ready until the page was
-open: 186 s on iOS 18.6 and 323 s on iOS 26.5 (one session each; these Macs vary a lot from run to run). The first
+open: 2.5 to 6 minutes on iOS 18.6 and 5.5 to 6 on iOS 26.5 (four starts each; these Macs vary a lot). The first
 result says how long each part took.
 
 `session warm --os ios` starts one ahead of need (with the relay).
@@ -33,6 +33,7 @@ result says how long each part took.
 | `type`, `press` | The field is tapped and the text goes in key by key. The result names the keyboard, its height and what it leaves of the page. If the field then holds something else than was typed, that is said |
 | `keyboard hide` | Puts the keyboard away with its own "Done" button |
 | `answer "Allow"` | Presses a button of whatever is in front of the page: a question of the phone (camera, location), a message of the page (`alert`, `confirm`), an entry of a menu, a list, the share sheet or the file chooser. While a question stands, the result says it with its answers, and other steps wait |
+| `edgeswipe` | iOS sometimes misses this swipe while a page is still settling. It is tried twice, then Safari's back arrow is pressed, and the result says so |
 | `orientation`, `colors`, `textsize` | The phone's own settings, so iOS, Safari's bars and the keyboard change too |
 | `network offline \| slow \| 3g \| 4g \| online` | For this page's requests, held or refused as they leave Safari |
 | `background [SECONDS]`, `foreground` | The home button, and Safari opened again |

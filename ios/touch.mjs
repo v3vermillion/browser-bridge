@@ -37,10 +37,10 @@ export class Touch {
     return this.fingers([{ type: 'pointerMove', duration: 0, x: x1, y: y1 }, { type: 'pointerDown', button: 0 }, ...(hold ? [{ type: 'pause', duration: hold }] : []),
       { type: 'pointerMove', duration: ms, x: x2, y: y2 }, ...(rest ? [{ type: 'pause', duration: rest }] : []), { type: 'pointerUp', button: 0 }]);
   }
-  // The swipe that goes back starts at the very edge of the glass (0; from 1 it is an ordinary swipe), and needs a
-  // place in between: a finger that is at one side and then at the other is not taken for one.
+  // The swipe that goes back starts at the very edge of the glass (0; from 1 it is an ordinary swipe), and iOS wants to
+  // see it under way: places in between, at a brisk pace. A slow one, or one with few places, is often not taken for it.
   edge(width, y) {
-    return this.fingers([{ type: 'pointerMove', duration: 0, x: 0, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 150, x: width * 0.45, y }, { type: 'pointerMove', duration: 150, x: width * 0.9, y }, { type: 'pointerUp', button: 0 }]);
+    return this.fingers([{ type: 'pointerMove', duration: 0, x: 0, y }, { type: 'pointerDown', button: 0 }, ...[0.1, 0.35, 0.65, 0.9].map((part) => ({ type: 'pointerMove', duration: 80, x: width * part, y })), { type: 'pointerUp', button: 0 }]);
   }
   // The entries of a menu iOS has opened over the page (a long press, a select, a file field), as a person reads them.
   async menu() {

@@ -217,6 +217,16 @@ check('a request that would send something is stopped, one that fetches goes on'
 calls.length = 0; me.heard('Network.requestIntercepted', { requestId: '8', request: { method: 'POST', url: 'https://example.org/order', headers: { Accept: 'text/html,application/xhtml+xml' } } });
 check('a form that leads to a new page is answered with "nothing to show", so that the window stays on it', calls[0][0] === 'Network.interceptRequestWithResponse' && calls[0][1].status === 204, calls);
 me.stoppedForm = null;
+await pw.goto(site);
+await pw.evaluate(() => {
+  document.body.innerHTML = '<button id="mover" style="position:absolute;top:80px;left:20px;height:44px">Move and press</button>';
+  window.hits = [];
+  addEventListener('click', (e) => window.hits.push(e.target.id || e.target.tagName));
+});
+{ const where = me.where.bind(me);   // the page moves just after it was measured
+  me.where = async () => { const v = await where(); me.where = where; await pw.evaluate(() => { document.getElementById('mover').style.top = '320px'; }); return v; }; }
+r = await run({ action: 'tap', text: 'Move and press' });
+check('a target that is still moving is tapped where it comes to rest', r.ok && await pw.evaluate(() => window.hits.join()) === 'mover', [r.error, await pw.evaluate(() => window.hits)]);
 await pw.goto(site); await pw.evaluate(guardScript(true, false));
 await pw.evaluate(() => { const f = document.createElement('form'); f.method = 'post'; f.target = '_blank'; f.action = '/away'; f.id = 'away'; f.innerHTML = '<button>Send it away</button>'; f.addEventListener('submit', () => { window.heardIt = true; }); document.body.append(f); });
 { const before = me.blocked; r = await run({ action: 'tap', text: 'Send it away' });

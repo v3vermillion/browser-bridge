@@ -174,7 +174,7 @@ export class IPhone {
       for (let i = 0; i < 5; i++) {   // a page still moving or turning gives a marker of the wrong size: look again
         await sleep(120 * this.k);
         m = (await this.quiet(() => this.touch.kind('Image'))).find((e) => e.label === 'bridge corner');
-        if (m && Math.abs(m.rect.width - 40) < 2 && Math.abs(m.rect.height - 40) < 2) break;
+        if (m && Math.abs(m.rect.width - 40) < 4 && Math.abs(m.rect.height - 40) < 4) break;
         m = null;
       }
       await this.page.evaluate(() => { document.getElementById('__bridge_corner')?.remove(); });
@@ -214,10 +214,30 @@ export class IPhone {
     if (act && !f.inside) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} could not be brought into view (it stays outside the part of the page that is seen after scrolling), so nothing was done. observe shows what is on the screen.`);
     return f;
   }
+  // A page may still be moving (a swipe running out, the keyboard, its own animation), and a place measured before that
+  // is somewhere else when the finger comes down. Where the target is and what is seen of the page are read together,
+  // until two readings agree.
+  async atRest(c, p, v) {
+    const read = async () => { const f = await this.page.evaluate(findScript({ selector: '[data-bridge-target]', text: c.text, stay: true })); return f.missing ? null : f; };
+    let last = null, again = 0;
+    for (let i = 0; i < 20; i++) {
+      const f = await read();
+      if (!f) { if (again++) break; last = null; p = await this.find(c); continue; }   // the page has drawn it anew
+      if (last && Math.abs(f.x - last.x) < 1 && Math.abs(f.y - last.y) < 1 && f.seen.every((n, k) => Math.abs(n - last.seen[k]) < 1)) {
+        if (f.inside || again++) { p = f; break; }
+        last = null; p = await this.find(c); continue;   // it came to rest out of sight
+      }
+      last = p = f;
+      await sleep(80);
+    }
+    const [x, y, w, h, s] = p.seen;
+    return [p, { ...v, x, y, w, h, s }];
+  }
   async point(c, res, what) {
-    const p = await this.find(c);
+    let p = await this.find(c);
     if (!p) throw new Error(`${what} needs ref, selector, text, or x/y`);
-    const v = await this.where();
+    let v = await this.where();
+    if (p.box) [p, v] = await this.atRest(c, p, v);
     if (p.x < v.x || p.y < v.y || p.x >= v.x + v.w || p.y >= v.y + v.h) throw new Error(`That place is outside the part of the page that is seen (${Math.round(v.w)}x${Math.round(v.h)} from ${Math.round(v.x)},${Math.round(v.y)}).`);
     const said = touchedLine(await this.page.evaluate(sayAt, { x: p.x, y: p.y }).catch(() => null), c);
     if (res && said) res.tapped = said;
@@ -295,9 +315,11 @@ export class IPhone {
       if (!b) return false;
       const p = inPt(b.rect); await this.touch.tap(p.x, p.y); return true;
     };
-    for (const [way, run] of how === 'edge' ? [['edge', swipe], ['arrow', arrow]] : [['arrow', arrow], ['edge', swipe]]) {
+    for (const [way, run] of how === 'edge' ? [['edge', swipe], ['edge', swipe], ['arrow', arrow]] : [['arrow', arrow], ['edge', swipe]]) {
       if (await run() === false) continue;
-      for (let i = 0; i < 12; i++) { await sleep(150 * this.k); if (await here() !== from) { this.wentBackBy = way; return; } }
+      // iOS sometimes misses a swipe while the page before is still settling; a person swipes again. A swipe that was
+      // taken shows within a quarter of a second, so this is long enough not to go back twice.
+      for (let i = 0; i < 16; i++) { await sleep(150 * this.k); if (await here() !== from) { this.wentBackBy = way; return; } }
     }
     this.wentBackBy = null;
   }
@@ -373,7 +395,6 @@ export class IPhone {
     let auto = c.shot !== false;
     const wait = (ms) => sleep((Number(c.waitMs) || ms) * (c.waitMs ? 1 : this.k));
     const until = c.until ? { gone: typeof c.until === 'object' ? c.until.gone : undefined, text: typeof c.until === 'object' ? c.until.text : c.until } : null;
-    if (c.action === 'debug') { try { await this.act(c, dir, res, wait); } catch (e) { res.ok = false; res.error = line1(e); } res.ms = Date.now() - t0; return this.write(path.join(dir, 'result.json'), res); } // TEMPORARY
     try {
       if (CANNOT[c.action]) throw new Error(`${c.action}: ${CANNOT[c.action]}.`);
       if (c.secret) throw new Error(`type secret:${c.secret}: ${CANNOT.signin}.`);
@@ -628,7 +649,6 @@ export class IPhone {
       case 'upload': await this.upload(c, res); await wait(800); return true;
       case 'evaluate': res.value = await this.page.evaluate(`(${c.script})`).catch(() => this.page.evaluate(`(async () => { ${c.script} })()`)); return true;
       case 'wait': await sleep(Number(c.ms) || 1000); return true;
-      case 'debug': res.value = await (new Function('me', 'c', `return (async () => { ${c.script} })()`))(this, c); return false; // TEMPORARY
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': return false;
       default: throw new Error(`"${c.action}" is not something an iPhone session does (yet). It does: ${KNOWN.join(', ')}.`);

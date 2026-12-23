@@ -152,7 +152,10 @@ export class Link {
   async evaluate(fn, arg, ms = 15000) {
     const src = typeof fn === 'function' ? `(${fn})(${JSON.stringify(arg) ?? 'undefined'})` : String(fn);
     let r = await this.send('Runtime.evaluate', { expression: `(async () => JSON.stringify(await (${src})))()`, objectGroup: 'bridge' }, ms);
-    if (!r.wasThrown && r.result?.objectId) r = await this.send('Runtime.awaitPromise', { promiseObjectId: r.result.objectId, returnByValue: true }, ms);
+    if (!r.wasThrown && r.result?.objectId) {
+      r = await this.send('Runtime.awaitPromise', { promiseObjectId: r.result.objectId, returnByValue: true }, ms)
+        .catch((e) => { throw /Missing injected script/.test(e.message) ? new Error('the page changed to another one while the script ran') : e; });
+    }
     if (r.wasThrown) throw new Error(r.result?.description || String(r.result?.value ?? 'the script failed'));
     return r.result?.value === undefined ? undefined : JSON.parse(r.result.value);
   }

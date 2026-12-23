@@ -84,6 +84,8 @@ export class IPhone {
     // Safari first with nothing in it, so that what guards the page is in place before the page loads.
     await touch.safari();
     me.inspector = new Inspector(await phone.inspectorSocket());
+    // A tab the page opens is guarded as soon as Safari names it, not only when a step looks at it.
+    me.inspector.onTab = (t) => { if (me.link) me.inspector.open(t, 5000).then((l) => me.attach(l)).catch(() => {}); };
     await me.inspector.connect();
     // The command that opens the empty page can hang long after the page is there, so either sign will do. Going on
     // with neither would let the empty page arrive late, over the real one.
@@ -101,14 +103,18 @@ export class IPhone {
 
   async use(tab) {
     this.link = await this.inspector.open(tab);
-    this.link.on = (method, params, target) => this.heard(method, params, target);
-    await this.guard();
+    await this.attach(this.link);
+  }
+  attach(l) {
+    if (l.watched) return l.watched;
+    l.on = (method, params, target) => this.heard(method, params, target, l);
+    return (l.watched = this.guard(null, l));
   }
   // Requests that would send something (forms, POST) are stopped before they leave the phone, unless the session
   // was started to allow them; the connection's condition acts at the same place.
   // target: a page on another site is a new one, and is guarded while it is still arriving, before its scripts run.
-  async guard(target = null) {
-    const l = this.link, send = (m, p) => l.send(m, p, 15000, target);
+  async guard(target = null, l = this.link) {
+    const send = (m, p) => l.send(m, p, 15000, target);
     if (target) { if (this.guardedOnes.has(target)) return; this.guardedOnes.add(target); }
     await send('Page.enable').catch(() => {});
     await send('Network.enable').catch(() => {});
@@ -122,16 +128,32 @@ export class IPhone {
     const slow = NETWORKS[this.state.network];
     if (slow) await send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }).catch(() => {});
   }
-  heard(method, p, target = null) {
-    if (method === 'Network.requestIntercepted') {
-      const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase();
-      const writes = !['GET', 'HEAD', 'OPTIONS'].includes(verb);
-      const net = this.state.network;
-      if (writes && this.cfg.blockWrites !== false) { this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) }; this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'AccessControl' }, 15000, target).catch(() => {}); return; }
-      if (net === 'offline') { this.link.send('Network.interceptRequestWithError', { requestId: id, errorType: 'General' }, 15000, target).catch(() => {}); return; }
-      const go = () => this.link.send('Network.interceptContinue', { requestId: id, stage: 'request' }, 15000, target).catch(() => {});
-      if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
-    } else if (method === 'arriving' || method === 'target') this.guard(target).catch(() => {});
+  heard(method, p, target = null, l = this.link) {
+    if (method === 'arriving' || method === 'target') return this.guard(target, l).catch(() => {});
+    if (method !== 'Network.requestIntercepted') return undefined;
+    const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase(), net = this.state.network;
+    const say = (m, more) => l.send(m, { requestId: id, ...more }, 15000, target).catch(() => {});
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(verb) && this.cfg.blockWrites !== false) {
+      this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) };
+      const h = r.headers || {};
+      if (!/^text\/html/.test(h.Accept || h.accept || '')) return say('Network.interceptRequestWithError', { errorType: 'AccessControl' });
+      // The form itself, which would lead to a new page: "nothing to show" (204) leaves the window where it is. An
+      // older iOS shows an empty page for it, and is taken back (stay).
+      this.stoppedForm = r.url;
+      return say('Network.interceptRequestWithResponse', { content: '', base64Encoded: false, mimeType: 'text/html', status: 204, statusText: 'No Content', headers: {} });
+    }
+    if (net === 'offline') return say('Network.interceptRequestWithError', { errorType: 'General' });
+    const go = () => say('Network.interceptContinue', { stage: 'request' });
+    if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
+    return undefined;
+  }
+  // After a form that was stopped: back to it where Safari has gone to an empty page instead, and what the page's own
+  // guard has stopped (network.mjs) is counted.
+  async stay() {
+    const at = this.stoppedForm; this.stoppedForm = null;
+    const st = await this.page.evaluate(() => { const n = window.__bridge_stopped || null; window.__bridge_stopped = null; return { n, url: location.href, empty: !document.body || !document.body.childNodes.length }; }, null, 3000).catch(() => null);
+    if (st && st.n) { this.blocked += st.n.count; this.lastBlocked = { method: 'POST', url: st.n.url.slice(0, 300) }; }
+    if (at && st && st.empty && st.url === at) { await this.page.evaluate(() => { setTimeout(() => history.back(), 20); }).catch(() => {}); await sleep(400 * this.k); await this.arrived(8000); }
   }
 
   // ---- where the page is on the phone's screen
@@ -172,10 +194,13 @@ export class IPhone {
     let f = await this.page.evaluate(findScript(c));
     // Something fixed to the window that the keyboard has pushed out of view does not come back by script: a finger
     // moves the page to it, as a person would.
-    for (let i = 0; act && !f.missing && !f.inside && f.j.state !== 'behind' && i < 2; i++) {
-      const v = await this.where(), by = (f.y - (v.y + v.h / 2)) * v.s, h = v.h * v.s, x = v.left + v.w * v.s - 12, mid = v.top + h / 2, go = Math.max(-h * 0.7, Math.min(h * 0.7, by));
+    for (let i = 0; act && !f.missing && !f.inside && f.j.state !== 'behind' && i < 5; i++) {
+      // On a page that is zoomed in, sideways too; one direction at a time, as Safari takes a slanted swipe for one.
+      const v = await this.where(), w = v.w * v.s, h = v.h * v.s, dx = (f.x - (v.x + v.w / 2)) * v.s, dy = (f.y - (v.y + v.h / 2)) * v.s;
+      const flat = Math.abs(dy) < h * 0.45 && Math.abs(dx) > w * 0.4, by = flat ? dx : dy, most = (flat ? w : h) * 0.6, go = Math.max(-most, Math.min(most, by));
       if (Math.abs(by) < 1) break;
-      await this.touch.swipe(x, mid + go / 2, x, mid - go / 2, { ms: 400, rest: 200 });
+      const mx = v.left + (flat ? w / 2 : w - 30), my = v.top + h / 2;
+      await this.touch.swipe(...(flat ? [mx + go / 2, my, mx - go / 2, my] : [mx, my + go / 2, mx, my - go / 2]), { ms: 400, rest: 200 });
       await sleep(500 * this.k);
       f = { ...await this.page.evaluate(findScript({ ...c, stay: true })), scrolled: true };
     }
@@ -389,6 +414,7 @@ export class IPhone {
     } else if (['tap', 'click', 'goto', 'reset', 'answer', 'type', 'wait'].includes(c.action) || (c.action === 'observe' && asked)) this.asked = await this.question();
     if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
     const blockedPage = this.asked && this.asked.from === 'the page';
+    if (!blockedPage && this.cfg.blockWrites !== false) await this.stay();
     if (!blockedPage) await this.follow(res);
     if (auto && !res.files.some((f) => !f.startsWith('downloads/'))) res.files.unshift(await this.shot(dir, 'shot.jpg'));
     if (blockedPage) { res.conditions = this.conditions(null); return; }
@@ -402,10 +428,12 @@ export class IPhone {
     Object.assign(res, st);
     res.viewport = st.layoutViewport;
     if (seen && seen[2] && Math.abs(seen[2] - 1) > 0.02) res.shownAt = Math.round(seen[2] * 100);
+    // Safari zooms in by itself when a field with small letters gets the cursor, and does not zoom out again.
+    if (res.shownAt > 100 && kb && kb.shown && (c.action === 'tap' || c.action === 'type' || c.action === 'fill')) res.zoomed = `Safari zoomed in to the field (${res.shownAt}%), as it does when a field's letters are smaller than 16 px; it stays zoomed in when the keyboard is gone`;
     if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
     res.conditions = this.conditions(res);
     for (const k of ['pixelRatio', 'forcedColors', 'dark', 'contentType']) delete res[k];
-    if (!res.scrollbarWidth) delete res.scrollbarWidth;
+    if (!(res.scrollbarWidth > 0)) delete res.scrollbarWidth;   // zoomed in, the window counts as narrower than the page
     await this.lookAtLayout(c, res).catch((e) => { res.layoutError = line1(e); });
   }
   // A link that opens a new tab: Safari shows the new one, and so does the session.

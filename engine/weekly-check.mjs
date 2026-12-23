@@ -26,6 +26,7 @@ const ITEMS = [
       const http = await import('node:http');
       const pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
+        if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
         r.setHeader('content-type', 'text/html'); r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
       });
       await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
@@ -77,6 +78,21 @@ const ITEMS = [
         check('the phone\'s own question about the location is shown and answered', r.ok && asked > 0 && !r.question, r.error || `${asked} questions`);
         r = await run({ action: 'tap', text: 'Send it' });
         check('what the page tries to send is stopped before it leaves the phone', r.notSent?.requests === 1 && !sent.length && await said() === 'not sent', JSON.stringify([r.notSent, sent]));
+        // 127.0.0.1 and localhost are two sites to Safari, which gives another site a new page: its first request is
+        // the form, and it must be stopped there too.
+        const toOther = (what) => `const f = document.createElement('form'); f.method = '${what}'; f.action = 'http://127.0.0.1:8766/elsewhere'; document.body.append(f); setTimeout(() => f.submit(), 100);`;
+        await run({ action: 'evaluate', script: toOther('post'), shot: false });
+        r = await run({ action: 'wait', ms: 2500 });
+        check('a form sent to another site is stopped as well, and the window stays', r.ok && !sent.length && r.blockedWrites >= 2 && r.url === own, JSON.stringify([r.blockedWrites, r.url, sent, r.error]));
+        r = await run({ action: 'network', value: 'offline' });
+        await run({ action: 'evaluate', script: toOther('get'), shot: false });
+        r = await run({ action: 'wait', ms: 2500 });
+        check('without a connection a link to another site does not load', !/elsewhere/.test(r.url || '') || !(await run({ action: 'evaluate', script: "!!document.getElementById('said')", shot: false })).value, r.url);
+        await run({ action: 'network', value: 'online' });
+        r = await run({ action: 'goto', url: own });
+        await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.zip'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
+        r = await run({ action: 'download', text: 'Get the list' });
+        check('a file: Safari\'s question is answered and the file comes back', r.ok && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].bytes === 22, r.error || JSON.stringify(r.downloads));
         r = await run({ action: 'upload', files: ['files/list.csv'] });
         check('a file sent with the step reaches the page', r.ok && await said() === 'got list.csv 8', r.error);
         r = await run({ action: 'network', value: 'offline' });
@@ -86,7 +102,7 @@ const ITEMS = [
         check('the connection is cut and comes back', off.value === 'failed false' && on.value === 'answered true', JSON.stringify([r.error, off.value, on.value]));
         r = await run({ action: 'tap', text: 'Second page' });
         r = await run({ action: 'edgeswipe' });
-        check('the swipe from the left edge goes back', r.ok && r.url === own, `${r.error || ''} ${r.url} ${r.gesture?.line}`);
+        check('the swipe from the left edge goes back', r.ok && r.url === own && !/did nothing/.test(r.note || ''), `${r.error || ''} ${r.url} ${r.note || ''} ${r.gesture?.line}`);
         r = await run({ action: 'tap', text: 'Far down' });
         check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
         r = await run({ action: 'colors', value: 'dark' });

@@ -37,8 +37,11 @@ export class Touch {
     return this.fingers([{ type: 'pointerMove', duration: 0, x: x1, y: y1 }, { type: 'pointerDown', button: 0 }, ...(hold ? [{ type: 'pause', duration: hold }] : []),
       { type: 'pointerMove', duration: ms, x: x2, y: y2 }, ...(rest ? [{ type: 'pause', duration: rest }] : []), { type: 'pointerUp', button: 0 }]);
   }
-  // The swipe that goes back starts at the very edge of the glass; Apple's own drag gesture is taken for one there.
-  edge(width, y) { return this.ask('POST', this.s('/wda/dragfromtoforduration'), { fromX: 0, fromY: y, toX: width * 0.9, toY: y, duration: 0.05 }); }
+  // The swipe that goes back starts at the very edge of the glass (0; from 1 it is an ordinary swipe), and needs a
+  // place in between: a finger that is at one side and then at the other is not taken for one.
+  edge(width, y) {
+    return this.fingers([{ type: 'pointerMove', duration: 0, x: 0, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 150, x: width * 0.45, y }, { type: 'pointerMove', duration: 150, x: width * 0.9, y }, { type: 'pointerUp', button: 0 }]);
+  }
   // The entries of a menu iOS has opened over the page (a long press, a select, a file field), as a person reads them.
   async menu() {
     const all = await this.find('class chain', '**/XCUIElementTypeCollectionView/**/XCUIElementTypeButton[`visible == 1`]', 14).catch(() => []);
@@ -71,7 +74,7 @@ export class Touch {
   }
   // What VoiceOver would find in Safari, page included: [{ id, label, rect }]. by: 'class name' (a kind of thing,
   // several times faster), 'predicate string' (Apple's own query language) or 'class chain'.
-  async find(by, value, limit = 30) {
+  async find(by, value, limit = 400) {
     const r = await this.inSafari(() => this.ask('POST', this.s('/elements'), { using: by, value }, 60000));
     return (r.value || []).slice(0, limit).filter((e) => e.rect).map((e) => ({ id: Object.values(e).find((v) => typeof v === 'string' && /^[0-9A-F]{8}-/.test(v)), label: e.label || '', rect: e.rect }));
   }

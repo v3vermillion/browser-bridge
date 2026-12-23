@@ -12,6 +12,7 @@ import { encode, decode } from '../ios/bplist.mjs';
 import { Inspector } from '../ios/inspector.mjs';
 import { chooseDevice } from '../ios/phone.mjs';
 import { IPhone } from '../ios/iphone.mjs';
+import { guardScript } from '../ios/network.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-iphone-test-'));
 let failures = 0;
@@ -35,6 +36,7 @@ check('an iOS or a model that is not there: said, with what there is', /no iOS 1
 
 // ---- the inspector connection, against a stand-in for the phone's side
 const sockPath = path.join(tmp, 's.sock');
+const told = [];   // what the phone's side was told, in order
 const phoneSide = net.createServer((s) => {
   let left = Buffer.alloc(0), turn = Promise.resolve();
   // Each message leaves in two pieces, one message after the other, as a socket may deliver them.
@@ -46,9 +48,12 @@ const phoneSide = net.createServer((s) => {
     else if (m.__selector === '_rpc_forwardGetListing:') setTimeout(() => say('_rpc_applicationSentListing:', { WIRApplicationIdentifierKey: 'PID:1', WIRListingKey: { 1: { WIRPageIdentifierKey: 1, WIRTypeKey: 'WIRTypeWebPage', WIRURLKey: 'https://example.org/', WIRTitleKey: 'Example' }, 2: { WIRPageIdentifierKey: 2, WIRTypeKey: 'WIRTypeServiceWorker', WIRURLKey: 'https://example.org/sw.js' } } }), 20);
     else if (m.__selector === '_rpc_forwardSocketSetup:') { const out = (o) => setTimeout(() => say('_rpc_applicationSentData:', { WIRDestinationKey: a.WIRSenderKey, WIRMessageDataKey: Buffer.from(JSON.stringify(o)) }), 4); s.out = out; out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: target, type: 'page' } } }); }
     else if (m.__selector === '_rpc_forwardSocketData:') {
-      const o = JSON.parse(a.WIRSocketDataKey), inner = JSON.parse(o.params.message), ans = (r) => s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: target, message: JSON.stringify({ id: inner.id, ...r }) } });
+      const o = JSON.parse(a.WIRSocketDataKey);
+      if (/PauseOnStart|resume/.test(o.method)) { told.push(o.method); s.out({ id: o.id, result: {} }); if (o.method === 'Target.resume') { s.out({ method: 'Target.didCommitProvisionalTarget', params: { oldTargetId: 'page-1', newTargetId: 'page-2' } }); s.out({ method: 'Target.targetDestroyed', params: { targetId: 'page-1' } }); target = 'page-2'; } continue; }
+      const inner = JSON.parse(o.params.message), ans = (r) => s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: target, message: JSON.stringify({ id: inner.id, ...r }) } });
+      if (o.params.targetId === 'page-2' && target === 'page-1') { told.push(`${inner.method} to the page that waits`); s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: 'page-2', message: JSON.stringify({ id: inner.id, result: {} }) } }); continue; }
       if (o.params.targetId !== target) { s.out({ id: o.id, error: { message: 'no such target' } }); continue; }
-      if (inner.method === 'Runtime.evaluate' && /leave/.test(inner.params.expression)) { target = 'page-2'; s.out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: target, type: 'page', isProvisional: true } } }); s.out({ method: 'Target.didCommitProvisionalTarget', params: { oldTargetId: 'page-1', newTargetId: target } }); s.out({ method: 'Target.targetDestroyed', params: { targetId: 'page-1' } }); }
+      if (inner.method === 'Runtime.evaluate' && /leave/.test(inner.params.expression)) s.out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'page-2', type: 'page', isProvisional: true, isPaused: true } } });
       else if (inner.method === 'Runtime.evaluate' && /silent/.test(inner.params.expression)) { /* an alert is open: no answer */ }
       else if (inner.method === 'Runtime.evaluate') ans({ result: { result: { type: 'object', objectId: 'p1' } } });
       else if (inner.method === 'Runtime.awaitPromise') ans({ result: { result: { type: 'string', value: JSON.stringify({ target, words: 'Grüße' }) } } });
@@ -62,9 +67,11 @@ check('the inspector lists Safari\'s pages, and no service worker', tabs.length 
 const link = await insp.open(tabs[0]);
 let v = await link.evaluate(() => 1);
 check('a script runs in the page and its result comes back, whole', v.target === 'page-1' && v.words === 'Grüße', v);
+link.on = async (m, p, t) => { if (m === 'arriving') await link.send('Network.enable', {}, 2000, t); };
 const gone = await link.evaluate(() => 'leave', null, 2000).then(() => 'answered', (e) => e.message);
 v = await link.evaluate(() => 1);
 check('a page that changes under a script: said, and the next script reaches the new page', /page changed/.test(gone) && v.target === 'page-2', [gone, v]);
+check('a page on another site waits until the guard is in place, and only then goes on', told.join() === 'Target.setPauseOnStart,Network.enable to the page that waits,Target.resume', told);
 const t1 = Date.now(), quiet = await link.evaluate(() => 'silent', null, 500).then(() => 'answered', (e) => e.message);
 check('a page that does not answer is given up on in time', /did not answer/.test(quiet) && Date.now() - t1 < 1500, quiet);
 insp.close(); phoneSide.close();
@@ -207,6 +214,13 @@ check('evaluate: an expression, and lines with a return', r.value === 'Shop' && 
 me.blocked = 0; me.cfg.blockWrites = true;
 const ask = (method) => { calls.length = 0; me.heard('Network.requestIntercepted', { requestId: '7', request: { method, url: 'https://example.org/x' } }); return calls.map((c) => c[0]).join(); };
 check('a request that would send something is stopped, one that fetches goes on', ask('POST') === 'Network.interceptRequestWithError' && me.blocked === 1 && ask('GET') === 'Network.interceptContinue', calls);
+calls.length = 0; me.heard('Network.requestIntercepted', { requestId: '8', request: { method: 'POST', url: 'https://example.org/order', headers: { Accept: 'text/html,application/xhtml+xml' } } });
+check('a form that leads to a new page is answered with "nothing to show", so that the window stays on it', calls[0][0] === 'Network.interceptRequestWithResponse' && calls[0][1].status === 204, calls);
+me.stoppedForm = null;
+await pw.goto(site); await pw.evaluate(guardScript(true, false));
+await pw.evaluate(() => { const f = document.createElement('form'); f.method = 'post'; f.target = '_blank'; f.action = '/away'; f.id = 'away'; f.innerHTML = '<button>Send it away</button>'; f.addEventListener('submit', () => { window.heardIt = true; }); document.body.append(f); });
+{ const before = me.blocked; r = await run({ action: 'tap', text: 'Send it away' });
+  check('a form that opens a new window is stopped in the page, whose own handling still runs', me.blocked === before + 1 && ctx.pages().length === 1 && r.notSent?.requests === 1 && await pw.evaluate(() => window.heardIt === true), [r.notSent, me.blocked - before, ctx.pages().length]); }
 me.state.network = 'offline';
 check('with the connection cut, none goes out', ask('GET') === 'Network.interceptRequestWithError', calls);
 

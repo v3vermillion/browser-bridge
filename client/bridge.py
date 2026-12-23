@@ -1645,7 +1645,9 @@ def print_prompts(res):
             print(f"  note: {res[part].get('line') or res[part].get('note')}")
     if res.get("bars"):
         print(f"  {res['bars']}")
-    if res.get("shownAt"):
+    if res.get("zoomed"):
+        print(f"  {res['zoomed']}")
+    elif res.get("shownAt"):
         print(f"  note: Safari shows the page at {res['shownAt']}% (it shrinks a page that is wider than the screen, or it was zoomed)")
     p = res.get("prompts")
     if not p:

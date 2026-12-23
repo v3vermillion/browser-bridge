@@ -54,11 +54,13 @@ export class Inspector {
       for (const l of this.links.values()) if (l.page.app === id) l.drop('Safari was closed');
     } else if (s === '_rpc_applicationSentListing:') {
       const id = a.WIRApplicationIdentifierKey;
+      const had = new Set(this.pages.keys());
       for (const [k, p] of this.pages) if (p.app === id) this.pages.delete(k);
       for (const p of Object.values(a.WIRListingKey || {})) {
         if (p.WIRPageIdentifierKey === undefined) continue;
         this.pages.set(`${id}/${p.WIRPageIdentifierKey}`, { app: id, page: p.WIRPageIdentifierKey, url: p.WIRURLKey || '', title: p.WIRTitleKey || '', type: p.WIRTypeKey || '' });
       }
+      if (this.onTab) for (const t of this.tabs()) if (!had.has(`${t.app}/${t.page}`)) this.onTab(t);
     } else if (s === '_rpc_applicationSentData:') {
       const link = this.links.get(a.WIRDestinationKey);
       if (link) link.take(JSON.parse(a.WIRMessageDataKey.toString('utf8')));
@@ -79,10 +81,11 @@ export class Inspector {
   }
   // A page takes one link at a time: a second one is never answered, so the one there is is used again.
   async open(page, ms) {
-    const had = [...this.links.values()].find((l) => l.page.page === page.page && l.page.app === page.app && !l.gone && l.targets.length);
-    if (had) return had;
+    const had = [...this.links.values()].find((l) => l.page.page === page.page && l.page.app === page.app && !l.gone);
+    if (had) { await had.started; return had; }
     const l = new Link(this, page);
-    try { await l.start(ms); return l; } catch (e) { l.close(); throw e; }
+    l.started = l.start(ms);
+    try { await l.started; return l; } catch (e) { l.close(); throw e; }
   }
   close() { this.sock?.destroy(); }
 }
@@ -99,13 +102,28 @@ export class Link {
       if (Date.now() > end) throw new Error('the page did not answer the inspector');
       await new Promise((r) => setTimeout(r, 30));
     }
+    // A page on another site is a new one. It waits, before its first request, until it is told to go on (take).
+    this.holds = await this.command('Target.setPauseOnStart', { pauseOnStart: true }).then(() => true, () => false);
+  }
+  // A command about the pages themselves, not to one of them.
+  command(method, params, ms = 5000) {
+    const id = 1e6 + ++this.seq;
+    return new Promise((ok, no) => {
+      const t = setTimeout(() => { this.waiting.delete(id); no(new Error(`${method}: no answer`)); }, ms);
+      this.waiting.set(id, { ok: (v) => { clearTimeout(t); ok(v); }, no: (e) => { clearTimeout(t); no(e); } });
+      this.i.send('_rpc_forwardSocketData:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id, WIRSocketDataKey: Buffer.from(JSON.stringify({ id, method, params })) });
+    });
+  }
+  // What has to be in place before the new page does anything is put there while it waits; it goes on in any case.
+  async arrives({ type, targetId, isPaused, isProvisional }) {
+    if (type === 'page' && isProvisional) await Promise.race([Promise.resolve(this.on('arriving', {}, targetId)).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+    if (isPaused) await this.command('Target.resume', { targetId });
   }
   close() { this.i.send('_rpc_forwardDidClose:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id }); this.drop('the link to the page was closed'); }
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
   take(m) {
-    (this.log ||= []).push(`${Date.now() % 1e6} < ${JSON.stringify(m).slice(0, 260)}`); if (this.log.length > 400) this.log.shift(); // TEMPORARY
     const p = m.params || {};
-    if (m.method === 'Target.targetCreated') { if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) { this.next = p.targetInfo.targetId; this.on('arriving', p, this.next); } else this.targets.push(p.targetInfo.targetId); } }
+    if (m.method === 'Target.targetCreated') { this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
     else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
     else if (m.method === 'Target.targetDestroyed') {
       this.targets = this.targets.filter((t) => t !== p.targetId);
@@ -114,6 +132,7 @@ export class Link {
       const inner = JSON.parse(p.message);
       const w = this.waiting.get(inner.id);
       if (w) { this.waiting.delete(inner.id); inner.error ? w.no(new Error(inner.error.message)) : w.ok(inner.result); } else if (inner.method) this.on(inner.method, inner.params, p.targetId);
+    } else if (m.id > 1e6 && this.waiting.has(m.id)) { const w = this.waiting.get(m.id); this.waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result);
     } else if (m.error && this.waiting.has(m.id)) { const w = this.waiting.get(m.id); this.waiting.delete(m.id); w.no(new Error(m.error.message)); }
   }
   // to: one target by its name (a page that is still arriving asks before it is the current one).

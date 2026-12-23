@@ -289,7 +289,8 @@ export class Between {
   pause(on) { this.paused = !!on; }
 
   // What happened since the last report, for the result of step `seq`. Writes the pictures worth keeping to `dir`.
-  async report(page, seq, { write } = {}) {
+  // ownLayout: this step itself moved the layout (it changed the text size, say), so a jump during it is no news.
+  async report(page, seq, { write, ownLayout = false } = {}) {
     for (let i = 0; i < 20 && this.shooting; i++) await new Promise((ok) => setTimeout(ok, 50));
     // What is still showing is in this step's picture; ask after the events so far have arrived.
     const state = await page.evaluate(() => (window.__bridgeBetween ? window.__bridgeBetween.collect() : null)).catch(() => null);
@@ -316,6 +317,7 @@ export class Between {
         r.n++; r.last = e; repeats.set(key, r);
         out.push({ kind: 'text', element: e.element, text: e.text, became: e.became, box: e.box, shownMs: e.shownMs, first: e.first, when: when(e.got - e.shownMs), at: e.got - e.shownMs, key, ...(e.first ? { allIds: [0], goneAt: e.got } : {}) });
       } else if (e.kind === 'jump') {
+        if (ownLayout && e.got >= this.stepStart) continue;
         const last = out[out.length - 1];
         if (last && last.kind === 'jump' && e.got - last.lastAt < 500) { last.value = +(last.value + e.value).toFixed(3); last.times++; last.lastAt = e.got; for (const m of e.moved || []) if (last.moved.length < 4 && !last.moved.some((x) => x.element === m.element && x.text === m.text)) last.moved.push(m); }
         else out.push({ kind: 'jump', value: e.value, times: 1, moved: (e.moved || []).slice(0, 4), cause: e.cause || undefined, when: when(e.got), at: e.got, lastAt: e.got });

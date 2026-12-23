@@ -14,6 +14,7 @@ then on.
 | `colors dark` \| `light` | The system's colour scheme (`colours` works too). Pages that follow it change; others stay as they are. |
 | `motion reduced` \| `normal` | The system's "reduce motion" setting. |
 | `cpu 4` \| `cpu normal` | A processor that many times slower (2 to 20; 4 is a mid-range phone, 6 an old one). Chromium and Edge. |
+| `textsize 150` \| `larger` \| `largest` \| `normal` | The text, and only the text, at that size (50 to 300 percent; `larger` is 130, `largest` 200), as with the text-size setting ("aA") of Safari on an iPhone: boxes, pictures and the window keep their size, so the layout check then shows what is cut off or overlaps. Phone and tablet devices in Chromium. |
 
 And life interrupting:
 
@@ -50,13 +51,15 @@ nothing runs until the first such step.
 | `colors` | `prefers-color-scheme` and everything a page derives from it; the stamp's colours are measured in the page. | On real Windows the colours are Windows' own setting: use `theme dark`, which really changes it (Edge starts again). |
 | `motion` | `prefers-reduced-motion`. | Only pages that honour it change. |
 | `cpu` | Scripts, layout and drawing take that many times longer (measured in the self-test). | Only Chromium and Edge. A slowed desktop processor is not a phone's: memory, graphics and heat are not reproduced. |
+| `textsize` | Every piece of text grows by the same factor while the layout keeps its width, which is what breaks layouts when people enlarge text. | Approximate, and the stamp says so. It stands in for Safari's text size on an iPhone. Text for which the page sets `text-size-adjust` itself (below the page's root) keeps its size here and is counted in the result; on the iPhone it grows too. Chrome on Android enlarges the whole page instead (its "Zoom" setting), which is kinder to layouts. The system-wide larger-text setting (iOS Dynamic Type) only reaches pages that use the system's text styles, and is not reproduced. Not in WebKit, Firefox or on Windows (there: `zoom`, `browserzoom`). |
 
 | `background` | What the page is told: `document.visibilityState`, `document.hidden`, `visibilitychange`, `blur` and `focus`. That is what pages use to save a draft, stop a camera, or refresh on return. | **A stand-in: only what the page is told changes.** Its timers, requests and videos run on; a real phone stops them after a few seconds, and after a long time away may throw the page out and load it anew on return. Measured: Chromium's own "freeze" command does nothing in these browsers. |
 | `storage clear` | The page starts again with nothing a script stored, the server-only cookies kept. | When Safari does it (seven days of browser use without a visit to the site) is not reproduced, only the result. Other browsers remove data under storage pressure instead, with the same result for the page. |
 | `storage full` | Real: Chromium refuses the writes itself. | Only Chromium and Edge. `localStorage` has its own limit (about 5 MB) and is not affected; `navigator.storage.estimate()` may still report the old room. |
 
-Not here yet, because an emulated browser has no such setting: the phone's larger-text and bold-text settings (they
-belong to the real iPhone and Android modes) and battery saver.
+Not here, because an emulated browser has no such setting: the phone's bold-text setting (it changes the system's
+own fonts, and a page shows it only where it uses them) and battery saver. They belong to the real iPhone and
+Android modes.
 
 ## Start time and cost
 
@@ -71,7 +74,8 @@ reports what it is told: the offline and online events, failing and working requ
 holds across a page load, a change of device and a recording, that each is refused in words where a browser
 cannot do it, the app in the background and back, the site's data removed (and the server-only cookie kept), and
 writes failing with the storage full. The weekly check (`live`) runs the same and then a public page: dark colours, the phone turned,
-the connection cut (a page load fails and says why), restored, and slowed.
+the connection cut (a page load fails and says why), restored, and slowed; the text twice as large with the
+window as wide as before.
 
 ## Proof on a public page
 
@@ -92,6 +96,15 @@ On GitHub's machines, 23 December 2026, on a public documentation page that foll
   it is visible again`.
 - `storage clear`: `the site's stored data was removed (5 localStorage entries, ...), as Safari does for a site not
   opened for seven days unless it is installed on the home screen; then the page was opened again`.
+
+**Larger text** (added later, on `https://en.m.wikipedia.org/wiki/Barcode` at iPhone size): `textsize largest`
+gives `text is enlarged to 200%, and only the text: boxes, pictures and the window keep their size`, the stamp says
+`window 393x659 (emulated) | ... | text size 200% (approximate)`, and in the picture the article's text is twice
+as large and wraps within the same 393 px while the header's logo and icons keep their size. The layout check
+measures the page as it now is (the "Article" tab went from 42x15 px to 85x31 px). On a desktop device the step is
+refused in words and points to `zoom`. This run found one fault, corrected with it: the step's result said `the
+layout jumped without being touched`, listing the paragraphs that had moved because the text had just grown. That
+is the step's own doing, and is no longer reported for it.
 
 **Real Edge on Windows** (Edge 159, Windows Server 2025 and 2022, the weekly self-check's line): the connection
 cut (the page is told, the load fails in the same words), restored, and slowed: 4.1 s against 23.2 s.

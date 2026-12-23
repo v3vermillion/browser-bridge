@@ -184,6 +184,33 @@ try {
     check('where the browser cannot slow the processor, the step says so', r.ok === false && /Only Chromium and Edge can slow the processor down/.test(r.error), r.error);
   }
 
+  // The text size of a phone's browser: text only.
+  const sizes = () => s.page().evaluate(() => { const h = document.querySelector('h1'), b = document.querySelector('button'); return { h1: parseFloat(getComputedStyle(h).fontSize), button: parseFloat(getComputedStyle(b).fontSize), buttonHeight: Math.round(b.getBoundingClientRect().height), width: innerWidth }; });
+  if (canSlow && !onWindows) {
+    // Enough text below the heading for the browser to count what moves when the text grows.
+    await s.page().evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p>Some more words that fill the lines of this page. </p>'.repeat(12)));
+    await run({ action: 'observe' });
+    const z0 = await sizes();
+    r = await run({ action: 'textsize', value: '150' });
+    const z1 = await sizes();
+    check('the layout moving because the text grew is not reported as a jump "without being touched"', !(r.between?.events || []).some((e) => e.kind === 'jump'), JSON.stringify(r.between?.events?.map((e) => e.words)));
+    check(`textsize 150: the text is half as large again and the window keeps its width (heading ${z0.h1} px, then ${z1.h1} px)`, r.ok && Math.abs(z1.h1 - z0.h1 * 1.5) < 0.6 && Math.abs(z1.button - z0.button * 1.5) < 0.6 && z1.width === z0.width && z1.buttonHeight === z0.buttonHeight && /text size 150% \(approximate\)/.test(r.conditions.line) && /only the text/.test(r.live.said[0]), JSON.stringify({ z0, z1, line: r.conditions?.line, said: r.live?.said, e: r.error }));
+    r = await run({ action: 'goto', url: `${base}/` });
+    check('...on the next page too', r.ok && Math.abs((await sizes()).h1 - z0.h1 * 1.5) < 0.6, JSON.stringify(await sizes()));
+    await s.page().evaluate(() => { document.querySelector('h1').style.textSizeAdjust = '100%'; });
+    r = await run({ action: 'textsize', value: 'largest' });
+    check('text that fixes its own size stays as it is, and the result counts it', r.ok && (await sizes()).h1 === z0.h1 && Math.abs((await sizes()).button - z0.button * 2) < 0.6 && /1 piece of text on this page keeps its size/.test(r.live.said[0]), JSON.stringify({ z: await sizes(), said: r.live?.said, e: r.error }));
+    r = await run({ action: 'textsize', value: 'normal' });
+    await s.page().evaluate(() => { document.querySelector('h1').style.textSizeAdjust = ''; });
+    const z2 = await sizes();
+    check('textsize normal: back again, and gone from the stamp', r.ok && z2.h1 === z0.h1 && z2.button === z0.button && !/text size/.test(r.conditions.line), JSON.stringify({ z2, line: r.conditions?.line }));
+    r = await run({ action: 'textsize', value: '900' });
+    check('a text size outside 50 to 300 is refused in words', r.ok === false && /from 50 to 300/.test(r.error), r.error);
+  } else {
+    r = await run({ action: 'textsize', value: '150' });
+    check('where only the whole page can be enlarged, textsize says so', r.ok === false && /enlarges only the text.*phone or tablet device in Chromium/.test(r.error), r.error);
+  }
+
   // Life interrupting: the app in the background, the site's data removed, storage full.
   await run({ action: 'goto', url: `${base}/` });
   r = await run({ action: 'background' });

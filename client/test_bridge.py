@@ -1165,6 +1165,12 @@ class LiveConditions(unittest.TestCase):
         cmd = bridge.build_command(["network", "online", "until", "Back online", "within=20"], self.ns())
         self.assertEqual(cmd, {"action": "network", "value": "online", "until": "Back online", "within": 20})
 
+    def test_text_size(self):
+        self.assertEqual(bridge.build_command(["textsize", "150"], self.ns()), {"action": "textsize", "value": "150"})
+        self.assertEqual(bridge.build_command(["textsize", "larger"], self.ns()), {"action": "textsize", "value": "larger"})
+        with self.assertRaisesRegex(bridge.BridgeError, "textsize takes one word"):
+            bridge.build_command(["textsize"], self.ns())
+
     def test_life_interrupting(self):
         self.assertEqual(bridge.build_command(["background"], self.ns()), {"action": "background"})
         self.assertEqual(bridge.build_command(["background", "10"], self.ns()), {"action": "background", "value": 10})

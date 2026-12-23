@@ -1771,7 +1771,7 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
            "camera",
            # conditions changed mid-session (docs/conditions-live.md)
-           "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
+           "network", "orientation", "colors", "colours", "motion", "cpu", "textsize", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
            # the phone's own prompts (docs/prompts.md)
@@ -2013,7 +2013,7 @@ def parse_action(tokens, args):
         if len(words) != 1:
             raise BridgeError(f"{a} takes one word: {a} {' | '.join(LIVE_CONDITIONS[a])}.")
         cmd["value"] = words[0].lower()
-        if a != "cpu" and cmd["value"] not in LIVE_CONDITIONS[a]:
+        if a not in ("cpu", "textsize") and cmd["value"] not in LIVE_CONDITIONS[a]:
             raise BridgeError(f"{a} takes one of: {', '.join(LIVE_CONDITIONS[a])} (not '{words[0]}').")
         if a == "colours":
             cmd["action"] = "colors"
@@ -2112,6 +2112,7 @@ LIVE_CONDITIONS = {
     "colours": ("dark", "light"),
     "motion": ("reduced", "normal"),
     "cpu": ("2 to 20 (times slower)", "normal"),
+    "textsize": ("50 to 300 (percent)", "larger", "largest", "normal"),
 }
 CAMERA_LOOKS = ("blurred", "dim", "glare", "tilted", "curved", "damaged", "moving", "far")
 CAMERA_ANSWERS = ("allow", "deny", "ask", "none", "busy")

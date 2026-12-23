@@ -149,6 +149,8 @@ function startBetween() {
 }
 async function reportBetween(c, dir, res) {
   const found = await between.report(page, c.seq, {
+    // Larger text moves everything below it: that is the step's own doing, not a jump "without being touched".
+    ownLayout: c.action === 'textsize',
     write: async (name, buf) => { await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true }); await fs.writeFile(path.join(dir, name), buf); },
   });
   if (!found) return;
@@ -2212,7 +2214,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         if (what === 'hide') { const was = await keyboard.hide(); res.keyboardHidden = was ? `the keyboard for "${was.field}" was closed, and the cursor left the field` : 'no keyboard was up'; await sleep(200); }
         break;
       }
-      case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': {
+      case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': case 'textsize': {
         const kind = c.action === 'colours' ? 'colors' : c.action;
         // On a real Windows machine the colours are Windows' own setting (the theme step), not an emulation.
         if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (Edge starts again on the new setting).');

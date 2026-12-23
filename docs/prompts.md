@@ -83,7 +83,9 @@ Not:
 - **Remembering.** A phone remembers answers per site, sometimes for a day, sometimes forever, and Safari can be set
   to ask every time. Here an answer holds for the session, for every site in it.
 - **How a refusal is undone** (the phone's settings) is said in words, not shown.
-- **It is not the browser's own path.** The page's calls are answered by code put into the page. A page that
+- **It is not the browser's own path.** The page's calls are answered by code put into the page, on a phone device
+  also where the engine itself has no such function (WebKit on Linux has no notifications, Firefox and WebKit on a PC
+  no vibration): the page finds what the phone's browser has, not what the engine on the machine has. A page that
   inspects these functions closely could tell that they have been replaced.
 - **Not in the Windows mode yet**, and not the camera's or the microphone's question (the camera has its own:
   docs/camera.md).

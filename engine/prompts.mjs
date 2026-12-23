@@ -92,7 +92,8 @@ export function promptsInPage(cfg) {
     // Safari on an iPhone has no notifications for a page in a tab: only a web app on the home screen has them.
     try { delete window.Notification; } catch {}
     try { delete window.PushManager; } catch {}
-  } else if (window.isSecureContext && 'Notification' in window) {
+  } else if (window.isSecureContext && (cfg.phone || 'Notification' in window)) {
+    // (On a phone device also where the engine itself has none, as WebKit on Linux: the phone's browser has them.)
     const fire = (n, type) => setTimeout(() => { const e = new Event(type); n.dispatchEvent(e); if (typeof n[`on${type}`] === 'function') n[`on${type}`](e); }, 0);
     const facts = (title, o) => ({ title: String(title).slice(0, 120), body: String((o && o.body) || '').slice(0, 200), tag: String((o && o.tag) || '').slice(0, 60), icon: !!(o && o.icon), actions: ((o && o.actions) || []).length });
     class BridgeNotification extends EventTarget {
@@ -172,7 +173,7 @@ export function promptsInPage(cfg) {
 
   // ---- vibration
   if (apple) { try { delete Navigator.prototype.vibrate; } catch {} }   // Safari has none
-  else if (cfg.phone && 'vibrate' in Navigator.prototype) {
+  else if (cfg.phone) {   // also where the engine itself has none (Firefox and WebKit on a PC): an Android phone has it
     try {
       Object.defineProperty(Navigator.prototype, 'vibrate', { writable: true, configurable: true, value: function vibrate(pattern) {
         const list = (Array.isArray(pattern) ? pattern : [pattern]).map((n) => Math.max(0, Math.round(Number(n) || 0))).slice(0, 40);

@@ -1659,9 +1659,13 @@ async function autoPicture(dir, res, c) {
   if (!cfg.changes) { res.files.push(await shot(dir, 'shot.jpg')); return; }
   const tmp = path.join(os.tmpdir(), `bridge-screen-${process.pid}`);
   await fs.mkdir(tmp, { recursive: true });
+  const before = await page.evaluate(() => ({ vis: document.visibilityState, focus: document.hasFocus(), fonts: document.fonts.status, loading: [...document.fonts].filter((f) => f.status === 'loading').length, ready: document.readyState, imgs: [...document.images].filter((i) => !i.complete).length })).catch((e) => String(e.message).slice(0, 80));
+  const ts = Date.now();
   await shot(tmp, 'now.jpg');
+  const tc = Date.now();
   const data = await fs.readFile(path.join(tmp, 'now.jpg'));
   const d = lastScreen && !c.full ? await compareScreens(lastScreen.data, data).catch(() => null) : null;
+  if (Date.now() - ts > 5000) res.pictureDiag = `screenshot ${tc - ts} ms, compare ${Date.now() - tc} ms, before: ${JSON.stringify(before)}`;
   if (d && d.same) res.screen = { changed: 'nothing', since: lastScreen.seq, note: `the window looks the same as after step ${lastScreen.seq}, so no picture is attached` };
   else if (d && d.box && d.box[2] * d.box[3] <= 0.5 * d.size[0] * d.size[1]) {
     await fs.writeFile(path.join(dir, 'changed.jpg'), d.crop);
@@ -2396,6 +2400,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
   mark('the rest (page health, checks for secrets)');
   // A step that took long says where the time went, so that a slow page can be told from a slow tool.
   if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
+  if (res.timeWent && res.pictureDiag) res.timeWent += ` [${res.pictureDiag}]`;
   if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;

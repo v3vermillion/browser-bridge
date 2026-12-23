@@ -1,7 +1,7 @@
 # The commands, on one page
 
 For driving browser-bridge from a phone, in a chat or by hand. Short lines, nothing to scroll sideways.
-Every command here is checked against the tool on each change, so what is written here works.
+Every command here is checked against the tool on each change, and the weekly self-check carries out each step on a public page, so what is written here works.
 
 The longer explanations are in [sessions.md](sessions.md) and the page each section names.
 

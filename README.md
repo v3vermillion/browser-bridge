@@ -194,7 +194,7 @@ for proposed changes.
 
 **From a phone:** [docs/guide.md](docs/guide.md) has every command on one page in short lines, for you or for a
 chat (`python3 client/bridge.py guide` prints it). Every command written there is tested against the client on
-each change.
+each change, and the weekly self-check carries out each of its steps on a public page.
 
 ## Safety and privacy
 

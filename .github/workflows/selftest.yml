@@ -132,6 +132,10 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-keyboard.mjs
+      - name: A page opened as an installed web app (Chromium's own installer, display-mode standalone, a new version deployed, "Update now", close and reopen)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-installed.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.

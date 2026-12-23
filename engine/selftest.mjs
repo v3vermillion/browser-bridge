@@ -176,6 +176,10 @@ try {
   w = await where();
   check('a swipe on a list that scrolls by itself moves the list, not the page', r.ok && w.box > 40 && w.page < 40, JSON.stringify({ w, e: r.error, m: r.method }));
   check('the result says how the page was moved where no finger can be had', browserName !== 'webkit' ? !/by script/.test(r.method || '') : /^moved by script \(WebKit at a phone's size takes neither a touch drag nor a wheel/.test(r.method || ''), String(r.method));
+  // A page wider than the screen: a phone shows it shrunk to fit. The stamp still gives the window's own size, and
+  // does not take the difference for a scrollbar.
+  r = await go({ action: 'goto', url: `${base}/wide.html` });
+  check('a page wider than the phone\'s screen: the stamp gives the window\'s own size and invents no scrollbar', r.ok && /window 393x659/.test(r.conditions?.line || '') && (browserName === 'firefox' || (!/scrollbar \d+px/.test(r.conditions.line) && !r.scrollbarWidth)) && r.horizontalOverflow > 100, JSON.stringify({ line: r.conditions?.line, bar: r.scrollbarWidth, over: r.horizontalOverflow, lv: r.layoutViewport, ws: r.windowSize }));
 } finally {
   await phone.close().catch(() => {});
   server.close();

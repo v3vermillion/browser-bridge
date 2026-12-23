@@ -35,7 +35,7 @@ import {
   extractMeta, extractLinks, extractImages, extractStyles, extractForms, preparePage,
 } from './capture.mjs';
 import { devices } from 'playwright';
-import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED } from './conditions.mjs';
+import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
 import { compareImages } from './imagediff.mjs';
@@ -48,6 +48,7 @@ import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS } from './live.mjs';
 import { Keyboard, inWords as keyboardInWords } from './keyboard.mjs';
+import { Installed, installInWords } from './installed.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -120,7 +121,7 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const covered = keyboard ? keyboard.covered() : [];
+  const covered = [...(keyboard ? keyboard.covered() : []), ...(installed ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
   const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar' } : {}) });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
@@ -139,7 +140,9 @@ function startHealth() {
 let between = null, cameraNow = false;
 function startBetween() {
   between = cfg.between === false ? null : new Between({
-    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css' })),
+    // A picture of something fleeting is worth nothing a second later, and one asked for as the page loads again is
+    // never answered: left to wait its half minute it holds up every later picture of that page, the step's too.
+    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css', timeout: 1500 })),
   });
 }
 async function reportBetween(c, dir, res) {
@@ -150,6 +153,17 @@ async function reportBetween(c, dir, res) {
   const { files, ...rest } = found;
   res.between = rest;
   res.files.push(...files);
+}
+
+// A page opened as an installed web app (installed.mjs): Chromium's own installer, its own app window, on the
+// emulated phone's whole screen. Only in a session started with "installed": true.
+let installed = null, appSaid = false;
+async function appFacts(res, extra = {}) {
+  const f = await installed.facts();
+  const first = !appSaid;
+  appSaid = true;
+  res.app = { line: `installed web app, display-mode ${f ? f.displayMode : '?'}, window ${f ? f.window.join('x') : '?'}${f && f.safeAreas ? `, ${installed.screen.topName} ${f.safeAreas.top} px and ${installed.screen.bottomName} ${f.safeAreas.bottom} px` : ''}; ${f ? f.workerInWords : ''}`, ...(first ? { install: installInWords(installed.said), manifest: installed.said.manifest } : {}), ...extra, ...(f || {}) };
+  if (first) res.app.cannotShow = ['the browser\'s own "Add to Home Screen" or "Install app" menu and sheet, the icon on the home screen and the launch screen: there is no home screen here', 'beforeinstallprompt (the page\'s own "Install" button): Chromium does not fire it in this window', 'what iOS does differently with an installed app (separate storage from Safari, no push without permission, its own back gesture): that needs the iPhone mode'];
 }
 
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
@@ -248,7 +262,7 @@ const modeName = () => (isWindows() ? 'windows' : 'linux');
 
 // The conditions stamp for the result being finished: what it was taken under, and whether each part was real.
 function conditionsNow(m) {
-  const measured = { window: [m.layoutViewport[0], m.layoutViewport[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
+  const measured = { window: [(m.windowSize || m.layoutViewport)[0], (m.windowSize || m.layoutViewport)[1]], scrollbar: m.scrollbarWidth || 0, zoom, pixelRatio: m.pixelRatio, forcedColors: m.forcedColors, dark: m.dark };
   if (pc) {
     const st = pc.conditions(measured);
     if (zoom !== 100 && st.zoom) st.zoom.mouseScale = inputScale;
@@ -444,8 +458,34 @@ async function openContext(deviceName, url) {
   hand.forget();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
+  if (installed) { await installed.close(); installed = null; context = null; }
   if (context) await context.close().catch(() => {});
   const { name: _n, defaultBrowserType: _d, ...dev } = resolveDevice('linux', deviceName);
+  if (cfg.installed) {
+    if (cfg.browser !== 'chromium') throw new Error(`An installed web app is opened with Chromium's own installer; ${cfg.browser === 'firefox' ? 'Firefox has no installed web apps' : 'this browser has none here (Safari\'s "Add to Home Screen" belongs to the iPhone mode)'}. Start the session with the default browser.`);
+    if (!url) throw new Error('An installed web app needs the address of the page to install.');
+    const o = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
+    touchDevice = !!dev.hasTouch; touchEnabled = !!o.hasTouch;
+    const app = new Installed({ engine: ENGINES.chromium, contextOptions: o, device: dev, deviceName, prepare: async (ctx) => {
+      context = ctx;
+      watchFiles(ctx);
+      if (between) await between.watch(ctx);
+      if (camera) { camera.state.phone = touchDevice; camera.state.v++; await camera.install(ctx); }
+      await blockWrites();
+      await restoreSignin();
+    } });
+    // What shows while the app's window opens and loads again is not something between steps.
+    if (between) between.pause(true);
+    try { await app.open(url); } finally { if (between) between.pause(false); }
+    installed = app; appSaid = false;
+    context = app.context; page = app.page; cdp = app.cdp; browser = app.context.browser();
+    cfg.device = deviceName;
+    setCondition('app', setting('standalone', REAL, { by: "Chromium's own web-app installer; the phone around it is emulated" }));
+    if (health) await health.noteLoad(page);
+    await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
+    return;
+  }
+  setCondition('app', null);
   // "detail": "device" keeps the pixel ratio of the device itself (3 on most phones), so a page picks the pictures
   // it would pick there and a zoom crop has every pixel the device has.
   const opts = { ...dev, deviceScaleFactor: cfg.detail === 'device' ? dev.deviceScaleFactor || 1 : cfg.detail || 1, ignoreHTTPSErrors: true };
@@ -564,7 +604,20 @@ const inspectElement = (target) => {
 
 // clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
 // Windows), which is where "100vw is wider than the page" bugs come from.
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
+// What the page itself reports. At a phone's size innerWidth is not the window: for a page that is wider than the
+// screen it counts the page's width, so the difference to the page's own width is not a scrollbar (windowOf() below
+// puts both right from what the browser was told to be and what is seen of the page).
+const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], seen: window.visualViewport ? [visualViewport.width, visualViewport.height, visualViewport.scale] : null, clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
+// The window's own size and its scrollbar, for a window whose size the tool set (every emulated device). The part
+// of the page that is seen, times how large it is shown, is the window without its scrollbar.
+function windowOf(st) {
+  const vp = pc ? null : page.viewportSize();
+  const v = st.seen; delete st.seen;
+  if (!vp || !v || !(v[2] > 0)) return st;
+  st.windowSize = [vp.width, vp.height];
+  st.scrollbarWidth = Math.max(0, Math.round(vp.width - v[0] * v[2]));
+  return st;
+}
 
 // Things on screen that reach under a scrollbar that takes up space: the classic cause is width:100vw, which is
 // the window's width including the scrollbar, so the right end of the element is hidden behind it.
@@ -1589,7 +1642,11 @@ let outDirFor;
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
   // On Windows pictures keep the screen's real pixels (125% scale = 1.25 pixels per page pixel), as a person sees them.
-  await page.screenshot({ path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts });
+  const o = { path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts };
+  // A picture asked for at the moment the page loads again (a reload, a redirect) is never answered by the browser.
+  // Left alone it waits out half a minute and then fails; asked again, it comes at once.
+  if (o.fullPage || o.timeout) await page.screenshot(o);
+  else await page.screenshot({ ...o, timeout: 8000 }).catch(() => page.screenshot(o));
   return name;
 };
 
@@ -1891,6 +1948,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
+  const marks = []; let markAt = t0;
+  const mark = (name) => { const now = Date.now(); marks.push([name, now - markAt]); markAt = now; };
   let scanNow = false;
   let autoShot = c.shot !== false;
   let exposed = [];
@@ -2022,6 +2081,25 @@ async function execute(c, dir = outDirFor(c.seq)) {
         const r = await liveNow().storage(c.value ?? c.name);
         res.live = { said: [r.said], now: live.now(), ...(r.cleared ? { cleared: r.cleared } : {}) };
         await sleep(Number(c.waitMs) || 500);
+        break;
+      }
+      case 'app': {
+        // app: the installed app as it runs now. app update: look for a new version now. app relaunch: the person
+        // closes the app and opens it again from the home screen.
+        if (!installed) throw new Error('This session does not run an installed web app. Start one with: session start URL --installed');
+        const what = String(c.value ?? c.name ?? '').toLowerCase();
+        if (what === 'update') { const u = await installed.update(); await appFacts(res, { update: u }); res.app.line = `${u.words}. ${res.app.line}`; }
+        else if (what === 'relaunch') {
+          if (between) between.pause(true);   // until the step's own picture: the window loads twice while it opens
+          const r = await installed.relaunch();
+          page = installed.page; cdp = installed.cdp;
+          if (keyboard) keyboard.forget();
+          if (live) await live.apply();
+          await appFacts(res, { relaunched: r });
+          res.app.line = `the app was closed and opened again at ${r.startedAt}${r.waitingBefore ? '; a version that was waiting could take over' : ''}. ${res.app.line}`;
+        } else if (!what) await appFacts(res);
+        else throw new Error('app takes "update" (look for a new version now), "relaunch" (close the app and open it again) or nothing (say how it runs).');
+        await sleep(Number(c.waitMs) || 400);
         break;
       }
       case 'keyboard': {
@@ -2229,6 +2307,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     // With the connection cut, a page that cannot be opened is the expected thing: say so in words.
     if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
+  mark('the step itself');
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
   try {
@@ -2250,11 +2329,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await doPrint({}, dir, res).catch((e) => { res.printError = String(e.message || e).split('\n')[0]; });
       }
     }
+    if (installed && !appSaid && res.ok) await appFacts(res).catch(() => {});
+    mark('waiting and facts');
     await settleKeyboard(c, res).catch((e) => { res.keyboardError = String(e.message || e).split('\n')[0]; });
+    mark('the keyboard');
     if (autoShot) { await hideShownSecrets(); await autoPicture(dir, res, c); }
+    mark('the picture');
     if (between) { between.pause(false); await reportBetween(c, dir, res).catch((e) => { res.betweenError = String(e.message || e).split('\n')[0]; }); }
+    mark('what happened between steps');
     await measure();
-    Object.assign(res, await page.evaluate(pageState));
+    mark('the layout check and the page description');
+    Object.assign(res, windowOf(await page.evaluate(pageState)));
     const vp = await viewport();
     res.viewport = [vp.width, vp.height];
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
@@ -2317,6 +2402,10 @@ async function execute(c, dir = outDirFor(c.seq)) {
   }
   res.device = cfg.device;
   res.ms = Date.now() - t0;
+  mark('the rest (page health, checks for secrets)');
+  // A step that took long says where the time went, so that a slow page can be told from a slow tool.
+  if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
+  if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;
 }
@@ -2640,6 +2729,7 @@ async function main() {
 }
 
 async function shutdown() {
+  if (installed) { await installed.close(); installed = null; browser = null; setCondition('app', null); }
   if (pc) await context?.close().catch(() => {});
   await toolBrowser?.close().catch(() => {});
   await browser?.close().catch(() => {});
@@ -2700,6 +2790,7 @@ async function prepareConfig(readSent) {
 // proprietary codecs (H.264/AAC) most site videos use, which Playwright's own Chromium build doesn't have.
 async function launchBrowser() {
   if (isWindows()) return null;   // Edge is started by openWindows, as a real window with its own profile
+  if (cfg.installed) return null;  // an installed web app runs in a browser of its own, started by openContext
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, or edge with --os windows)`);
@@ -2733,6 +2824,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (keyboard) keyboard.forget();
   keyboard = null; setCondition('keyboard', null);
   if (overrides.keyboard === undefined) delete cfg.keyboard;
+  if (overrides.installed === undefined) delete cfg.installed;
   if (overrides.camera === undefined) delete cfg.camera;
   if (cfg.camera) await useCamera(cfg.camera);
   browser = await launchBrowser();

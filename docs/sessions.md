@@ -52,6 +52,7 @@ says so in a `between:` line with a picture of it; see [between.md](between.md).
 | `network offline\|slow\|3g\|4g\|online` · `orientation portrait\|landscape` · `colors dark\|light` · `motion reduced\|normal` · `cpu 4\|normal` | A condition changed at this point of the session; it stays until changed back and is said in the stamp of every result from then on. Slowing the connection or the processor needs Chromium or Edge. See [conditions-live.md](conditions-live.md). |
 | `background [SECONDS]` \| `foreground` · `storage clear\|full\|normal` | Life interrupting: the app goes to the background and comes back (the page is told); the browser removes the site's stored data and the page is opened again; the site's storage is nearly full. See [conditions-live.md](conditions-live.md). |
 | `keyboard` \| `keyboard hide` | On a phone or tablet device: which on-screen keyboard is up (a stand-in drawn in the picture while a text field is in use), or the person closes it. See [keyboard.md](keyboard.md). |
+| `app` \| `app update` \| `app relaunch` | In a session started with `--installed`: how the installed web app runs, look for a new version now, or close the app and open it again. See [installed.md](installed.md). |
 | `tour` | Every screenful of the page as its own picture, top to bottom, in one step, with the layout check of all of it (`max=N`, `tall=1`). See [layout.md](layout.md). |
 | `zoom X Y W H` | That part of the window at full pixel density (`--detail device` at session start: the device's own, 3 on most phones). |
 | `STEP until "WORDS"` | Any step, then wait for those words to appear (`until gone "WORDS"`: to leave) instead of a fixed wait; says after how long, or that they did not come (`within=SECONDS`, default 10). |
@@ -266,6 +267,8 @@ kept on the session's results branch next to the screenshots, so the criteria an
 
 ## Tips
 
+- A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the
+  picture: 29.0 s`), so that a slow page can be told from a slow tool.
 - The element map is a snapshot: after the page changes (menu opens, navigation), `observe` again
   before using numbers. A stale number fails immediately with that instruction.
 - For design judgment, pair what you see with `perceive.py analyze <shot>` and zoom crops.

@@ -103,6 +103,12 @@ tap and then "Hello World!" (`https://the-internet.herokuapp.com/dynamic_loading
   only on its timer, ten times a second; when the step's picture and report were quicker than the timer, the sign
   passed as still being there. The end of a step now looks for itself, and a test page whose timers run three
   seconds late checks it.
+- **A second fault, found by the installed-app proof** and corrected: a picture the watcher asked for at the very
+  moment a page loads again (a reload, a redirect) is never answered by the browser. It waited out half a minute,
+  and the step's own picture waited behind it: on a public web app every second start and one relaunch in three
+  took 30 seconds instead of 2. The watcher's pictures now give up after a second and a half, a step's picture
+  that gets stuck is asked for again, and the installed self-test opens an app five times and fails if any step
+  waits.
 
 ## Start time
 

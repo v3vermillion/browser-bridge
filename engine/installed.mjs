@@ -127,7 +127,7 @@ export class Installed {
     if (this.insets) await this.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: this.insets }).catch(() => { this.insets = null; });
     // A phone has them from the first moment; a script that reads them once while the page loads must find them.
     lap('insets');
-    if (this.insets) await this.page.reload({ waitUntil: 'load', timeout: 45000 }).catch(() => {});
+    if (this.insets) await this.page.reload({ waitUntil: 'load', timeout: 45000 }).catch((e) => { this.laps.push(`reload failed: ${String(e.message || e).split('\n')[0].slice(0, 120)}`); });
     lap('reload');
     this.cover = cover;
     return this.page;

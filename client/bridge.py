@@ -1584,6 +1584,8 @@ def print_result(res, saved):
         print(f"  layout issue: page is {res['horizontalOverflow']}px wider than the screen (sideways scrolling on this device)")
     if res.get("method") == "wheel-fallback":
         print("  note: this browser can't inject real touch; swipe was approximated with scrolling")
+    elif str(res.get("method") or "").startswith("moved by script"):
+        print(f"  note: the page was {res['method']}")
     if res.get("applied") is not None:
         print(f"  injected changes applied: {res['applied']}")
     if res.get("blockedWrites"):

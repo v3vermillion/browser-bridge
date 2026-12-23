@@ -156,6 +156,28 @@ try {
   check('words that are nowhere on the page: the step says so plainly, after one wait', !r.ok && /Nothing to be seen on the page reads "Use the scanner"/.test(r.error || '') && Date.now() - t0 < 9500, `${r.error} (${Date.now() - t0} ms)`);
 } finally {
   await s.close().catch(() => {});
+}
+
+// At a phone's size: the page and a list inside it can be moved in every browser. WebKit there takes neither a
+// wheel nor a touch drag from the tool, so the page is moved by script and the result says so.
+const phone = await startLocal({ url: `${base}/scrolls.html`, outDir: path.join(out, 'phone'), browser: browserName, device: 'mobile', cdp: noCdp ? false : undefined });
+try {
+  let n = 0;
+  const go = (c) => phone.execute({ ...c, seq: ++n });
+  const where = () => phone.page().evaluate(() => ({ page: Math.round(scrollY), box: Math.round(document.getElementById('box').scrollTop) }));
+  let r = await go({ action: 'scroll', dy: 300 });
+  let w = await where();
+  check('at a phone\'s size, scroll moves the page', r.ok && w.page >= 250 && w.page <= 350, JSON.stringify({ w, e: r.error, m: r.method }));
+  r = await go({ action: 'swipe', direction: 'up' });
+  const w2 = await where();
+  check('...and so does a swipe', r.ok && w2.page > w.page + 100, JSON.stringify({ w, w2, e: r.error, m: r.method }));
+  await go({ action: 'scroll', to: 'top' });
+  r = await go({ action: 'swipe', direction: 'up', selector: '#box', distance: 120 });
+  w = await where();
+  check('a swipe on a list that scrolls by itself moves the list, not the page', r.ok && w.box > 40 && w.page < 40, JSON.stringify({ w, e: r.error, m: r.method }));
+  check('the result says how the page was moved where no finger can be had', browserName !== 'webkit' ? !/by script/.test(r.method || '') : /^moved by script \(WebKit at a phone's size takes neither a touch drag nor a wheel/.test(r.method || ''), String(r.method));
+} finally {
+  await phone.close().catch(() => {});
   server.close();
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');

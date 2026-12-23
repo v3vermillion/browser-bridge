@@ -209,10 +209,26 @@ async function viewport() {
   return page.viewportSize() || page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
 }
 // Mouse input in the page's own (CSS) pixels.
+// WebKit at a phone's size takes no wheel from the tool (Playwright refuses it there) and no touch drag either. The
+// page is then moved by script, at the place the pointer is: the nearest thing there that scrolls, else the page.
+// What the page hears is the scrolling itself, not a wheel or a finger; the result says so (BY_SCRIPT).
+const BY_SCRIPT = "moved by script (WebKit at a phone's size takes neither a touch drag nor a wheel from the tool; the page hears the scrolling, not a finger)";
+let pointerAt = { x: 0, y: 0 }, wheelByScript = false;
 const mouse = {
-  move: (x, y, o) => page.mouse.move(x * inputScale, y * inputScale, o),
+  move: (x, y, o) => { pointerAt = { x, y }; return page.mouse.move(x * inputScale, y * inputScale, o); },
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
-  wheel: (dx, dy) => page.mouse.wheel(dx * inputScale, dy * inputScale),
+  wheel: async (dx, dy) => {
+    if (!wheelByScript) {
+      try { return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
+      catch (e) { if (!/not supported in mobile WebKit/.test(String(e.message || e))) throw e; wheelByScript = true; }
+    }
+    await page.evaluate(({ x, y, dx, dy }) => {
+      const can = (el, down) => { const st = getComputedStyle(el), o = down ? st.overflowY : st.overflowX; return /auto|scroll|overlay/.test(o) && (down ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1); };
+      let el = document.elementFromPoint(x, y);
+      while (el && el !== document.body && el !== document.documentElement && !((dy && can(el, true)) || (dx && can(el, false)))) el = el.parentElement;
+      (el && el !== document.body && el !== document.documentElement ? el : window).scrollBy({ left: dx, top: dy, behavior: 'instant' });
+    }, { x: pointerAt.x, y: pointerAt.y, dx, dy });
+  },
   down: () => page.mouse.down(),
   up: () => page.mouse.up(),
 };
@@ -628,7 +644,7 @@ async function swipe(c) {
   // A Windows PC without a touch screen: the mouse wheel is what a person there has.
   await mouse.move(start.x, start.y);
   await mouse.wheel(-(end.x - start.x), -(end.y - start.y));
-  return pc ? 'wheel (a PC without a touch screen)' : 'wheel-fallback';
+  return pc ? 'wheel (a PC without a touch screen)' : wheelByScript ? BY_SCRIPT : 'wheel-fallback';
 }
 
 
@@ -1960,7 +1976,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // Absolute positions ("top", "bottom", or a pixel offset) jump instantly, ignoring CSS smooth scrolling.
         if (c.to !== undefined && c.to !== null) await page.evaluate((to) => scrollTo({ top: to === 'top' ? 0 : to === 'bottom' ? document.documentElement.scrollHeight : Number(to), behavior: 'instant' }), c.to);
         else if (c.ref !== undefined || c.selector || c.text) await locatorFor(c).scrollIntoViewIfNeeded({ timeout: 5000 });
-        else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); }
+        else { const vp = await viewport(); await mouse.move(vp.width / 2, vp.height / 2); await mouse.wheel(0, Number(c.dy) || Math.round(vp.height * 0.8)); if (wheelByScript) res.method = BY_SCRIPT; }
         await sleep(Number(c.waitMs) || 600); break;
       }
       case 'swipe': res.method = await swipe(c); await sleep(Number(c.waitMs) || 700); break;

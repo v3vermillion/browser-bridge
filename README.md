@@ -219,7 +219,9 @@ for proposed changes.
 ## Limitations
 
 - Phone captures emulate devices (size, touch, user agent): close to, not identical with, real hardware.
-  Real touch swipes work in Chromium; WebKit and Firefox approximate swipes with scrolling.
+  Real touch swipes work in Chromium; WebKit and Firefox approximate swipes with scrolling (Firefox with the
+  wheel; WebKit at a phone's size takes no wheel from the tool either, so the page or the list under the finger is
+  moved by script, and the result says so).
 - Live sessions are fast, not instant: seconds per round trip, not milliseconds.
 - Motion recording is richest in Chromium (a frame stream, layout-shift data, slow motion for every animation,
   throttling); WebKit/Firefox capture fewer frames and no layout-shift data. Animation data (what animates,

@@ -2547,7 +2547,7 @@ def cmd_session(token, repo, args):
         wid = "w" + os.urandom(8).hex()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
-        print(f"warming a {kind} ({public['browser']}); it is usually waiting within {'six minutes' if iphone else 'a minute'} and stops by itself "
+        print(f"warming a {kind} ({public['browser']}); it is usually waiting within {'seven minutes' if iphone else 'a minute'} and stops by itself "
               f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
               f"Then: session start --private{' --os ' + args.os if windows or iphone else ''}{' --ios ' + args.ios if iphone and args.ios else ''} --url ...")
         return

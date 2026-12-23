@@ -1434,6 +1434,12 @@ def session_detail(value):
     raise BridgeError("--detail is 1, 2, 3 or device.")
 
 
+def print_live(res):
+    """A condition changed mid-session (docs/conditions-live.md): what was done, in words."""
+    for line in (res.get("live") or {}).get("said") or []:
+        print(f"  {line}")
+
+
 def print_camera(res):
     """The camera stand-in (docs/camera.md): what it shows, and what the page did with it in this step."""
     for line in res.get("cameraSaid") or []:
@@ -1590,6 +1596,7 @@ def print_result(res, saved):
         print_watch(res["watch"])
         print("  look at filmstrip.jpg; details in watch.json; add --frames for the full-size picked frames")
     print_files(res, saved)
+    print_live(res)
     print_camera(res)
     print_between(res)
     print_layout(res)
@@ -1698,6 +1705,8 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            "download", "save", "upload",
            # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
            "camera",
+           # conditions changed mid-session (docs/conditions-live.md)
+           "network", "orientation", "colors", "colours", "motion", "cpu", "background", "foreground", "storage",
            # page health (docs/health.md): scans the page again as it is now; switches health on if it was off
            "health",
            # the whole page, screen by screen, in one step (docs/layout.md)
@@ -1851,6 +1860,32 @@ def parse_action(tokens, args):
             cmd.update(target(where[0] if where[0].isdigit() else " ".join(where)))
         cmd["files"] = files
         rest = [t for t in rest if t not in files]
+    elif a in ("background", "foreground", "storage"):
+        # Life interrupting (docs/conditions-live.md): background [SECONDS], foreground, storage clear|full|normal
+        words = [t for t in rest if "=" not in t]
+        if a == "storage":
+            if len(words) != 1 or words[0].lower() not in ("clear", "full", "normal"):
+                raise BridgeError("storage takes one of: clear (the browser removes the site's data, then the page is opened again), full, normal.")
+            cmd["value"] = words[0].lower()
+        elif a == "background":
+            if len(words) > 1 or (words and not re.fullmatch(r"\d+(\.\d+)?", words[0])):
+                raise BridgeError("background takes how many seconds the app stays away (up to 60), or nothing (until 'foreground').")
+            if words:
+                cmd["value"] = float(words[0]) if "." in words[0] else int(words[0])
+        elif words:
+            raise BridgeError("foreground takes no words.")
+        rest = [t for t in rest if "=" in t]
+    elif a in LIVE_CONDITIONS:
+        # network offline | orientation landscape | colors dark | motion reduced | cpu 4 (docs/conditions-live.md)
+        words = [t for t in rest if "=" not in t]
+        if len(words) != 1:
+            raise BridgeError(f"{a} takes one word: {a} {' | '.join(LIVE_CONDITIONS[a])}.")
+        cmd["value"] = words[0].lower()
+        if a != "cpu" and cmd["value"] not in LIVE_CONDITIONS[a]:
+            raise BridgeError(f"{a} takes one of: {', '.join(LIVE_CONDITIONS[a])} (not '{words[0]}').")
+        if a == "colours":
+            cmd["action"] = "colors"
+        rest = [t for t in rest if "=" in t]
     elif a == "camera":
         cmd.update(camera_words(rest))
         rest = [t for t in rest if re.match(r"(waitMs|within|until|until_gone)=", t)]
@@ -1933,6 +1968,15 @@ def parse_action(tokens, args):
 UPLOAD_MAX_BYTES = 25 * 1024 * 1024
 
 
+# Conditions that can be changed at any point of a session, and what each takes (docs/conditions-live.md).
+LIVE_CONDITIONS = {
+    "network": ("offline", "slow", "3g", "4g", "online"),
+    "orientation": ("portrait", "landscape"),
+    "colors": ("dark", "light"),
+    "colours": ("dark", "light"),
+    "motion": ("reduced", "normal"),
+    "cpu": ("2 to 20 (times slower)", "normal"),
+}
 CAMERA_LOOKS = ("blurred", "dim", "glare", "tilted", "curved", "damaged", "moving", "far")
 CAMERA_ANSWERS = ("allow", "deny", "ask", "none", "busy")
 

@@ -46,6 +46,7 @@ import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as F
 import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Camera } from './camera.mjs';
+import { Live, KINDS as LIVE_KINDS } from './live.mjs';
 import { Health, scanAccessibility, accessibilityInShort, accessibilityLine, errorsLine, loadLine, inShort as healthInShort, LOAD_NOTE, WITHHELD_NOTE } from './health.mjs';
 import { Secrets, SECRET_CSS, markSecretField, isPrivateField, visibleText, hideShown, sealState, openState } from './secrets.mjs';
 
@@ -148,6 +149,17 @@ async function reportBetween(c, dir, res) {
   res.between = rest;
   res.files.push(...files);
 }
+
+// Conditions that change while a session runs (live.mjs): the connection, the way the device is held, the
+// system's colours and motion setting, a slow processor. They stay until changed back, and every stamp says them.
+let live = null;
+// The window of a device on its side, where its maker's figures are known (Playwright's "<name> landscape").
+const PRESET_IS = { mobile: 'iPhone 15', iphone: 'iPhone 15', android: 'Pixel 7', tablet: 'iPad Mini' };
+const landscapeOf = (name) => {
+  const twin = devices[`${PRESET_IS[name] || name} landscape`];
+  return twin?.viewport ? { ...twin.viewport } : null;
+};
+const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf })));
 
 // A camera for pages that ask for one (camera.mjs): a stand-in stream that shows a picture, a video or a made
 // barcode. Only in sessions that ask for it (started with "camera", or by the first `camera` step).
@@ -1345,7 +1357,7 @@ async function watch(c, dir, res) {
   let rec = null, zero = null, collected = null, recording = null, init = null, source = null;
   try {
     // Conditions for this recording only.
-    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: null })); }
+    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
     if (c.network || c.cpu) {
       if (!cdp) notes.push('network/cpu throttling needs Chromium; recorded without it');
       else {
@@ -1962,7 +1974,23 @@ async function execute(c, dir = outDirFor(c.seq)) {
         autoShot = false; break;
       }
       case 'livescroll': await liveScroll(c, dir, res); autoShot = true; break;
-      case 'watch': await watch(c, dir, res); autoShot = false; break;
+      case 'watch': await watch(c, dir, res); autoShot = false; if (live) await live.apply(); break;   // a recording may set its own conditions and put them back: restore the session's
+      case 'background': res.live = { said: [await liveNow().background(c.value ?? c.seconds)], now: live.now() }; await sleep(300); break;
+      case 'foreground': res.live = { said: [await liveNow().foreground()], now: live.now() }; await sleep(Number(c.waitMs) || 600); break;
+      case 'storage': {
+        const r = await liveNow().storage(c.value ?? c.name);
+        res.live = { said: [r.said], now: live.now(), ...(r.cleared ? { cleared: r.cleared } : {}) };
+        await sleep(Number(c.waitMs) || 500);
+        break;
+      }
+      case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': {
+        const kind = c.action === 'colours' ? 'colors' : c.action;
+        // On a real Windows machine the colours are Windows' own setting (the theme step), not an emulation.
+        if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (Edge starts again on the new setting).');
+        res.live = { said: [await liveNow().set(kind, c.value ?? c.name ?? c.to)], now: live.now() };
+        await sleep(Number(c.waitMs) || 500);   // the page hears of the change (its events, its styles) before the picture
+        break;
+      }
       case 'tour': {
         // The whole page as a person scrolling through it sees it: every screenful as its own picture, top to
         // bottom, each looked at by the layout check; with tall=1 also the page as one tall picture.
@@ -2038,14 +2066,17 @@ async function execute(c, dir = outDirFor(c.seq)) {
           // A different PC: Windows' screen and scale are changed and Edge starts again (what a page had typed
           // into it is gone, as after closing the browser).
           await openWindows(url, { device: String(c.name || 'desktop') });
+          if (live) await live.apply();
           res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
         } else await openContext(String(c.name || 'desktop'), url);
+        if (live) await live.apply();   // the connection, the colours and the rest hold across a change of device
         res.device = cfg.device; break;
       }
       case 'theme': case 'contrast': {
         needPc(c.action);
         const name = resolveTheme(c.name ?? (c.action === 'contrast' ? 'on' : 'light'));
         await openWindows(page.url(), { theme: name });
+        if (live) await live.apply();
         res.theme = pc.environment().theme;
         res.restarted = 'Edge was closed and started again with the new Windows theme (same profile)';
         break;
@@ -2056,6 +2087,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // kept, as when a person closes and reopens their browser; new=1 starts from an empty profile instead,
         // like a different computer.
         await openWindows(assertAddress(c.here ? page.url() : (c.url || startUrl || page.url()), ownFolder), { newProfile: !!c.new });
+        if (live) await live.apply();
         res.restarted = c.new ? 'Edge was closed and started again with a new, empty profile (like a different computer)' : 'Edge was closed and started again with the same profile (saved data kept)';
         break;
       }
@@ -2145,6 +2177,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
     // A step that waited for words nobody can see on the page: say that, not which timer ran out.
     const named = c.after && c.action === 'watch' ? c.after : c;
     if (/Timeout \d+ms exceeded/.test(res.error) && named.text && named.ref === undefined && !named.selector && page && !(await locatorFor(named).count().catch(() => 1))) res.error = notFound(named);
+    // With the connection cut, a page that cannot be opened is the expected thing: say so in words.
+    if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
@@ -2644,6 +2678,8 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (overrides.between === undefined) delete cfg.between;
   startBetween();
   camera = null; setCondition('camera', null);
+  if (live) live.forget();
+  live = null;
   if (overrides.camera === undefined) delete cfg.camera;
   if (cfg.camera) await useCamera(cfg.camera);
   browser = await launchBrowser();

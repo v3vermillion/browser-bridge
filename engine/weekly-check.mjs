@@ -424,6 +424,74 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+ITEMS.push({
+  id: 'live', name: 'Conditions changed mid-session: the connection cut, slowed and restored; a phone turned on its side; dark colours; a slow processor', where: 'any',
+  run: async (check, note) => {
+    const { execFile } = await import('node:child_process');
+    const dirHere = path.dirname(fileURLToPath(import.meta.url));
+    const out = await new Promise((resolve) => execFile(process.execPath, ['selftest-live.mjs'], { cwd: dirHere, maxBuffer: 16 * 1024 * 1024, timeout: 420000 }, (err, stdout, stderr) => resolve(`${stdout}\n${stderr}`)));
+    const results = [...out.matchAll(/^(PASS|FAIL)  (.+)$/gm)];
+    const failed = results.filter((m) => m[1] === 'FAIL');
+    check(`each condition on a test page that reports what it is told (${results.length} checks)`, results.length >= (here === 'windows' ? 16 : 20) && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
+
+    // A public page that follows the system's colours (a documentation page), on a phone.
+    const url = process.env.CHECK_LIVE || 'https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme';
+    const dir = path.join(OUT, 'live');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    let seq = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    const page = () => s.page().evaluate(() => {
+      const lum = (el) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/.exec(getComputedStyle(el).backgroundColor); return !m || m[4] === '0' ? null : Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]); };
+      return { online: navigator.onLine, w: innerWidth, h: innerHeight, dark: matchMedia('(prefers-color-scheme: dark)').matches, light: lum(document.body) ?? lum(document.documentElement) ?? 255 };
+    });
+    try {
+      let r = await run({ action: 'observe' });
+      note(`${url}. Conditions: ${r.conditions?.line}`);
+      const first = await page();
+      await show('live-start', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      if (here !== 'windows') {
+        r = await run({ action: 'colors', value: 'dark' });
+        let p = await page();
+        note(`colors dark: ${r.live?.said?.[0]}; the page's background went from brightness ${first.light} to ${p.light} (of 255)`);
+        check('colors dark: a public page that follows the system turns dark, and the stamp says dark', r.ok && p.dark && p.light < 90 && first.light > 160 && /dark colours/.test(r.conditions?.line || ''), JSON.stringify({ first, p, e: r.error }));
+        await show('live-dark', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+        r = await run({ action: 'orientation', value: 'landscape' });
+        p = await page();
+        note(`orientation landscape: ${r.live?.said?.[0]}; layout: ${r.layout?.line || 'not looked at'}`);
+        check('orientation landscape: the phone on its side, window 734x343, said in the stamp', r.ok && p.w === 734 && p.h === 343 && /orientation landscape/.test(r.conditions?.line || ''), JSON.stringify({ p, e: r.error }));
+        await show('live-landscape', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+        await run({ action: 'orientation', value: 'portrait' });
+        await run({ action: 'colors', value: 'light' });
+      }
+      r = await run({ action: 'network', value: 'offline' });
+      let p = await page();
+      const gone = await run({ action: 'goto', url });
+      note(`network offline: the page is told online=${p.online}; opening the page again: ${gone.error}`);
+      check('network offline: the page is told, a page load fails and says why in words, and the stamp says offline', r.ok && p.online === false && gone.ok === false && /The connection is cut \(network offline\)/.test(gone.error || '') && /network offline/.test(gone.conditions?.line || r.conditions?.line || ''), JSON.stringify({ p, e: gone.error, line: gone.conditions?.line }));
+      await show('live-offline', path.join(dir, String(seq).padStart(4, '0'), 'shot.jpg'));
+      r = await run({ action: 'network', value: 'online' });
+      let t0 = Date.now();
+      const back = await run({ action: 'goto', url });
+      const fastMs = Date.now() - t0;
+      p = await page();
+      check('network online: the same page loads again', r.ok && back.ok && p.online === true && !/network/.test(back.conditions?.line || ''), JSON.stringify({ p, e: back.error }));
+      r = await run({ action: 'network', value: 'slow' });
+      if (!r.ok) note(`network slow: ${r.error}`);   // WebKit and Firefox: said, not done
+      else {
+        t0 = Date.now();
+        const slow = await run({ action: 'goto', url });
+        const slowMs = Date.now() - t0;
+        note(`loading the page: ${(fastMs / 1000).toFixed(1)} s on the machine's own connection, ${(slowMs / 1000).toFixed(1)} s on "network slow"${slow.ok ? '' : ` (${slow.error})`}`);
+        check('network slow: the same page takes clearly longer to load, and the stamp says so', r.ok && slowMs > fastMs + 2000 && /network slow/.test(slow.conditions?.line || r.conditions?.line || ''), JSON.stringify({ fastMs, slowMs, e: slow.error }));
+        await run({ action: 'network', value: 'online' });
+      }
+    } catch (e) {
+      check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+    } finally { await s.close().catch(() => {}); }
+  },
+});
 // With SHOW_IMAGES=1 a few pictures are printed into the log (base64), for a write-up.
 async function show(label, file) {
   if (!process.env.SHOW_IMAGES) return;

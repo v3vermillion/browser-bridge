@@ -15,6 +15,7 @@ export class Inspector {
     this.pages = new Map();      // "app/page" -> { app, page, url, title, type }
     this.links = new Map();      // sender id -> Link
     this.left = Buffer.alloc(0);
+    this.heard = 0;              // messages received
   }
   async connect() {
     this.sock = net.connect(this.path);
@@ -29,6 +30,7 @@ export class Inspector {
         const one = this.left.subarray(4, 4 + n);
         this.left = this.left.subarray(4 + n);
         let m; try { m = decode(one); } catch (e) { this.log('inspector: a message could not be read:', e.message); continue; }
+        this.heard++;
         this.take(m);
       }
     });
@@ -69,6 +71,13 @@ export class Inspector {
   // Safari's own web pages (not other apps', nor service workers).
   tabs() {
     return [...this.pages.values()].filter((p) => /Page$/.test(p.type) && [this.apps.get(p.app), this.apps.get(this.apps.get(p.app)?.host)].some((x) => x?.bundle === SAFARI));
+  }
+  async waitForSafari(ms) {
+    for (const end = Date.now() + ms; ;) {
+      if ([...this.apps.values()].some((a) => a.bundle === SAFARI)) return true;
+      if (this.closed || Date.now() > end) return false;
+      await new Promise((r) => setTimeout(r, 100));
+    }
   }
   async waitForTab(ms = 20000, fits = () => true) {
     const end = Date.now() + ms;

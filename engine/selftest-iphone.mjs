@@ -37,7 +37,9 @@ check('an iOS or a model that is not there: said, with what there is', /no iOS 1
 // ---- the inspector connection, against a stand-in for the phone's side
 const sockPath = path.join(tmp, 's.sock');
 const told = [];   // what the phone's side was told, in order
+let silent = 0;   // connections the service does not answer on
 const phoneSide = net.createServer((s) => {
+  if (silent > 0) { silent--; s.on('error', () => {}); s.resume(); return; }
   let left = Buffer.alloc(0), turn = Promise.resolve();
   // Each message leaves in two pieces, one message after the other, as a socket may deliver them.
   const say = (sel, arg) => { const b = encode({ __selector: sel, __argument: arg }), n = Buffer.alloc(4); n.writeUInt32BE(b.length); const all = Buffer.concat([n, b]); turn = turn.then(async () => { s.write(all.subarray(0, 9)); await new Promise((ok) => setTimeout(ok, 2)); s.write(all.subarray(9)); }); };
@@ -60,6 +62,11 @@ const phoneSide = net.createServer((s) => {
     } } });
 });
 await new Promise((r) => phoneSide.listen(sockPath, r));
+{ const did = [], phone = { udid: 'u', inspectorSocket: async () => sockPath, run: async (a) => { did.push(a[0]); }, open: async () => {} }, touch = { safari: async () => { did.push('safari'); } };
+  silent = 1; const one = await IPhone.meet(phone, touch, [150, 2000, 2000]); const first = did.splice(0).join();
+  silent = 2; const two = await IPhone.meet(phone, touch, [150, 150, 2000]);
+  check('an inspection service that is silent at first is asked again on a new connection, then Safari is started again', await one.waitForSafari(1) && first === '' && await two.waitForSafari(1) && did.join() === 'terminate,safari', [first, did]);
+  one.close(); two.close(); }
 const insp = new Inspector(sockPath);
 await insp.connect();
 const tabs = await insp.waitForTab(3000);
@@ -173,6 +180,10 @@ check('download: Safari\'s question answered, the file waited for and returned, 
 await put('later.json', '{"a":1}');
 r = await run({ action: 'observe' });
 check('a file that arrives by any other step comes back with it', r.downloads?.[0]?.name === 'later.json' && r.files.includes('downloads/later.json') && r.files.includes('marks.jpg'), [r.downloads, r.files]);
+// Safari puts the name there first and fills the file after.
+asks = null; setTimeout(() => { asks = { text: 'Do you want to download “slow.csv” on “127.0.0.1”?', buttons: ['View', 'Download'], pressed: async () => { await put('slow.csv', ''); setTimeout(() => put('slow.csv', 'a,b\n'), 900); setTimeout(() => put('slow.csv', 'a,b\n1,2\n'), 1100); } }; }, 300);
+r = await run({ action: 'download', text: 'Add to list' });
+check('a file that is still being filled is waited for, not returned empty or cut off', r.downloads?.[0]?.name === 'slow.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads]);
 r = await run({ action: 'download', text: 'Add to list', wait: 1 });
 check('a tap after which no file comes: said', !r.ok && /no file arrived on the phone within 1 s/.test(r.error), r.error);
 asks = { text: 'Name Password Add to list', buttons: ['Add to list'] };

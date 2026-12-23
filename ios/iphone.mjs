@@ -83,13 +83,13 @@ export class IPhone {
     me.write = write;
     // Safari first with nothing in it, so that what guards the page is in place before the page loads.
     await touch.safari();
-    me.inspector = new Inspector(await phone.inspectorSocket());
-    // A tab the page opens is guarded as soon as Safari names it, not only when a step looks at it.
-    me.inspector.onTab = (t) => { if (me.link) me.inspector.open(t, 5000).then((l) => me.attach(l)).catch(() => {}); };
-    await me.inspector.connect();
     // The command that opens the empty page can hang long after the page is there, so either sign will do. Going on
     // with neither would let the empty page arrive late, over the real one.
-    await Promise.race([phone.open('about:blank').catch(() => {}), me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
+    const opened = phone.open('about:blank').catch(() => {});
+    me.inspector = await IPhone.meet(phone, touch);
+    // A tab the page opens is guarded as soon as Safari names it, not only when a step looks at it.
+    me.inspector.onTab = (t) => { if (me.link) me.inspector.open(t, 5000).then((l) => me.attach(l)).catch(() => {}); };
+    await Promise.race([opened, me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
     await me.use((await me.inspector.waitForTab(90000))[0]);
     laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
     // What is on the phone before the page is not something the page gave it.
@@ -101,6 +101,19 @@ export class IPhone {
     return me;
   }
 
+  // The phone's inspection service, with Safari known to it. On a Mac that has only just switched the phone on, the
+  // service was once silent for three minutes on the connection made first: a new connection is made, and if Safari is
+  // still not known to it, Safari is started again. The last try is handed on, and says what is missing.
+  static async meet(phone, touch, waits = [30000, 30000, 45000, 45000]) {
+    for (let i = 0; ; i++) {
+      const it = new Inspector(await phone.inspectorSocket());
+      await it.connect();
+      if (await it.waitForSafari(waits[i]) || i === waits.length - 1) return it;
+      console.log(`the phone's inspection service does not know Safari yet (try ${i + 1}, ${it.heard} messages from it); ${i ? 'Safari is started again' : 'connecting again'}`);
+      it.close();
+      if (i) { await phone.run(['terminate', phone.udid, 'com.apple.mobilesafari'], { timeout: 30000 }).catch(() => {}); await touch.safari(); phone.open('about:blank').catch(() => {}); }
+    }
+  }
   async use(tab) {
     this.link = await this.inspector.open(tab);
     await this.attach(this.link);
@@ -684,11 +697,16 @@ export class IPhone {
   async returnFiles(dir, res, { start = 0, seconds = LIMITS.finishSeconds } = {}) {
     if (!this.onPhone) return;
     const t0 = Date.now();
-    let now;
+    let now, was = '', since = 0;
     for (;;) {
       now = await this.saved();
-      const fresh = [...now.files].some(([f, is]) => this.onPhone.get(f) !== is);
-      if (now.loading.length ? Date.now() - t0 > seconds * 1000 : fresh || Date.now() - t0 >= start * 1000) break;
+      const at = Date.now() - t0, fresh = [...now.files].filter(([f, is]) => this.onPhone.get(f) !== is), is = JSON.stringify(fresh);
+      if (is !== was) { was = is; since = at; }
+      // Safari can put the file's name there first and fill it after: it has arrived when it no longer changes, and
+      // one with nothing in it only when that stays so.
+      const rest = fresh.some(([, x]) => x.startsWith('0|')) ? 5000 : 300;
+      if (at > Math.max(seconds, start) * 1000) break;
+      if (!now.loading.length && (fresh.length ? at - since >= rest : at >= start * 1000)) break;
       await sleep(300);
     }
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'phone-'));

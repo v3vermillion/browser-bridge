@@ -1,0 +1,97 @@
+[7.1s] pick 7114ms {"udid":"2842ADE0-EA39-4B18-B79F-3874B9EB5ECE","name":"iPhone 17","ios":"26.5","state":"Shutdown"}
+[7.1s] {"udid":"2842ADE0-EA39-4B18-B79F-3874B9EB5ECE","name":"iPhone 17","ios":"26.5","state":"Shutdown"}
+[410.2s] boot 403075ms 
+[411.1s] status bar 942ms 
+[427.3s] install 16200ms 
+[439.3s] open page FAILED 11984ms xcrun simctl openurl 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE: 	The operation couldn’t be completed. Operation timed out 	Operation timed out
+[547.6s] launch FAILED 120189ms xcrun simctl launch 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE: no answer within 120 s
+[592.4s] touch ready 44769ms 
+[594.5s] safari front 2095ms 
+[606.4s] inspector 11947ms 
+[607.7s] shot out/01-open.jpg 1232ms
+[608.0s] touch-service picture 355ms 365359
+[609.1s] tip button {"id":"27000000-0000-0000-2247-000000000000","rect":{"y":607,"x":351,"width":27,"height":26},"label":"Close"}
+[609.6s] tips 1555ms 
+[611.5s] calibrate first 1931ms {"v":[402,714,0,1,402,714,0],"m":[{"id":"18000000-0000-0000-C550-000000000000","rect":{"y":62,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[612.6s]   page says #b 13ms [["touchstart","b",70,137],["click","b",70,137],"click button"]
+[616.7s] shot out/02-alert.jpg 3059ms
+[618.3s] page while alert is up FAILED 1558ms the page did not answer within 2 s
+[619.5s] question 1257ms {"text":"hello","buttons":["Close"]}
+[620.3s] buttons 809ms [["Back",{"y":792,"x":34,"width":48,"height":48}],["More",{"y":792,"x":320,"width":48,"height":48}],["Page Menu",{"y":796,"x":94,"width":40,"height":40}],["refresh",{"y":805,"x":281,"width":19,"height":22}],["Close",{"y":424,"x":319,"width":43,"height":34}]]
+[622.2s] close alert 758ms 
+[622.8s]   page says alert 30ms [["touchstart","al",52,550],["click","al",52,550],"alert closed"]
+[624.8s] shot out/03-confirm.jpg 913ms
+[625.9s] buttons 1112ms ["Back","More","Page Menu","refresh","Cancel","OK"]
+[626.5s] ok 683ms 
+[627.2s]   page says confirm 4ms [["touchstart","cf",65,605],["click","cf",65,605],"confirm true"]
+[630.3s] shot out/04-askcam.jpg 632ms
+[630.9s] question 588ms null
+[630.9s]   page says #cam 6ms [["touchstart","cam",64,440],["click","cam",64,440],"camera OverconstrainedError"]
+[631.5s] shot out/05-aftercam.jpg 575ms
+[635.0s] shot out/06-askloc.jpg 939ms
+[635.7s] question 662ms {"text":"Allow “Safari” to use your location?\nWebsites you visit may request your location.","buttons":["Allow Once","Allow While Using App","Don’t Allow"]}
+[637.4s] press Allow Once 1669ms 
+[639.8s] question 947ms {"text":"“⁦localhost⁩” Would Like to Use Your Location\n“Safari” currently has access to your precise location. Would you like to allow “localhost” to also have access to your location?","buttons":["Don’t Allow","Allow"]}
+[640.7s] press Allow 911ms 
+[642.7s] question 451ms null
+[642.7s]   page says #loc 6ms [["touchstart","loc",59,495],["click","loc",59,495],"loc The operation couldn’t be completed. (kCLErrorDomain error 0.)"]
+[643.7s] shot out/07-afterloc.jpg 1016ms
+[647.3s] shot out/08-kb-email.jpg 812ms
+[647.8s] keys 436ms 
+[647.8s] value 5ms ["a.b@c.org",404,19,1,714,19]
+[648.5s] calibrate keyboard 711ms {"v":[402,404,19,1,402,714,19],"m":[{"id":"21000000-0000-0000-C550-000000000000","rect":{"y":62,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[649.0s] keyboard rect 485ms [{"y":583,"x":0,"width":402,"height":233}]
+[649.4s] done button 468ms [{"id":"E7000000-0000-0000-2247-000000000000","rect":{"y":513,"x":341,"width":40,"height":38},"label":"Done"}]
+[649.8s] return 320ms 
+[650.5s] blur 236ms 
+[654.2s] shot out/09-kb-num.jpg 1023ms
+[654.4s] blur 244ms 
+[657.6s] shot out/10-select.jpg 757ms
+[661.1s] menu 3488ms ["One","Two","Three","Back","More","Page Menu","refresh","Press me","Choose File","Camera","Where","Alert","Confirm","Share it"]
+[662.0s] choose Two 878ms 
+[662.6s] select value 20ms Two
+[663.6s] files folder 984ms /Users/runner/Library/Developer/CoreSimulator/Devices/…/data/Containers/Shared/AppGroup/…/File Provider Storage
+[666.0s] shot out/11-file-menu.jpg 501ms
+[667.1s] choose file 1049ms 
+[674.6s] shot out/12-files-app.jpg 3332ms
+[684.9s] picker 10344ms ["Back","More","Page Menu","refresh","","Press me","Choose File","Camera","Where","Alert","Confirm","Share it","Probe page","Second page","Get file","loc The operation couldn’t be completed. (kCLErrorDomain error 0.)","bar","Recents","Cancel","More","Recents","Shared","Browse","No Recents","Recently opened documents will appear here."]
+[685.3s] pick note FAILED 349ms Cannot read properties of undefined (reading 'rect')
+[688.9s] shot out/13-file-chosen.jpg 2132ms
+[689.0s] page 25ms ["loc The operation couldn’t be completed. (kCLErrorDomain error 0.)",0]
+[689.0s] to top 4ms 
+[692.4s] shot out/14-download.jpg 847ms
+[692.7s] none
+[692.7s] download button 298ms 
+[695.3s] downloads 65ms /Users/runner/Library/Developer/CoreSimulator/Devices/2842ADE0-EA39-4B18-B79F-3874B9EB5ECE/data/Containers/Shared/AppGroup/1C057BB9-0677-42BA-BFF9-7F0784F76154/File Provider Storage/note.txt
+[696.3s] shot out/15-downloaded.jpg 960ms
+[699.8s] shot out/16-share.jpg 584ms
+[700.1s] close share 267ms 
+[701.0s]   page says share 3ms [["touchstart","email",143,221],["click","email",143,221],["touchstart","num",143,257],["click","num",143,257],["touchstart","s",66,331],["click","s",66,331],["touchstart","f",182,385],["click","f",182,385]]
+[701.8s] swipe 871ms 
+[704.0s] shot out/17-scrolled.jpg 821ms
+[704.8s] calibrate scrolled 861ms {"v":[402,714,0,1,402,714,0],"m":[{"id":"22000000-0000-0000-C550-000000000000","rect":{"y":62,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[705.7s] swipe back down 886ms 
+[706.9s] top 4ms 
+[708.4s] pinch 1119ms 
+[709.1s] scale 8ms [1.7578125,103]
+[709.6s] calibrate pinched 478ms {"v":[229,406,103,1.7578125,229,406,103],"m":[{"id":"23000000-0000-0000-C550-000000000000","rect":{"y":62,"x":0,"width":71,"height":72},"label":"bridge corner"}]}
+[710.7s]   page says #b pinched 12ms [["touchstart","email",200,208],["touchstart","num",200,268]]
+[712.0s] pinch in 1248ms 
+[713.2s] landscape 514ms 
+[715.1s] calibrate landscape 443ms {"v":[874,402,0,1,874,402,0],"m":[{"id":"24000000-0000-0000-C550-000000000000","rect":{"y":0,"x":0,"width":40,"height":40},"label":"bridge corner"}]}
+[716.1s]   page says #b landscape 2ms [["touchstart","BODY",114,221],["touchstart","b",70,137],["click","b",70,137],"click button"]
+[716.9s] shot out/18-landscape.jpg 773ms
+[717.0s] portrait 135ms 
+[718.8s] dark 591ms 
+[721.9s] text 3130ms 
+[723.7s] shot out/19-dark-large.jpg 962ms
+[723.7s] state 11ms [true,null]
+[726.3s] url 46ms http://localhost:8765/two
+[727.0s] edge swipe 659ms 
+[728.5s] url 4ms http://localhost:8765/two
+[728.9s] home 428ms 
+[731.5s] shot out/20-home.jpg 1017ms
+[732.3s] safari 824ms 
+[733.4s] visible 15ms visible
+[733.4s] listing 2ms [{"app":"PID:18210","page":1,"url":"http://localhost:8765/two","title":"two","type":"WIRTypeWebPage"}]
+[733.4s] done

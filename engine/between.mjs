@@ -21,6 +21,14 @@ export const LIMITS = { pictures: 10, listed: 10, text: 110, tracked: 60, hidden
 export const betweenInPage = (opts) => {
   if (window.__bridgeBetween || window.top !== window) return;
   const S = (window.__bridgeBetween = { on: true, lastCollect: 0, startedAt: Date.now() });
+  // How long something was on the screen is measured on a clock that the session's "clock" step does not move
+  // (the document's timeline; Date and performance.now() are the page's clock and jump with it). wall() is the page's
+  // own clock: when the two disagree, the session moved the clock meanwhile, and the result gives both.
+  const timeline = (() => { try { return typeof document.timeline.currentTime === 'number'; } catch { return false; } })();
+  let lastTick = 0;
+  const steady = () => { if (!timeline) return Date.now(); const t = document.timeline.currentTime; if (typeof t === 'number') lastTick = t + 1; return lastTick; };   // never 0: 0 means "not yet" below
+  const wall = () => Date.now();
+  const moved = (ms, sinceWall) => { const by = wall() - sinceWall; return timeline && Math.abs(by - ms) > 2000 ? { clockMs: Math.round(by) } : {}; };
   const send = (kind, data) => { try { window.__bridgeBetweenTell && window.__bridgeBetweenTell({ kind, ...data }); } catch {} };
   const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const short = (s) => { s = clean(s); return s.length > opts.text ? `${s.slice(0, opts.text - 1)}…` : s; };
@@ -56,14 +64,14 @@ export const betweenInPage = (opts) => {
   const hidden = new Set();      // elements known to be in the page but not shown: one of them showing is an appearance
   const live = new Map();        // element -> what is shown now and being followed
   const texts = new Map();       // element -> { text, since } for texts that changed
-  let nextId = 1, dirty = false, timer = null, loadedAt = 0, overflow = 0, quiet = false;
+  let nextId = 1, dirty = false, timer = null, loadedAt = 0, loadedWall = 0, overflow = 0, quiet = false;
 
   const follow = (n, r, origin) => {
     for (let p = n.parentElement; p; p = p.parentElement) if (live.has(p) && live.get(p).origin === origin) return;   // inside something already followed
     let following = 0;
     for (const x of live.values()) if (x.origin !== 'initial') following++;
     if (following >= opts.tracked) { overflow++; return; }
-    const rec = { id: nextId++, at: Date.now(), origin, element: describe(n), kind: kindOf(n), text: words(n), box: box(r), seen: inView(r) };
+    const rec = { id: nextId++, at: steady(), wall: wall(), origin, element: describe(n), kind: kindOf(n), text: words(n), box: box(r), seen: inView(r) };
     live.set(n, rec);
     for (const [e] of live) if (e !== n && n.contains(e) && live.get(e).origin === origin) live.delete(e);
     if (rec.seen && origin !== 'initial' && !quiet) send('seen', { ids: [...live.values()].filter((x) => x.seen && x.origin !== 'initial').map((x) => x.id) });
@@ -72,7 +80,7 @@ export const betweenInPage = (opts) => {
     live.delete(n);
     if (n.isConnected) hidden.add(n);
     if (!rec.seen) return;       // it was never on the screen: nobody could have seen it
-    send('done', { id: rec.id, origin: rec.origin, element: rec.element, what: rec.kind, text: rec.text, box: rec.box, shownMs: Date.now() - rec.at, how, inPicture: rec.at <= S.lastCollect });
+    send('done', { id: rec.id, origin: rec.origin, element: rec.element, what: rec.kind, text: rec.text, box: rec.box, shownMs: Math.round(steady() - rec.at), ...moved(steady() - rec.at, rec.wall), how, inPicture: rec.at <= S.lastCollect });
   };
   // A look at everything followed: what has shown itself, what has gone. The timer looks ten times a second, and
   // the end of a step looks itself (collect) instead of trusting that the timer has run: a page busy with its own
@@ -111,16 +119,16 @@ export const betweenInPage = (opts) => {
   const textChanged = (el, before) => {
     if (!el || el.nodeType !== 1 || own(el) || !S.on) return;
     for (let p = el; p; p = p.parentElement) { const f = live.get(p); if (f && f.origin !== 'initial') return; }   // part of something followed as a whole
-    const now = Date.now(), after = clean(el.innerText !== undefined ? el.innerText : el.textContent);
+    const now = steady(), after = clean(el.innerText !== undefined ? el.innerText : el.textContent);
     before = clean(before);
     const known = texts.get(el);
     // What the element said before this change, and since when: since the change before it, or since the page loaded.
-    const prev = known || (before && loadedAt && loadedAt > S.lastCollect ? { text: before, since: loadedAt, first: true } : null);
+    const prev = known || (before && loadedAt && loadedAt > S.lastCollect ? { text: before, since: loadedAt, wall: loadedWall, first: true } : null);
     if (prev && prev.text && prev.text !== after && prev.since > S.lastCollect) {
       const r = shown(el);
-      if (r && inView(r)) send('text', { element: describe(el), text: short(prev.text), became: short(after), shownMs: now - prev.since, box: box(r), first: !!prev.first });
+      if (r && inView(r)) send('text', { element: describe(el), text: short(prev.text), became: short(after), shownMs: Math.round(now - prev.since), ...moved(now - prev.since, prev.wall), box: box(r), first: !!prev.first });
     }
-    if (!known || known.text !== after) texts.set(el, { text: after, since: now });
+    if (!known || known.text !== after) texts.set(el, { text: after, since: now, wall: wall() });
     if (texts.size > 400) texts.delete(texts.keys().next().value);
   };
 
@@ -170,7 +178,7 @@ export const betweenInPage = (opts) => {
   // What the page shows when it has just loaded: if the page takes it away again before the first picture, it was
   // a placeholder or a wrong first value, and nobody would know.
   const initial = () => {
-    loadedAt = Date.now();
+    loadedAt = steady(); loadedWall = wall();
     S.census();
     if (!document.body) return;
     let n = 0;
@@ -184,7 +192,7 @@ export const betweenInPage = (opts) => {
       const r = shown(e);
       if (!r || !inView(r)) continue;
       n++;
-      live.set(e, { id: nextId++, at: loadedAt, origin: 'initial', element: describe(e), kind: kindOf(e), text: words(e), box: box(r), seen: true });
+      live.set(e, { id: nextId++, at: loadedAt, wall: loadedWall, origin: 'initial', element: describe(e), kind: kindOf(e), text: words(e), box: box(r), seen: true });
     }
     if (n) send('seen', { ids: [0] });   // a picture of the page as it first showed itself (0: the load)
     arm();
@@ -193,9 +201,9 @@ export const betweenInPage = (opts) => {
   S.collect = () => {
     quiet = true;                // no picture is asked for here: the step's own has just been taken
     try { look(); } finally { quiet = false; }
-    S.lastCollect = Date.now();
+    S.lastCollect = steady();
     for (const [n, rec] of live) if (rec.origin === 'initial') live.delete(n);
-    const still = [...live.values()].filter((x) => x.seen).map((x) => ({ id: x.id, element: x.element, what: x.kind, text: x.text, box: x.box, shownMs: Date.now() - x.at }));
+    const still = [...live.values()].filter((x) => x.seen).map((x) => ({ id: x.id, element: x.element, what: x.kind, text: x.text, box: x.box, shownMs: Math.round(steady() - x.at) }));
     const over = overflow; overflow = 0;
     S.census();
     return { still, overflow: over, jumps: typeof PerformanceObserver === 'function' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift') };
@@ -215,7 +223,7 @@ export const betweenInPage = (opts) => {
             moved.push({ element: describe(n), text: /^(HTML|BODY|MAIN)$/.test(n.tagName) ? '' : words(n), from: [Math.round(a.x), Math.round(a.y)], to: [Math.round(b.x), Math.round(b.y)], size: [Math.round(b.width), Math.round(b.height)] });
           }
           // What had just appeared is the likely cause: a banner put in above the content, a picture that got its size late.
-          const now = Date.now(), cause = [...live.values()].filter((x) => x.origin !== 'initial' && now - x.at < 700).pop();
+          const now = steady(), cause = [...live.values()].filter((x) => x.origin !== 'initial' && now - x.at < 700).pop();
           send('jump', { value: +e.value.toFixed(3), moved, cause: cause ? { element: cause.element, text: cause.text, what: cause.kind } : null });
         }
       }).observe({ type: 'layout-shift', buffered: true });
@@ -227,6 +235,9 @@ export const betweenInPage = (opts) => {
 };
 
 const secs = (ms) => (ms < 950 ? `${(Math.max(ms, 50) / 1000).toFixed(1)} s` : `${(ms / 1000).toFixed(1)} s`);
+// The same span on the page's own clock, when the session moved that clock meanwhile ("clock forward 2h").
+const span = (ms) => { const a = Math.abs(ms) / 1000; return a < 90 ? `${Math.round(a)} s` : a < 5400 ? `${Math.round(a / 60)} min` : a < 172800 ? `${+(a / 3600).toFixed(1)} h` : `${Math.round(a / 86400)} days`; };
+const onClock = (e) => (e.clockMs ? ` of real time (${span(e.clockMs)}${e.clockMs < 0 ? ' back' : ''} on the page's clock, which the session moved)` : '');
 const named = (e) => `${e.text ? `"${e.text}"` : e.what ? `a ${e.what}` : 'something with no text'} (${e.what && e.text ? `${e.what}, ` : ''}${e.element})`;
 const dir8 = (dx, dy) => [Math.abs(dy) >= 2 ? `${Math.abs(dy)} px ${dy > 0 ? 'down' : 'up'}` : '', Math.abs(dx) >= 2 ? `${Math.abs(dx)} px ${dx > 0 ? 'right' : 'left'}` : ''].filter(Boolean).join(' and ');
 
@@ -234,10 +245,10 @@ const dir8 = (dx, dy) => [Math.abs(dy) >= 2 ? `${Math.abs(dy)} px ${dy > 0 ? 'do
 export function inWords(e) {
   const where = e.box ? ` at ${e.box[0]},${e.box[1]}, ${e.box[2]}x${e.box[3]} px` : '';
   switch (e.kind) {
-    case 'came-and-went': return `came and went: ${named(e)}${where}, on the screen for ${secs(e.shownMs)}, ${e.when}`;
-    case 'went': return `went${e.byItself ? ' by itself' : ''}: ${named(e)}${where} was in ${e.inPictureOf === null ? 'the last picture' : `the picture of step ${e.inPictureOf}`} and has gone, ${secs(e.shownMs)} after it appeared`;
-    case 'at-first': return `there at first, then taken away: ${named(e)}${where}, ${secs(e.shownMs)} after the page loaded`;
-    case 'text': return `text shown only in between: "${e.text}" (${e.element})${where} for ${secs(e.shownMs)}${e.first ? ' from when the page loaded' : ''}, then "${e.became}"; ${e.when}`;
+    case 'came-and-went': return `came and went: ${named(e)}${where}, on the screen for ${secs(e.shownMs)}${onClock(e)}, ${e.when}`;
+    case 'went': return `went${e.byItself ? ' by itself' : ''}: ${named(e)}${where} was in ${e.inPictureOf === null ? 'the last picture' : `the picture of step ${e.inPictureOf}`} and has gone, ${secs(e.shownMs)}${onClock(e)} after it appeared`;
+    case 'at-first': return `there at first, then taken away: ${named(e)}${where}, ${secs(e.shownMs)}${onClock(e)} after the page loaded`;
+    case 'text': return `text shown only in between: "${e.text}" (${e.element})${where} for ${secs(e.shownMs)}${onClock(e)}${e.first ? ' from when the page loaded' : ''}, then "${e.became}"; ${e.when}`;
     case 'takes-turns': return `takes turns: ${e.times} things were shown one after another${where} (a carousel or rotating banner)${e.others && e.others.length ? `, among them ${e.others.map((t) => `"${t}"`).join(', ')}` : ''}`;
     case 'repeats': return `keeps changing: ${e.element}${where} changed ${e.times} times (a clock, counter or rotating banner); last "${e.text}"`;
     case 'jump': return `the layout jumped${e.times > 1 ? ` ${e.times} times` : ''} without being touched (shift score ${e.value}), ${e.when}${e.cause ? `, when ${named(e.cause)} appeared` : ''}${e.moved && e.moved.length ? `: ${e.moved.map((m) => `${m.text ? `"${m.text}" ` : ''}(${m.element}) moved ${dir8(m.to[0] - m.from[0], m.to[1] - m.from[1]) || 'slightly'}`).join('; ')}` : ''}`;
@@ -306,7 +317,7 @@ export class Between {
     for (const e of events) {
       if (e.kind === 'done') {
         const appeared = e.got - e.shownMs;
-        const base = { element: e.element, what: e.what || '', text: e.text || '', box: e.box, shownMs: e.shownMs, id: e.id, goneAt: e.got };
+        const base = { element: e.element, what: e.what || '', text: e.text || '', box: e.box, shownMs: e.shownMs, ...(e.clockMs ? { clockMs: e.clockMs } : {}), id: e.id, goneAt: e.got };
         if (e.origin === 'initial') out.push({ kind: 'at-first', ...base, id: 0, at: appeared });
         else if (e.inPicture) {
           // What a step itself took away (a dialog it closed, a view it left) is no news: the picture shows it gone.
@@ -318,7 +329,7 @@ export class Between {
         const key = `${e.element}|${(e.box || []).join(',')}`;
         const r = repeats.get(key) || { n: 0, last: null };
         r.n++; r.last = e; repeats.set(key, r);
-        out.push({ kind: 'text', element: e.element, text: e.text, became: e.became, box: e.box, shownMs: e.shownMs, first: e.first, when: when(e.got - e.shownMs), at: e.got - e.shownMs, key, ...(e.first ? { allIds: [0], goneAt: e.got } : {}) });
+        out.push({ kind: 'text', element: e.element, text: e.text, became: e.became, box: e.box, shownMs: e.shownMs, ...(e.clockMs ? { clockMs: e.clockMs } : {}), first: e.first, when: when(e.got - e.shownMs), at: e.got - e.shownMs, key, ...(e.first ? { allIds: [0], goneAt: e.got } : {}) });
       } else if (e.kind === 'jump') {
         if (ownLayout && e.got >= this.stepStart) continue;
         const last = out[out.length - 1];

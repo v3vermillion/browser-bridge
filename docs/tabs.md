@@ -64,7 +64,12 @@ says so.
 
 ## Proof on a public page
 
-PROOF
+Run from this change's branch on GitHub's machines (Chromium 153 on Linux, a private session), on `https://the-internet.herokuapp.com/windows`, whose link opens a new window:
+
+- `click "Click Here"`: `2 tabs open; in front: tab 2 "New Window" (https://the-internet.herokuapp.com/windows/new); behind: tab 1 "The Internet" (https://the-internet.herokuapp.com/windows)`, `a new tab opened (tab 2) and is in front now, as a person sees it; tab 1 is behind it and was told that it is hidden. "tab 1" goes back to it, "tab close" closes this one`. The picture is of the new window.
+- `tab 1`: `tab 1 is in front now; tab 2 is behind it and was told that it is hidden`, with the standing note `a tab behind is told that it is hidden, and no more: its timers run at full speed here, where a browser slows them down`.
+- `tab close 2`: `1 tab open`, `tab 2 was closed`.
+- `tab new https://the-internet.herokuapp.com/login`: `the person opened another tab (tab 3) and went to that address; it has the session's cookies and storage, as a second tab in one browser has` (numbers are not used twice). `tab close`: `tab 3 was closed; tab 1 is in front`.
 
 ## Self-check
 

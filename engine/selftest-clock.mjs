@@ -66,6 +66,11 @@ console.log(`the page's clock (${browserName}); results in ${tmp}`);
     check('clock midnight: through midnight with the page awake; the page turned its date', r.ok && /^through midnight: Thu 31 Dec 2026 23:59:5\d → Fri 1 Jan 2027 00:00:0\d \(UTC\)$/.test(r.clock.line) && f.day === '2027-01-01' && f.note === 'half a sentence', J([r.clock || r.error, f.day]));
 
     r = await run({ action: 'clock', value: 'forward', to: '20m' });
+    {
+      // Found on a public page: what came and went during a jump was said to have been on the screen "for 7201.4 s".
+      const ev = r.between?.events || [];
+      check('what changed while the clock jumped is timed in real seconds, with the span on the page\'s clock beside it', ev.length > 0 && ev.every((e) => !(e.shownMs > 60000)) && ev.some((e) => e.clockMs > 600000 && /of real time \(20 min on the page's clock, which the session moved\)/.test(e.words)), J(ev.map((e) => [e.shownMs, e.clockMs, e.words])));
+    }
     f = await facts(s);
     check('clock forward 20m: the page is loaded again once (its timers were on the real clock), then the idle sign-out that was due fired', r.ok && /^20 min later: .* → Fri 1 Jan 2027 00:2\d:\d\d \(UTC\)$/.test(r.clock.line) && f.state === 'Signed out after 15 minutes without a click' && r.clock.notes.some((n) => /the page was loaded again first/.test(n)) && r.clock.notes.some((n) => /timers that came due in that time fired once each/.test(n)) && f.ticks <= 3, J([r.clock || r.error, f]));
     check('...the cookie is still sent: it lasts an hour', f.who === 'cookie sent', f.who);

@@ -288,7 +288,13 @@ async function cdpFor(p) {
   if (!tabCdp.has(p)) tabCdp.set(p, await context.newCDPSession(p).catch(() => null));
   return tabCdp.get(p);
 }
-async function tell(p, hidden) { if (!realTabs()) for (const f of p.frames()) await f.evaluate(tellHidden, hidden).catch(() => {}); }
+// Ask every frame of a page something, without waiting on one that never answers: a PDF that the browser shows in
+// its own viewer is such a frame (found on Windows, where a step on such a page then never ended).
+async function askFrames(p, fn, arg, ms = 1500) {
+  const answers = await Promise.all(p.frames().map((f) => Promise.race([f.evaluate(fn, arg).catch(() => undefined), sleep(ms).then(() => undefined)])));
+  return answers.filter((v) => v !== undefined);
+}
+async function tell(p, hidden) { if (!realTabs()) await askFrames(p, tellHidden, hidden); }
 // Tab t comes to the front: what was in front is told that it is hidden, as when a person changes tabs.
 async function frontTab(t) {
   if (t.page === page) return;
@@ -318,7 +324,7 @@ async function frontAfter(closed) {
 // Every page of this browser window notes when it asks for a new tab (see opensInPage).
 async function watchOpens(ctx) {
   await ctx.addInitScript(opensInPage).catch(() => {});
-  for (const p of ctx.pages()) for (const f of p.frames()) await f.evaluate(opensInPage).catch(() => {});
+  for (const p of ctx.pages()) if (!ownPage(p.url())) await askFrames(p, opensInPage);
 }
 // After a step's action and before its picture: tabs that opened or closed since the last step.
 async function settleTabs(c, res, t0) {
@@ -326,7 +332,7 @@ async function settleTabs(c, res, t0) {
   // A tab that the tap asked for and that has not begun to arrive (a slow site): a person sees it at once, empty
   // and loading, so the step waits for it instead of showing the old page as if nothing had happened.
   let asked = 0;
-  if (page && !page.isClosed()) for (const f of page.frames()) asked += await f.evaluate(opensAsked).catch(() => 0);
+  if (page && !page.isClosed()) for (const n of await askFrames(page, opensAsked)) asked += Number(n) || 0;
   let waited = null;
   if (gesture && asked && !tabs.events.some((e) => e.kind === 'opened' && e.t.by !== 'session')) {
     const w0 = Date.now();

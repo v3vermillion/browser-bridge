@@ -50,6 +50,9 @@ const PAGES = {
   '/reader': `${head('Reader')}<h1>Wiki</h1><button onclick="said('searching')" style="width:44px;position:relative"><span style="display:block;width:20px;height:20px;margin:auto;background:#333"></span><span style="position:absolute;left:21px;top:21px;width:1px;height:1px;overflow:hidden;clip:rect(1px,1px,1px,1px)">Search</span></button>
 <button onclick="said('saved')" style="width:44px;position:relative"><span style="position:absolute;inset:0;opacity:0">Save</span><span style="position:absolute;inset:8px;background:#333"></span></button>
 <div style="height:1500px"></div><p>Research and researchers</p></body></html>`,
+  // A long article that says the word many times, and after it in the page's source a sheet that says it once.
+  '/many': `${head('Many')}<h1>Kettle</h1>${Array.from({ length: 150 }, (_, i) => `<p>Kettle number ${i + 1}</p>`).join('')}
+<div role="dialog" aria-label="Search" style="position:fixed;inset:0;background:#fff;padding:16px;z-index:6"><p onclick="said('found')">Kettle descaler</p></div></body></html>`,
   // Words in a folded section, and words kept far outside the page.
   '/folded': `${head('Folded')}<h1>Wiki</h1><div style="content-visibility:hidden;height:80px"><p onclick="said('folded')">Early history</p></div><p style="position:fixed;left:-4000px;top:0" onclick="said('away')">Skip to content</p></body></html>`,
   // Words of a closed menu, fully transparent.
@@ -120,6 +123,10 @@ for (const device of ['mobile', 'desktop']) {
       r.ok && await said() === 'searching' && /^button "Search"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
     r = await run({ action: tap, text: 'Save' });
     check(`${D}...and one whose words are transparent under it`, r.ok && await said() === 'saved' && /^button "Save"/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
+
+    await run({ action: 'goto', url: `${base}/many` });
+    r = await run({ action: tap, text: 'Kettle' });
+    check(`${D}words that a long page behind says many times: the one in the sheet in front is tapped`, r.ok && await said() === 'found' && /Kettle descaler"$/.test(r.tapped || ''), JSON.stringify([r.ok, r.error, r.tapped, await said()]));
 
     await run({ action: 'goto', url: `${base}/folded` });
     r = await run({ action: tap, text: 'Early history' });

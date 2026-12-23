@@ -704,7 +704,7 @@ ITEMS.push({
     const failed = results.filter((m) => m[1] === 'FAIL');
     check(`on test pages (${results.length} checks)`, results.length >= 40 && !failed.length, failed.map((m) => m[2]).join('; ') || out.trim().split('\n').slice(-3).join(' | '));
 
-    // A public page with a search that opens over the article: the article's heading is still on the page, behind it.
+    // A public page with a search that opens over the article: the article's words are still on the page, behind it.
     const [url, opener] = (process.env.CHECK_TARGET || 'https://en.m.wikipedia.org/wiki/Barcode|Search').split('|');
     const dir = path.join(OUT, 'target');
     let s;
@@ -713,15 +713,22 @@ ITEMS.push({
     let seq = 0;
     const run = (c) => s.execute({ shot: false, ...c, seq: ++seq });
     try {
-      const heading = (await s.page().evaluate(() => (document.querySelector('h1') || {}).innerText || '').catch(() => '')).trim().slice(0, 40);
+      // Words of the article that are on the screen now and stand there once: the search that opens over them
+      // suggests other pages, whose names may hold the heading's words. (No such link: the heading.)
+      const behind = (await s.page().evaluate(() => {
+        const all = document.body.innerText;
+        const links = [...document.querySelectorAll('p a')].filter((a) => { const r = a.getBoundingClientRect(); return r.width && r.top >= 0 && r.bottom <= innerHeight; }).map((a) => a.innerText.trim());
+        const once = links.filter((t) => t.length > 7 && all.split(t).length === 2).sort((a, b) => b.length - a.length)[0];
+        return once || (document.querySelector('h1') || {}).innerText || '';
+      }).catch(() => '')).trim().slice(0, 40);
       let r = await run({ action: 'tap', text: opener });
       note(`${url}, tap "${opener}": ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
       check('a tap by words on a public page says what it tapped', r.ok && String(r.tapped || '').toLowerCase().includes(`"${opener.toLowerCase()}"`), JSON.stringify([r.ok, r.error, r.tapped]));
       const before = s.page().url();
-      r = await run({ action: 'tap', text: heading });
-      note(`with that open, tap "${heading}" (the page's heading, now behind it): ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
+      r = await run({ action: 'tap', text: behind });
+      note(`with that open, tap "${behind}" (words of the page, now behind it): ${r.ok ? `tapped: ${r.tapped}` : r.error}`);
       check('words that are behind what opened are not tapped, and the result says what is in front',
-        !!heading && !r.ok && /is in front of it|cannot be seen/.test(r.error || '') && s.page().url() === before, JSON.stringify([heading, r.ok, r.error, r.tapped, s.page().url()]));
+        !!behind && !r.ok && /is in front of it|cannot be seen/.test(r.error || '') && s.page().url() === before, JSON.stringify([behind, r.ok, r.error, r.tapped, s.page().url()]));
     } catch (e) {
       check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
     } finally { await s.close().catch(() => {}); }

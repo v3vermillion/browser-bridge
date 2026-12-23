@@ -923,10 +923,10 @@ async function whichOf(c) {
     delete t.nth; delete t.named; delete t.over;
     // of several in the same state, one that reads just the words before one that only holds them ("Share" before "Shared with you")
     const first = (list, state) => { const i = list.findIndex((j) => j && j.state === state && j.exact); return i >= 0 ? i : list.findIndex((j) => j && j.state === state); };
-    const texts = await page.getByText(t.text, { exact: false }).filter({ visible: true }).evaluateAll(judge, { limit: 60, text: String(t.text) }).catch(() => []);
+    const texts = await page.getByText(t.text, { exact: false }).filter({ visible: true }).evaluateAll(judge, { limit: 1000, text: String(t.text) }).catch(() => []);
     let i = first(texts, 'seen');
     if (i >= 0) { if (i) t.nth = i; continue; }
-    const named = await page.locator(NAMED).filter({ visible: true }).evaluateAll(judge, { limit: 400, words: String(t.text) }).catch(() => []);
+    const named = await page.locator(NAMED).filter({ visible: true }).evaluateAll(judge, { limit: 1000, words: String(t.text) }).catch(() => []);
     const pick = [[named, 'seen'], [texts, 'off'], [named, 'off'], [texts, 'through'], [named, 'through']].find(([list, state]) => first(list, state) >= 0);
     if (pick) { i = first(pick[0], pick[1]); if (pick[0] === named) t.named = i; else if (i) t.nth = i; continue; }
     if (!texts.length && named.some(Boolean)) t.named = named.findIndex(Boolean);

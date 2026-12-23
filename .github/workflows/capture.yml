@@ -51,17 +51,11 @@ jobs:
         working-directory: engine
         run: node plan.mjs
 
-      - name: Cache browsers
+      - name: Browsers
         if: runner.os != 'Windows'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: ./.github/actions/browser
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ steps.plan.outputs.browsers }}
-
-      - name: Install browsers
-        if: runner.os != 'Windows'
-        working-directory: engine
-        run: npx playwright install --with-deps ${{ steps.plan.outputs.browsers }}
+          browsers: ${{ steps.plan.outputs.browsers }}
 
       - name: Capture
         working-directory: engine

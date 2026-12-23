@@ -280,6 +280,13 @@ kept on the session's results branch next to the screenshots, so the criteria an
   field (it is a link "Article")`): take a field's number from `observe`, or tap what opens the field first.
 - A step that takes 8 seconds or longer says where the time went (`this step took 31 s: the step itself: 1.8 s; the
   picture: 29.0 s`), so that a slow page can be told from a slow tool.
+- What a start waits for: GitHub hands out a machine, the engine and its browser are installed, the page opens.
+  On Linux the browser and its system packages (fonts above all) come from the repository's Actions cache, so a
+  start asks Ubuntu's package mirror for nothing; that mirror was once so slow for one machine that a start took
+  17 minutes and the session was dead when its machine arrived. Only the first start on a new runner image (GitHub
+  renews them about weekly) fetches the packages from the mirror, and keeps them for the starts after it. The
+  weekly self-check says which of the two its machine did and how long it took (`install`). A start still takes
+  minutes when GitHub has no machine free (other runs queued at the same time).
 - The element map is a snapshot: after the page changes (menu opens, navigation), `observe` again
   before using numbers. A stale number fails immediately with that instruction.
 - For design judgment, pair what you see with `perceive.py analyze <shot>` and zoom crops.

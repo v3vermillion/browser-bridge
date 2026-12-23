@@ -57,23 +57,12 @@ jobs:
           B=$(node -e "try{const c=JSON.parse(process.env.SESSION_CONFIG);console.log(['chromium','chrome','webkit','firefox'].includes(c.browser)?c.browser:'chromium')}catch{console.log('chromium')}")
           echo "browser=$B" >> "$GITHUB_OUTPUT"
 
-      - name: Cache browsers
+      # The browser and its system packages, both from the cache when they are there (.github/actions/browser).
+      - name: Browser
         if: runner.os != 'Windows'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: ./.github/actions/browser
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ hashFiles('engine/package-lock.json') }}-${{ steps.plan.outputs.browser }}
-
-      - name: Install browser
-        if: runner.os != 'Windows'
-        working-directory: engine
-        run: |
-          # chrome = the Google Chrome preinstalled on GitHub's Ubuntu runners (plays H.264/MP4 video)
-          if [ "${{ steps.plan.outputs.browser }}" = chrome ]; then
-            google-chrome --version || npx playwright install chrome
-          else
-            npx playwright install --with-deps ${{ steps.plan.outputs.browser }}
-          fi
+          browsers: ${{ steps.plan.outputs.browser }}
 
       # A saved sign-in (cookies and site storage, encrypted with BRIDGE_STATE_KEY by the engine) lives in the
       # repository's Actions cache: never in a branch, never in results. See docs/signin.md.

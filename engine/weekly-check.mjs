@@ -596,6 +596,31 @@ ITEMS.push({
     } finally { await s.close().catch(() => {}); }
   },
 });
+// What a start costs before the browser opens. The browser's system packages (fonts above all) come from the
+// Actions cache; only the first start on a new runner image asks Ubuntu's package mirror, which was once so slow
+// for one machine (17 minutes) that the session was dead before its machine joined.
+function installReport(told) {
+  const m = /^(cache|mirror) (\d+)$/.exec(String(told || '').trim());
+  if (!m) return { ok: null, line: 'not told by this job (run outside GitHub\'s machines)' };
+  const from = m[1], s = Number(m[2]);
+  const where = from === 'cache' ? 'from the cache, the package mirror was not asked' : 'fetched from Ubuntu\'s package mirror and kept for the next start (the first start on a new runner image)';
+  return { ok: s <= 180, from, seconds: s, line: `the browser and its system packages were ready after ${s} s: ${where}` };
+}
+ITEMS.push({
+  id: 'install', name: 'Before a start: the browser and its system packages, and how long they took', where: 'linux',
+  run: async (check, note) => {
+    const r = installReport(process.env.BRIDGE_BROWSER_INSTALL);
+    note(r.line);
+    if (r.ok === null) {
+      // On GitHub's machines the install step always tells; not told there means that it no longer does.
+      const there = !!process.env.GITHUB_ACTIONS;
+      check(there ? 'the install step says where the packages came from' : 'outside GitHub\'s machines there is nothing to measure', !there, 'BRIDGE_BROWSER_INSTALL is not set');
+      return;
+    }
+    check(`ready within 3 minutes (${r.seconds} s, ${r.from === 'cache' ? 'from the cache' : 'from the mirror'})`, r.ok,
+      `${r.seconds} s: a session start waits this long before its browser opens; the client gives a start 5 minutes`);
+  },
+});
 ITEMS.push({
   id: 'guide', name: 'The command guide: every command written in it is one the client accepts, and each of its steps is carried out on a public page', where: 'linux',
   run: async (check, note) => {

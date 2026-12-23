@@ -183,7 +183,7 @@ export class IPhone {
       if (!/^text\/html/.test(h.Accept || h.accept || '')) return say('Network.interceptRequestWithError', { errorType: 'AccessControl' });
       // The form itself, which would lead to a new page: "nothing to show" (204) leaves the window where it is. An
       // older iOS shows an empty page for it, and is taken back (stay).
-      this.stoppedForm = r.url;
+      this.stoppedForm = { url: r.url, at: Date.now() };
       return say('Network.interceptRequestWithResponse', { content: '', base64Encoded: false, mimeType: 'text/html', status: 204, statusText: 'No Content', headers: {} });
     }
     if (net === 'offline') return say('Network.interceptRequestWithError', { errorType: 'General' });
@@ -194,10 +194,26 @@ export class IPhone {
   // After a form that was stopped: back to it where Safari has gone to an empty page instead, and what the page's own
   // guard has stopped (network.mjs) is counted.
   async stay() {
-    const at = this.stoppedForm; this.stoppedForm = null;
-    const st = await this.page.evaluate(() => { const n = window.__bridge_stopped || null; window.__bridge_stopped = null; return { n, url: location.href, empty: !document.body || !document.body.childNodes.length }; }, null, 3000).catch(() => null);
-    if (st && st.n) { this.blocked += st.n.count; this.lastBlocked = { method: 'POST', url: st.n.url.slice(0, 300) }; }
-    if (at && st && st.empty && st.url === at) { await this.page.evaluate(() => { setTimeout(() => history.back(), 20); }).catch(() => {}); await sleep(400 * this.k); await this.arrived(8000); }
+    const look = async () => {
+      const st = await this.page.evaluate(() => { const n = window.__bridge_stopped || null; window.__bridge_stopped = null; return { n, url: location.href, empty: !document.body || !document.body.childNodes.length }; }, null, 3000).catch(() => null);
+      if (st && st.n) { this.blocked += st.n.count; this.lastBlocked = { method: 'POST', url: st.n.url.slice(0, 300) }; }
+      return st;
+    };
+    let st = await look();
+    const form = this.stoppedForm;
+    if (!form) return;
+    // The empty page can come a while after the form was stopped, and on a busy phone only during a later step.
+    const soon = form.at + (parseInt(this.phone.ios, 10) < 26 ? 3000 : 300);
+    for (;;) {
+      if (st && st.empty && st.url === form.url) {
+        this.stoppedForm = null;
+        await this.page.evaluate(() => { setTimeout(() => history.back(), 20); }).catch(() => {}); await sleep(400 * this.k); await this.arrived(8000);
+        return;
+      }
+      if (Date.now() > soon) break;
+      await sleep(150); st = await look();
+    }
+    if (Date.now() - form.at > 60000) this.stoppedForm = null;
   }
 
   // ---- where the page is on the phone's screen
@@ -342,7 +358,12 @@ export class IPhone {
       if (!b) throw new Error(`The phone asks: "${q.text}". Its buttons are: ${q.buttons.map((x) => `"${x}"`).join(', ')}.`);
       if (q.from === 'the page') await this.touch.press(b, q); else await this.quiet(() => this.touch.press(b, q));
       res.answered = `"${b}" to the phone's question "${String(q.text).split('\n')[0]}"`;
-      return;
+      // A busy phone can miss the finger. It is not pressed twice unasked: the page may show the same words again.
+      for (const end = Date.now() + 8000 * this.k; ; await sleep(300 * this.k)) {
+        const now = await this.question(await this.answers());
+        if (!now || now.text !== q.text) return;
+        if (Date.now() > end) throw new Error(`"${b}" was pressed, but the same question is there (the phone missed it, or it was asked again). Answer it once more: answer "${b}"`);
+      }
     }
     const lit = JSON.stringify(want);
     const found = (await this.quiet(() => this.touch.find('predicate string', `(label ==[c] ${lit} OR label CONTAINS[c] ${lit}) AND visible == 1`, 20))).filter((e) => e.rect.width > 1 && e.rect.height > 1);
@@ -798,12 +819,14 @@ export class IPhone {
       await this.page.evaluate((u) => { setTimeout(() => { location.href = u; }, 50); }, String(c.url));
     } else { const p = await this.point(c, res, 'tap'); await this.touch.tap(p.x, p.y); }
     const seconds = Math.min(Math.max(Number(c.wait) || LIMITS.startSeconds, 1), 300);
+    // Safari's question can come late on a busy phone, so it is looked for as long as the file is waited for.
+    const end = Date.now() + seconds * 1000, coming = async () => { const s = await this.saved(); return s.loading.length || (this.onPhone && [...s.files].some(([f, is]) => this.onPhone.get(f) !== is)); };
     let q = null;
-    for (const end = Date.now() + 5000; !q && Date.now() < end && !(await this.saved()).loading.length;) { await sleep(300 * this.k); q = await this.question(); }
+    while (!q && Date.now() < end && !await coming()) { await sleep(300 * this.k); q = await this.question(); }
     const yes = q && q.buttons.find((b) => /^download$/i.test(b));
     if (q && !yes) return;   // another question: said with the step
     if (yes) { await this.quiet(() => this.touch.press(yes, q)); res.answered = `"${yes}" to the phone's question "${String(q.text).split('\n')[0]}"`; }
-    if (!await this.returnFiles(dir, res, { start: seconds, seconds: Math.max(seconds, LIMITS.finishSeconds) })) throw new Error(`no file arrived on the phone within ${seconds} s. The picture shows what Safari did instead (it opens many files in the window; what a page only shows is not on the phone)`);
+    if (!await this.returnFiles(dir, res, { start: yes ? seconds : Math.max(1, (end - Date.now()) / 1000), seconds: Math.max(seconds, LIMITS.finishSeconds) })) throw new Error(`no file arrived on the phone within ${seconds} s. The picture shows what Safari did instead (it opens many files in the window; what a page only shows is not on the phone)`);
   }
   // The file is handed to the page's file field; the phone's own chooser is not opened.
   async upload(c, res) {

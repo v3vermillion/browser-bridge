@@ -173,6 +173,13 @@ r = await run({ action: 'observe' });
 check('a message of the page, whose script stands still: said as the page\'s, with its button', r.question?.from === 'the page' && /answer "Close"/.test(r.question.line), r.question);
 r = await run({ action: 'answer', text: 'Close' });
 check('its button closes it, and the page answers again', r.ok && !r.question && !!r.layout, r);
+// A busy phone misses the finger that answers.
+{ const real = touch.press; let presses = 0; asks = { text: 'Hello again', buttons: ['Close'], blocks: true }; const same = asks;
+  touch.press = async (b) => { presses++; if (presses === 1) return; await real(b); };
+  await run({ action: 'observe' }); r = await run({ action: 'answer', text: 'Close' });
+  check('a button that was pressed and did not close the question: said, and not pressed twice unasked', !r.ok && presses === 1 && /was pressed, but the same question is there/.test(r.error) && r.question?.text === same.text, [r.error, presses, r.question]);
+  r = await run({ action: 'answer', text: 'Close' }); touch.press = real;
+  check('answered once more, it closes', r.ok && !r.question, [r.error, r.question]); }
 await fs.mkdir(shelf, { recursive: true }); await fs.writeFile(path.join(shelf, 'Downloads.plist'), 'list'); await put('old.txt', 'was there before');
 me.onPhone = (await me.saved()).files;
 const arrives = (name, s) => async (b) => { if (b !== 'Download') return; await fs.writeFile(path.join(shelf, 'Downloads.plist'), 'longer list'); await fs.mkdir(path.join(shelf, 'x', `${name}.download`), { recursive: true }); setTimeout(async () => { await put(name, s); await fs.rm(path.join(shelf, 'x'), { recursive: true }); }, 700); };
@@ -192,6 +199,9 @@ check('a file that is still being filled is waited for, not returned empty or cu
   me.saved = async () => { const s = await saved(); if ([...s.files.keys()].some((f) => f.endsWith('swap.csv')) && ++looks === 2) { await fs.rm(path.join(shelf, 'swap.csv-1'), { recursive: true }); setTimeout(() => put('swap.csv', 'a,b\n1,2\n'), 500); } return s; };
   r = await run({ action: 'download', text: 'Add to list' }); me.saved = saved;
   check('a file that is taken away before it is copied is waited for until the finished one is there', r.ok && r.downloads?.length === 1 && r.downloads[0].name === 'swap.csv' && r.downloads[0].bytes === 8, [r.error, r.downloads, looks]); }
+asks = null; setTimeout(() => { asks = { text: 'Do you want to download “slow.csv” on “127.0.0.1”?', buttons: ['Close', 'Download'], pressed: () => put('slow.csv', 'a,b\n1,2\n') }; }, 6500);
+r = await run({ action: 'download', text: 'Add to list' });
+check('Safari\'s question that comes late on a busy phone is still answered, and the file returned', r.ok && r.downloads?.[0].name === 'slow.csv' && /"Download"/.test(r.answered), [r.error, r.downloads, r.answered]);
 r = await run({ action: 'download', text: 'Add to list', wait: 1 });
 check('a tap after which no file comes: said', !r.ok && /no file arrived on the phone within 1 s/.test(r.error), r.error);
 asks = { text: 'Name Password Add to list', buttons: ['Add to list'] };
@@ -303,6 +313,13 @@ me.state.network = 'offline';
 check('with the connection cut, none goes out', ask('GET') === 'Network.interceptRequestWithError', calls);
 
 me.state.network = 'online';
+// iOS 18 shows an empty page for a stopped form, and not at once.
+{ await pw.goto(site); const ios = phone.ios; phone.ios = '18.6'; const to = `${site}/elsewhere`;
+  await pw.route('**/elsewhere', (q) => q.fulfill({ contentType: 'text/html', body: '' }));
+  me.stoppedForm = { url: to, at: Date.now() }; setTimeout(() => pw.goto(to).catch(() => {}), 900);
+  r = await run({ action: 'wait', ms: 1 });
+  check('the empty page that comes late after a stopped form is left again, back to the form', r.ok && pw.url().replace(/\/$/, '') === site && r.url?.replace(/\/$/, '') === site, [pw.url(), r.url]);
+  phone.ios = ios; me.stoppedForm = null; }
 { const real = LIMITS.finishSeconds; LIMITS.finishSeconds = 1;
   const way = path.join(shelf, 'late.csv.download'); await fs.mkdir(way, { recursive: true });
   const one = await run({ action: 'wait', ms: 1 }); await fs.rm(way, { recursive: true }); const two = await run({ action: 'wait', ms: 1 }), three = await run({ action: 'wait', ms: 1 });

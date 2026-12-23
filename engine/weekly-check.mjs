@@ -79,7 +79,8 @@ const ITEMS = [
         check('the keyboard is put away', r.ok && !r.keyboard?.shown, r.error || r.keyboard?.line);
         r = await run({ action: 'tap', text: 'Show a message' });
         check('a message of the page is seen, with its button', r.question && /Hello from the page/.test(r.question.text), r.error || JSON.stringify(r.question));
-        r = await run({ action: 'answer', text: r.question?.buttons?.[0] || 'Close' });
+        // A busy phone can miss the finger; the step says so, and it is answered once more.
+        for (let i = 0; i < 4 && (!i || /Hello from the page/.test(r.question?.text)); i++) r = await run({ action: 'answer', text: r.question?.buttons?.[0] || 'Close' });
         check('its button closes it and the page goes on', r.ok && await said() === 'message closed', r.error);
         r = await run({ action: 'tap', text: 'Where am I', waitMs: 1500 });
         // Two questions: whether Safari may know the place, then whether this page may.

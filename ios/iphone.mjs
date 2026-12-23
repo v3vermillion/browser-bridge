@@ -131,7 +131,7 @@ export class IPhone {
   guard(target = null, l = this.link) {
     const it = target || l.targets?.[l.targets.length - 1] || null, key = it || 'the page', sets = (l.guards ||= new Map());
     if (!sets.has(key)) {
-      const put = this.putGuard(it, l).catch(() => false).then((ok) => { if (!ok) sets.delete(key); return ok; });
+      const put = this.putGuard(it, l).catch(() => false).then((ok) => { if (!ok && sets.get(key) === put) sets.delete(key); return ok; });
       sets.set(key, put);
     }
     return sets.get(key);

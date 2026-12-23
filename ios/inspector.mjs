@@ -133,7 +133,8 @@ export class Link {
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
   take(m) {
     const p = m.params || {};
-    if (m.method === 'Target.targetCreated') { this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
+    // Going back brings a page up again under the name it had: it is a new one, with nothing in place yet.
+    if (m.method === 'Target.targetCreated') { this.dead.delete(p.targetInfo.targetId); this.guards?.delete(p.targetInfo.targetId); this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
     else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
     else if (m.method === 'Target.targetDestroyed') {
       this.dead.add(p.targetId);

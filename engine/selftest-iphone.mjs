@@ -53,11 +53,11 @@ const phoneSide = net.createServer((s) => {
     else if (m.__selector === '_rpc_forwardSocketSetup:') { const out = (o) => setTimeout(() => say('_rpc_applicationSentData:', { WIRDestinationKey: a.WIRSenderKey, WIRMessageDataKey: Buffer.from(JSON.stringify(o)) }), 4); s.out = out; out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: target, type: 'page' } } }); }
     else if (m.__selector === '_rpc_forwardSocketData:') {
       const o = JSON.parse(a.WIRSocketDataKey);
-      if (/PauseOnStart|resume/.test(o.method)) { told.push(o.method); s.out({ id: o.id, result: {} }); if (o.method === 'Target.resume') { s.out({ method: 'Target.didCommitProvisionalTarget', params: { oldTargetId: 'page-1', newTargetId: 'page-2' } }); s.out({ method: 'Target.targetDestroyed', params: { targetId: 'page-1' } }); target = 'page-2'; } continue; }
+      if (/PauseOnStart|resume/.test(o.method)) { told.push(o.method); s.out({ id: o.id, result: {} }); if (o.method === 'Target.resume') { const was = target; target = o.params.targetId; s.out({ method: 'Target.didCommitProvisionalTarget', params: { oldTargetId: was, newTargetId: target } }); s.out({ method: 'Target.targetDestroyed', params: { targetId: was } }); } continue; }
       const inner = JSON.parse(o.params.message), ans = (r) => s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: target, message: JSON.stringify({ id: inner.id, ...r }) } });
-      if (o.params.targetId === 'page-2' && target === 'page-1') { told.push(`${inner.method} to the page that waits`); s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: 'page-2', message: JSON.stringify({ id: inner.id, result: {} }) } }); continue; }
+      if (o.params.targetId !== target && s.waits === o.params.targetId) { told.push(`${inner.method} to the page that waits`); s.out({ method: 'Target.dispatchMessageFromTarget', params: { targetId: s.waits, message: JSON.stringify({ id: inner.id, result: {} }) } }); continue; }
       if (o.params.targetId !== target) { s.out({ id: o.id, error: { message: 'no such target' } }); continue; }
-      if (inner.method === 'Runtime.evaluate' && /leave/.test(inner.params.expression)) s.out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'page-2', type: 'page', isProvisional: true, isPaused: true } } });
+      if (inner.method === 'Runtime.evaluate' && /leave|return to/.test(inner.params.expression)) s.out({ method: 'Target.targetCreated', params: { targetInfo: { targetId: (s.waits = target === 'page-1' ? 'page-2' : 'page-1'), type: 'page', isProvisional: true, isPaused: true } } });
       else if (inner.method === 'Runtime.evaluate' && /silent/.test(inner.params.expression)) { /* an alert is open: no answer */ }
       else if (inner.method === 'Runtime.evaluate') ans({ result: { result: { type: 'object', objectId: 'p1' } } });
       else if (inner.method === 'Runtime.awaitPromise') ans({ result: { result: { type: 'string', value: JSON.stringify({ target, words: 'Grüße' }) } } });
@@ -81,6 +81,16 @@ const gone = await link.evaluate(() => 'leave', null, 9000).then(() => 'answered
 v = await link.evaluate(() => 1);
 check('a page that changes under a script: said, and the next script reaches the new page', /page changed/.test(gone) && v.target === 'page-2', [gone, v]);
 check('a page on another site waits until the guard is in place, however long that takes, and only then goes on', told.join() === 'Target.setPauseOnStart,Network.enable to the page that waits,Target.resume', told);
+// Going back brings the page before up again under the name it had.
+{ told.length = 0; const asked = []; const on = link.on;
+  const it = new IPhone({ phone: { ios: '18.6' }, touch: {}, page: link, cfg: {} });
+  link.on = (m, p, t) => { asked.push(`${m} ${t}`); return it.heard(m, p, t, link); };
+  await it.guard(null, link);
+  const left = await link.evaluate(() => 'return to the page before', null, 4000).then(() => 'answered', (e) => e.message), back = await link.evaluate(() => 1, null, 3000).catch((e) => ({ target: e.message }));
+  await link.evaluate(() => 'leave', null, 4000).catch(() => {}); const again = await link.evaluate(() => 1, null, 3000).catch((e) => ({ target: e.message }));
+  const waited = told.filter((x) => /setInterceptionEnabled to the page that waits/.test(x)).length;
+  check('a page that comes back under its old name is guarded anew and let go', /page changed/.test(left) && back.target === 'page-1' && again.target === 'page-2' && waited === 2, [left, back, again, told]);
+  link.on = on; }
 const t1 = Date.now(), quiet = await link.evaluate(() => 'silent', null, 500).then(() => 'answered', (e) => e.message);
 check('a page that does not answer is given up on in time', /did not answer/.test(quiet) && Date.now() - t1 < 1500, quiet);
 insp.close(); phoneSide.close();

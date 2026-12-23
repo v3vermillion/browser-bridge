@@ -74,7 +74,7 @@ jobs:
           CHECK_OUT: ${{ runner.temp }}/weekly
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
           SHOW_IMAGES: ${{ github.event_name == 'pull_request' && '1' || '' }}   # pictures in the log, for write-ups
-          TRACE: '1'
+          TRACE: ${{ matrix.n }}
           CHECK_ITEMS: iphone
           CHECK_IOS: ${{ matrix.image == 'macos-15' && '18' || '' }}
           CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}

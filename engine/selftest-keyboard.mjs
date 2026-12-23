@@ -191,6 +191,8 @@ try {
   check('...until it is tapped', r.ok && r.keyboard?.shown === true && r.keyboard.returnKey === 'search', JSON.stringify(r.keyboard));
   r = await run({ action: 'scroll', dy: 10 });
   check('the keyboard stays up through steps that leave the cursor where it is', r.ok && r.keyboard?.shown === true && !!(await drawn()), JSON.stringify(r.keyboard));
+  r = await run({ action: 'type', selector: 'h1', value: 'hello' });
+  check('typing into something that is no field is refused in plain words, with what it is and what to do', r.ok === false && /^That is not a text field \(it is <h1> "[^"]+"\), so nothing can be typed into it\. Run observe and use the number of a field/.test(r.error), r.error);
   // Found on a public page (Wikipedia's search on a phone): a search sheet covers the whole article, and the article
   // behind it, which the page fixes in place meanwhile, was listed as "under the on-screen keyboard".
   r = await run({ action: 'goto', url: `${base}/over` });

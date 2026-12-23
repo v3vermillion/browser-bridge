@@ -597,7 +597,7 @@ ITEMS.push({
   },
 });
 ITEMS.push({
-  id: 'guide', name: 'The command guide: every command written in it and in the other docs is one the client accepts', where: 'linux',
+  id: 'guide', name: 'The command guide: every command written in it is one the client accepts, and each of its steps is carried out on a public page', where: 'linux',
   run: async (check, note) => {
     const { execFile } = await import('node:child_process');
     const client = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client');
@@ -605,6 +605,58 @@ ITEMS.push({
     const ran = Number((/Ran (\d+) tests?/.exec(out) || [])[1] || 0);
     for (const m of out.matchAll(/^(test_\w+) .*\.\.\. (\w+)$/gm)) note(`${m[1].replace(/^test_/, '').replace(/_/g, ' ')}: ${m[2]}`);
     check(`the guide's commands against the client (${ran} tests)`, ran >= 4 && /\nOK\b/.test(out), out.trim().split('\n').slice(-6).join(' | '));
+
+    // Every step written in the guide, carried out on a public page in one phone session. A guide whose commands
+    // are still accepted but no longer do anything would pass the test above.
+    const py = [
+      'import sys, re, json, argparse, shlex',
+      "sys.path.insert(0, '.')",
+      'import bridge',
+      "text = open('../docs/guide.md', encoding='utf-8').read()",
+      "sec = text.split('<!-- steps -->')[1].split('<!-- /steps -->')[0]",
+      "skip = {'dim', 'glare', 'tilted', 'curved', 'damaged', 'moving', '--installed'}",
+      'out = []',
+      "for code in re.findall(r'`([^`]+)`', sec):",
+      '    if code in skip: continue',
+      '    a = argparse.Namespace(json=None, submit=False, css_file=None, css=None, html_file=None, no_shot=False)',
+      "    out.append({'step': code, 'cmd': bridge.build_command(shlex.split(code), a)})",
+      'print(json.dumps(out))',
+    ].join('\n');
+    const listed = await new Promise((resolve) => execFile('python3', ['-c', py], { cwd: client, maxBuffer: 4 * 1024 * 1024, timeout: 60000 }, (err, stdout, stderr) => resolve(err ? { error: String(stderr || err.message).trim().split('\n').pop() } : stdout)));
+    let steps = [];
+    try { steps = JSON.parse(listed); } catch { check("the guide's steps are read from docs/guide.md", false, listed.error || String(listed).slice(0, 200)); return; }
+    const url = process.env.CHECK_GUIDE || 'https://en.m.wikipedia.org/wiki/Barcode';
+    const dir = path.join(OUT, 'guide');
+    let s;
+    try { s = await startLocal({ url, outDir: dir, device: 'mobile' }); }
+    catch (e) { check('the public page opens', false, String(e.message || e).split('\n')[0]); return; }
+    // A step of the guide is an example: on this page there may be nothing that reads "Add to basket", element 3 may
+    // be no text field, and this session has no secrets and runs no installed app. Such a step is refused in words
+    // that say so; anything else is a step that broke.
+    const wants = [
+      [/^Nothing to be seen on the page reads|is not a text field|not in the current map|Target not visible/, 'this page has no such thing'],
+      [/^No secret named/, 'this session has no secrets'],
+      [/does not run an installed web app/, 'this session runs no installed app'],
+    ];
+    let seq = 0, done = 0;
+    const run = (c) => s.execute({ ...c, seq: ++seq });
+    const refused = [], broken = [];
+    const here = () => { try { return s.page().url().split('#')[0]; } catch { return ''; } };
+    try {
+      for (const { step, cmd } of steps) {
+        if (here() !== url.split('#')[0]) await run({ action: 'goto', url }).catch(() => {});
+        if (/"ref":/.test(JSON.stringify(cmd))) await run({ action: 'observe' }).catch(() => {});   // numbers come from the last observe
+        let r;
+        try { r = await run(cmd); } catch (e) { r = { ok: false, error: `threw: ${String(e.message || e).split('\n')[0]}` }; }
+        if (r.ok) { done++; continue; }
+        const why = wants.find(([re]) => re.test(r.error || ''));
+        (why ? refused : broken).push(`\`${step}\`: ${why ? `${why[1]} ("${String(r.error).slice(0, 110)}")` : r.error}`);
+      }
+    } catch (e) { broken.push(`the run stopped: ${String(e.message || e).split('\n')[0]}`); } finally { await s.close().catch(() => {}); }
+    note(`${url}: ${done} of the guide's ${steps.length} steps carried out; ${refused.length} refused for want of what the example needs`);
+    for (const x of refused) note(`  refused, as it should be: ${x}`);
+    for (const x of broken) note(`  BROKEN: ${x}`);
+    check(`every step written in the guide is carried out on a public page, or refused only for want of what its example needs (${done} carried out, ${refused.length} refused)`, !broken.length && done >= 50, broken.join('; ') || `only ${done} carried out`);
   },
 });
 ITEMS.push({

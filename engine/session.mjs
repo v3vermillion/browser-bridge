@@ -1970,7 +1970,19 @@ async function autoPicture(dir, res, c) {
 // Everything a session writes is public. A password typed as plain text would already be public in the command
 // itself, so private fields only accept a secret's name.
 async function typeInto(c, res, typist = null) {
-  const put = (loc, value) => (typist ? typist(loc, value) : loc.fill(value, { timeout: 8000 }));
+  const put = async (loc, value) => {
+    if (typist) return typist(loc, value);
+    try { await loc.fill(value, { timeout: 8000 }); } catch (e) {
+      // The driver's own words name HTML tags; say what the thing is and what to do instead.
+      if (!/Element is not an <input>/.test(String(e.message))) throw e;
+      const what = await loc.evaluate((el) => {
+        const words = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        return `${({ A: 'a link', BUTTON: 'a button', IMG: 'a picture' })[el.tagName] || `<${el.tagName.toLowerCase()}>`}${words ? ` "${words}"` : ''}`;
+      }, null, { timeout: 3000 }).catch(() => 'something else');
+      throw new Error(`${c.ref !== undefined ? `Element ${c.ref}` : 'That'} is not a text field (it is ${what}), so nothing can be typed into it. Run observe and use the number of a field; if the field only appears after a tap (a search button), tap that first.`);
+    }
+    return undefined;
+  };
   const loc = locatorFor(c);
   if (!loc) throw new Error('type needs ref, selector, or text');
   const name = c.secret ? String(c.secret).replace(/^secret:/i, '').toUpperCase() : null;

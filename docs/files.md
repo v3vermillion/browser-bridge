@@ -18,7 +18,8 @@ python3 client/bridge.py session do upload "Drop files here" scan.pdf drop=1   #
 ```
 
 On real iPhone Safari (`--os ios`) the same `download` and `upload` work: Safari's own question "Do you want to
-download ...?" is answered and the file it saved is returned ([iphone.md](iphone.md)).
+download ...?" is answered and the file it saved is returned ([iphone.md](iphone.md)). In real Chrome on Android
+(`--os android`) the file is fetched from the phone's Download folder ([android.md](android.md)).
 
 ## Out: what a page downloads
 
@@ -168,7 +169,7 @@ Said in the result where it applies:
   nothing is unpacked or run.
 - **Inside a compressed file** a secret is not recognised (see "What is never returned").
 - **Folders** cannot be uploaded (a field with `webkitdirectory`), only files.
-- **Phones.** The iPhone mode is not a session and has no downloads or uploads yet.
+- **Phones.** The iPhone and Android sessions have both, as said above ([iphone.md](iphone.md), [android.md](android.md)).
 
 ## Proof
 

@@ -10,9 +10,10 @@
 //   step()        the steps that a phone does itself; everything else runs in the shared engine (session.mjs)
 //   look()        after a step: does something of the phone or of Chrome stand in front of the page?
 //   conditions()  the conditions stamp
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
 import { registerMode, setting, setCondition, stamp, REAL, EMULATED } from './conditions.mjs';
 import { openThingsInPage, sameThings } from './gestures.mjs';
@@ -234,8 +235,23 @@ export class Android {
     const f = await page.evaluate(factsInPage);
     if (f.full) await this.measure();
     const s = this.screen, wide = s.width - s.left - s.right, k = wide / f.w, one = Math.abs(k / f.dpr - 1) < 0.02 ? f.dpr : k;
-    const top = Math.max(0, Math.round((f.full ? s.height : s.bottom) - f.h * one)), px = f.scale * f.dpr;
+    let top = Math.max(0, Math.round((f.full ? s.height : s.bottom) - f.h * one));
+    // A page may ask that the keyboard makes it shorter: it still begins where it did.
+    if (!this.keyboardUp) this.topWas = top; else if (top - (this.topWas ?? top) > 200) top = this.topWas;
+    const px = f.scale * f.dpr;
     return { ...f, pageTop: top, px, at: (p) => ({ x: Math.round(s.left + (p.x - f.left) * px), y: Math.round(top + (p.y - f.top) * px) }) };
+  }
+
+  // The driver's own pictures (a whole page, taller than the screen) leave Chrome believing in another screen.
+  async mend(cdp) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor: 0, mobile: true }).catch(() => {});
+    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {});
+  }
+  // A place of the page as it is on the glass, in the phone's own pixels: the picture and where to cut it.
+  async cut(page, r) {
+    const g = await this.place(page), s = this.screen, a = g.at({ x: r.x, y: r.y }), b = g.at({ x: r.x + r.width, y: r.y + r.height });
+    const x = Math.max(s.left, a.x), y = Math.max(g.pageTop, a.y);
+    return { png: await this.adb.png(), x, y, width: Math.min(s.width - s.right, b.x) - x, height: Math.min(s.height, b.y) - y };
   }
 
   // Where the page begins in the pictures, which show the whole screen; said when it changes.
@@ -318,8 +334,15 @@ export class Android {
   }
   covered() { return this.keyboardUp && this.covers ? [{ name: 'the on-screen keyboard', box: this.covers, stuckOnly: true }] : []; }
   async untilKeyboard(page, up, ms = 4000) {
-    for (const end = Date.now() + ms * this.k; Date.now() < end;) { await this.keyboard(page); if (this.keyboardUp === up) { await sleep(250 * this.k); return true; } await sleep(120); }
+    for (const end = Date.now() + ms * this.k; Date.now() < end;) { await this.keyboard(page); if (this.keyboardUp === up) { await this.settled(page, up); return true; } await sleep(120); }
     return false;
+  }
+  // Chrome tells the page a moment later how much of it is left.
+  async settled(page, up) {
+    const whole = () => { const v = window.visualViewport; return innerHeight - (v ? v.height * v.scale : innerHeight) < 60; };
+    for (const end = Date.now() + 1500 * this.k; Date.now() < end;) { if (await page.evaluate(whole).catch(() => !up) === !up) break; await sleep(80); }
+    await sleep(150 * this.k);
+    if (up) await this.keyboard(page);
   }
   async hideKeyboard(page) { await this.adb.shell('input keyevent 4'); return this.untilKeyboard(page, false); }
   // A field is tapped, the keyboard comes up, and the words go in key by key; what then stands in the field is read.
@@ -364,19 +387,25 @@ export class Android {
   // ---- what stands in front of the page
   // A quick look (about half a second), then the phone's own list of its screen where something seems to stand there.
   async look() {
-    const t = await this.adb.shell(`dumpsys window | grep -m1 mCurrentFocus; dumpsys activity ${CHROME}/org.chromium.chrome.browser.ChromeTabbedActivity | grep -oE "V\\.[A-Z.]{7} [^}]*app:id/(modal_dialog[a-z_]*|sheet_container|bottom_sheet[a-z_]*|autofill_[a-z_]*|contextmenu[a-z_]*|dropdown[a-z_]*)" | head -8`).catch(() => '');
+    const t = await this.adb.shell(`dumpsys window | grep -m1 mCurrentFocus; dumpsys activity top | grep -oE "V\\.[A-Z.]{7} [^}]*app:id/(compositor_view_holder|modal_dialog[a-z_]*|sheet_container|bottom_sheet[a-z_]*|autofill_[a-z_]*|contextmenu[a-z_]*|dropdown[a-z_]*)" | head -8`).catch(() => '');
     const focus = (/mCurrentFocus=Window\{\S+ \S+ ([^}]+)\}/.exec(t) || [])[1] || '';
     this.away = !this.dialog && /launcher|nexuslauncher/i.test(focus);
-    const quiet = /ChromeTabbedActivity/.test(focus) && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '')) && !this.dialog;
+    const known = /chrome/i.test(focus) && /compositor_view_holder/.test(t);   // Chrome's own screen was really read
+    const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '')) && !this.dialog;
     this.fresh = true;
     // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
     const same = t.replace(/\{[0-9a-f]+ /g, '{').replace(/#[0-9a-f]+/g, '');
     if (quiet || this.away || (!this.dialog && this.harmless.has(same))) { this.asked = null; return null; }
-    await this.adb.shell('uiautomator dump /sdcard/bridge.xml', { timeout: 20000 }).catch(() => {});
-    const xml = await this.adb.shell('cat /sdcard/bridge.xml').catch(() => '');
-    this.lastScreen = xml;
-    this.asked = inFront(readScreen(xml));
-    if (!this.asked && /<node/.test(xml)) { this.harmless.add(same); if (process.env.BRIDGE_ADB_LOG) console.log(`      harmless: ${same}`); }
+    const before = this.asked?.text;
+    if (!before) await sleep(300 * this.k);   // a question that is only just coming in is not whole yet
+    let xml = '';
+    for (let i = 0; i < 2; i++) {
+      await this.adb.shell('uiautomator dump /sdcard/bridge.xml', { timeout: 20000 }).catch(() => {});
+      xml = await this.adb.shell('cat /sdcard/bridge.xml').catch(() => '');
+      this.asked = inFront(readScreen(xml));
+      if (!this.asked || !/ says$/.test(this.asked.text)) break;   // a page's message whose words had not been drawn yet
+    }
+    if (!this.asked && known && !/modal_dialog_view/.test(t) && /<node/.test(xml)) { this.harmless.add(same); if (process.env.BRIDGE_ADB_LOG) console.log(`      harmless: ${same}`); }
     return this.asked;
   }
   question() {
@@ -491,7 +520,7 @@ export class Android {
   // ---- the camera: a loopback device of the machine that the phone's back camera looks at
   async film(camera, tool) {
     if (!this.home || !await fs.stat(path.join(this.home, 'cameras')).catch(() => null)) throw new Error('The machine under this phone could not provide a camera this time, so the phone\'s camera shows Android\'s own test scene. The other modes have a stand-in camera (docs/camera.md).');
-    this.stage ??= await new Stage({ device: '/dev/video0' }).open(camera, tool);
+    this.stage ??= await new Stage({ to: path.join(this.home, 'camera.sock') }).open(camera, tool);
     await this.stage.turn(this.state.orientation === 'landscape');
     await this.stage.show();
   }
@@ -672,18 +701,18 @@ export class Android {
 
 // ---------------------------------------------------------------------------- what the phone's camera sees
 // The pictures of the shared camera (camera.mjs) are drawn on a page of the machine's own browser and written to a
-// camera device of the machine; the emulator hands that device to Android as the phone's back camera.
+// camera device of the machine (android/feed.py, started with the phone); the emulator hands that device to Android
+// as the phone's back camera.
 export class Stage {
-  constructor({ device, python = 'python3' }) { this.device = device; this.python = python; this.wide = false; }
+  constructor({ to }) { this.to = to; this.wide = false; }
   async open(camera, tool) {
     this.camera = camera; this.context = await tool.newContext({ viewport: { width: 700, height: 700 } });
     await camera.install(this.context);
     this.page = await this.context.newPage();
     await this.page.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><video muted playsinline></video>' }));
     await this.page.goto('https://camera.invalid/');
-    this.feed = spawn(this.python, [path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'android', 'feed.py'), this.device], { stdio: ['pipe', 'ignore', 'pipe'] });
-    this.feed.on('error', () => {}); this.feed.stdin.on('error', () => {});
-    let said = ''; this.feed.stderr.on('data', (d) => { said += d; }); this.trouble = () => said.trim().split('\n').pop();
+    this.feed = net.createConnection(this.to);
+    this.feed.on('error', (e) => { this.trouble = e.message; }); this.feed.on('close', () => { this.trouble ??= 'closed'; });
     return this;
   }
   async turn(wide) { if (wide === this.wide) return; this.wide = wide; if (this.running) await this.show(); }
@@ -712,16 +741,15 @@ export class Stage {
     }, this.wide);
     await sleep(300);
     const moving = () => (this.camera.state.look || {}).moving || (this.camera.state.sources || []).some((s) => /video/.test(s.kind || s.type || ''));
-    const send = async () => { const b = Buffer.from(await this.page.evaluate(() => window.frame()), 'base64'); if (this.feed.exitCode !== null) throw new Error(`the machine's camera device stopped (${this.trouble()})`); this.feed.stdin.write(b); };
+    const send = async () => { const b = Buffer.from(await this.page.evaluate(() => window.frame()), 'base64'); if (this.trouble) throw new Error(`the machine's camera device stopped (${this.trouble})`); this.feed.write(b); };
     await send();
     if (!this.running) {
       this.running = true;
       (async () => { while (this.running) { await sleep(moving() ? 90 : 1500); if (this.running) await send().catch(() => {}); } })();
     }
   }
-  async close() { this.running = false; this.feed?.stdin.end(); this.feed?.kill(); await this.context?.close().catch(() => {}); }
+  async close() { this.running = false; this.feed?.destroy(); await this.context?.close().catch(() => {}); }
 }
 
 // Chrome on the phone as Playwright sees it, with none of the settings Playwright puts on browsers it starts itself.
 export const connectWith = (chromium) => (url) => chromium.connectOverCDP(url, { timeout: 10000, noDefaults: true });
-export const onRunner = () => os.platform() === 'linux' && !!process.env.BRIDGE_ANDROID_HOME;

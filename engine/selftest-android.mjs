@@ -51,7 +51,7 @@ class FakeAdb {
     const touch = (type, p) => this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
     if (/^dumpsys window InputMethod/.test(cmd)) return this.keys ? 'isOnScreen=true\nisVisible=true\ntouchable region=SkRegion((0,1517,1080,2400))' : 'isVisible=false\ntouchable region=SkRegion()';
     if (/type=\(navigationBars/.test(cmd)) return this.turned ? 'init=1080x2400 cur=2400x1080 app\nmDisplayCutout=DisplayCutout{insets=Rect(136, 0 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,1017][2400,1080] visible=true' : 'init=1080x2400 cur=1080x2400 app\nmDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,2337][1080,2400] visible=true';
-    if (/^dumpsys window \| grep -m1/.test(cmd)) return `  mCurrentFocus=Window{31 u0 ${this.xml && this.xml.app ? this.xml.app : this.front === 'chrome' ? 'com.android.chrome/com.google.android.apps.chrome.Main ChromeTabbedActivity' : 'com.google.android.apps.nexuslauncher/x.NexusLauncherActivity'}}\n${this.xml && !this.xml.app ? 'V.E...... ........ 0,0 #1 app:id/modal_dialog_view' : ''}`;
+    if (/^dumpsys window \| grep -m1/.test(cmd)) return `  mCurrentFocus=Window{31 u0 ${this.xml && this.xml.app ? this.xml.app : this.front === 'chrome' ? 'com.android.chrome/com.google.android.apps.chrome.Main ChromeTabbedActivity' : 'com.google.android.apps.nexuslauncher/x.NexusLauncherActivity'}}\nV.E...... ........ 0,0-1080,2201 #2 app:id/compositor_view_holder\n${this.xml && !this.xml.app ? 'V.E...... ........ 0,0 #1 app:id/modal_dialog_view' : ''}`;
     if (/bridge\.xml$/.test(cmd) && /^cat/.test(cmd)) return this.xml ? this.xml.xml : '<hierarchy></hierarchy>';
     let m;
     if ((m = /^input tap (\d+) (\d+)/.exec(cmd))) {
@@ -73,6 +73,7 @@ const adb = new FakeAdb();
 await adb.side();
 const phone = new Android({ adb, version: '17', settle: 0.2, connect: async () => { const b = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true }); return b; } });
 
+let mended = 0; phone.mend = async () => { mended++; await adb.cdp.send('Emulation.clearDeviceMetricsOverride'); await adb.dress(); };   // (here the phone's own screen is itself an emulated one)
 // ---- what the phone says of its screen
 const node = (o, kids = '') => `<node index="0" text="${o.text || ''}" resource-id="${o.id || ''}" class="${o.cls || 'android.widget.TextView'}" package="${o.app || 'com.android.chrome'}" content-desc="${o.desc || ''}" checkable="false" clickable="${!!o.press}" bounds="${o.box || '[0,0][10,10]'}"${kids ? `>${kids}</node>` : ' />'}`;
 const PERMISSION = `<hierarchy rotation="0">${node({ app: 'com.google.android.permissioncontroller', cls: 'android.widget.FrameLayout' }, node({ app: 'com.google.android.permissioncontroller', text: 'Allow &lt;b&gt;Chrome to take pictures?' }) + node({ app: 'com.google.android.permissioncontroller', text: 'While using the app', press: true, cls: 'android.widget.Button', box: '[100,1200][900,1300]' }) + node({ app: 'com.google.android.permissioncontroller', text: 'Don’t allow', press: true, cls: 'android.widget.Button', box: '[100,1500][900,1600]' }))}</hierarchy>`;
@@ -93,6 +94,14 @@ const run = (c) => s.execute({ seq: ++seq, ...c });
 r = await run({ action: 'observe' });
 check('a look: elements, the phone\'s picture, the layout check', r.ok && r.elements.length >= 4 && r.files.includes('shot.jpg') && r.layout && !r.stateError, r);
 check('the stamp says what is real: Android and Chrome, on an emulated device', /Android 17/.test(r.conditions?.line) && r.conditions.browser.how === 'real' && r.conditions.device.how === 'emulated' && r.conditions.mode === 'android', r.conditions);
+const sizeOf = async (f) => { const b = await fs.readFile(path.join(out, String(seq).padStart(4, '0'), f)); for (let i = 2; i < b.length;) { if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
+const spot = await s.page().evaluate(() => { const q = document.querySelector('#b').getBoundingClientRect(); return [q.width, q.height]; });
+r = await run({ action: 'zoom', selector: '#b' });
+let z = r.ok && await sizeOf('zoom.jpg');
+check('zoom: the place cut out of the phone\'s own picture, at the glass\'s full sharpness', z && Math.abs(z[0] - spot[0] * DPR) < 4 && Math.abs(z[1] - spot[1] * DPR) < 4, r.error || [z, spot]);
+r = await run({ action: 'fullpage' });
+z = r.ok && await sizeOf('full.jpg');
+check('the whole page in one picture, and Chrome is put back on its own screen after it', z && z[1] > 2400 && mended === 1 && await s.page().evaluate(() => innerWidth) === 412, r.error || [z, mended]);
 r = await run({ action: 'tap', text: 'Open sheet' });
 check('a tap goes through the phone and the page feels it', r.ok && adb.said.some((x) => /^input tap/.test(x)) && await s.page().evaluate(() => d.open), r);
 r = await run({ action: 'back' });

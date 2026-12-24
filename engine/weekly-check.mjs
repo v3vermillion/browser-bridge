@@ -60,7 +60,7 @@ const ITEMS = [
         await check('the look comes with the layout check in words', !!r.layout?.line, r.layoutError);
         r = await run({ action: 'swipe', direction: 'up' });
         await check('a swipe moves the public page', r.ok && r.scrollY > 100, r.error || `scrollY ${r.scrollY}`);
-        r = await run({ action: 'goto', url: own }); await touches();
+        r = await run({ action: 'goto', url: own }); await touches(); const screenIs = await value('innerWidth + "x" + devicePixelRatio');
         r = await run({ action: 'tap', text: 'Press me', until: 'Pressed' });
         let t = await touches();
         await check('a tap is a tap: touched, lifted, clicked, no menu', r.ok && r.until?.met && t.map((x) => x.kind).join() === 'touchstart,touchend,click' && t.every((x) => x.trusted && x.on === 'press'), r.error || t);
@@ -98,6 +98,8 @@ const ITEMS = [
         await check('Android\'s back gesture goes to the page before', r.gesture?.did === 'went to the page before' && r.url === own, r.error || r.gesture);
         r = await run({ action: 'tap', text: 'Far down' });
         await check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
+        r = await run({ action: 'fullpage' }); const zoomed = await run({ action: 'zoom', text: 'Far down' });
+        await check('a picture of the whole page and a close one leave the phone\'s screen as it is', r.ok && zoomed.ok && await value('innerWidth + "x" + devicePixelRatio') === screenIs, r.error || zoomed.error || [screenIs, await value('innerWidth + "x" + devicePixelRatio')]);
         await run({ action: 'evaluate', script: "document.body.insertAdjacentHTML('afterbegin', '<a href=\"?second\" target=_blank style=\"padding:16px\">In a new tab</a>')", shot: false });
         r = await run({ action: 'tap', text: 'In a new tab', waitMs: 1500 });
         await check('a link that opens a new tab: the new one is in front, in the session as on the phone', r.ok && /\?second$/.test(r.url || '') && r.tabs?.open?.length !== 1, r.error || [r.url, r.tabs]);
@@ -136,6 +138,7 @@ const ITEMS = [
         for (const line of q.asked) note(`Asked: ${line}`);
         r = await run({ action: 'wait', ms: 1000, until: code, within: 40 });
         await picture('camera');
+        if (!r.until?.met) note(`The camera, asked for once more: ${await value("navigator.mediaDevices.getUserMedia({ video: true }).then((s) => s.getTracks().map((t) => t.label + ' ' + JSON.stringify(t.getSettings())).join(), (e) => e.name + ': ' + e.message)")}`);
         await check('a public scanner page asks for the phone\'s camera and reads the barcode in front of it', q.asked.length > 0 && r.until?.met, r.error || [q.asked, r.untilError]);
         r = await run({ action: 'device', name: 'small' });
         await check('another screen: a small phone', r.ok && /small/.test(r.conditions?.line || ''), r.error || r.conditions?.line);

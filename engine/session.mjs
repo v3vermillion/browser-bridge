@@ -150,7 +150,7 @@ function startBetween() {
   between = cfg.between === false ? null : new Between({
     // A picture of something fleeting is worth nothing a second later, and one asked for as the page loads again is
     // never answered: left to wait its half minute it holds up every later picture of that page, the step's too.
-    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css', timeout: 1500 })),
+    shoot: async (p) => (secrets.used.size || secrets.session.size ? null : android ? android.picture(await phoneTool()) : p.screenshot({ type: 'jpeg', quality: 72, scale: 'css', timeout: 1500 })),
   });
 }
 async function reportBetween(c, dir, res) {
@@ -680,7 +680,7 @@ async function restoreScrollbar(before) {
 }
 
 async function fullPageShot(file, png = false) {
-  if (!pc || !cdp) return page.screenshot({ path: file, ...(png ? { type: 'png' } : { type: 'jpeg', quality: 80 }), scale: 'css', animations: 'disabled', fullPage: true });
+  if (!(pc || android) || !cdp) return page.screenshot({ path: file, ...(png ? { type: 'png' } : { type: 'jpeg', quality: 80 }), scale: 'css', animations: 'disabled', fullPage: true });
   scrollbarRestoredBy = null;
   const bar = await scrollbarNow();
   const { cssContentSize: size } = await cdp.send('Page.getLayoutMetrics');
@@ -688,6 +688,7 @@ async function fullPageShot(file, png = false) {
   const height = Math.min(Math.ceil(size.height), limit);
   const { data } = await cdp.send('Page.captureScreenshot', { ...(png ? { format: 'png' } : { format: 'jpeg', quality: 84 }), captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height, scale: 1 } });
   await fs.writeFile(file, Buffer.from(data, 'base64'));
+  if (android) await android.mend(cdp);
   await restoreScrollbar(bar);
   return height < Math.ceil(size.height) ? `the page is ${Math.ceil(size.height)}px tall; the picture stops at ${height}px (scroll and observe for the rest)` : null;
 }
@@ -1402,24 +1403,25 @@ async function toolPage() {
 // agreement between the page's pixels and the browser's.
 async function cropShot(file, loc, clip) {
   const r = clip || await loc.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); const q = el.getBoundingClientRect(); return { x: q.left, y: q.top, width: q.width, height: q.height }; });
-  const full = await page.screenshot({ type: 'png', scale: 'device', animations: 'disabled' });
+  const glass = android ? await android.cut(page, r) : null;   // the phone's own picture, and the place on its glass
+  const full = glass ? glass.png : await page.screenshot({ type: 'png', scale: 'device', animations: 'disabled' });
   const iw = await page.evaluate(() => innerWidth);
   const tp = await toolPage();
   try {
     const b64 = await tp.evaluate(async ({ png, r, iw }) => {
       const img = new Image();
       await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = 'data:image/png;base64,' + png; });
-      const k = img.naturalWidth / iw;
+      const k = iw ? img.naturalWidth / iw : 1;
       const x = Math.max(0, Math.round(r.x * k)), y = Math.max(0, Math.round(r.y * k));
       const w = Math.max(1, Math.min(img.naturalWidth - x, Math.round(r.width * k))), h = Math.max(1, Math.min(img.naturalHeight - y, Math.round(r.height * k)));
       const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
       c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
       return c.toDataURL('image/jpeg', 0.9).split(',')[1];
-    }, { png: full.toString('base64'), r, iw });
+    }, { png: full.toString('base64'), r: glass ? { x: glass.x, y: glass.y, width: glass.width, height: glass.height } : r, iw: glass ? 0 : iw });
     await fs.writeFile(file, Buffer.from(b64, 'base64'));
   } finally { await tp.close().catch(() => {}); }
 }
-const elementShot = (file, loc) => (inputScale !== 1 ? cropShot(file, loc) : loc.screenshot({ path: file, type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' }));
+const elementShot = (file, loc) => (inputScale !== 1 || android ? cropShot(file, loc) : loc.screenshot({ path: file, type: 'jpeg', quality: 90, scale: 'device', animations: 'disabled' }));
 
 // Frame recorder. Chromium streams frames as it paints them (screencast), each stamped with the compositor's swap
 // time; WebKit and Firefox take screenshots in a loop (fewer frames). Long recordings are thinned evenly in memory.
@@ -1944,11 +1946,11 @@ async function watch(c, dir, res) {
 // ---------------------------------------------------------------------------- results
 let outDirFor;
 let phonePage = null;
+const phoneTool = async () => { if (!phonePage || phonePage.isClosed()) phonePage = await toolPage(); return phonePage; };
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
-  if (android && !opts.fullPage) {   // the phone's whole screen, one picture pixel for each CSS pixel
-    if (!phonePage || phonePage.isClosed()) phonePage = await toolPage();
-    await fs.writeFile(p, await android.picture(phonePage));
+  if (android) {   // the phone's whole screen, one picture pixel for each CSS pixel
+    await fs.writeFile(p, await android.picture(await phoneTool()));
     return name;
   }
   // On Windows pictures keep the screen's real pixels (125% scale = 1.25 pixels per page pixel), as a person sees them.
@@ -2453,7 +2455,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
           const w = Math.min(Number(c.clip.width) || 0, win.w - x), h = Math.min(Number(c.clip.height) || 0, win.h - y);
           if (!(w >= 1 && h >= 1)) throw new Error(`zoom X Y W H: that place is outside the window, which is ${win.w}x${win.h} px in the page's own pixels (scroll first if it is further down the page)`);
           // (Cut from a picture of the whole window there: the browser's own clipping mixes the two kinds of pixels.)
-          if (Math.abs(win.k - 1) > 0.03) await cropShot(opts.path, null, { x, y, width: w, height: h });
+          if (android || Math.abs(win.k - 1) > 0.03) await cropShot(opts.path, null, { x, y, width: w, height: h });
           else await page.screenshot({ ...opts, clip: { x, y, width: w, height: h } });
           if (w < Number(c.clip.width) || h < Number(c.clip.height)) res.zoomNote = `the part of that place inside the window: ${Math.round(w)}x${Math.round(h)} px`;
           if (Math.abs(win.k - 1) > 0.03) res.zoomNote = `${res.zoomNote ? `${res.zoomNote}; ` : ''}the page is shown at ${Math.round(win.k * 100)}% of its size, so this spot is ${Math.round(w * win.k)}x${Math.round(h * win.k)} px on the screen`;

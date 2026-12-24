@@ -10,7 +10,7 @@
 # under a session. Downloads, the machine's packages and the stand-in camera devices are made ready side by side.
 # What happened is written to FOLDER/state (one line per part: seconds, what) and, if something failed, FOLDER/failed.
 set -uo pipefail
-HOME_DIR=$1
+HERE=$(cd "$(dirname "$0")" && pwd); HOME_DIR=$1
 mkdir -p "$HOME_DIR"; cd "$HOME_DIR" || exit 1
 T0=$(date +%s); : > state
 at() { echo "$(( $(date +%s) - T0 )) $*" >> state; }
@@ -51,7 +51,9 @@ packages() {
   fi
   # A camera that a program can write to: the phone's camera looks at it.
   sudo udevadm settle; sleep 1   # the system sets its own permissions on it a moment after it appears
-  sudo chmod 666 /dev/video0 && touch cameras
+  sudo chmod 666 /dev/video0 || return 0
+  nohup python3 "$HERE/feed.py" /dev/video0 camera.sock > feed.log 2>&1 &
+  for _ in $(seq 30); do [ -S camera.sock ] && { touch cameras; break; }; sleep 0.1; done
   at "machine ready$([ -e cameras ] && echo ', with cameras' || echo ', no camera devices')"
 }
 [ -e /dev/kvm ] || stop "this machine cannot run the Android emulator (no /dev/kvm)"

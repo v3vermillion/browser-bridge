@@ -102,6 +102,9 @@ A job with `"os": "windows"` runs real Microsoft Edge on a Windows machine and h
 fields (`devices` are PCs, `steps` are live-session actions, `print` returns the printed pages). See
 [windows.md](windows.md), "Batch runs".
 
+A job with `"os": "android"` runs real Chrome on Android in Google's emulator: `devices` are `phone`, `small`, `large`,
+`tablet` or a screen like `1080x2340@420` ([android.md](android.md)).
+
 ## Before / after jobs
 
 A job with `"compare"` takes two versions of the same pages under the same conditions and reports what

@@ -93,7 +93,7 @@ function liftZoomLimitsInPage() {
 }
 
 // What is open over the page: dialogs, popovers, and what looks like a sheet or overlay. The topmost comes last.
-function openThingsInPage() {
+export function openThingsInPage() {
   const seen = (el) => {
     if (!el || (el.id || '').startsWith('__bridge_')) return null;
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
@@ -118,6 +118,8 @@ function openThingsInPage() {
   }
   return out;
 }
+
+export const sameThings = (a, b) => a.kind === b.kind && a.label === b.label;
 
 // Android's back button asks the topmost thing that can be closed to close: full screen, a popover, a modal dialog.
 function closeTopInPage() {

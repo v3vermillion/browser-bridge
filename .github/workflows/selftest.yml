@@ -55,38 +55,6 @@ jobs:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-human.mjs
 
-      - name: Self-test without the Chromium protocol (the WebKit/Firefox code path)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        env:
-          NO_CDP: "1"
-        run: node selftest.mjs
-      - name: Windows mode as a stand-in (same engine code on Chromium; the real thing runs in the windows job)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        run: node selftest-windows.mjs
-      - name: A whole session over its git channel (throwaway local repository)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        run: node selftest-channel.mjs
-      - name: Signing in leaks nothing (two sessions with different made-up values; see docs/signin.md)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        env:
-          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
-        run: node selftest-signin.mjs
-      - name: Safety rules (log masking, secrets and script never in one session, file sources, the emptied folder)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        run: node selftest-safety.mjs
-      - name: The private channel (client, relay and machine on this runner; nothing public holds the session)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        run: node selftest-relay.mjs
-      - name: Many runs publishing their results at the same moment (throwaway local repository)
-        if: matrix.browser == 'chromium'
-        working-directory: engine
-        run: node selftest-publish.mjs
       - name: Before/after comparison (two versions with known differences; noise and self-changing parts not counted)
         working-directory: engine
         env:
@@ -152,14 +120,61 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node selftest-matrix.mjs
+
+  # What runs in Chromium alone, beside the job above: together they came to the time limit.
+  engine-chromium-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install engine
+        working-directory: engine
+        run: npm ci --no-audit --no-fund
+
+      - name: Browser
+        uses: ./.github/actions/browser
+        with:
+          browsers: chromium
+
+      - name: Self-test without the Chromium protocol (the WebKit/Firefox code path)
+        working-directory: engine
+        env:
+          NO_CDP: "1"
+        run: node selftest.mjs
+      - name: Windows mode as a stand-in (same engine code on Chromium; the real thing runs in the windows job)
+        working-directory: engine
+        run: node selftest-windows.mjs
+      - name: A whole session over its git channel (throwaway local repository)
+        working-directory: engine
+        run: node selftest-channel.mjs
+      - name: Signing in leaks nothing (two sessions with different made-up values; see docs/signin.md)
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-signin.mjs
+      - name: Safety rules (log masking, secrets and script never in one session, file sources, the emptied folder)
+        working-directory: engine
+        run: node selftest-safety.mjs
+      - name: The private channel (client, relay and machine on this runner; nothing public holds the session)
+        working-directory: engine
+        run: node selftest-relay.mjs
+      - name: Many runs publishing their results at the same moment (throwaway local repository)
+        working-directory: engine
+        run: node selftest-publish.mjs
       - name: What a finger does beyond tap and swipe (long press, pinch, pull to refresh, drag) and what back does with a dialog or sheet open
-        if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-gestures.mjs
       - name: A page opened as an installed web app (Chromium's own installer, display-mode standalone, a new version deployed, "Update now", close and reopen)
-        if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-installed.mjs
+      - name: The Android mode's own logic, with a stand-in for the phone (the phone itself is checked weekly on the emulator)
+        working-directory: engine
+        run: node selftest-android.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.

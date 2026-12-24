@@ -1,0 +1,20 @@
+# Switches a real Android phone on in Google's emulator (android/setup.sh, docs/android.md), in the background: the
+# engine is installed meanwhile, and waits for the phone itself. Linux only.
+name: Android phone
+description: Download and start Google's Android emulator in the background
+runs:
+  using: composite
+  steps:
+    # The camera driver is built for one kernel, and the packages belong to one runner image.
+    - id: key
+      shell: bash
+      run: echo "machine=${ImageOS:-linux}-${ImageVersion:-0}-$(uname -r)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/bridge-android
+        key: android-${{ steps.key.outputs.machine }}-${{ hashFiles('android/setup.sh') }}
+    - shell: bash
+      run: |
+        echo "BRIDGE_ANDROID_HOME=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
+        mkdir -p "$RUNNER_TEMP/android"
+        ANDROID_KEEP="$HOME/.cache/bridge-android" nohup bash android/setup.sh "$RUNNER_TEMP/android" > "$RUNNER_TEMP/android-setup.log" 2>&1 &

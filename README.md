@@ -54,7 +54,7 @@ The goal is any device a person might use. Each gap between emulation and the re
 | One-link access for chats without a code sandbox | `see` Cloudflare Worker | Working |
 | **Real iPhone Safari**: on-screen keyboard, address bar, notch, menus, the phone's own questions | `session start URL --os ios` opens a live session on Apple's simulated iPhone (GitHub's Macs, free): the same steps as every other session with a finger on the screen, each picture the phone's whole screen, files in and out (`docs/iphone.md`). `bridge.py ios` is the batch run, which also records the keyboard opening (`docs/ios.md`) | Working on iOS 26 and 18. The simulator has no camera, and its speed says nothing about a phone |
 | Real Microsoft Edge on Windows: Windows scrollbars and fonts, display scale (125%, 150%), contrast themes, browser zoom, apps opened from a file, printing | GitHub's Windows runners (`docs/windows.md`) | Working: `--os windows`. What it can and can't reproduce, with a screenshot for each claim, is in `docs/windows.md` |
-| Android Chrome and on-screen keyboard | Android emulator on Linux runners | Planned |
+| **Real Android and Chrome**: Android's own keyboard, back button, questions, menus, camera and settings | `session start URL --os android` opens a live session on Android 17 in Google's emulator (GitHub's Linux machines, free): the same steps as every other session with a finger on the screen, each picture the whole phone. A page can film with the phone's camera (`camera barcode 4006381333931`), Android's own questions are answered (`answer "Allow"`), `back` is the real button. `run --os android --devices phone,small,tablet` is the batch run. What the emulator cannot show is listed in [docs/android.md](docs/android.md) | Working |
 
 ---
 
@@ -255,6 +255,7 @@ docs/expert-brief.md             the expert layer: panel, references, rubric, ev
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
 docs/iphone.md                   a live session on real iPhone Safari: what is real, what Apple's simulator cannot show, start time, with proof
+docs/android.md                  real Android and Chrome, live and in batch runs: what is real, what the emulator cannot show, start time, with proof
 docs/ios.md                      the batch run on real iPhone Safari, with the keyboard opening recorded
 docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
 docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
@@ -276,6 +277,7 @@ docs/layout.md                   the layout check with every look, tour, zoom by
 engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
 .github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke
 docs/proposals/                  planned capabilities (live observation) and the original Windows/Edge proposal
+android/                         the emulated Android phone: fetching and starting it, its camera
 ios/                             the simulated iPhone: starting it, touches, reading the page, the live session, the batch run
 templates/                       brief and findings templates
 playbooks/                       shared, reusable expert knowledge, written during audits

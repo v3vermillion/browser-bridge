@@ -317,6 +317,14 @@ const swiped = r;
 // Opening a page: what is said is where Safari is, not where it was sent.
 { me.patience = 800; r = await run({ action: 'goto', url: `${site}/nothing` }); me.patience = 0;
   check('goto: an address that Safari does not go to: said, with where it still is', !r.ok && /still on the page before \(http/.test(r.error), [r.ok, r.error]);
+  check('and that Safari had not begun with it', /had not begun to load a new page/.test(r.error), r.error);
+  // A slow phone: the new page is on its way, longer than a page is waited for otherwise.
+  me.patience = 700; me.link.next = 'on its way'; const t0 = Date.now(); r = await run({ action: 'goto', url: `${site}/late` }); me.link.next = null;
+  check('goto: a page that is on its way is waited for longer', r.ok && Date.now() - t0 > 1000 && /\/late$/.test(pw.url()), [r.ok, r.error, Date.now() - t0]);
+  await pw.goto('about:blank'); { const ev = me.page.evaluate; let left = 0; me.page.evaluate = async (fn, ...a) => { if (/__bridge_left = 1/.test(String(fn)) && !left++) return 'about:blank'; return ev(fn, ...a); };
+    r = await run({ action: 'goto', url: `${site}/two` }); me.page.evaluate = ev;
+    check('goto from the empty page of the start: missed by Safari, it is asked again', r.ok && left === 2 && /\/two$/.test(pw.url()), [r.ok, r.error, left]); }
+  me.patience = 0; await pw.goto(site);
   const real = me.page.evaluate; let mute = 0;
   me.page.evaluate = async (fn, ...a) => { if (mute > 0) { mute--; throw new Error('no answer'); } return real(fn, ...a); };
   mute = 1; await me.goto(`${site}/late`); const there = pw.url(); me.page.evaluate = real;

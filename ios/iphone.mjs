@@ -502,14 +502,18 @@ export class IPhone {
     }
     const inPlace = from && String(url).includes('#') && from.split('#')[0] === String(url).split('#')[0];   // only another place in the same page
     let gone = false;
-    for (const until = Date.now() + (inPlace ? 600 : this.patience || 30000); !gone && Date.now() < until; await sleep(120)) {
+    // A new page that is on its way is waited for longer: a phone just switched on can take a minute over it.
+    const t0 = Date.now(), most = this.patience || 30000, coming = () => !!(this.link?.next || this.held.size);
+    for (let again = 0; !gone && Date.now() - t0 < (inPlace ? 600 : coming() ? most * 4 : most * (1 + again)); await sleep(120)) {
+      // The empty page a session starts with, and nothing on its way: Safari missed it. (Nothing is loaded twice.)
+      if (from === 'about:blank' && again < 2 && !coming() && Date.now() - t0 > most * (again + 0.5)) { again++; await leave(String(url)); }
       gone = await this.page.evaluate(() => (location.href !== 'about:blank' && !window.__bridge_left), null, 4000).catch(() => false);
     }
     if (!gone && !inPlace) {
       if (await this.question().catch(() => null)) return null;   // said with the step
       const s = await this.saved().catch(() => null);
       if (s && (s.loading.length || (this.onPhone && [...s.files].some(([f, is]) => this.onPhone.get(f) !== is)))) return 'that address leads to a file, not to a page: Safari stays on the page before';
-      throw new Error(`Safari did not go there within 30 s and is still on the page before${from ? ` (${from.slice(0, 120)})` : ''}. The picture shows what is on the screen; do the step again, or check the address.`);
+      throw new Error(`Safari did not go there within ${Math.round((Date.now() - t0) / 1000)} s (${coming() ? 'the new page was on its way' : 'it had not begun to load a new page'}) and is still on the page before${from ? ` (${from.slice(0, 120)})` : ''}. The picture shows what is on the screen; do the step again, or check the address.`);
     }
     if (!await this.arrived(40000)) return 'the page had not finished loading after 40 s';
     await sleep(500 * this.k);

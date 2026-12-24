@@ -645,7 +645,11 @@ export class IPhone {
       case 'observe': {
         const free = await this.answers();
         this.asked = await this.question(free);
-        if (this.asked || !free) return true;
+        if (this.asked) return true;
+        // A page that is still arriving can be too busy to say what is on it. It is waited for.
+        let there = free;
+        for (const end = Date.now() + (this.patience || 15000); !there && Date.now() < end; await sleep(100)) there = await this.answers(3000);
+        if (!there) { res.note = 'the page was too busy to say what is on it, so its elements are not listed; observe again in a moment'; return true; }
         const els = await this.page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
         res.files.push(await this.shot(dir, 'shot.jpg', { notch: true }));

@@ -67,7 +67,7 @@ const ITEMS = [
         note(`Started in ${Math.round((Date.now() - t0) / 1000)} s (${r.startedIn}).`);
         note(`Conditions: ${c.line}`);
         versions[`iphone ${c.os?.value?.split('.')[0]}`] = c.os?.value;
-        check('real iPhone Safari opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5, r.error || r.url);
+        check('real iPhone Safari opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5, r.error || `${r.url}, ${(r.elements || []).length} elements${r.note ? `; ${r.note}` : ''}`);
         check('the stamp is complete: iOS, Safari and touches real, the phone Apple\'s simulator', missing(c).length === 0 && c.browser?.how === 'real' && c.device?.how === 'emulated', c.line);
         check('the look comes with the layout check in words', !!r.layout?.line, r.layoutError);
         r = await run({ action: 'swipe', direction: 'up' });

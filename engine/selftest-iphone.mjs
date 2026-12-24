@@ -323,6 +323,14 @@ const swiped = r;
   check('goto: with a page before that was slow to answer, the new page is still waited for', /\/late$/.test(there) && /\/late$/.test(me.address), [there, me.address]);
   await pw.goto(site); r = swiped; }
 check('back: the swipe from the left edge, and what it did in words', r.ok && /back went to the page before/.test(r.gesture.line), r.gesture || r.error);
+// A page still busy arriving when it is looked at: waited for, or said; never a look without its elements and no word of it.
+{ const real = me.page.evaluate, before = r; let mute = 0;
+  me.page.evaluate = async (...a) => { if (mute > 0) { mute--; throw new Error('no answer'); } return real(...a); };
+  mute = 1; r = await run({ action: 'observe' });
+  check('observe on a page that is busy for a moment: its elements are there all the same', r.ok && (r.elements || []).length > 0 && r.files.includes('shot.jpg'), [r.error, r.note, (r.elements || []).length]);
+  me.patience = 300; mute = 1e9; setTimeout(() => { mute = 0; }, 900); r = await run({ action: 'observe' });
+  check('observe on a page that stays busy: said that its elements are missing', r.ok && ((r.elements || []).length > 0 || /elements/.test(r.note || '')), [r.error, r.note, (r.elements || []).length]);
+  me.patience = 0; me.page.evaluate = real; r = before; }
 // A page that is silent for a while (a busy Mac) has not said that it is another one.
 { await pw.goto(`${site}?one`); await pw.goto(`${site}?two`);
   const real = me.page.evaluate, edge = me.touch.edge; let swipes = 0, mute = 0;

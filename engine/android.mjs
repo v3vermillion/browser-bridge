@@ -61,8 +61,7 @@ export class Adb {
       else ok(out);
     }));
   }
-  async shell(cmd, opts) { const t0 = Date.now(); try { return await this.sh(cmd, opts); } finally { if (process.env.BRIDGE_ADB_LOG) console.log(`      adb ${Date.now() - t0} ms: ${cmd.slice(0, 70).replace(/\n/g, ' ')}`); } }
-  async sh(cmd, opts) { return (await this.run(['shell', cmd], opts)).toString().replace(/\r/g, '').trim(); }
+  async shell(cmd, opts) { return (await this.run(['shell', cmd], opts)).toString().replace(/\r/g, '').trim(); }
   png() { return this.run(['exec-out', 'screencap', '-p']); }
 }
 
@@ -224,10 +223,10 @@ export class Android {
   // The bars as the phone's window manager has them: the page ends where the bar at the bottom begins.
   async measure() {
     const t = await this.adb.shell('dumpsys window displays | grep -E "mCurrentRotation|cur=|mCurrentFocus"; dumpsys window | grep -E "type=(navigationBars|statusBars|displayCutout) frame|DisplayCutout\\{insets" | head -12').catch(() => '');
-    const size = /cur=(\d+)x(\d+)/.exec(t), nav = /type=navigationBars frame=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\] visible=(\w+)/.exec(t), cut = /insets=Rect\((\d+), (\d+) - (\d+), (\d+)\)/.exec(t);
+    const size = /cur=(\d+)x(\d+)/.exec(t), bar = /type=statusBars frame=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\] visible=true/.exec(t), nav = /type=navigationBars frame=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\] visible=(\w+)/.exec(t), cut = /insets=Rect\((\d+), (\d+) - (\d+), (\d+)\)/.exec(t);
     const turned = this.state.orientation === 'landscape', d = this.device;
     const w = size ? +size[1] : turned ? d.height : d.width, h = size ? +size[2] : turned ? d.width : d.height;
-    this.screen = { width: w, height: h, left: cut ? +cut[1] : 0, right: cut ? +cut[3] : 0, bottom: nav && nav[5] === 'true' && +nav[2] > h / 2 ? +nav[2] : h };
+    this.screen = { width: w, height: h, top: bar && +bar[4] < h / 4 ? +bar[4] : 0, left: cut ? +cut[1] : 0, right: cut ? +cut[3] : 0, bottom: nav && nav[5] === 'true' && +nav[2] > h / 2 ? +nav[2] : h };
     return this.screen;
   }
   // A place in the page (CSS pixels of the window) as a place on the glass.
@@ -235,7 +234,8 @@ export class Android {
     const f = await page.evaluate(factsInPage);
     if (f.full) await this.measure();
     const s = this.screen, wide = s.width - s.left - s.right, k = wide / f.w, one = Math.abs(k / f.dpr - 1) < 0.02 ? f.dpr : k;
-    let top = Math.max(0, Math.round((f.full ? s.height : s.bottom) - f.h * one));
+    // With Chrome's own bar slid away the page begins under the status bar and runs on behind the bar at the bottom.
+    let top = Math.max(f.full ? 0 : s.top, Math.round((f.full ? s.height : s.bottom) - f.h * one));
     // A page may ask that the keyboard makes it shorter: it still begins where it did.
     if (!this.keyboardUp) this.topWas = top; else if (top - (this.topWas ?? top) > 200) top = this.topWas;
     const px = f.scale * f.dpr;
@@ -394,7 +394,6 @@ export class Android {
     // (Views without a size are only kept ready.)
     const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '').replace(/^.* 0,0-0,0 .*$/gm, '')) && !this.dialog;
     this.fresh = true;
-    if (process.env.BRIDGE_ADB_LOG) console.log(`      seen: ${t.replace(/\s+/g, ' ')}`);
     // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
     const same = t.replace(/\{[0-9a-f]+ /g, '{').replace(/#[0-9a-f]+/g, '');
     if (quiet || this.away || (!this.dialog && this.harmless.has(same))) { this.asked = null; return null; }
@@ -407,7 +406,7 @@ export class Android {
       this.asked = inFront(readScreen(xml));
       if (!this.asked || !/ says$/.test(this.asked.text)) break;   // a page's message whose words had not been drawn yet
     }
-    if (!this.asked && known && !/modal_dialog_view/.test(t) && /<node/.test(xml)) { this.harmless.add(same); if (process.env.BRIDGE_ADB_LOG) console.log(`      harmless: ${same}`); }
+    if (!this.asked && known && !/modal_dialog_view/.test(t) && /<node/.test(xml)) this.harmless.add(same);
     return this.asked;
   }
   question() {
@@ -601,7 +600,8 @@ export class Android {
       case 'longpress': {
         const p = await point(c, 'longpress'), at = (await this.place(page)).at(p), hold = Math.min(Math.max(Number(c.hold ?? c.holdMs ?? c.ms) || 800, 500), 5000);
         await e.touched(p, c, res);
-        const heard = await this.finger(page, `input swipe ${at.x} ${at.y} ${at.x} ${at.y} ${hold}`), menu = heard && heard.find((h) => h.type === 'contextmenu');
+        const heard = await this.finger(page, `input swipe ${at.x} ${at.y} ${at.x} ${at.y} ${hold}`), menu = heard && heard.find((h) => h.type === 'contextmenu'), off = this.felt(heard, p);
+        if (off) res.note = off;
         await k(700);
         const picked = await page.evaluate(() => String(getSelection()).trim().slice(0, 80)).catch(() => ''), q = await this.look();
         res.gesture = { did: 'long press', heldMs: hold, contextmenu: menu ? (menu.taken ? 'sent, and the page kept it for itself' : 'sent') : 'not sent', ...(picked ? { selected: picked } : {}),

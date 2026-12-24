@@ -25,7 +25,6 @@
 
 import fs from 'node:fs/promises';
 import os from 'node:os';
-import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -1951,6 +1950,7 @@ const phoneTool = async () => { if (!phonePage || phonePage.isClosed()) phonePag
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
   if (android) {   // the phone's whole screen, one picture pixel for each CSS pixel
+    await fs.mkdir(path.dirname(p), { recursive: true });
     await fs.writeFile(p, await android.picture(await phoneTool()));
     return name;
   }
@@ -2948,7 +2948,6 @@ async function execute(c, dir = outDirFor(c.seq)) {
   if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
   const load = os.loadavg()[0], cores = os.cpus().length, spare = os.freemem() / 2 ** 30;
   if (res.ms >= 8000 && (load > cores * 1.5 || spare < 0.7)) res.timeWent += `; the machine was busy: ${load.toFixed(1)} programs wanting its ${cores} processors, ${spare.toFixed(1)} GB of memory free`;
-  if (android && res.ms >= 4000) console.log(execSync('ps -eo pcpu,rss,etimes,comm --sort=-pcpu | head -9; free -m | head -3; df -m / | tail -1; uptime').toString());   // TEMPORARY
   if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;

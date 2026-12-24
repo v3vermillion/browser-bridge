@@ -40,7 +40,7 @@ const ITEMS = [
       } catch (e) { check('an Android phone starts and Chrome opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
       const own = 'http://localhost:8766/', times = {};
       let seq = 0, last = null;
-      const run = async (c) => { const r = await Promise.race([s.execute({ ...c, seq: ++seq }), new Promise((ok, no) => setTimeout(() => no(new Error(`step ${seq}, ${c.action}, did not end within 100 s`)), 100000).unref())]); if (r.files?.includes('shot.jpg')) last = seq; if (process.env.SHOW_IMAGES) console.log(`  . ${seq} ${c.action} ${(r.ms / 1000).toFixed(1)} s ${JSON.stringify([r.viewport, r.pageWidth, r.shownAt, r.note, r.typedHow, r.keyboard?.line, r.question?.line, r.gesture?.line, r.live?.said, r.pageAt?.line, r.dropped])}`.slice(0, 900)); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
+      const run = async (c) => { const r = await Promise.race([s.execute({ ...c, seq: ++seq }), new Promise((ok, no) => setTimeout(() => no(new Error(`step ${seq}, ${c.action}, did not end within 100 s`)), 100000).unref())]); if (r.files?.includes('shot.jpg')) last = seq; (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
       const say = check;
       check = (what, ok, why) => { say(what, ok, typeof why === 'string' ? why : JSON.stringify(why)); if (!ok && last) return show(`failed-${last}`, path.join(out, String(last).padStart(4, '0'), 'shot.jpg')); return null; };
       const picture = (name) => show(name, path.join(out, String(last).padStart(4, '0'), 'shot.jpg'));
@@ -98,6 +98,11 @@ const ITEMS = [
         await check('Android\'s back gesture goes to the page before', r.gesture?.did === 'went to the page before' && r.url === own, r.error || r.gesture);
         r = await run({ action: 'tap', text: 'Far down' });
         await check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
+        await run({ action: 'scroll', y: 0 }); r = await run({ action: 'swipe', direction: 'up' });
+        const slid = r.layoutViewport?.[1]; r = await run({ action: 'tap', text: 'Far down' });
+        await check('with Chrome\'s address bar slid away a finger still lands where it is meant', slid > 800 && r.ok && !r.note, [slid, r.error || r.note]);
+        r = await run({ action: 'tour', max: 3 });
+        await check('the page screen by screen', r.ok && r.files.filter((f) => /^tour/.test(f)).length > 1, r.error || r.files);
         r = await run({ action: 'fullpage' }); const zoomed = await run({ action: 'zoom', text: 'Far down' });
         await check('a picture of the whole page and a close one leave the phone\'s screen as it is', r.ok && zoomed.ok && await value('innerWidth + "x" + devicePixelRatio') === screenIs, r.error || zoomed.error || [screenIs, await value('innerWidth + "x" + devicePixelRatio')]);
         await run({ action: 'evaluate', script: "document.body.insertAdjacentHTML('afterbegin', '<a href=\"?second\" target=_blank style=\"padding:16px\">In a new tab</a>')", shot: false });

@@ -38,6 +38,7 @@ import { devices } from 'playwright';
 import { registerMode, resolveDevice, emulatedDeviceStamp, setChannel, setCondition, setting, EMULATED, REAL } from './conditions.mjs';
 import { RelayLink, RelayError, parseRelay, sessionOffer } from './channel.mjs';
 import { Hand, appearedProbe } from './human.mjs';
+import { mapElements, drawMarks, clearMarks, inspectElement, pageState } from './inpage.mjs';
 import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
 import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
@@ -445,6 +446,18 @@ function watchFiles(ctx) {
 const privateResults = () => cfg.channel === 'relay';
 const signedIn = () => secretTyped || secrets.used.size > 0 || !!(restoredSignin && restoredSignin.restored);
 const isWindows = () => cfg.os === 'windows';
+// Real iPhone Safari (docs/iphone.md): a session of its own kind (ios/iphone.mjs) behind the same commands, channels
+// and results. Loaded only on the Mac it needs.
+const isIphone = () => cfg.os === 'ios';
+let iphone = null, iphoneReady = null;
+const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
+async function startIphone() {
+  const { IPhone } = await import('../ios/iphone.mjs');
+  iphone = await IPhone.start(cfg, {
+    ready: iphoneReady, readSent: readSentFile, app: iphoneApp(),
+    write: async (file, res) => { await writeJson(file, res); return JSON.parse(secrets.scrub(JSON.stringify(res))); },
+  });
+}
 const needPc = (what) => { if (!pc) throw new Error(`"${what}" needs a Windows session (start one with --os windows).`); };
 
 // The size of the area the page is drawn in, in CSS pixels. A real window has no fixed size to ask Playwright for.
@@ -763,105 +776,7 @@ async function openContext(deviceName, url) {
   }
 }
 
-// ---------------------------------------------------------------------------- in-page helpers
-const mapElements = (maxCount) => {
-  document.querySelectorAll('[data-bridge-ref]').forEach((e) => e.removeAttribute('data-bridge-ref'));
-  const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch],[onclick],[tabindex]:not([tabindex="-1"])';
-  const vw = innerWidth, vh = innerHeight, out = [];
-  let n = 0;
-  for (const el of document.querySelectorAll(sel)) {
-    const r = el.getBoundingClientRect();
-    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
-    const cx = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), cy = Math.min(Math.max(r.top + r.height / 2, 0), vh - 1);
-    const hit = document.elementFromPoint(cx, cy);
-    const covered = !!hit && !(el === hit || el.contains(hit) || hit.contains(el));
-    const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || el.querySelector('img[alt]')?.alt || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 70);
-    n += 1;
-    el.setAttribute('data-bridge-ref', String(n));
-    out.push({
-      ref: n, tag: el.tagName.toLowerCase(), role: el.getAttribute('role'), type: el.getAttribute('type'), name,
-      href: el.getAttribute('href'), box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], covered,
-    });
-    if (n >= maxCount) break;
-  }
-  return out;
-};
-
-const drawMarks = (els) => {
-  const box = document.createElement('div');
-  box.id = '__bridge_marks';
-  box.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483647';
-  for (const e of els) {
-    const [x, y, w, h] = e.box;
-    const b = document.createElement('div');
-    b.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;outline:2px solid #ff2d55;outline-offset:-1px`;
-    const t = document.createElement('div');
-    t.textContent = e.ref;
-    t.style.cssText = `position:absolute;left:${Math.max(0, x)}px;top:${Math.max(0, y - 14)}px;background:#ff2d55;color:#fff;font:bold 11px/14px sans-serif;padding:0 3px;border-radius:3px`;
-    box.append(b, t);
-  }
-  document.documentElement.appendChild(box);
-  // Menus and dialogs opened as modals/popovers live in the browser's top layer, above any z-index.
-  // Promoting the overlay to the top layer (shown last) puts the numbers above them too.
-  if (typeof box.showPopover === 'function') {
-    box.setAttribute('popover', 'manual');
-    try { box.showPopover(); } catch {}
-  }
-};
-const clearMarks = () => { const b = document.getElementById('__bridge_marks'); if (!b) return; try { b.hidePopover?.(); } catch {} b.remove(); };
-
-
-const inspectElement = (target) => {
-  // Size/tap target come from the interactive element; typography and color from the descendant that
-  // renders most of its visible text (links and buttons often wrap the label in a styled span).
-  const ownText = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('').trim().length;
-  let el = target, best = ownText(target);
-  for (const d of target.querySelectorAll('*')) {
-    const r = d.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
-    const n = ownText(d);
-    if (n > best) { best = n; el = d; }
-  }
-  const describe = (n) => n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
-  const cs = getComputedStyle(el);
-  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(',').map((v) => parseFloat(v)); return { r, g, b, a }; };
-  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  let bg = null, overImage = false;
-  for (let n = el; n; n = n.parentElement) {
-    const s = getComputedStyle(n);
-    if (s.backgroundImage && s.backgroundImage !== 'none') { overImage = true; break; }
-    const c = parse(s.backgroundColor);
-    if (c && c.a > 0.5) { bg = c; break; }
-  }
-  if (!bg && !overImage) bg = { r: 255, g: 255, b: 255, a: 1 };
-  const fg = parse(cs.color);
-  const size = parseFloat(cs.fontSize), weight = parseInt(cs.fontWeight, 10) || 400;
-  const large = size >= 24 || (size >= 18.66 && weight >= 700);
-  let contrast = null;
-  if (fg && bg) { const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x); contrast = +((a + 0.05) / (b + 0.05)).toFixed(2); }
-  const r = target.getBoundingClientRect();
-  return {
-    tag: target.tagName.toLowerCase(), text: (target.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80),
-    typographyMeasuredOn: el === target ? 'the element itself' : `inner ${describe(el)}`,
-    box: { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) },
-    font: { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing, transform: cs.textTransform },
-    color: cs.color,
-    background: overImage ? 'over an image or gradient (check visually; contrast not computed)' : `rgb(${bg.r}, ${bg.g}, ${bg.b})`,
-    contrast: contrast === null ? null : { ratio: contrast, wcagAA: contrast >= (large ? 3 : 4.5), wcagAAA: contrast >= (large ? 4.5 : 7), largeText: large, note: 'solid backgrounds only; ignores opacity/blend layers' },
-    tapTarget: { w: Math.round(r.width), h: Math.round(r.height), meetsWcag22Min24px: r.width >= 24 && r.height >= 24 },
-    spacing: { padding: cs.padding, margin: cs.margin, gap: cs.gap },
-    shape: { borderRadius: cs.borderRadius, border: cs.border, boxShadow: cs.boxShadow },
-  };
-};
-
-// clientWidth is the width the page can lay out in; innerWidth also counts a scrollbar that takes up space (as on
-// Windows), which is where "100vw is wider than the page" bugs come from.
-// What the page itself reports. At a phone's size innerWidth is not the window: for a page that is wider than the
-// screen it counts the page's width, so the difference to the page's own width is not a scrollbar (windowOf() below
-// puts both right from what the browser was told to be and what is seen of the page).
-const pageState = () => ({ url: location.href, title: document.title, scrollY: Math.round(scrollY), scrollX: Math.round(scrollX), pageHeight: document.documentElement.scrollHeight, pageWidth: document.documentElement.scrollWidth, layoutViewport: [innerWidth, innerHeight], seen: window.visualViewport ? [visualViewport.width, visualViewport.height, visualViewport.scale] : null, clientWidth: document.documentElement.clientWidth, scrollbarWidth: innerWidth - document.documentElement.clientWidth, pixelRatio: devicePixelRatio, forcedColors: matchMedia('(forced-colors: active)').matches, dark: matchMedia('(prefers-color-scheme: dark)').matches, contentType: document.contentType });
+// ---------------------------------------------------------------------------- the window's own numbers
 // The window's own size and its scrollbar, for a window whose size the tool set (every emulated device). The part
 // of the page that is seen, times how large it is shown, is the window without its scrollbar.
 function windowOf(st) {
@@ -2270,6 +2185,7 @@ async function waitUntil(u, before, res) {
 }
 
 async function execute(c, dir = outDirFor(c.seq)) {
+  if (iphone) return iphone.execute(c, dir);
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
@@ -3062,7 +2978,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3222,6 +3138,11 @@ async function main() {
     process.on('unhandledRejection', stop);
   }
   const started = Date.now();
+  if (isIphone()) {
+    // A phone takes a minute or two to switch on: it starts now, while the client is still sending what to open.
+    iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
+    iphoneReady.catch(() => {});   // said when the session starts on it
+  }
   channel = PRIVATE ? relayChannel() : gitChannel();
   try { await channel.open(); }
   catch (e) {
@@ -3235,12 +3156,15 @@ async function main() {
   try {
     readSentFile = channel.readSent;
     await prepareConfig(channel.readSent);
-    if (cfg.health) startHealth();
-    startBetween();
-    if (cfg.camera) await useCamera(cfg.camera);
-    promptSettings();
-    browser = await launchBrowser();
-    await openContext(cfg.device, cfg.url);
+    if (isIphone()) await startIphone();
+    else {
+      if (cfg.health) startHealth();
+      startBetween();
+      if (cfg.camera) await useCamera(cfg.camera);
+      promptSettings();
+      browser = await launchBrowser();
+      await openContext(cfg.device, cfg.url);
+    }
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
     if (pc) status.caveats = pc.baseline();
   } catch (e) {
@@ -3288,6 +3212,7 @@ async function main() {
 }
 
 async function shutdown() {
+  if (iphone) { await iphone.close().catch(() => {}); iphone = null; }
   if (installed) { await installed.close(); installed = null; browser = null; setCondition('app', null); }
   if (pc) await context?.close().catch(() => {});
   await toolBrowser?.close().catch(() => {});
@@ -3304,6 +3229,13 @@ async function shutdown() {
 const SENT_FILE = /^files\/(?![. ]+$)[A-Za-z0-9 ._()-]{1,120}$/;
 async function prepareConfig(readSent) {
   ownFolder = null;
+  if (isIphone()) {
+    if (!cfg.url) throw new Error('Nothing to open: give a web address.');
+    const not = ['camera', 'signin', 'health', 'clock', 'timezone', 'installed', 'location', 'notifications', 'file'].filter((k) => cfg[k]);
+    if (not.length) throw new Error(`Not offered in iPhone sessions yet: ${not.join(', ')} (docs/iphone.md says what is).`);
+    cfg.browser = 'safari';
+    return;
+  }
   if (!isWindows()) {
     if (cfg.file) throw new Error('Opening a file needs a Windows session (--os windows).');
     return;
@@ -3352,7 +3284,7 @@ async function launchBrowser() {
   if (cfg.installed) return null;  // an installed web app runs in a browser of its own, started by openContext
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
-  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, or edge with --os windows)`);
+  if (!ENGINES[cfg.browser]) throw new Error(`Unknown browser "${cfg.browser}" (chromium | chrome | webkit | firefox, edge with --os windows, or safari with --os ios)`);
   return ENGINES[cfg.browser].launch(cfg.browser === 'chromium' && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
 }
 
@@ -3372,6 +3304,10 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   outDirFor = (seq) => path.join(outDir, String(seq).padStart(4, '0'));
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
+  if (isIphone()) {
+    await startIphone();
+    return { execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => iphone.page, close: shutdown, config: () => ({ ...cfg }), phone: iphone };
+  }
   health = null; healthSeen = null; lastLayout = null;
   if (overrides.layout === undefined) delete cfg.layout;
   if (cfg.health) startHealth();
@@ -3409,7 +3345,10 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
 
 // Run the session only when executed directly (not when imported by tests).
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  main().catch(async (e) => {
+  main().then(() => {
+    // Everything is said and sent. Something left open (a request to the phone, a helper) must not keep the machine.
+    setTimeout(() => process.exit(process.exitCode || 0), 5000).unref();
+  }).catch(async (e) => {
     if (PRIVATE) say('the session stopped on an error (its text is not shown in a public log)');
     else console.error(e);
     try { await channel.status('session crashed', { id: ID, state: 'failed', error: oneLine(e), updatedAt: nowIso() }); } catch {}

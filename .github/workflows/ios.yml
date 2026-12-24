@@ -28,7 +28,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    # The older iOS (18) and its iPhones are on this Mac; the newest iOS is on the other (docs/ios.md).
+    runs-on: ${{ startsWith(fromJSON(inputs.job || '{}').ios, '26') && 'macos-26' || 'macos-15' }}
     timeout-minutes: 40
     env:
       JOB_JSON: ${{ inputs.job || '{"probe":true,"notes":"Automatic keyboard probe for a pull request"}' }}
@@ -44,26 +45,17 @@ jobs:
       - name: Install image tools
         run: pip install --quiet pillow imageio-ffmpeg
 
-      - name: Install idb (optional real-touch fallback)
-        # Used only if safaridriver's own taps don't bring up the keyboard. The run works without it.
-        # Opt-in only. Building it needs the newest Xcode, and every run that selected that Xcode (even briefly)
-        # then failed to start a Safari session ("Could not find Simulator.app"), so the default probe skips it.
-        if: contains(inputs.job, '"idb":true')
-        continue-on-error: true
-        timeout-minutes: 20
-        run: |
-          brew tap facebook/fb
-          brew install facebook/fb/idb-companion
-          pip install --quiet fb-idb
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
 
-      - name: Enable safaridriver
-        run: |
-          sudo safaridriver --enable
-          xcodebuild -version
-          xcrun simctl list runtimes | grep -i ios || true
+      # The app that puts real touches on the simulated iPhone, kept from an earlier run (.github/actions/touch).
+      - name: Touches for the iPhone
+        uses: ./.github/actions/touch
 
       - name: Run
         env:
+          TOUCH_APP: ${{ github.workspace }}/touch-app/WebDriverAgentRunner-Runner.app
           PRINT_THUMBS: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: |
           mkdir -p out
@@ -72,7 +64,7 @@ jobs:
 
       - name: Keep frames out of published results
         if: always()
-        run: rm -rf out/keyboard-*/frames out/_mark.jpg
+        run: rm -rf out/keyboard-*/frames
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

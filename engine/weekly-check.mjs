@@ -3,7 +3,7 @@
 // Run by .github/workflows/weekly-check.yml. Writes a report (markdown) and exits 1 if anything failed.
 //
 // Each capability of browser-bridge that depends on machines or software outside this repo adds one ITEM here:
-//   { id, name, where: 'windows' | 'linux', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
+//   { id, name, where: 'windows' | 'linux' | 'mac', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
 // "check(name, passed, detail)" records one result; "note(text)" adds a line to the report.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -13,11 +13,167 @@ import { startLocal } from './session.mjs';
 import { missing } from './conditions.mjs';
 import { onWindows } from './windows.mjs';
 
+const OWN_WINDOWS = 'https://www.iana.org/help/example-domains';   // a public page that asks for windows of its own
 const PAGE = process.env.CHECK_URL || 'https://en.wikipedia.org/wiki/Web_browser';
 const OUT = process.env.CHECK_OUT || path.join(os.tmpdir(), 'bridge-weekly-check');
 const LAST = process.env.CHECK_LAST || '';   // file with the versions seen by the previous check, if any
 
 const ITEMS = [
+  {
+    // Real iPhone Safari (docs/iphone.md), on GitHub's Macs only. CHECK_IOS picks the iOS; the default is the newest.
+    id: 'iphone', name: 'Real iPhone Safari: taps, typing on its own keyboard, questions, back, turning, files', where: 'mac', minutes: 20,
+    async run(check, note, versions) {
+      const out = path.join(OUT, 'iphone'), sent = [];
+      const http = await import('node:http');
+      const opener = [], pages = http.createServer(async (q, r) => {
+        if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
+        if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
+        r.setHeader('content-type', 'text/html');
+        // A page that wants a group of windows of its own, and sends something to its own address as soon as it opens.
+        if (q.url === '/opener') { opener.push(q.method); r.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); r.end("<!doctype html><meta name=\"viewport\" content=\"width=device-width\"><title>Own</title><h1>Own windows</h1><script>fetch(location.href, { method: 'POST', body: 'x' }).catch(() => {})</script>"); return; }
+        // A page like most: nothing on it listens for touches.
+        if (q.url === '/plain') { r.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Plain</title><h1>Only words</h1><p id="said">Nothing yet</p><p><button onclick="said.textContent='clicked'">Click me</button></p><p><a href="http://127.0.0.1:8766/?elsewhere">Another site</a></p>`); return; }
+        r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
+      });
+      await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
+      const own = 'http://localhost:8766/', t0 = Date.now();
+      await fs.mkdir(path.join(out, 'sent'), { recursive: true });
+      await fs.writeFile(path.join(out, 'sent', 'list.csv'), 'a,b\n1,2\n');
+      let s;
+      try { s = await startLocal({ url: PAGE.replace('//en.wiki', '//en.m.wiki'), outDir: out, filesDir: path.join(out, 'sent'), os: 'ios', device: 'iphone', ios: process.env.CHECK_IOS || undefined }); }
+      catch (e) { check('an iPhone starts and Safari opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
+      let seq = 0;
+      // What the phone showed when a check failed, for the log: the last step that took a picture. The pages are public or our own.
+      const say = check, shots = await import('node:fs');
+      check = (what, ok, why) => {
+        say(what, ok, why);
+        if (ok || !process.env.SHOW_IMAGES) return;
+        for (let n = seq; n > Math.max(0, seq - 4); n--) try { console.log(`BB-IMG failed-${n}\n${shots.readFileSync(path.join(out, String(n).padStart(4, '0'), 'shot.jpg')).toString('base64')}\nBB-IMG-END`); return; } catch { /* that step took none */ }
+      };
+      const times = {};
+      const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`);
+        if (r.ms > 15000) {   // what kept the Mac busy, for the log
+          const { execFile } = await import('node:child_process');
+          const top = await new Promise((ok) => execFile('ps', ['-Aceo', 'pcpu,comm', '-r'], { timeout: 10000 }, (e, o) => ok(e ? '' : String(o).split('\n').slice(1, 7).map((l) => l.trim()).join(', '))));
+          console.log(`  step ${seq} ${c.action} took ${Math.round(r.ms / 1000)} s; busiest on the Mac: ${top}`);
+        }
+        return r; };
+      const touches = async () => (await run({ action: 'evaluate', script: 'window.touches.splice(0)', shot: false })).value || [];
+      const said = async () => (await run({ action: 'evaluate', script: "document.getElementById('said').textContent", shot: false })).value;
+      // A phone that has just been switched on can take many seconds over what takes one later: looked at again until
+      // what is waited for has happened, as a person would, for up to seconds.
+      const lookUntil = async (r, seen, seconds = 30) => { for (const end = Date.now() + seconds * 1000; !seen(r) && Date.now() < end;) r = await run({ action: 'wait', ms: 1500 }); return r; };
+      try {
+        // A public page.
+        let r = await run({ action: 'observe' });
+        const c = r.conditions || {};
+        note(`Started in ${Math.round((Date.now() - t0) / 1000)} s (${r.startedIn}).`);
+        note(`Conditions: ${c.line}`);
+        versions[`iphone ${c.os?.value?.split('.')[0]}`] = c.os?.value;
+        check('real iPhone Safari opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5, r.error || `${r.url}, ${(r.elements || []).length} elements${r.note ? `; ${r.note}` : ''}`);
+        check('the stamp is complete: iOS, Safari and touches real, the phone Apple\'s simulator', missing(c).length === 0 && c.browser?.how === 'real' && c.device?.how === 'emulated', c.line);
+        check('the look comes with the layout check in words', !!r.layout?.line, r.layoutError);
+        r = await run({ action: 'swipe', direction: 'up' });
+        check('a swipe moves the public page', r.ok && r.scrollY > 100, r.error || `scrollY ${r.scrollY}`);
+        note(`After a swipe: ${r.bars || 'Safari\'s address bar stayed'}.`);
+        // The test page, where what must happen is known.
+        r = await run({ action: 'goto', url: own });
+        await touches();
+        r = await run({ action: 'tap', text: 'Press me', until: 'Pressed' });
+        let t = await touches();
+        check('a tap is a tap: touched, lifted within 250 ms, clicked, no menu', r.ok && r.until.met && t.map((x) => x.kind).join() === 'touchstart,touchend,click' && t.every((x) => x.trusted && x.on === 'press') && t[1].after < 250, r.error || JSON.stringify(t));
+        r = await run({ action: 'longpress', text: 'Press me' });
+        t = await touches();
+        check('a long press rests as long as asked', r.ok && t.some((x) => x.kind === 'touchend' && x.after > 600), r.error || JSON.stringify(t));
+        r = await run({ action: 'type', selector: '#email', value: 'ada@example.org' });
+        check('typing: the iPhone\'s own keyboard comes up, and the field holds what was typed', r.ok && r.keyboard?.shown && r.keyboard.height > 150 && !r.typedAs, r.error || JSON.stringify([r.keyboard, r.typedAs]));
+        note(`Keyboard: ${r.keyboard?.line}`);
+        r = await run({ action: 'keyboard', value: 'hide' });
+        check('the keyboard is put away', r.ok && !r.keyboard?.shown, r.error || r.keyboard?.line);
+        r = await run({ action: 'tap', text: 'Show a message' });
+        check('a message of the page is seen, with its button', r.question && /Hello from the page/.test(r.question.text), r.error || JSON.stringify(r.question));
+        // A busy phone can miss the finger; the step says so, and it is answered once more.
+        for (let i = 0; i < 4 && (!i || /Hello from the page/.test(r.question?.text)); i++) r = await run({ action: 'answer', text: r.question?.buttons?.[0] || 'Close' });
+        check('its button closes it and the page goes on', r.ok && await said() === 'message closed', r.error);
+        r = await run({ action: 'tap', text: 'Where am I', waitMs: 1500 });
+        // Two questions: whether Safari may know the place, then whether this page may.
+        let asked = 0;
+        while (asked < 3) {
+          r = await lookUntil(r, (x) => x.question, asked === 1 ? 15 : asked ? 3 : 30);
+          if (!r.question) break;
+          asked++;
+          r = await run({ action: 'answer', text: r.question.buttons.find((b) => /^Allow Once|^Allow$|^Allow While/.test(b)) || 'Allow' });
+        }
+        check('the phone\'s own question about the location is shown and answered', r.ok && asked > 0 && !r.question, r.error || `${asked} questions`);
+        r = await run({ action: 'tap', text: 'Send it' });
+        check('what the page tries to send is stopped before it leaves the phone', r.notSent?.requests === 1 && !sent.length && await said() === 'not sent', JSON.stringify([r.notSent, sent]));
+        // 127.0.0.1 and localhost are two sites to Safari, which gives another site a new page: its first request is
+        // the form, and it must be stopped there too.
+        const toOther = (what) => `const f = document.createElement('form'); f.method = '${what}'; f.action = 'http://127.0.0.1:8766/elsewhere'; document.body.append(f); setTimeout(() => f.submit(), 100);`;
+        await run({ action: 'evaluate', script: toOther('post'), shot: false });
+        r = await lookUntil(await run({ action: 'wait', ms: 2500 }), (x) => x.blockedWrites >= 2);
+        check('a form sent to another site is stopped as well, and the window stays', r.ok && !sent.length && r.blockedWrites >= 2 && r.url === own, JSON.stringify([r.blockedWrites, r.url, sent, r.error]));
+        // Safari zooms in to a field with small letters; a tap further down must still land on its target.
+        await run({ action: 'evaluate', script: "const d = document.createElement('div'); d.innerHTML = '<input id=small style=\"font-size:11px;width:120px\" aria-label=Small><div style=\"height:500px\"></div><button onclick=\"document.getElementById(\\'said\\').textContent = \\'ordered\\'\">Order now</button>'; document.body.append(d);", shot: false });
+        await run({ action: 'type', selector: '#small', value: 'ab' });
+        r = await run({ action: 'tap', text: 'Order now' });
+        check('with Safari zoomed in to a field, a tap further down lands on its target', r.ok && await said() === 'ordered', r.error || JSON.stringify([r.shownAt, r.tapped]));
+        r = await run({ action: 'network', value: 'offline' });
+        await run({ action: 'evaluate', script: toOther('get'), shot: false });
+        r = await run({ action: 'wait', ms: 2500 });
+        check('without a connection a link to another site does not load', !/elsewhere/.test(r.url || '') || !(await run({ action: 'evaluate', script: "!!document.getElementById('said')", shot: false })).value, r.url);
+        await run({ action: 'network', value: 'online' });
+        r = await run({ action: 'goto', url: own });
+        await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.zip'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
+        r = await run({ action: 'download', text: 'Get the list' });
+        check('a file: Safari\'s question is answered and the file comes back', r.ok && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].bytes === 22, r.error || JSON.stringify(r.downloads));
+        r = await run({ action: 'upload', files: ['files/list.csv'] });
+        check('a file sent with the step reaches the page', r.ok && await said() === 'got list.csv 8', r.error);
+        r = await run({ action: 'network', value: 'offline' });
+        const off = await run({ action: 'evaluate', script: "fetch('/x').then(() => 'answered', () => 'failed').then((a) => a + ' ' + navigator.onLine)", shot: false });
+        await run({ action: 'network', value: 'online' });
+        const on = await run({ action: 'evaluate', script: "fetch('/x').then(() => 'answered', () => 'failed').then((a) => a + ' ' + navigator.onLine)", shot: false });
+        check('the connection is cut and comes back', off.value === 'failed false' && on.value === 'answered true', JSON.stringify([r.error, off.value, on.value]));
+        r = await lookUntil(await run({ action: 'tap', text: 'Second page' }), (x) => /\?second/.test(x.url || ''));
+        r = await run({ action: 'edgeswipe' });
+        check('the swipe from the left edge goes back', r.ok && r.url === own && !/did nothing/.test(r.note || ''), `${r.error || ''} ${r.url} ${r.note || ''} ${r.gesture?.line}`);
+        r = await run({ action: 'tap', text: 'Far down' });
+        check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
+        r = await run({ action: 'colors', value: 'dark' });
+        check('dark: the phone\'s own setting reaches the page', r.ok && r.conditions?.colours?.value === 'dark', r.error || r.conditions?.line);
+        r = await run({ action: 'orientation', value: 'landscape' });
+        check('the phone is turned on its side', r.ok && r.viewport?.[0] > r.viewport?.[1], r.error || String(r.viewport));
+        await run({ action: 'scroll', to: 'top' });
+        await touches();
+        r = await run({ action: 'tap', text: 'Press me' });
+        t = await touches();
+        check('a tap lands where it should with the phone on its side', r.ok && t.some((x) => x.kind === 'click' && x.on === 'press'), r.error || JSON.stringify(t));
+        r = await run({ action: 'orientation', value: 'portrait' });
+        await run({ action: 'goto', url: `${own}plain` });
+        const plain = [];
+        for (const text of ['Only words', 'Click me', 'Another site']) { r = await run({ action: 'tap', text }); plain.push([r.ok, r.error || r.note || '', text === 'Click me' ? await said() : '']); }
+        r = await lookUntil(r, (x) => /127\.0\.0\.1.*\?elsewhere/.test(x.url || ''));
+        check('on a page that does not listen for touches, a tap on a button and on a link to another site are known to have worked', plain.every((x) => x[0]) && plain[1][2] === 'clicked' && !plain[1][1] && !/no click|no sign/.test(plain[2][1]) && /\?elsewhere/.test(r.url || ''), JSON.stringify([plain, r.url]));
+        console.log(`  a plain page: ${JSON.stringify(plain)}`);
+        // Safari opens such a page in two goes. The second takes the first one's answer over: the site is asked once.
+        r = await run({ action: 'goto', url: `${own}opener` }); await run({ action: 'wait', ms: 1500 });
+        check('a page with windows of its own opens, its site is asked once, and what it sends at once to its own address is stopped', r.ok && /opener$/.test(r.url || '') && opener.join() === 'GET', `${r.error || r.url}; the site was asked: ${opener.join(', ')}`);
+        r = await run({ action: 'goto', url: OWN_WINDOWS }); r = await run({ action: 'observe' });
+        check('a public page with windows of its own opens (Cross-Origin-Opener-Policy)', r.ok && r.url === OWN_WINDOWS && (r.elements || []).length > 0, r.error || `${r.url}${r.note ? `; ${r.note}` : ''}`);
+        await run({ action: 'goto', url: own });
+        r = await run({ action: 'pinch', direction: 'out' });
+        check('two fingers enlarge the page', r.ok && /shown at (1[2-9]|[2-9])\d+%/.test(r.gesture?.line || ''), r.error || r.gesture?.line);
+        r = await run({ action: 'background', value: 3 });
+        check('Safari goes to the background and comes back', r.ok, r.error);
+        if (process.env.SHOW_IMAGES) for (const n of ['0001/shot.jpg']) { const b = await fs.readFile(path.join(out, n)).catch(() => null); if (b) console.log(`BB-IMG ${n}\n${b.toString('base64')}\nBB-IMG-END`); }
+      } catch (e) {
+        check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally {
+        note(`Time for a step, picture included (middle value): ${Object.entries(times).filter(([k]) => /observe|tap|type|swipe/.test(k)).map(([k, v]) => `${k} ${(v.sort((a, b) => a - b)[v.length >> 1] / 1000).toFixed(1)} s`).join(', ')}.`);
+        await s.close().catch(() => {}); pages.close();
+      }
+    },
+  },
   {
     id: 'windows-edge', name: 'Windows + Microsoft Edge on a public page', where: 'windows',
     async run(check, note, versions) {
@@ -442,7 +598,9 @@ ITEMS.push({
     // sees, and shows the number it has read. The person's answer is left open at first, so that the number can
     // only come from the reading. The code is held with the slight movement of a hand: this page was seen not
     // to read one that lies perfectly still in the middle (another public scanner read that at once).
-    const [scanner, button, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931|Camera unavailable').split('|');
+    const [scanner, button, code] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931').split('|');
+    // What a page says to a person whose camera is denied. Its exact words are the site's own and change (this one's did).
+    const refused = /camera[^.!\n]{0,40}\b(unavailable|blocked|denied|not allowed|refused|disabled)\b/i;
     const dir = path.join(OUT, 'camera');
     let s;
     try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { moving: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
@@ -463,10 +621,15 @@ ITEMS.push({
       // The same page, denied the camera: it films nothing, and says so to the person.
       r = await run({ action: 'camera', answer: 'deny' });
       for (const d of r.camera?.did || []) note(`  ${d}`);
-      r = await run({ action: 'goto', url: scanner, until: refusedWords, within: 15 });
+      r = await run({ action: 'goto', url: scanner });
+      let said = null;
+      for (const end = Date.now() + 15000; r.ok && !said && Date.now() < end; await new Promise((ok) => setTimeout(ok, 500))) {
+        said = String((await run({ action: 'evaluate', script: 'document.body.innerText' })).value || '').match(refused);
+      }
+      await run({ action: 'observe' });
       const now = await run({ action: 'camera' });
-      note(`denied: ${now.camera?.line}; the page says "${refusedWords}": ${r.until?.met ? 'yes' : 'no'}`);
-      check('the same page, denied the camera, films nothing and tells the person', r.ok && r.until?.met === true && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ u: r.until, now: now.camera }));
+      note(`denied: ${now.camera?.line}; the page says: ${said ? `"${said[0]}"` : 'nothing of it'}`);
+      check('the same page, denied the camera, films nothing and tells the person', r.ok && !!said && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ said: said && said[0], now: now.camera }));
       await show('camera-denied', path.join(dir, String(seq - 1).padStart(4, '0'), 'shot.jpg'));
     } catch (e) {
       check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
@@ -970,7 +1133,7 @@ async function show(label, file) {
 }
 
 // CHECK_STANDIN=1 runs the Windows item on another system for development (its "real" checks then fail, as they should).
-const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : 'linux';
+const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
 let ran = 0;
 const only = (process.env.CHECK_ITEMS || '').split(',').map((x) => x.trim()).filter(Boolean);
 // Each item runs in a process of its own (a session engine serves one session), and reports back in a file.
@@ -980,7 +1143,7 @@ const lines = PART ? [] : [`# browser-bridge weekly self-check`, '', `Machine: $
 const versions = {};
 const broken = [];
 for (const item of ITEMS) {
-  if ((item.where !== here && item.where !== 'any') || (only.length && !only.includes(item.id))) continue;
+  if ((item.where !== here && (item.where !== 'any' || here === 'mac')) || (only.length && !only.includes(item.id))) continue;
   ran++;
   if (!PART) {
     await fs.mkdir(OUT, { recursive: true });

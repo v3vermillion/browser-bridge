@@ -32,7 +32,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     # "os": "windows" runs on GitHub's Windows machine (Windows Server 2025, the Windows 11 generation), where
     # Microsoft Edge is already installed; "windows": "10" picks the Windows 10 generation (Server 2022).
-    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-24.04' }}
+    # "os": "ios" is real iPhone Safari on Apple's simulator, on GitHub's Mac (docs/iphone.md); "ios": "18" picks the
+    # Mac that has the older iOS.
+    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || fromJSON(inputs.config).os == 'ios' && (startsWith(fromJSON(inputs.config).ios, '18') && 'macos-15' || 'macos-26') || 'ubuntu-24.04' }}
     timeout-minutes: 70
     defaults:
       run:
@@ -53,17 +55,22 @@ jobs:
 
       - name: Pick browser
         id: plan
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         run: |
           B=$(node -e "try{const c=JSON.parse(process.env.SESSION_CONFIG);console.log(['chromium','chrome','webkit','firefox'].includes(c.browser)?c.browser:'chromium')}catch{console.log('chromium')}")
           echo "browser=$B" >> "$GITHUB_OUTPUT"
 
       # The browser and its system packages, both from the cache when they are there (.github/actions/browser).
       - name: Browser
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         uses: ./.github/actions/browser
         with:
           browsers: ${{ steps.plan.outputs.browser }}
+
+      # The app that puts real touches on the simulated iPhone, kept from an earlier run (.github/actions/touch).
+      - name: Touches for the iPhone
+        if: runner.os == 'macOS'
+        uses: ./.github/actions/touch
 
       # A saved sign-in (cookies and site storage, encrypted with BRIDGE_STATE_KEY by the engine) lives in the
       # repository's Actions cache: never in a branch, never in results. See docs/signin.md.

@@ -52,7 +52,7 @@ The goal is any device a person might use. Each gap between emulation and the re
 |---|---|---|
 | Phone, tablet and desktop web (Chromium, WebKit, Firefox) | Linux runners | Working |
 | One-link access for chats without a code sandbox | `see` Cloudflare Worker | Working |
-| Real iPhone Safari: on-screen keyboard, address bar, notch, native pickers | iOS Simulator on GitHub's Mac runners (`docs/ios.md`) | Preview: real Safari and whole-device screenshots work; the on-screen keyboard is not yet proven |
+| **Real iPhone Safari**: on-screen keyboard, address bar, notch, menus, the phone's own questions | `session start URL --os ios` opens a live session on Apple's simulated iPhone (GitHub's Macs, free): the same steps as every other session with a finger on the screen, each picture the phone's whole screen, files in and out (`docs/iphone.md`). `bridge.py ios` is the batch run, which also records the keyboard opening (`docs/ios.md`) | Working on iOS 26 and 18. The simulator has no camera, and its speed says nothing about a phone |
 | Real Microsoft Edge on Windows: Windows scrollbars and fonts, display scale (125%, 150%), contrast themes, browser zoom, apps opened from a file, printing | GitHub's Windows runners (`docs/windows.md`) | Working: `--os windows`. What it can and can't reproduce, with a screenshot for each claim, is in `docs/windows.md` |
 | Android Chrome and on-screen keyboard | Android emulator on Linux runners | Planned |
 
@@ -210,7 +210,7 @@ each change, and the weekly self-check carries out each of its steps on a public
   sends a session's address, commands, results and pictures through a relay on your own Cloudflare account,
   sealed end to end: nothing about it is in the repository, its branches, the Actions tab or the run's log, and
   a step takes one to three seconds instead of five to eight. Every result says which channel it came through.
-  Batch runs, the iPhone mode and `see` links are not covered yet.
+  Batch runs, real iPhone sessions and `see` links are not covered yet.
 - **Signing in**, for sites behind a password: the name and password are stored in a repository secret and a
   session signs in by name (`session do signin SHOP`). The values never appear in commands, results, logs,
   screenshots or recordings; a sign-in can be kept between sessions, encrypted, and deleted on request. How it
@@ -254,7 +254,8 @@ AGENTS.md / CLAUDE.md            operating guide for AI assistants (start here i
 docs/expert-brief.md             the expert layer: panel, references, rubric, evidence contract
 docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
-docs/ios.md                      iPhone Simulator mode (preview): real Mobile Safari on GitHub's Mac runners
+docs/iphone.md                   a live session on real iPhone Safari: what is real, what Apple's simulator cannot show, start time, with proof
+docs/ios.md                      the batch run on real iPhone Safari, with the keyboard opening recorded
 docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
 docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
 docs/compare.md                  before/after: what changed between two versions, what counts and what does not, with proof
@@ -275,7 +276,7 @@ docs/layout.md                   the layout check with every look, tour, zoom by
 engine/conditions.mjs            shared base for every mode: which devices exist, and the conditions stamp on each result
 .github/workflows/weekly-check.yml  Monday self-check against a public page; opens an issue if something broke
 docs/proposals/                  planned capabilities (live observation) and the original Windows/Edge proposal
-ios/                             iPhone Simulator driver and probe
+ios/                             the simulated iPhone: starting it, touches, reading the page, the live session, the batch run
 templates/                       brief and findings templates
 playbooks/                       shared, reusable expert knowledge, written during audits
 examples/                        ready-to-edit batch jobs

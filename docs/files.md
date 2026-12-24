@@ -17,6 +17,9 @@ python3 client/bridge.py session do upload selector=#files a.csv b.csv # several
 python3 client/bridge.py session do upload "Drop files here" scan.pdf drop=1   # an area that only takes dropped files
 ```
 
+On real iPhone Safari (`--os ios`) the same `download` and `upload` work: Safari's own question "Do you want to
+download ...?" is answered and the file it saved is returned ([iphone.md](iphone.md)).
+
 ## Out: what a page downloads
 
 Every window of a session is watched. A file the browser downloads during a step comes back with that step,

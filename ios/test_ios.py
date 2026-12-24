@@ -52,53 +52,70 @@ class Filmstrip(unittest.TestCase):
             self.assertEqual(facts["picked"], [0, round(frames[-1][0])])
 
 
-class ElementRefs(unittest.TestCase):
-    def test_w3c_and_legacy_keys(self):
-        self.assertEqual(ios.element_id({ios.ELEM: "a"}), "a")
-        self.assertEqual(ios.element_id({"ELEMENT": "b"}), "b")
-        self.assertEqual(ios.element_id({"some-other-key": "c"}), "c")
-        with self.assertRaises(ios.WebDriverError):
-            ios.element_id(None)
+class FakePhone:
+    """Stands in for ios/service.mjs: a page whose window shrinks once its field has been tapped."""
+
+    def __init__(self, opens=True):
+        self.calls, self.opens, self.up = [], opens, False
+
+    def call(self, what, body=None, timeout=0):
+        self.calls.append((what, body))
+        if what == "tap":
+            if body.get("selector") == "#gone":
+                raise ios.PhoneError("Target not visible (map may be stale: run observe again).")
+            self.up = self.opens
+            return {"tapped": 'field "Price"', "at": 1000.0}
+        return "3.49" if what == "type" else None
+
+    def js(self, script, *args, timeout=0):
+        if script == ios.STATE_JS:
+            return {"innerHeight": 659, "scrollY": 0, "visualViewport": {"height": 368 if self.up else 659},
+                    "focused": {"id": "price"} if self.up else None, "fixedElements": []}
+        return []
 
 
-class ElementPassBack(unittest.TestCase):
-    def test_reference_reused_as_returned(self):
-        wd = ios.WD()
-        raw = {"some-safari-key": "node-7"}
-        wd.js = lambda *a, **k: raw
-        eid = wd.find(selector="#x")
-        self.assertEqual(eid, "node-7")
-        self.assertIs(wd.ref(eid), raw)
-        self.assertEqual(wd.ref("unknown"), {ios.ELEM: "unknown"})
+class Steps(unittest.TestCase):
+    """The steps against a stand-in phone: what is asked of it, and what is said when it goes wrong."""
 
-
-class DevicePick(unittest.TestCase):
     def setUp(self):
-        self.devices = {"devices": {
-            "com.apple.CoreSimulator.SimRuntime.iOS-18-6": [{"name": "iPhone 16", "udid": "A", "state": "Shutdown"}],
-            "com.apple.CoreSimulator.SimRuntime.iOS-26-2": [{"name": "iPhone Air", "udid": "B", "state": "Shutdown"}],
-        }}
-        self.real_sh = ios.sh
+        self.keep = {k: getattr(ios, k) for k in ("Recorder", "extract_frames", "device_shot", "OUT")}
+        self.dir = tempfile.TemporaryDirectory()
+        ios.OUT = self.dir.name
+        ios.Recorder = lambda udid, path: type("R", (), {"started": 0.5, "stop": lambda self: True})()
+        ios.extract_frames = lambda *a, **k: []
+        ios.device_shot = lambda *a: None
 
     def tearDown(self):
-        ios.sh = self.real_sh
+        for k, v in self.keep.items():
+            setattr(ios, k, v)
+        self.dir.cleanup()
 
-    def fake(self, xcode):
-        ios.sh = lambda cmd, **k: json.dumps(self.devices) if "simctl" in cmd else f"Xcode {xcode}\nBuild version X"
+    def bridge(self, **k):
+        br = ios.IOSBridge({})
+        br.dev, br.phone, br.baseline_vv = {"udid": "X"}, FakePhone(**k), 659
+        br.blur = lambda: setattr(br.phone, "up", False)
+        return br
 
-    def test_matching_runtime_first(self):
-        self.assertEqual(ios.matching_ios(16), 18)
-        self.assertEqual(ios.matching_ios(26), 26)
-        self.fake("16.4")
-        self.assertEqual([d["ios"] for d in ios.pick_devices(None)], ["18.6", "26.2"])
-        self.fake("26.3")
-        self.assertEqual([d["ios"] for d in ios.pick_devices(None)], ["26.2", "18.6"])
+    def test_tap_and_type_are_real_touches(self):
+        br = self.bridge()
+        r = br.run_step({"action": "tap", "text": "Price", "waitMs": 0})
+        self.assertEqual((r["method"], r["tapped"]), ("real touch", 'field "Price"'))
+        r = br.run_step({"action": "type", "selector": "#price", "value": "3.49", "waitMs": 0})
+        self.assertEqual(r["valueAfter"], "3.49")
+        self.assertEqual(br.phone.calls, [("tap", {"text": "Price"}), ("type", {"selector": "#price", "value": "3.49"})])
 
-    def test_explicit_ios(self):
-        self.fake("16.4")
-        self.assertEqual(ios.pick_devices(None, "26")[0]["udid"], "B")
-        with self.assertRaises(RuntimeError):
-            ios.pick_devices(None, "17")
+    def test_keyboard(self):
+        r = self.bridge().run_step({"action": "keyboard", "selector": "#price", "ms": 0, "waitMs": 0})
+        self.assertTrue(r["keyboardOpen"])
+        self.assertEqual((r["keyboardHeightCss"], len(r["attempts"])), (291, 1))
+        r = self.bridge(opens=False).run_step({"action": "keyboard", "selector": "#price", "ms": 0, "waitMs": 0})
+        self.assertFalse(r["keyboardOpen"])
+        self.assertEqual(len(r["attempts"]), 2)
+
+    def test_what_is_not_there_is_said(self):
+        for step in ({"action": "tap", "selector": "#gone"}, {"action": "keyboard", "selector": "#gone", "ms": 0}, {"action": "tap"}):
+            with self.assertRaises(ios.PhoneError):
+                self.bridge().run_step(step)
 
 
 class Report(unittest.TestCase):
@@ -107,25 +124,24 @@ class Report(unittest.TestCase):
             ios.OUT = d
             br = ios.IOSBridge({})
             br.dev = {"udid": "X", "name": "iPhone 16", "ios": "18.5", "state": "Booted"}
-            br.caps = {"browserVersion": "18.5"}
             state = {"screen": {"width": 393, "height": 852}, "dpr": 3, "innerWidth": 393, "innerHeight": 659,
                      "visualViewport": {"width": 393, "height": 659}, "safeArea": {"top": 59, "bottom": 34, "left": 0, "right": 0}}
             br.steps = [
                 {"action": "screenshot", "name": "loaded", "state": state, "shot": "shots/01-loaded.jpg", "keyboardOpen": False},
                 {"action": "keyboard", "name": "keyboard-number", "selector": "#price", "keyboardOpen": True,
-                 "strategy": "webdriver-tap", "keyboardHeightCss": 291, "shot": "shots/02-k.jpg",
-                 "attempts": [{"strategy": "webdriver-tap", "keyboardOpen": True, "focused": {"id": "price"},
+                 "strategy": "tap", "keyboardHeightCss": 291, "shot": "shots/02-k.jpg",
+                 "attempts": [{"strategy": "tap", "keyboardOpen": True, "focused": {"id": "price"},
                                "visualViewportBefore": 659, "visualViewportAfter": 368, "shot": "shots/02-k.jpg",
                                "motion": {"motionStartMs": 40, "motionEndMs": 420, "filmstrip": "keyboard-02-1/filmstrip.jpg"},
                                "fixedElements": [{"tag": "div", "id": "bar", "text": "Total", "visibleInVisualViewport": False,
                                                   "coveredBelowVisualViewport": 48}]}]},
-                {"action": "swipe", "name": "swipe-up", "method": "webdriver-touch", "innerHeightBefore": 659,
+                {"action": "swipe", "name": "swipe-up", "method": "real touch", "innerHeightBefore": 659,
                  "innerHeightAfter": 739, "addressBarCollapsed": True, "scrolled": 300, "shot": "shots/03.jpg"},
             ]
             m = ios.write_report(br, {"label": "t1"}, "ok")
             summary = open(os.path.join(d, "summary.md")).read()
             self.assertIn("iPhone 16", summary)
-            self.assertIn("keyboard **appeared** via webdriver-tap, 291 CSS px", summary)
+            self.assertIn("keyboard **appeared** via tap, 291 CSS px", summary)
             self.assertIn("hidden 48 CSS px behind the keyboard", summary)
             self.assertIn("address bar collapsed", summary)
             self.assertEqual(m["keyboard"][0]["heightCss"], 291)

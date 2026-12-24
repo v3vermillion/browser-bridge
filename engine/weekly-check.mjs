@@ -27,7 +27,10 @@ const ITEMS = [
       const pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
         if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
-        r.setHeader('content-type', 'text/html'); r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
+        r.setHeader('content-type', 'text/html');
+        // A page like most: nothing on it listens for touches.
+        if (q.url === '/plain') { r.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Plain</title><h1>Only words</h1><p id="said">Nothing yet</p><p><button onclick="said.textContent='clicked'">Click me</button></p><p><a href="http://127.0.0.1:8766/?elsewhere">Another site</a></p>`); return; }
+        r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
       });
       await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
       const own = 'http://localhost:8766/', t0 = Date.now();
@@ -143,6 +146,13 @@ const ITEMS = [
         t = await touches();
         check('a tap lands where it should with the phone on its side', r.ok && t.some((x) => x.kind === 'click' && x.on === 'press'), r.error || JSON.stringify(t));
         r = await run({ action: 'orientation', value: 'portrait' });
+        await run({ action: 'goto', url: `${own}plain` });
+        const plain = [];
+        for (const text of ['Only words', 'Click me', 'Another site']) { r = await run({ action: 'tap', text }); plain.push([r.ok, r.error || r.note || '', text === 'Click me' ? await said() : '']); }
+        r = await lookUntil(r, (x) => /127\.0\.0\.1.*\?elsewhere/.test(x.url || ''));
+        check('on a page that does not listen for touches, a tap on a button and on a link to another site are known to have worked', plain.every((x) => x[0]) && plain[1][2] === 'clicked' && !plain[1][1] && !/no click|no sign/.test(plain[2][1]) && /\?elsewhere/.test(r.url || ''), JSON.stringify([plain, r.url]));
+        console.log(`  a plain page: ${JSON.stringify(plain)}`);
+        await run({ action: 'goto', url: own });
         r = await run({ action: 'pinch', direction: 'out' });
         check('two fingers enlarge the page', r.ok && /shown at (1[2-9]|[2-9])\d+%/.test(r.gesture?.line || ''), r.error || r.gesture?.line);
         r = await run({ action: 'background', value: 3 });

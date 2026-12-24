@@ -244,9 +244,15 @@ check('a file that is still being filled is waited for, not returned empty or cu
     r = was; }
   check('a touch that iOS takes away again for a gesture of its own: said, not called a tap', !r.ok && /iOS then took the touch away/.test(r.error), r.error);
   await pw.evaluate(() => { said.textContent = 'none'; }); touch.tap = async (x, y) => { setTimeout(() => tap(x, y), 400); }; r = await run({ action: 'tap', text: 'Add to list' });
-  check('a touch that a busy phone hands on late is waited for until it is a click', r.ok && await pw.evaluate(() => window.__bridge_felt.click), [r.error, r.note]);
+  check('a touch that a busy phone hands on late is waited for until it is a click', r.ok && await pw.evaluate(() => window.__bridge_touch.click), [r.error, r.note]);
   await pw.evaluate(() => { add.addEventListener('touchend', (e) => e.preventDefault(), { once: true }); }); touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list' });
   check('a page that keeps the touch for itself is no fault of the tap', r.ok && !/no click/.test(r.note || ''), [r.error, r.note]);
+  // An ordinary page, which does not listen for touches: iOS may tell it of the click alone, or of nothing.
+  touch.tap = async (x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x, y: y - TOP, button: 'left', clickCount: 1 }); };
+  r = await run({ action: 'tap', text: 'Add to list' });
+  check('a page that hears of the click but not of the touch: a tap like any other', r.ok && !r.note && await pw.evaluate(() => window.__bridge_touch.click), [r.error, r.note]);
+  touch.tap = async () => {}; r = await run({ action: 'tap', text: 'Shop' });
+  check('words that take no tap, on a page that says nothing: no fault, and said', r.ok && /gave no sign of the touch/.test(r.note || ''), [r.error, r.note]);
   touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
   check('the same step again works', r.ok, [r.error, before]); }
 // The touch service stops answering: said once, not waited for by each of the things a step asks.
@@ -312,7 +318,7 @@ const swiped = r;
 { me.patience = 800; r = await run({ action: 'goto', url: `${site}/nothing` }); me.patience = 0;
   check('goto: an address that Safari does not go to: said, with where it still is', !r.ok && /still on the page before \(http/.test(r.error), [r.ok, r.error]);
   const real = me.page.evaluate; let mute = 0;
-  me.page.evaluate = async (fn, ...a) => { if (mute > 0 && /__bridge_left = 1; return 1/.test(String(fn))) { mute--; throw new Error('no answer'); } return real(fn, ...a); };
+  me.page.evaluate = async (fn, ...a) => { if (mute > 0) { mute--; throw new Error('no answer'); } return real(fn, ...a); };
   mute = 1; await me.goto(`${site}/late`); const there = pw.url(); me.page.evaluate = real;
   check('goto: with a page before that was slow to answer, the new page is still waited for', /\/late$/.test(there) && /\/late$/.test(me.address), [there, me.address]);
   await pw.goto(site); r = swiped; }

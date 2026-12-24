@@ -19,6 +19,7 @@ import { Inspector } from './inspector.mjs';
 import { Phone, MODELS } from './phone.mjs';
 import { Touch, RUNNER } from './touch.mjs';
 import { findScript, wordsScript } from './find.mjs';
+import { feelScript, feltScript } from './felt.mjs';
 import { NETWORKS, guardScript } from './network.mjs';
 import { sleep } from './wait.mjs';
 
@@ -325,36 +326,29 @@ export class IPhone {
   // the phone's own can have been in front, the page not where it was measured, or iOS have taken the touch for a gesture
   // of its own; and a busy phone hands a touch on late. Not asked where the page could not tell (a frame of another
   // site), nor when the page went on to another or stands still with a question.
-  feel(p) {
-    return this.page.evaluate((at) => {
-      const e = document.elementFromPoint(at.x, at.y), kinds = ['touchstart', 'touchend', 'touchcancel', 'click'];
-      if (window.__bridge_felt) for (const k of kinds) removeEventListener(k, window.__bridge_felt.on, true);
-      const f = window.__bridge_felt = { tells: !(e && /^(IFRAME|OBJECT|EMBED|FRAME)$/.test(e.tagName)), clicks: !!(e && e.closest('a[href],button,input,summary,[role=button]')), at: null, end: null, since: 0, click: false,
-        on: (t) => { if (t.type === 'touchstart') { const o = t.changedTouches[0]; f.at ||= [o.clientX, o.clientY]; } else if (t.type === 'click') f.click = true; else if (!f.end) { f.end = t.type; f.since = Date.now(); setTimeout(() => { f.kept = t.defaultPrevented; }); } } };
-      for (const k of kinds) addEventListener(k, f.on, { capture: true, passive: true });
-    }, p.page, 3000).catch(() => {});
-  }
+  feel(p) { return this.page.evaluate(feelScript(p.page.x, p.page.y), null, 3000).catch(() => {}); }
   // -> 'taken' when iOS took the touch away and more says that it is worth another go.
   async felt(p, res, more) {
     let f = null;
     const t0 = Date.now();
     for (let end = t0 + 5000 * this.k; ; await sleep(150)) {
-      f = await this.page.evaluate(() => { const f = window.__bridge_felt; return f ? { tells: f.tells, clicks: f.clicks, at: f.at, end: f.end, ago: f.end ? Date.now() - f.since : 0, click: f.click, kept: f.kept, scale: visualViewport.scale } : null; }, null, 3000).catch(() => undefined);
+      f = await this.page.evaluate(feltScript, null, 3000).catch(() => undefined);
       if (f === undefined) {   // no answer: a question stands in front of the page, or the page is too busy to answer yet
         if (await this.question(false).catch(() => null)) return;
         end = t0 + 20000 * this.k;
         if (Date.now() < end) continue;
       }
       // Safari can wait a third of a second for a second tap before it makes the click, and a busy phone longer.
-      if (!f || !f.tells || (f.end && (f.click || !f.clicks || f.kept || f.end !== 'touchend' || f.ago > 2500 * this.k)) || Date.now() > end) break;
+      if (!f || !f.tells || f.click || (f.end && (!f.clicks || f.kept || f.end !== 'touchend' || f.ago > 2500 * this.k)) || Date.now() > end) break;
     }
     this.lastFelt = { asked: p, felt: f, corner: this.corner };
     if (!f || !f.tells) return;
     const off = f.at && f.scale <= 1.01 ? Math.hypot(f.at[0] - p.page.x, f.at[1] - p.page.y) : 0;   // on an enlarged page iOS counts from elsewhere
-    if (f.at && off < 12 && f.end === 'touchend') {
+    if (f.at && off < 12 && (f.click || f.end === 'touchend')) {
       if (f.clicks && !f.click && !f.kept) res.note = [res.note, 'the page felt the finger, but Safari made no click of it'].filter(Boolean).join('; ');
       return;
     }
+    if (!f.at && !f.clicks) { res.note = [res.note, 'the page gave no sign of the touch (nothing at that place takes one)'].filter(Boolean).join('; '); return; }
     if (f.end !== 'touchend' && await this.question().catch(() => null)) return;   // said with the step
     this.corner = null;   // the next step measures anew where the page is
     if (more && f.end === 'touchcancel') return 'taken';
@@ -470,11 +464,18 @@ export class IPhone {
     if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('goto needs a web address (http:// or https://).');
     // From inside the page: iOS 26's inspector no longer has a command for it, and the phone's own way (openurl) opens
     // another tab. A page that does not answer leaves only that: an empty tab, guarded before it is sent on.
-    const leave = (u) => this.page.evaluate((to) => { window.__bridge_left = 1; const was = location.href; setTimeout(() => { location.href = to; }, 30); return was; }, u, 5000).catch(() => null);
-    let from = await leave(String(url));
+    const leave = (u) => this.page.evaluate((to) => { window.__bridge_left = 1; const was = location.href; setTimeout(() => { location.href = to; }, 30); return was; }, u, 15000).catch(() => null);
+    // A phone that has just been switched on can leave a page without an answer for many seconds. Asked first whether it
+    // answers: sent on twice, it would load twice.
+    let from = null;
+    for (const end = Date.now() + (this.patience || 25000); ;) {
+      if (await this.page.evaluate(() => true, null, 5000).catch(() => false)) { from = await leave(String(url)); break; }
+      if (Date.now() > end) break;
+      await sleep(200);
+    }
     if (from === null) {
       this.phone.open('about:blank').catch(() => {});
-      await this.use((await this.inspector.waitForTab(30000, (t) => t.url === 'about:blank'))[0]);
+      await this.use((await this.inspector.waitForTab(60000, (t) => t.url === 'about:blank'))[0]);
       this.corner = null; await this.sure(4);
       from = await leave(String(url));
       if (from === null) throw new Error('Safari does not answer, so the page could not be opened. Do the step again in a moment.');
@@ -485,7 +486,7 @@ export class IPhone {
       gone = await this.page.evaluate(() => (location.href !== 'about:blank' && !window.__bridge_left), null, 4000).catch(() => false);
     }
     if (!gone && !inPlace) {
-      if (await this.question(false).catch(() => null)) return null;   // said with the step
+      if (await this.question().catch(() => null)) return null;   // said with the step
       const s = await this.saved().catch(() => null);
       if (s && (s.loading.length || (this.onPhone && [...s.files].some(([f, is]) => this.onPhone.get(f) !== is)))) return 'that address leads to a file, not to a page: Safari stays on the page before';
       throw new Error(`Safari did not go there within 30 s and is still on the page before${from ? ` (${from.slice(0, 120)})` : ''}. The picture shows what is on the screen; do the step again, or check the address.`);
@@ -632,7 +633,7 @@ export class IPhone {
       os: setting(`iOS ${this.phone.ios}`, REAL), browser: setting('Safari', REAL),
       device: setting(`${this.phone.name}, Apple's simulator`, EMULATED),
       window: setting(x.layoutViewport.join('x'), REAL), scale: setting(Math.round((x.pixelRatio || 3) * 100), REAL),
-      pixelRatio: setting(x.pixelRatio || 3, REAL), scrollbar: setting(x.scrollbarWidth || 0, REAL),
+      pixelRatio: setting(x.pixelRatio || 3, REAL), scrollbar: setting(Math.max(0, x.scrollbarWidth || 0), REAL),
       contrast: setting(x.forcedColors ? 'forced colours' : 'off', REAL), colours: setting(x.dark ? 'dark' : 'light', REAL),
       input: { ...setting('real touches', REAL) },
     });

@@ -1555,5 +1555,14 @@ class IPhoneSessions(unittest.TestCase):
         self.assertEqual(len(set(names)), 4, names)
 
 
+class StepWait(unittest.TestCase):
+    def test_long_batches_on_an_iphone_are_waited_for(self):
+        tap = {"action": "tap", "ref": 1}
+        self.assertEqual(bridge.wait_for_steps([tap] * 11, 120), 120)
+        self.assertGreaterEqual(bridge.wait_for_steps([tap] * 11, 120, iphone=True), 400)
+        self.assertEqual(bridge.wait_for_steps([tap], 900, iphone=True), 900)
+        self.assertEqual(bridge.wait_for_steps([{"action": "download", "wait": 200}], 120), 320)
+
+
 if __name__ == "__main__":
     unittest.main()

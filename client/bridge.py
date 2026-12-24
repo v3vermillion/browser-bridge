@@ -1913,6 +1913,15 @@ def where_is_it(token, repo, sid):
     return "A machine has been assigned and is setting up (installing the engine, starting the browser)."
 
 
+def wait_for_steps(steps, asked, iphone=False):
+    """How many seconds to wait for the result of these steps: at least what --timeout says, more where steps take longer."""
+    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health", "tour", "matrix"} & {c.get("action") for c in steps}
+    waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
+    if iphone:   # a step takes 2 to 5 s there, and in the first minutes single ones have taken up to 110
+        return max(asked, 240 + 20 * len(steps), sum(waits) + 240)
+    return max(asked, 240, max(waits or [0]) + 120) if slow else asked
+
+
 def wait_result(token, repo, st, seq, timeout_s=120, want_frames=False):
     out_branch = f"bs-{st['id']}-out"
     seq_dir = f"out/{seq:04d}"
@@ -2622,7 +2631,7 @@ def cmd_session(token, repo, args):
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
-        st = {"id": sid, "repo": repo, "seq": 0, "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
+        st = {"id": sid, "repo": repo, "seq": 0, **({"os": "ios"} if iphone else {}), "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
               "brief": "attached" if brief else f"none ({args.no_brief})"}
         channel = None if private else CommandBranch(token, repo, sid, st)
         send = {"brief.md": brief.encode()} if brief else {}
@@ -2819,7 +2828,7 @@ def cmd_session(token, repo, args):
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
         save_session(st)
         print(f"starting live session {sid} ({browser}/{args.device}{where_on}); brief: {st['brief']}. "
-              f"{'A Windows machine is usually ready in under a minute...' if windows else 'A Mac and its iPhone usually take three to five minutes...' if iphone else 'Usually ready in about a minute...'}")
+              f"{'A Windows machine is usually ready in under a minute...' if windows else 'A Mac and its iPhone usually take three to eight minutes...' if iphone else 'Usually ready in about a minute...'}")
         out_branch = f"bs-{sid}-out"
         deadline = time.time() + args.timeout
         last_run_check = time.time() - 9
@@ -2907,9 +2916,7 @@ def cmd_session(token, repo, args):
     seq = st["seq"]
     save_session(st)
     steps = cmd.get("actions", [cmd])
-    slow = {"device", "theme", "contrast", "restart", "print", "download", "save", "upload", "health", "tour", "matrix"} & {c.get("action") for c in steps}
-    waits = [int(c.get("wait") or 0) for c in steps if c.get("action") in ("download", "save") and str(c.get("wait") or "").isdigit()]
-    timeout = max(args.timeout, 240, max(waits or [0]) + 120) if slow else args.timeout
+    timeout = wait_for_steps(steps, args.timeout, st.get("os") == "ios")
     uploads = take_uploads(cmd, seq)
     for name, data in uploads.items():
         print(f"sent {name.split('/')[-1]} ({len(data)} bytes) with this step " + ("through the private relay" if link else

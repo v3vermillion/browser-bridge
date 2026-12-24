@@ -1,4 +1,5 @@
 // The page's connection on the iPhone: what is held up, and what is not let out.
+import { listenScript } from './felt.mjs';
 export const NETWORKS = {
   slow: { latency: 2000, down: 50000, words: 'a poor connection: 0.4 Mbit/s down, 2 s delay' },
   '3g': { latency: 300, down: 87500, words: '3G: 0.7 Mbit/s down, 0.3 s delay' },
@@ -9,6 +10,7 @@ export const NETWORKS = {
 // connection that it is offline. A form that opens its answer in a new window is stopped here too: that window would
 // send it before the inspector knows of it. The page's own handling of the form runs as always.
 export const guardScript = (blockWrites, offline) => `(() => {
+  try { ${listenScript}; } catch {}
   ${blockWrites ? "try { Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: () => true }); } catch {}" : ''}
   ${blockWrites ? `try {
     const out = (f, by) => {

@@ -590,7 +590,9 @@ ITEMS.push({
     // sees, and shows the number it has read. The person's answer is left open at first, so that the number can
     // only come from the reading. The code is held with the slight movement of a hand: this page was seen not
     // to read one that lies perfectly still in the middle (another public scanner read that at once).
-    const [scanner, button, code, refusedWords] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931|Camera unavailable').split('|');
+    const [scanner, button, code] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931').split('|');
+    // What a page says to a person whose camera is denied. Its exact words are the site's own and change (this one's did).
+    const refused = /camera[^.!\n]{0,40}\b(unavailable|blocked|denied|not allowed|refused|disabled)\b/i;
     const dir = path.join(OUT, 'camera');
     let s;
     try { s = await startLocal({ url: scanner, outDir: dir, camera: { answer: 'ask', barcode: code, look: { moving: true } }, ...(here === 'windows' ? { os: 'windows', device: 'desktop' } : { device: 'mobile' }) }); }
@@ -611,10 +613,15 @@ ITEMS.push({
       // The same page, denied the camera: it films nothing, and says so to the person.
       r = await run({ action: 'camera', answer: 'deny' });
       for (const d of r.camera?.did || []) note(`  ${d}`);
-      r = await run({ action: 'goto', url: scanner, until: refusedWords, within: 15 });
+      r = await run({ action: 'goto', url: scanner });
+      let said = null;
+      for (const end = Date.now() + 15000; r.ok && !said && Date.now() < end; await new Promise((ok) => setTimeout(ok, 500))) {
+        said = String((await run({ action: 'evaluate', script: 'document.body.innerText' })).value || '').match(refused);
+      }
+      await run({ action: 'observe' });
       const now = await run({ action: 'camera' });
-      note(`denied: ${now.camera?.line}; the page says "${refusedWords}": ${r.until?.met ? 'yes' : 'no'}`);
-      check('the same page, denied the camera, films nothing and tells the person', r.ok && r.until?.met === true && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ u: r.until, now: now.camera }));
+      note(`denied: ${now.camera?.line}; the page says: ${said ? `"${said[0]}"` : 'nothing of it'}`);
+      check('the same page, denied the camera, films nothing and tells the person', r.ok && !!said && now.ok && now.camera?.filming?.length === 0 && /camera denied/.test(now.conditions?.line || ''), r.error || JSON.stringify({ said: said && said[0], now: now.camera }));
       await show('camera-denied', path.join(dir, String(seq - 1).padStart(4, '0'), 'shot.jpg'));
     } catch (e) {
       check('the check ran to the end', false, String(e.message || e).split('\n')[0]);

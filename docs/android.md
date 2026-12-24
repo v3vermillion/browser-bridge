@@ -99,7 +99,8 @@ On GitHub's machines, December 2026, Android 17 with Chrome 149:
 
 - **A public barcode scanner** (scanapp.org): after `tap "Use camera"` Chrome asked "scanapp.org wants to use your
   camera", then Android asked "Allow Chrome to take pictures and record video?". Both were answered with `answer`, and
-  the page read 4006381333931 from the made barcode the phone's camera was looking at.
+  the page read 4006381333931 from the made barcode the phone's camera was looking at, 2 seconds after the last
+  answer. A second barcode, tilted, stuck out of the page's scan frame and was not read; held straight it was, at once.
 - **Wikipedia**, live over the private relay: the search was opened with a tap and `barcode reader` typed. The keyboard
   came up ("letters with a search key: it leaves 411x470 px of the page visible"); `back` closed the keyboard, the next
   `back` closed the search, and the page stayed.

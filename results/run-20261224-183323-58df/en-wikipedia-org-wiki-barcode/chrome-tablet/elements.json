@@ -1,0 +1,512 @@
+[
+  {
+    "ref": 1,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Wikipedia",
+    "href": "/wiki/Main_Page",
+    "box": [
+      53,
+      16,
+      140,
+      22
+    ],
+    "covered": false
+  },
+  {
+    "ref": 2,
+    "tag": "input",
+    "role": null,
+    "type": "search",
+    "name": "Search Wikipedia",
+    "href": null,
+    "box": [
+      209,
+      11,
+      375,
+      32
+    ],
+    "covered": false
+  },
+  {
+    "ref": 3,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Article",
+    "href": "/wiki/Barcode",
+    "box": [
+      54,
+      128,
+      41,
+      16
+    ],
+    "covered": false
+  },
+  {
+    "ref": 4,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Talk",
+    "href": "/wiki/Talk:Barcode",
+    "box": [
+      108,
+      128,
+      26,
+      16
+    ],
+    "covered": false
+  },
+  {
+    "ref": 5,
+    "tag": "a",
+    "role": "button",
+    "type": null,
+    "name": "Language",
+    "href": "#p-lang",
+    "box": [
+      42,
+      157,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 6,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Download PDF",
+    "href": "#",
+    "box": [
+      522,
+      157,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 7,
+    "tag": "a",
+    "role": "button",
+    "type": null,
+    "name": "Save",
+    "href": "#",
+    "box": [
+      586,
+      157,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 8,
+    "tag": "a",
+    "role": "button",
+    "type": null,
+    "name": "Edit",
+    "href": "https://en.wikipedia.org/w/index.php?title=Barcode&action=edit&section=0",
+    "box": [
+      650,
+      157,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 9,
+    "tag": "a",
+    "role": "button",
+    "type": null,
+    "name": "Share",
+    "href": "/wiki/Barcode",
+    "box": [
+      714,
+      157,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 10,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "DNA barcoding",
+    "href": "https://en.wikipedia.org/wiki/DNA_barcoding",
+    "box": [
+      237,
+      212,
+      85,
+      15
+    ],
+    "covered": false
+  },
+  {
+    "ref": 11,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Barcode (disambiguation)",
+    "href": "https://en.wikipedia.org/wiki/Barcode_(disambiguation)",
+    "box": [
+      438,
+      212,
+      145,
+      15
+    ],
+    "covered": false
+  },
+  {
+    "ref": 12,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "machine-readable symbolic form",
+    "href": "https://en.wikipedia.org/wiki/Machine-readable_data",
+    "box": [
+      54,
+      247,
+      669,
+      45
+    ],
+    "covered": false
+  },
+  {
+    "ref": 13,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "",
+    "href": "https://en.wikipedia.org/wiki/File:UPC-A-036000291452.svg",
+    "box": [
+      496,
+      524,
+      250,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 14,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "UPC-A",
+    "href": "https://en.wikipedia.org/wiki/Universal_Product_Code",
+    "box": [
+      508,
+      651,
+      37,
+      15
+    ],
+    "covered": false
+  },
+  {
+    "ref": 15,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "barcode readers",
+    "href": "https://en.wikipedia.org/wiki/Barcode_reader",
+    "box": [
+      257,
+      448,
+      116,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 16,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "image sensors",
+    "href": "https://en.wikipedia.org/wiki/Image_sensor",
+    "box": [
+      172,
+      500,
+      105,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 17,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "mobile device",
+    "href": "https://en.wikipedia.org/wiki/Mobile_device",
+    "box": [
+      54,
+      606,
+      98,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 18,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "smartphone",
+    "href": "https://en.wikipedia.org/wiki/Smartphone",
+    "box": [
+      54,
+      632,
+      86,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 19,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "software",
+    "href": "https://en.wikipedia.org/wiki/Application_software",
+    "box": [
+      180,
+      659,
+      63,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 20,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Norman Joseph Woodland",
+    "href": "https://en.wikipedia.org/wiki/Norman_Joseph_Woodland",
+    "box": [
+      264,
+      701,
+      190,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 21,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Bernard Silver",
+    "href": "https://en.wikipedia.org/wiki/Bernard_Silver",
+    "box": [
+      488,
+      701,
+      99,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 22,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "[1]",
+    "href": "#cite_note-patent-1",
+    "box": [
+      134,
+      726,
+      13,
+      14
+    ],
+    "covered": false
+  },
+  {
+    "ref": 23,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Morse code",
+    "href": "https://en.wikipedia.org/wiki/Morse_code",
+    "box": [
+      353,
+      728,
+      84,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 24,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Universal Product Code",
+    "href": "https://en.wikipedia.org/wiki/Universal_Product_Code",
+    "box": [
+      54,
+      754,
+      668,
+      45
+    ],
+    "covered": false
+  },
+  {
+    "ref": 25,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "automatic identification and data capture",
+    "href": "https://en.wikipedia.org/wiki/Automatic_identification_and_data_capture",
+    "box": [
+      54,
+      833,
+      292,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 26,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "QR codes",
+    "href": "https://en.wikipedia.org/wiki/QR_code",
+    "box": [
+      405,
+      833,
+      68,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 27,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "[2]",
+    "href": "#cite_note-2",
+    "box": [
+      558,
+      858,
+      13,
+      14
+    ],
+    "covered": false
+  },
+  {
+    "ref": 28,
+    "tag": "button",
+    "role": null,
+    "type": "button",
+    "name": "",
+    "href": null,
+    "box": [
+      54,
+      981,
+      16,
+      16
+    ],
+    "covered": false
+  },
+  {
+    "ref": 29,
+    "tag": "a",
+    "role": "button",
+    "type": null,
+    "name": "edit",
+    "href": "/w/index.php?title=Barcode&action=edit&section=1",
+    "box": [
+      714,
+      967,
+      44,
+      44
+    ],
+    "covered": false
+  },
+  {
+    "ref": 30,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Bernard Silver",
+    "href": "https://en.wikipedia.org/wiki/Bernard_Silver",
+    "box": [
+      114,
+      1030,
+      98,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 31,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Drexel Institute of Technology",
+    "href": "https://en.wikipedia.org/wiki/Drexel_Institute_of_Technology",
+    "box": [
+      374,
+      1030,
+      211,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 32,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Food Fair",
+    "href": "https://en.wikipedia.org/wiki/Food_Fair",
+    "box": [
+      516,
+      1056,
+      66,
+      19
+    ],
+    "covered": false
+  },
+  {
+    "ref": 33,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "[3]",
+    "href": "#cite_note-3",
+    "box": [
+      671,
+      1081,
+      13,
+      14
+    ],
+    "covered": false
+  },
+  {
+    "ref": 34,
+    "tag": "a",
+    "role": null,
+    "type": null,
+    "name": "Norman Joseph Woodland",
+    "href": "https://en.wikipedia.org/wiki/Norman_Joseph_Woodland",
+    "box": [
+      155,
+      1109,
+      190,
+      19
+    ],
+    "covered": false
+  }
+]

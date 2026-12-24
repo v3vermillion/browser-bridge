@@ -1,0 +1,309 @@
+{
+  "label": "run-20261224-183323-58df",
+  "createdAt": "2026-12-24T18:33:40.407Z",
+  "os": "android",
+  "status": "ok",
+  "variants": [
+    {
+      "target": "en-wikipedia-org-wiki-barcode",
+      "url": "https://en.wikipedia.org/wiki/Barcode",
+      "browser": "chrome",
+      "device": "phone",
+      "dir": "en-wikipedia-org-wiki-barcode/chrome-phone",
+      "status": "ok",
+      "startedAt": "2026-12-24T18:33:40.408Z",
+      "files": [
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/shot.jpg",
+          "bytes": 65600
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/marks.jpg",
+          "bytes": 65600
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/text.md",
+          "bytes": 2282
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/full.jpg",
+          "bytes": 885134
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-phone/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://en.wikipedia.org/wiki/Barcode",
+      "title": "Barcode - Wikipedia",
+      "conditions": {
+        "mode": "android",
+        "os": {
+          "value": "Android 17",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chrome 149.0.7827.5",
+          "how": "real"
+        },
+        "device": {
+          "value": "phone (as a Pixel 7), Google's emulator",
+          "how": "emulated"
+        },
+        "screen": {
+          "value": "1080x2400",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "411x782",
+          "how": "real"
+        },
+        "scale": {
+          "value": 263,
+          "how": "emulated",
+          "by": "the phone's screen density"
+        },
+        "pixelRatio": {
+          "value": 2.625,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real"
+        },
+        "input": {
+          "value": "a finger on the phone's screen",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Android 17 | Chrome 149.0.7827.5 | phone (as a Pixel 7), Google's emulator (emulated) | screen 1080x2400 (emulated) | window 411x782 | scale 263% (emulated) | pixel ratio 2.625 | scrollbar takes no space | contrast off | light colours | input a finger on the phone's screen | sent through public git"
+      },
+      "viewport": {
+        "width": 411,
+        "height": 782
+      },
+      "approximations": []
+    },
+    {
+      "target": "en-wikipedia-org-wiki-barcode",
+      "url": "https://en.wikipedia.org/wiki/Barcode",
+      "browser": "chrome",
+      "device": "small",
+      "dir": "en-wikipedia-org-wiki-barcode/chrome-small",
+      "status": "ok",
+      "startedAt": "2026-12-24T18:36:09.459Z",
+      "files": [
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/shot.jpg",
+          "bytes": 49646
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/marks.jpg",
+          "bytes": 57220
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/text.md",
+          "bytes": 2418
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/full.jpg",
+          "bytes": 621655
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-small/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://en.wikipedia.org/wiki/Barcode",
+      "title": "Barcode - Wikipedia",
+      "conditions": {
+        "mode": "android",
+        "os": {
+          "value": "Android 17",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chrome 149.0.7827.5",
+          "how": "real"
+        },
+        "device": {
+          "value": "small (a small phone), Google's emulator",
+          "how": "emulated"
+        },
+        "screen": {
+          "value": "720x1280",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "360x523",
+          "how": "real"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the phone's screen density"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real"
+        },
+        "input": {
+          "value": "a finger on the phone's screen",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Android 17 | Chrome 149.0.7827.5 | small (a small phone), Google's emulator (emulated) | screen 720x1280 (emulated) | window 360x523 | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off | light colours | input a finger on the phone's screen | sent through public git"
+      },
+      "viewport": {
+        "width": 360,
+        "height": 523
+      },
+      "approximations": []
+    },
+    {
+      "target": "en-wikipedia-org-wiki-barcode",
+      "url": "https://en.wikipedia.org/wiki/Barcode",
+      "browser": "chrome",
+      "device": "tablet",
+      "dir": "en-wikipedia-org-wiki-barcode/chrome-tablet",
+      "status": "ok",
+      "startedAt": "2026-12-24T18:36:30.660Z",
+      "files": [
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/shot.jpg",
+          "bytes": 191778
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/marks.jpg",
+          "bytes": 217057
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/elements.json",
+          "bytes": 0
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/text.md",
+          "bytes": 42200
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/full.jpg",
+          "bytes": 3269688
+        },
+        {
+          "path": "en-wikipedia-org-wiki-barcode/chrome-tablet/summary.md",
+          "bytes": 0
+        }
+      ],
+      "finalUrl": "https://en.wikipedia.org/wiki/Barcode",
+      "title": "Barcode - Wikipedia",
+      "conditions": {
+        "mode": "android",
+        "os": {
+          "value": "Android 17",
+          "how": "real"
+        },
+        "browser": {
+          "value": "Chrome 149.0.7827.5",
+          "how": "real"
+        },
+        "device": {
+          "value": "tablet (a 10-inch tablet), Google's emulator",
+          "how": "emulated"
+        },
+        "screen": {
+          "value": "1600x2560",
+          "how": "emulated"
+        },
+        "window": {
+          "value": "800x1111",
+          "how": "real"
+        },
+        "scale": {
+          "value": 200,
+          "how": "emulated",
+          "by": "the phone's screen density"
+        },
+        "pixelRatio": {
+          "value": 2,
+          "how": "real"
+        },
+        "scrollbar": {
+          "value": 0,
+          "how": "real"
+        },
+        "contrast": {
+          "value": "off",
+          "how": "real"
+        },
+        "colours": {
+          "value": "light",
+          "how": "real"
+        },
+        "input": {
+          "value": "a finger on the phone's screen",
+          "how": "real"
+        },
+        "channel": {
+          "value": "public git",
+          "how": "real"
+        },
+        "allReal": false,
+        "line": "Android 17 | Chrome 149.0.7827.5 | tablet (a 10-inch tablet), Google's emulator (emulated) | screen 1600x2560 (emulated) | window 800x1111 | scale 200% (emulated) | pixel ratio 2 | scrollbar takes no space | contrast off | light colours | input a finger on the phone's screen | sent through public git"
+      },
+      "viewport": {
+        "width": 800,
+        "height": 1111
+      },
+      "approximations": []
+    }
+  ],
+  "job": {
+    "os": "android",
+    "url": "https://en.wikipedia.org/wiki/Barcode",
+    "devices": [
+      "phone",
+      "small",
+      "tablet"
+    ],
+    "notes": "No brief: proof of the Android mode",
+    "brief": null
+  },
+  "caveats": [],
+  "finishedAt": "2026-12-24T18:37:09.074Z"
+}

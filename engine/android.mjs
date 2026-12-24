@@ -388,14 +388,15 @@ export class Android {
   // A quick look (about half a second), then the phone's own list of its screen where something seems to stand there.
   async look() {
     const t = await this.adb.shell(`dumpsys window | grep -m1 mCurrentFocus; dumpsys activity top | grep -oE "V[F.][A-Z.]{7} [^}]*app:id/(compositor_view_holder|modal_dialog[a-z_]*|sheet_container|bottom_sheet[a-z_]*|autofill_[a-z_]*|contextmenu[a-z_]*|dropdown[a-z_]*)" | head -8`).catch(() => '');
-    const focus = (/mCurrentFocus=Window\{\S+ \S+ ([^}]+)\}/.exec(t) || [])[1] || '';
+    const [, win = '', focus = ''] = /mCurrentFocus=Window\{(\S+) \S+ ([^}]+)\}/.exec(t) || [];
     this.away = !this.dialog && /launcher|nexuslauncher/i.test(focus);
     const known = /chrome/i.test(focus) && /compositor_view_holder/.test(t);   // Chrome's own screen was really read
-    // (Views without a size are only kept ready.)
-    const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '').replace(/^.* 0,0-0,0 .*$/gm, '')) && !this.dialog;
+    // A menu, a list or a picker comes in a window of its own, with the same name as Chrome's. (Views without a size
+    // are only kept ready.)
+    const quiet = known && win === this.mainWindow && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '').replace(/^.* 0,0-0,0 .*$/gm, '')) && !this.dialog;
     this.fresh = true;
     // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
-    const same = t.replace(/\{[0-9a-f]+ /g, '{').replace(/#[0-9a-f]+/g, '');
+    const same = t.replace(/#[0-9a-f]+/g, '');
     if (quiet || this.away || (!this.dialog && this.harmless.has(same))) { this.asked = null; return null; }
     const before = this.asked?.text;
     if (!before) await sleep(300 * this.k);   // a question that is only just coming in is not whole yet
@@ -406,7 +407,7 @@ export class Android {
       this.asked = inFront(readScreen(xml));
       if (!this.asked || !/ says$/.test(this.asked.text)) break;   // a page's message whose words had not been drawn yet
     }
-    if (!this.asked && known && !/modal_dialog_view/.test(t) && /<node/.test(xml)) this.harmless.add(same);
+    if (!this.asked && known && !/modal_dialog_view/.test(t) && /<node/.test(xml)) { this.harmless.add(same); this.mainWindow = win; }
     return this.asked;
   }
   question() {
@@ -747,7 +748,7 @@ export class Stage {
     await send();
     if (!this.running) {
       this.running = true;
-      (async () => { while (this.running) { await sleep(moving() ? 90 : 1500); if (this.running) await send().catch(() => {}); } })();
+      (async () => { while (this.running) { await sleep(moving() ? 150 : 1500); if (this.running) await send().catch(() => {}); } })();
     }
   }
   async close() { this.running = false; this.feed?.destroy(); await this.context?.close().catch(() => {}); }

@@ -96,9 +96,12 @@ const ITEMS = [
         await check('aeroplane mode reaches the page and ends again', /false$/.test(off || '') && await value('navigator.onLine') === true, [r.error, off]);
         r = await run({ action: 'goto', url: `${own}?second` }); r = await run({ action: 'edgeswipe' });
         await check('Android\'s back gesture goes to the page before', r.gesture?.did === 'went to the page before' && r.url === own, r.error || r.gesture);
+        r = await run({ action: 'longpress', text: 'Second page' }); note(`Long press on a link: ${r.gesture?.line}`);
+        await check('a long press on a link opens Chrome\'s own menu, and its entries are read', (r.question?.buttons || []).some((b) => /new tab/i.test(b)), r.error || [r.gesture, r.question]);
+        r = await run({ action: 'back' }); await check('back closes the menu', r.ok && !r.question && r.url === own, r.error || [r.url, r.question]);
         r = await run({ action: 'tap', text: 'Far down' });
         await check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
-        await run({ action: 'scroll', y: 0 }); r = await run({ action: 'swipe', direction: 'up' });
+        await value('scrollTo(0, 0)'); r = await run({ action: 'swipe', direction: 'up' });
         const slid = r.layoutViewport?.[1]; r = await run({ action: 'tap', text: 'Far down' });
         await check('with Chrome\'s address bar slid away a finger still lands where it is meant', slid > 800 && r.ok && !r.note, [slid, r.error || r.note]);
         r = await run({ action: 'tour', max: 3 });

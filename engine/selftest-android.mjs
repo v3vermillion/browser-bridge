@@ -51,8 +51,8 @@ class FakeAdb {
     const touch = (type, p) => this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
     if (/^dumpsys window InputMethod/.test(cmd)) return this.keys ? 'isOnScreen=true\nisVisible=true\ntouchable region=SkRegion((0,1517,1080,2400))' : 'isVisible=false\ntouchable region=SkRegion()';
     if (/type=navigationBars/.test(cmd)) return this.turned ? 'init=1080x2400 cur=2400x1080 app\nmDisplayCutout=DisplayCutout{insets=Rect(136, 0 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,1017][2400,1080] visible=true' : 'init=1080x2400 cur=1080x2400 app\nmDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,2337][1080,2400] visible=true';
-    if (/^dumpsys window \| grep -m1/.test(cmd)) return `  mCurrentFocus=Window{31 u0 ${this.xml && this.xml.app ? this.xml.app : this.front === 'chrome' ? 'com.android.chrome/com.google.android.apps.chrome.Main ChromeTabbedActivity' : 'com.google.android.apps.nexuslauncher/x.NexusLauncherActivity'}}\nV.E...... ........ 0,0-1080,2201 #2 app:id/compositor_view_holder\n${this.xml && !this.xml.app ? 'V.E...... ........ 0,0 #1 app:id/modal_dialog_view' : ''}`;
-    if (/bridge\.xml$/.test(cmd) && /^cat/.test(cmd)) return this.xml ? this.xml.xml : '<hierarchy></hierarchy>';
+    if (/^dumpsys window \| grep -m1/.test(cmd)) return `  mCurrentFocus=Window{${this.xml?.window || '31'} u0 ${this.xml && this.xml.app ? this.xml.app : this.front === 'chrome' ? 'com.android.chrome/com.google.android.apps.chrome.Main ChromeTabbedActivity' : 'com.google.android.apps.nexuslauncher/x.NexusLauncherActivity'}}\nV.E...... ........ 0,0-1080,2201 #2 app:id/compositor_view_holder\n${this.xml && !this.xml.app && !this.xml.window ? 'V.E...... ........ 0,0 #1 app:id/modal_dialog_view' : ''}`;
+    if (/bridge\.xml$/.test(cmd) && /^cat/.test(cmd)) return this.xml ? this.xml.xml : '<hierarchy><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.android.chrome" content-desc="" clickable="false" bounds="[0,0][1080,2400]" /></hierarchy>';
     let m;
     if ((m = /^input tap (\d+) (\d+)/.exec(cmd))) {
       await this.side();
@@ -131,6 +131,13 @@ r = await run({ action: 'tap', text: 'Buy' });
 check('while it stands, other steps wait and say what to answer', !r.ok && /answer "OK"/.test(r.error) && !!r.question, r);
 r = await run({ action: 'answer', text: 'ok' });
 check('answering it lets the page go on', r.ok && /"OK"/.test(r.answered) && !r.question && r.url === url, r);
+adb.said.length = 0; await run({ action: 'observe' });
+check('with nothing in front of the page its whole screen is not read again (two seconds on a phone)', !adb.said.some((x) => /uiautomator/.test(x)), adb.said);
+adb.xml = { window: '77', xml: `<hierarchy>${bars}${node({ text: 'Open in new tab', press: true, box: '[120,700][960,830]' })}${node({ text: 'Copy link address', press: true, box: '[120,830][960,960]' })}</hierarchy>`, press: async () => { adb.xml = null; } };
+r = await run({ action: 'observe' });
+check('a menu in a window of its own is seen, though Chrome\'s own screen looks the same', r.question?.buttons?.join() === 'Open in new tab,Copy link address', r.question || r);
+r = await run({ action: 'answer', text: 'Copy link address' });
+check('one of its entries is pressed', r.ok && !r.question, r);
 adb.xml = { app: 'com.google.android.permissioncontroller/x.GrantPermissionsActivity', xml: PERMISSION, press: async (x, y) => { adb.pressed = [x, y]; adb.xml = null; } };
 r = await run({ action: 'observe' });
 check('the phone\'s own question is said, and the page can still be read', r.question?.from === 'the phone' && r.elements.length > 3, r.question || r);

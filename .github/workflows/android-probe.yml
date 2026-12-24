@@ -1,0 +1,52 @@
+# TEMPORARY: measures the Android emulator on GitHub's Linux machine. Removed before the pull request.
+name: android-probe
+on:
+  push:
+    branches: [claude/sweet-brown-qckume]
+    paths: ['.github/workflows/android-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['system-images;android-36;google_apis;x86_64', 'system-images;android-35;google_apis;x86_64', 'system-images;android-35;google_apis_playstore;x86_64', 'system-images;android-33;google_apis;x86_64']
+    steps:
+      - name: Probe
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          T0=$(date +%s); at() { echo "== $(( $(date +%s) - T0 )) s: $*"; }
+          nproc; free -g | sed -n 2p; df -h / | tail -1; ls -l /dev/kvm
+          sudo chmod 666 /dev/kvm
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk} ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
+          PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install emulator platform-tools "$IMAGE" 2>&1 | grep -v "%" | tail -3; at installed
+          du -sh $ANDROID_HOME/system-images $ANDROID_HOME/emulator; emulator -version | head -1
+          avdmanager list device -c | grep -i pixel | tr '\n' ' '
+          echo no | avdmanager create avd -n p -k "$IMAGE" -d pixel_8 --force | tail -1
+          sudo modprobe v4l2loopback 2>&1 || echo "no v4l2loopback module"
+          nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -camera-back virtualscene > emu.log 2>&1 &
+          adb wait-for-device; at "adb sees it"
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 1; done; at booted
+          adb shell getprop ro.build.version.release; adb shell getprop ro.build.fingerprint
+          adb shell dumpsys package com.android.chrome | grep -m2 "versionName" || echo "no chrome"
+          adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
+          adb shell ime list -s -a; adb shell settings get secure default_input_method; adb shell wm size; adb shell wm density
+          adb root; sleep 2; adb wait-for-device; adb shell id | cut -c1-60
+          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; ls -l /data/local/tmp"
+          adb shell am set-debug-app --persistent com.android.chrome
+          adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://httpbin.org/forms/post; at "chrome started"
+          for i in $(seq 60); do adb shell cat /proc/net/unix | grep -q chrome_devtools_remote && break; sleep 1; done; at "devtools socket"
+          adb shell cat /proc/net/unix | grep devtools || true
+          adb forward tcp:9222 localabstract:chrome_devtools_remote; curl -s -m 20 http://127.0.0.1:9222/json/version; curl -s -m 20 http://127.0.0.1:9222/json/list | head -c 1500; at "devtools answers"
+          sleep 5; shot() { adb exec-out screencap -p > $1.png; convert $1.png -resize 380x $1.jpg 2>/dev/null || cp $1.png $1.jpg; echo "BB-IMG $1"; base64 -w0 $1.jpg; echo; }
+          S=$(date +%s%N); shot page; echo "a picture took $(( ($(date +%s%N) - S) / 1000000 )) ms"
+          adb shell input tap 500 560; sleep 5; shot keyboard; adb shell dumpsys input_method | grep -m4 "mInputShown\|mCurId\|inputType" || true
+          adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | head -c 2500; echo
+          adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://webcamtests.com >/dev/null; sleep 12; shot second
+          emulator -webcam-list 2>&1 | tail -3; ls $ANDROID_HOME/emulator/resources | tr '\n' ' '; grep -i "camera\|error\|warn" emu.log | head -10; uptime; at end

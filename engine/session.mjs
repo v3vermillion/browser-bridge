@@ -25,6 +25,7 @@
 
 import fs from 'node:fs/promises';
 import os from 'node:os';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -2945,6 +2946,9 @@ async function execute(c, dir = outDirFor(c.seq)) {
   mark('the rest (page health, checks for secrets)');
   // A step that took long says where the time went, so that a slow page can be told from a slow tool.
   if (res.ms >= 8000) res.timeWent = marks.filter(([, ms]) => ms >= 1000).map(([name, ms]) => `${name}: ${(ms / 1000).toFixed(1)} s`).join('; ');
+  const load = os.loadavg()[0], cores = os.cpus().length, spare = os.freemem() / 2 ** 30;
+  if (res.ms >= 8000 && (load > cores * 1.5 || spare < 0.7)) res.timeWent += `; the machine was busy: ${load.toFixed(1)} programs wanting its ${cores} processors, ${spare.toFixed(1)} GB of memory free`;
+  if (android && res.ms >= 4000) console.log(execSync('ps -eo pcpu,rss,etimes,comm --sort=-pcpu | head -9; free -m | head -3; df -m / | tail -1; uptime').toString());   // TEMPORARY
   if (res.timeWent && res.app?.relaunched?.laps) res.timeWent += ` (${res.app.relaunched.laps.join(', ')})`;
   await writeJson(path.join(dir, 'result.json'), res);
   return secrets.used.size || secrets.session.size ? JSON.parse(secrets.scrub(JSON.stringify(res))) : res;

@@ -387,11 +387,12 @@ export class Android {
   // ---- what stands in front of the page
   // A quick look (about half a second), then the phone's own list of its screen where something seems to stand there.
   async look() {
-    const t = await this.adb.shell(`dumpsys window | grep -m1 mCurrentFocus; dumpsys activity top | grep -oE "V\\.[A-Z.]{7} [^}]*app:id/(compositor_view_holder|modal_dialog[a-z_]*|sheet_container|bottom_sheet[a-z_]*|autofill_[a-z_]*|contextmenu[a-z_]*|dropdown[a-z_]*)" | head -8`).catch(() => '');
+    const t = await this.adb.shell(`dumpsys window | grep -m1 mCurrentFocus; dumpsys activity top | grep -oE "V[F.][A-Z.]{7} [^}]*app:id/(compositor_view_holder|modal_dialog[a-z_]*|sheet_container|bottom_sheet[a-z_]*|autofill_[a-z_]*|contextmenu[a-z_]*|dropdown[a-z_]*)" | head -8`).catch(() => '');
     const focus = (/mCurrentFocus=Window\{\S+ \S+ ([^}]+)\}/.exec(t) || [])[1] || '';
     this.away = !this.dialog && /launcher|nexuslauncher/i.test(focus);
     const known = /chrome/i.test(focus) && /compositor_view_holder/.test(t);   // Chrome's own screen was really read
-    const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '')) && !this.dialog;
+    // (Views without a size are only kept ready.)
+    const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '').replace(/^.* 0,0-0,0 .*$/gm, '')) && !this.dialog;
     this.fresh = true;
     if (process.env.BRIDGE_ADB_LOG) console.log(`      seen: ${t.replace(/\s+/g, ' ')}`);
     // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
@@ -717,20 +718,20 @@ export class Stage {
     return this;
   }
   async turn(wide) { if (wide === this.wide) return; this.wide = wide; if (this.running) await this.show(); }
-  // The drawn camera's picture, as the bytes the device takes (YUYV, 640x480).
+  // The drawn camera's picture, as the bytes the device takes (YUYV, 1280x960).
   async show() {
     await this.page.evaluate(async (wide) => {
       const v = document.querySelector('video');
       if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop());
-      v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: wide ? 640 : 480 }, height: { ideal: wide ? 480 : 640 } } });
+      v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: wide ? 1280 : 720 }, height: { ideal: 960 } } });
       await v.play();
-      const c = Object.assign(document.createElement('canvas'), { width: 640, height: 480 }), g = c.getContext('2d', { willReadFrequently: true });
+      const c = Object.assign(document.createElement('canvas'), { width: 1280, height: 960 }), g = c.getContext('2d', { willReadFrequently: true });
       window.frame = () => {
         // Held upright, the phone takes the upright part at the left of the wide picture (seen in this emulator).
-        const w = wide ? 640 : 360, k = Math.max(w / v.videoWidth, 480 / v.videoHeight), sw = w / k, sh = 480 / k;
-        g.fillStyle = '#777'; g.fillRect(0, 0, 640, 480);
-        g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, w, 480);
-        const d = g.getImageData(0, 0, 640, 480).data, o = new Uint8Array(640 * 480 * 2);
+        const w = wide ? 1280 : 720, k = Math.max(w / v.videoWidth, 960 / v.videoHeight), sw = w / k, sh = 960 / k;
+        g.fillStyle = '#777'; g.fillRect(0, 0, 1280, 960);
+        g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, w, 960);
+        const d = g.getImageData(0, 0, 1280, 960).data, o = new Uint8Array(1280 * 960 * 2);
         for (let i = 0, j = 0; i < d.length; i += 8, j += 4) {
           const r = (d[i] + d[i + 4]) / 2, gr = (d[i + 1] + d[i + 5]) / 2, b = (d[i + 2] + d[i + 6]) / 2;
           o[j] = 16 + 0.257 * d[i] + 0.504 * d[i + 1] + 0.098 * d[i + 2]; o[j + 2] = 16 + 0.257 * d[i + 4] + 0.504 * d[i + 5] + 0.098 * d[i + 6];

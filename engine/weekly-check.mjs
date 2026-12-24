@@ -130,7 +130,7 @@ const ITEMS = [
         await run({ action: 'textsize', value: 'normal' });
         // The phone's camera, on a public page that reads barcodes.
         const [scanner, button, code] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931').split('|');
-        r = await run({ action: 'camera', barcode: code, look: { moving: true } });
+        r = await run({ action: 'camera', barcode: code, look: { far: 0.45, moving: true } });   // as far away as this page's scan frame wants it
         note(`Camera: ${r.ok ? (r.camera?.said || r.cameraSaid || []).toString() : r.error}`);
         r = await run({ action: 'goto', url: scanner });
         r = await run({ action: 'tap', text: button, waitMs: 1500 });

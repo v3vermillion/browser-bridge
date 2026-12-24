@@ -1,6 +1,6 @@
 """Shows pictures on a camera device of this machine (v4l2loopback), for the phone's camera to look at.
 
-    feed.py /dev/video0 camera.sock      reads frames sent to the socket: YUYV, 640x480, one after another
+    feed.py /dev/video0 camera.sock      reads frames sent to the socket: YUYV, 1280x960, one after another
 
 The newest frame is written 15 times a second until another one arrives, as a camera does; grey before the first.
 It runs from before the emulator starts: the device only counts as a camera while something writes to it, and the
@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-WIDTH, HEIGHT = 640, 480
+WIDTH, HEIGHT = 1280, 960
 SIZE = WIDTH * HEIGHT * 2
 VIDIOC_S_FMT = 0xC0D05605
 latest = bytes([110, 128]) * (SIZE // 2)

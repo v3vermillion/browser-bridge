@@ -19,7 +19,7 @@ import { Inspector } from './inspector.mjs';
 import { Phone, MODELS } from './phone.mjs';
 import { Touch, RUNNER } from './touch.mjs';
 import { findScript, wordsScript } from './find.mjs';
-import { feelScript, feltScript } from './felt.mjs';
+import { feelScript, feltScript, twoFingersScript, twoFeltScript } from './felt.mjs';
 import { HELD, NETWORKS, guardScript } from './network.mjs';
 import { sleep } from './wait.mjs';
 
@@ -768,8 +768,19 @@ export class IPhone {
         const d = String(c.direction || c.value || 'out').toLowerCase(), v = await this.where();
         const p = (c.ref !== undefined || c.text || c.selector) ? await this.point(c, null, 'pinch') : { x: v.left + v.w * v.s / 2, y: v.top + v.h * v.s / 2 };
         const f = Math.min(Math.max(Number(c.factor ?? c.by) || 2, 1.1), 5);
-        await t.pinch(p.x, p.y, d === 'out' ? f : d === 'in' ? 1 / f : 0.2); await wait(700);
-        const z = await this.page.evaluate(() => visualViewport.scale);
+        const at = p.page || { x: v.x + v.w / 2, y: v.y + v.h / 2 }, end = d === 'out' ? v.s > 4.9 : v.s < 1.02;   // as large, or as small, as Safari goes
+        let z = v.s;
+        // A busy phone can lose two fingers as it does a tap. They come once more, slower, unless the page took them itself.
+        for (let n = 1; ; n++) {
+          await this.page.evaluate(twoFingersScript(at.x, at.y), null, 3000).catch(() => {});
+          await t.pinch(p.x, p.y, d === 'out' ? f : d === 'in' ? 1 / f : 0.2, 400 * n); await wait(700);
+          for (const until = Date.now() + 1500 * this.k; ; await sleep(150)) { z = await this.page.evaluate(() => visualViewport.scale); if (Math.abs(z - v.s) >= 0.02 || end || Date.now() > until) break; }
+          const took = await this.page.evaluate(twoFeltScript, null, 3000).catch(() => null), same = Math.abs(z - v.s) < 0.02;
+          if (!same && n > 1) res.note = [res.note, `Safari made nothing of the two fingers at first (the phone is busy), so they came again (${n} times in all)`].filter(Boolean).join('; ');
+          if (same && took?.own) res.note = [res.note, 'the page takes two fingers there itself, or does not let Safari enlarge it; the picture shows what it did with them'].filter(Boolean).join('; ');
+          else if (same && !end && took && n === 3) res.note = [res.note, 'the two fingers came three times and Safari made nothing of them; do the step again when the phone is less busy'].filter(Boolean).join('; ');
+          if (!same || end || !took || took.own || n === 3) break;
+        }
         res.gesture = { did: 'pinch', line: Math.abs(z - v.s) < 0.02 ? `two fingers moved ${d === 'out' ? 'apart' : 'together'} and the page stayed at ${Math.round(z * 100)}%` : `two fingers moved ${d === 'out' ? 'apart' : 'together'}: the page is shown at ${Math.round(z * 100)}% (it was ${Math.round(v.s * 100)}%)` };
         return true;
       }

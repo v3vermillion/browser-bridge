@@ -91,7 +91,14 @@ export class IPhone {
     // A tab the page opens is guarded as soon as Safari names it, not only when a step looks at it.
     me.inspector.onTab = (t) => { if (me.link) me.inspector.open(t, 5000).then((l) => me.attach(l)).catch(() => {}); };
     await Promise.race([opened, me.inspector.waitForTab(95000, (p) => p.url === 'about:blank').catch(() => {})]);
-    await me.use((await me.inspector.waitForTab(90000))[0]);
+    // A phone that was only just switched on can leave the first call to its page unanswered: it is called again.
+    for (let n = 1; ; n++) {
+      try { await me.use((await me.inspector.waitForTab(90000))[0], 15000); break; } catch (e) {
+        if (n === 4) throw e;
+        console.log(`Safari's page did not answer (${line1(e)}); called again`);
+        await sleep(1500);
+      }
+    }
     await me.sure(6);
     laps.push(`Safari was open after ${Math.round((Date.now() - t0) / 1000)} s`);
     // What is on the phone before the page is not something the page gave it.
@@ -116,8 +123,8 @@ export class IPhone {
       if (i) { await phone.run(['terminate', phone.udid, 'com.apple.mobilesafari'], { timeout: 30000 }).catch(() => {}); await touch.safari(); phone.open('about:blank').catch(() => {}); }
     }
   }
-  async use(tab) {
-    this.link = await this.inspector.open(tab);
+  async use(tab, ms) {
+    this.link = await this.inspector.open(tab, ms);
     await this.attach(this.link);
   }
   attach(l) {
@@ -807,8 +814,9 @@ export class IPhone {
         if (!['dark', 'light'].includes(v)) throw new Error('colors takes one of: dark, light.');
         await this.phone.colours(v === 'dark');
         // On a busy phone it takes seconds to come through to the page.
-        let through = false;
-        for (const end = Date.now() + 15000 * this.k; !through && Date.now() < end;) { await sleep(200 * this.k); through = await this.page.evaluate((d) => matchMedia('(prefers-color-scheme: dark)').matches === d, v === 'dark', 3000).catch(() => false); }
+        // An overloaded phone can lose the setting altogether, so half way it is given once more.
+        let through = false, again = Date.now() + 7000 * this.k;
+        for (const end = Date.now() + 15000 * this.k; !through && Date.now() < end;) { if (Date.now() > again) { again = Infinity; await this.phone.colours(v === 'dark').catch(() => {}); } await sleep(200 * this.k); through = await this.page.evaluate((d) => matchMedia('(prefers-color-scheme: dark)').matches === d, v === 'dark', 3000).catch(() => false); }
         await wait(700);
         res.live = { said: [through ? `the phone's own setting is ${v} now: iOS, Safari's bars, the keyboard and pages that follow it change` : `the phone's own setting was changed to ${v}, but it has not come through to the page after 15 s; look again (observe) before judging its colours`], now: { ...this.state } }; return true;
       }

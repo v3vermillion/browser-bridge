@@ -1690,6 +1690,8 @@ def print_prompts(res):
             print(f"  note: {res[part]}")
     if (res.get("pageAt") or {}).get("line"):
         print(f"  {res['pageAt']['line']}")
+    if (res.get("reader") or {}).get("line"):
+        print(f"  {res['reader']['line']}")
     if res.get("bars"):
         print(f"  {res['bars']}")
     if res.get("zoomed"):
@@ -2169,6 +2171,10 @@ def parse_action(tokens, args):
         cmd["direction"] = rest[0] if rest else "up"
         if len(rest) > 1:
             cmd.update(target(rest[1]))
+    elif a == "evaluate":
+        if not rest:
+            raise BridgeError('evaluate needs a script whose value comes back: evaluate "document.title"')
+        cmd["script"] = " ".join(rest)
     elif a == "goto" and rest:
         cmd["url"] = rest[0]
     elif a == "download" and rest:

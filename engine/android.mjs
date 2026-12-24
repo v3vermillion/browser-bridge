@@ -17,6 +17,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { registerMode, setting, setCondition, stamp, REAL, EMULATED } from './conditions.mjs';
 import { openThingsInPage, sameThings } from './gestures.mjs';
+import { Reader } from './scan.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const line1 = (e) => String((e && e.message) || e).split('\n')[0];
@@ -211,6 +212,7 @@ export class Android {
     this.context = this.browser.contexts()[0];
     this.chromeVersion = this.browser.version();
     if (this.location) await this.placeInChrome();
+    await (this.reader ??= new Reader()).install(this.context);
     await this.measure();
     return this.browser;
   }
@@ -535,6 +537,7 @@ export class Android {
     setCondition('textsize', s.textsize ? setting(`${s.textsize}`, REAL) : null);
     setCondition('location', this.location ? setting(this.location, EMULATED) : null);
     setCondition('background', this.away ? setting("Chrome is in the background (the phone's home screen is in front)", REAL) : null);
+    setCondition('reader', this.reader?.used ? setting("a stand-in's", EMULATED) : null);
     const x = m || { window: ['?', '?'], pixelRatio: d.density / 160 };
     return stamp('android', {
       os: setting(`Android ${this.version}`, REAL), browser: setting(`Chrome ${this.chromeVersion}`, REAL),

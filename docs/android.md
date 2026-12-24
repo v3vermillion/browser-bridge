@@ -60,6 +60,13 @@ questions, dark mode, fewer animations, turning, aeroplane mode.
 
 The phone itself is Google's emulator on a computer, and every result says so. So these are not shown:
 
+- **Chrome's own barcode reader.** On a phone Chrome offers pages a reader (`BarcodeDetector`) that hands the work to
+  Google's services. In this emulator Chrome offers it too, but it finds nothing, not even in a perfect code that the
+  page draws itself (tried for ten minutes). A page that trusts it would look broken when it is not. So a free reader
+  (ZXing) on the machine looks at the same picture whenever Chrome's finds nothing. The step says so (`the page's
+  barcode reader read: ean_13 ...; a stand-in read it`), and the stamp says `barcode reader a stand-in's (emulated)`.
+  How fast and how well a real phone reads a hard code is not shown. A page that uses the reader in a worker, and one
+  that brings its own reader, are left alone.
 - **The camera's sharpness.** It gives 1280x960 points, less than a phone's. A code held far away reads worse than on a
   real phone.
 - **Speed.** The computer's processor draws everything. Loading and smoothness say nothing about a phone.

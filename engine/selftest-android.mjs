@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startLocal } from './session.mjs';
+import { Reader } from './scan.mjs';
+import { barcodeSvg, readCode } from './barcode.mjs';
 import { Android, readScreen, inFront, buttonFor, resolvePhone } from './android.mjs';
 
 let failed = 0;
@@ -167,6 +169,38 @@ r = await run({ action: 'location', value: '48.8584,2.2945' });
 check('a place goes to the phone\'s GPS', r.ok && adb.said.includes('emu geo fix 2.2945 48.8584') && /48\.8584/.test(r.conditions.line), r);
 await s.close();
 try { await startLocal({ url, outDir: out, os: 'android', device: 'phone', phone, signin: 'X' }); check('a saved sign-in is refused at the start', false); } catch (e) { check('a saved sign-in is refused at the start', /Not offered in Android/.test(e.message), e.message); }
+
+// ---- the barcode reader that stands in for Chrome's (scan.mjs)
+{
+  const ctx = await machine.newContext();
+  await ctx.addInitScript(() => { window.asked = 0; window.finds = []; window.BarcodeDetector = class BarcodeDetector { constructor(o) { if (o && o.formats && !o.formats.length) throw new TypeError('no formats'); } static async getSupportedFormats() { return ['ean_13', 'qr_code']; } async detect(x) { if (!x) throw new TypeError('no picture'); window.asked++; return window.finds; } }; });
+  const reader = new Reader(); await reader.install(ctx);
+  const p = await ctx.newPage(); await p.goto(url);
+  const svg = barcodeSvg(readCode('4006381333931')), src = `data:image/svg+xml;base64,${Buffer.from(typeof svg === 'string' ? svg : svg.svg).toString('base64')}`;
+  const got = await p.evaluate(async (from) => {
+    const img = new Image(); img.src = from; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 900, height: 700 }), g = c.getContext('2d'); g.fillStyle = '#ccc'; g.fillRect(0, 0, 900, 700); g.drawImage(img, 200, 150);
+    const plain = (l) => l.map((x) => [x.format, x.rawValue, x.cornerPoints.length, x.boundingBox instanceof DOMRectReadOnly, Math.round(x.boundingBox.x), Math.round(x.boundingBox.y)]);
+    const d = new BarcodeDetector({ formats: ['ean_13'] }), o = {};
+    o.class = d instanceof BarcodeDetector; o.formats = await BarcodeDetector.getSupportedFormats();
+    o.canvas = plain(await d.detect(c)); o.asked = window.asked;
+    o.again = plain(await new BarcodeDetector().detect(await createImageBitmap(c))); o.askedAgain = window.asked;
+    o.data = plain(await d.detect(g.getImageData(0, 0, 900, 700))); o.blob = plain(await d.detect(await new Promise((r) => c.toBlob(r))));
+    o.other = plain(await new BarcodeDetector({ formats: ['qr_code'] }).detect(c));
+    g.fillRect(0, 0, 900, 700); o.empty = plain(await d.detect(c));
+    o.wrong = await Promise.resolve().then(() => new BarcodeDetector({ formats: [] })).then(() => 'none', (e) => e.name);
+    return o;
+  }, src);
+  const one = (l) => l.length === 1 && l[0][0] === 'ean_13' && l[0][1] === '4006381333931' && l[0][2] === 4 && l[0][3] && l[0][4] > 200 && l[0][4] < 330 && l[0][5] >= 140;
+  check('a code that Chrome\'s own reader misses is read: from a canvas, a bitmap, bare pixels, a file', [got.canvas, got.again, got.data, got.blob].every(one), got);
+  check('a kind of code that was not asked for, and an empty picture, give nothing', !got.other.length && !got.empty.length, got);
+  check('the page still has Chrome\'s own class, its list of kinds and its errors', got.class && got.formats.join() === 'ean_13,qr_code' && got.wrong === 'TypeError', got);
+  check('Chrome\'s own reader is asked first, and no more once it has missed a code', got.asked === 1 && got.askedAgain === 1, got);
+  check('the result says what was read and by what, once', /read: ean_13 4006381333931 \(.*stand-in/.test(reader.line() || '') && reader.line() === null && reader.used, reader);
+  await p.goto(url);
+  check('what Chrome\'s own reader finds is left as it is', await p.evaluate(async () => { window.finds = [{ rawValue: 'its own' }]; return (await new BarcodeDetector().detect(document.createElement('canvas')))[0].rawValue; }) === 'its own');
+  await ctx.close();
+}
 await machine.close(); srv.close();
 console.log(failed ? `${failed} failed` : 'all ok');
 process.exit(failed ? 1 : 0);

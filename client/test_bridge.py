@@ -972,6 +972,12 @@ class LayoutTourZoomUntil(unittest.TestCase):
         with self.assertRaises(bridge.BridgeError):
             build("zoom", "16", "227", "0", "60")
 
+    def test_evaluate_takes_its_script(self):
+        a = bridge.parse_action(["evaluate", "[1, 2].map((x) => x * 2) + ' a=b'"], argparse.Namespace(json=None, no_shot=False))
+        self.assertEqual(a["script"], "[1, 2].map((x) => x * 2) + ' a=b'")
+        with self.assertRaisesRegex(bridge.BridgeError, "needs a script"):
+            bridge.parse_action(["evaluate"], argparse.Namespace(json=None, no_shot=False))
+
     def test_tour_is_a_step(self):
         self.assertIn("tour", bridge.ACTIONS)
         self.assertEqual(build("tour", "max=5", "tall=1"), {"action": "tour", "max": 5, "tall": 1})

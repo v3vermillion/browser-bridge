@@ -147,6 +147,7 @@ const ITEMS = [
         r = await run({ action: 'wait', ms: 1000, until: code, within: 40 });
         await picture('camera');
         if (!r.until?.met) note(`The camera, asked for once more: ${await value("navigator.mediaDevices.getUserMedia({ video: true }).then((s) => s.getTracks().map((t) => t.label + ' ' + JSON.stringify(t.getSettings())).join(), (e) => e.name + ': ' + e.message)")}`);
+        note(`Barcode reader: ${r.conditions?.reader ? 'the stand-in was asked (Chrome\'s own found nothing)' : 'Chrome\'s own'}.`);
         await check('a public scanner page asks for the phone\'s camera and reads the barcode in front of it', q.asked.length > 0 && r.until?.met, r.error || [q.asked, r.untilError]);
         r = await run({ action: 'device', name: 'small' });
         await check('another screen: a small phone', r.ok && /small/.test(r.conditions?.line || ''), r.error || r.conditions?.line);
@@ -279,7 +280,8 @@ const ITEMS = [
         check('the swipe from the left edge goes back', r.ok && r.url === own && !/did nothing/.test(r.note || ''), `${r.error || ''} ${r.url} ${r.note || ''} ${r.gesture?.line}`);
         r = await run({ action: 'tap', text: 'Far down' });
         check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
-        r = await run({ action: 'colors', value: 'dark' });
+        r = await run({ action: 'colors', value: 'dark' }); note(`Dark: ${r.live?.said?.join('; ')}`);
+        if (r.ok) r = await lookUntil(r, (x) => x.conditions?.colours?.value === 'dark');   // what the result says to do when it is late
         check('dark: the phone\'s own setting reaches the page', r.ok && r.conditions?.colours?.value === 'dark', r.error || r.conditions?.line);
         r = await run({ action: 'orientation', value: 'landscape' });
         check('the phone is turned on its side', r.ok && r.viewport?.[0] > r.viewport?.[1], r.error || String(r.viewport));

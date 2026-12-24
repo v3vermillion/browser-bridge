@@ -2884,6 +2884,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     res.conditions = conditionsNow(res);
     if (android) {
       res.pageAt = await android.corner(page);
+      const read = android.reader?.line(); if (read) res.reader = { line: read };
       if (android.laps.length) { res.startedIn = android.laps.join(', '); android.laps = []; }
     }
     if (res.contentType && !/^(text\/html|application\/xhtml\+xml)$/i.test(res.contentType) && /^https?:/i.test(res.url || '')) res.shows = { type: res.contentType, note: 'the browser shows this file in the window instead of downloading it; "save" returns the file itself' };

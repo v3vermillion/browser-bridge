@@ -82,7 +82,7 @@ export function readScreen(xml) {
   return root;
 }
 // Chrome's own furniture around a page, which is no question to anyone.
-const FURNITURE = /^(control_container|toolbar|toolbar_container|bottom_container|bottom_controls|keyboard_accessory.*|compositor_view_holder|status_bar.*|navigation_bar.*|tab_switcher.*|snackbar.*|message_.*|overview_.*)$/;
+const FURNITURE = /^(control_container|toolbar|toolbar_container|bottom_container|bottom_controls|keyboard_accessory.*|compositor_view_holder|status_bar.*|navigation_bar.*|tab_switcher.*|snackbar.*|message_(banner.*|title|description.*|primary.*|secondary.*|container|icon|divider)|overview_.*)$/;
 // What stands in front of the page: { from, text, buttons: [{ label, x, y }] }, or null when nothing does.
 export function inFront(tree) {
   const words = [], buttons = [], seen = new Set();
@@ -393,6 +393,7 @@ export class Android {
     const known = /chrome/i.test(focus) && /compositor_view_holder/.test(t);   // Chrome's own screen was really read
     const quiet = known && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '')) && !this.dialog;
     this.fresh = true;
+    if (process.env.BRIDGE_ADB_LOG) console.log(`      seen: ${t.replace(/\s+/g, ' ')}`);
     // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
     const same = t.replace(/\{[0-9a-f]+ /g, '{').replace(/#[0-9a-f]+/g, '');
     if (quiet || this.away || (!this.dialog && this.harmless.has(same))) { this.asked = null; return null; }
@@ -725,10 +726,10 @@ export class Stage {
       await v.play();
       const c = Object.assign(document.createElement('canvas'), { width: 640, height: 480 }), g = c.getContext('2d', { willReadFrequently: true });
       window.frame = () => {
-        // Held upright, Android cuts the upright part out of the wide picture its camera gives.
-        const w = wide ? 640 : 360, x = wide ? 0 : window.cutAt ?? 140, k = Math.max(w / v.videoWidth, 480 / v.videoHeight), sw = w / k, sh = 480 / k;
+        // Held upright, the phone takes the upright part at the left of the wide picture (seen in this emulator).
+        const w = wide ? 640 : 360, k = Math.max(w / v.videoWidth, 480 / v.videoHeight), sw = w / k, sh = 480 / k;
         g.fillStyle = '#777'; g.fillRect(0, 0, 640, 480);
-        g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, x, 0, w, 480);
+        g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, w, 480);
         const d = g.getImageData(0, 0, 640, 480).data, o = new Uint8Array(640 * 480 * 2);
         for (let i = 0, j = 0; i < d.length; i += 8, j += 4) {
           const r = (d[i] + d[i + 4]) / 2, gr = (d[i + 1] + d[i + 5]) / 2, b = (d[i + 2] + d[i + 6]) / 2;

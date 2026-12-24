@@ -44,6 +44,8 @@ result says how long each part took.
 Requests that would send something (a form, POST) are stopped before they leave the phone and counted, unless the
 session was started with `--allow-writes`. The window stays on the form. That covers forms sent to another site and
 forms that open a new window; a page on another site is held until this guard and the chosen network are in place.
+A page that asks for windows of its own (`Cross-Origin-Opener-Policy`) is opened by Safari in two goes. Its own address is
+let through once for that, so that the site is not asked twice; what the page sends to that address is still stopped.
 If the phone is too busy to confirm the guard, the page stays held and a step on it is refused ("Nothing was done: ..."):
 do it again in a moment. One gap is left: a page that opens in a new tab starts loading before the guard reaches it, so
 what such a page sends by itself in its first moments is not stopped. No step is done on it before the guard is there.

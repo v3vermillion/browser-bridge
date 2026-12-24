@@ -125,8 +125,9 @@ export class Link {
   }
   // What has to be in place before the new page does anything is put there while it waits. It goes on only then: "on"
   // answers false for a page that must not (no time limit lets it go; a page let go early once sent a form).
-  async arrives({ type, targetId, isPaused }) {
-    if (type === 'page' && await this.on('arriving', {}, targetId) === false) return;
+  // after: the new page in whose place this one comes, before that one was ever shown.
+  async arrives({ type, targetId, isPaused }, after = null) {
+    if (type === 'page' && await this.on('arriving', { after }, targetId) === false) return;
     for (let i = 0; isPaused && i < 5 && !this.gone && !this.dead.has(targetId); i++) if (await this.command('Target.resume', { targetId }).then(() => true, () => false)) return;
   }
   close() { this.i.send('_rpc_forwardDidClose:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id }); this.drop('the link to the page was closed'); }
@@ -134,10 +135,11 @@ export class Link {
   take(m) {
     const p = m.params || {};
     // Going back brings a page up again under the name it had: it is a new one, with nothing in place yet.
-    if (m.method === 'Target.targetCreated') { this.dead.delete(p.targetInfo.targetId); this.guards?.delete(p.targetInfo.targetId); this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
-    else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
+    if (m.method === 'Target.targetCreated') { this.dead.delete(p.targetInfo.targetId); this.guards?.delete(p.targetInfo.targetId); const after = this.lost || this.next; if (p.targetInfo.type === 'page') { this.lost = null; if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } this.arrives(p.targetInfo, after).catch(() => {}); }
+    else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.next = this.lost = null; this.on('target', p, p.newTargetId); }
     else if (m.method === 'Target.targetDestroyed') {
       this.dead.add(p.targetId);
+      if (p.targetId === this.next) { this.lost = this.next; this.next = null; }
       this.targets = this.targets.filter((t) => t !== p.targetId);
       for (const [id, w] of this.waiting) if (w.target === p.targetId) { this.waiting.delete(id); w.no(new Error('the page changed while the script ran')); }
     } else if (m.method === 'Target.dispatchMessageFromTarget') {

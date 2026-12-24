@@ -20,7 +20,7 @@ import { Phone, MODELS } from './phone.mjs';
 import { Touch, RUNNER } from './touch.mjs';
 import { findScript, wordsScript } from './find.mjs';
 import { feelScript, feltScript } from './felt.mjs';
-import { NETWORKS, guardScript } from './network.mjs';
+import { HELD, NETWORKS, guardScript } from './network.mjs';
 import { sleep } from './wait.mjs';
 
 const line1 = (e) => String((e && e.message) || e).split('\n')[0];
@@ -129,32 +129,49 @@ export class IPhone {
   // target: a page on another site is a new one, and is guarded while it is still arriving, before its scripts run.
   // The answer is whether all of it is in place. Only a yes is kept: on a busy Mac a command can go unanswered, and is
   // given again the next time it is asked.
-  guard(target = null, l = this.link) {
+  guard(target = null, l = this.link, own = null) {
     const it = target || l.targets?.[l.targets.length - 1] || null, key = it || 'the page', sets = (l.guards ||= new Map());
     if (!sets.has(key)) {
-      const put = this.putGuard(it, l).catch(() => false).then((ok) => { if (!ok && sets.get(key) === put) sets.delete(key); return ok; });
+      const put = this.putGuard(it, l, own).catch(() => false).then((ok) => { if (!ok && sets.get(key) === put) sets.delete(key); return ok; });
       sets.set(key, put);
     }
     return sets.get(key);
   }
-  async putGuard(target, l) {
+  async putGuard(target, l, own = null) {
     // Safari answers "already" for what is in place, and "'X' was not found" for what an older one does not have.
     const has = async (m, p) => { try { await l.send(m, p, 15000, target); return true; } catch (e) { if (/already/i.test(e.message)) return true; if (/^'.*' (domain )?was not found/i.test(e.message)) return false; throw e; } };
     await has('Page.enable'); await has('Network.enable');
-    const up = await has('Network.setInterceptionEnabled', { enabled: true }) && await has('Network.addInterception', { url: '', stage: 'request', caseSensitive: false, isRegex: false });
+    const up = await has('Network.setInterceptionEnabled', { enabled: true }) && await has('Network.addInterception', own ? { url: `^(?!${own.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(#.*)?$)`, stage: 'request', caseSensitive: true, isRegex: true } : { url: '', stage: 'request', caseSensitive: false, isRegex: false });
+    if (up && own) (l.partly ||= new Set()).add(target);
     this.guarded = up ? 'inspector' : 'script';
-    await has('Page.setBootstrapScript', { source: guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline') });
+    const script = (o) => guardScript(this.cfg.blockWrites !== false, this.state.network === 'offline', o);
+    await has('Page.setBootstrapScript', { source: script(own) });
+    if (target === l.targets?.[l.targets.length - 1]) await l.evaluate?.(script(null), null, 5000).catch(() => {});   // a page that was there before
     const slow = NETWORKS[this.state.network];
     if (slow) await l.send('Network.setEmulatedConditions', { bytesPerSecondLimit: slow.down }, 15000, target).catch(() => {});
     return up;
   }
   needsGuard() { return this.cfg.blockWrites !== false || this.state.network === 'offline'; }
+  // Some pages say that they want a group of windows of their own (Cross-Origin-Opener-Policy). When their answer
+  // comes, Safari puts a second new page in the place of the first, to take that answer over. Were its request held up as
+  // any other, it would be made anew, answered the same way, and so on without end. So the second page may have that one
+  // address, until it is shown. Not when the page in front has just sent a form there: then it may be the form's.
+  async handedOver(after, l) {
+    const url = after && l.went?.get(after);
+    if (!url || this.state.network === 'offline') return null;
+    if (this.cfg.blockWrites === false) return url;
+    const form = await l.evaluate((u) => !window.__bridge_posts || window.__bridge_posts.some((p) => Date.now() - p.at < 60000 && (p.there === u || p.f.action === u)), url, 5000).catch(() => true);
+    return form ? null : url;
+  }
   // A new page stays held until its guard is in place, or it is gone.
-  async hold(target, l) {
+  async hold(target, l, after = null) {
     this.held.add(target);
     try {
+      const again = after && l.went?.get(after), own = await this.handedOver(after, l);
+      l.rounds = again && again === l.roundAt ? l.rounds + 1 : 0; l.roundAt = again;
+      if (l.rounds >= 4) { this.stuck = again; return false; }   // not asked for without end
       for (;;) {
-        if (await this.guard(target, l) || !this.needsGuard()) return true;
+        if (await this.guard(target, l, own) || !this.needsGuard()) return true;
         if (l.gone || l.dead?.has(target)) return false;
         await sleep(300);
       }
@@ -173,13 +190,15 @@ export class IPhone {
     throw new Error('Nothing was done: what stops the page from sending something could not be put in place yet (the phone does not answer in time; it is slow in the first minutes). Do the step again in a moment.');
   }
   heard(method, p, target = null, l = this.link) {
-    if (method === 'arriving') return this.hold(target, l);
-    if (method === 'target') return this.guard(target, l);
+    if (method === 'arriving') return this.hold(target, l, p.after);
+    if (method === 'target') { l.rounds = 0; l.went?.clear(); if (l.partly?.delete(target)) l.guards.delete(target); return this.guard(target, l); }
+    // Where a page that is still arriving was sent on to.
+    if (method === 'Network.requestWillBeSent' && target && target === l.next && p.redirectResponse && l.went?.has(target)) l.went.set(target, String(p.request?.url || '').split('#')[0]);
     if (method !== 'Network.requestIntercepted') return undefined;
     const r = p.request || {}, id = p.requestId, verb = String(r.method || 'GET').toUpperCase(), net = this.state.network;
     const say = (m, more) => l.send(m, { requestId: id, ...more }, 15000, target).catch(() => {});
     if (!['GET', 'HEAD', 'OPTIONS'].includes(verb) && this.cfg.blockWrites !== false) {
-      this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').slice(0, 300) };
+      this.blocked++; this.lastBlocked = { method: verb, url: String(r.url || '').replace(new RegExp(`[?&]${HELD}$`), '').slice(0, 300) };
       const h = r.headers || {};
       if (!/^text\/html/.test(h.Accept || h.accept || '')) return say('Network.interceptRequestWithError', { errorType: 'AccessControl' });
       // The form itself, which would lead to a new page: "nothing to show" (204) leaves the window where it is. An
@@ -188,6 +207,7 @@ export class IPhone {
       return say('Network.interceptRequestWithResponse', { content: '', base64Encoded: false, mimeType: 'text/html', status: 204, statusText: 'No Content', headers: {} });
     }
     if (net === 'offline') return say('Network.interceptRequestWithError', { errorType: 'General' });
+    if (target && target === l.next) (l.went ||= new Map()).set(target, String(r.url || '').split('#')[0]);
     const go = () => say('Network.interceptContinue', { stage: 'request' });
     if (NETWORKS[net]) setTimeout(go, NETWORKS[net].latency); else go();
     return undefined;
@@ -556,6 +576,7 @@ export class IPhone {
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
     try { await this.settle(c, dir, res, auto); } catch (e) { res.stateError = line1(e); }
     if (this.held.size) res.note = [res.note, 'a new page is held back until what stops it from sending something is in place; the next step shows it'].filter(Boolean).join('; ');
+    if (this.stuck) { res.note = [res.note, `Safari kept starting ${this.stuck} over instead of opening it, so it was stopped`].filter(Boolean).join('; '); this.stuck = null; }
     if (c.action !== 'download') await this.returnFiles(dir, res).catch((e) => { res.downloadError = line1(e); });
     if (this.blocked) res.blockedWrites = this.blocked;
     if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };

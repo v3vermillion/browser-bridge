@@ -13,6 +13,7 @@ import { startLocal } from './session.mjs';
 import { missing } from './conditions.mjs';
 import { onWindows } from './windows.mjs';
 
+const OWN_WINDOWS = 'https://www.iana.org/help/example-domains';   // a public page that asks for windows of its own
 const PAGE = process.env.CHECK_URL || 'https://en.wikipedia.org/wiki/Web_browser';
 const OUT = process.env.CHECK_OUT || path.join(os.tmpdir(), 'bridge-weekly-check');
 const LAST = process.env.CHECK_LAST || '';   // file with the versions seen by the previous check, if any
@@ -24,10 +25,12 @@ const ITEMS = [
     async run(check, note, versions) {
       const out = path.join(OUT, 'iphone'), sent = [];
       const http = await import('node:http');
-      const pages = http.createServer(async (q, r) => {
+      const opener = [], pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
         if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
         r.setHeader('content-type', 'text/html');
+        // A page that wants a group of windows of its own, and sends something to its own address as soon as it opens.
+        if (q.url === '/opener') { opener.push(q.method); r.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); r.end("<!doctype html><meta name=\"viewport\" content=\"width=device-width\"><title>Own</title><h1>Own windows</h1><script>fetch(location.href, { method: 'POST', body: 'x' }).catch(() => {})</script>"); return; }
         // A page like most: nothing on it listens for touches.
         if (q.url === '/plain') { r.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Plain</title><h1>Only words</h1><p id="said">Nothing yet</p><p><button onclick="said.textContent='clicked'">Click me</button></p><p><a href="http://127.0.0.1:8766/?elsewhere">Another site</a></p>`); return; }
         r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
@@ -152,6 +155,11 @@ const ITEMS = [
         r = await lookUntil(r, (x) => /127\.0\.0\.1.*\?elsewhere/.test(x.url || ''));
         check('on a page that does not listen for touches, a tap on a button and on a link to another site are known to have worked', plain.every((x) => x[0]) && plain[1][2] === 'clicked' && !plain[1][1] && !/no click|no sign/.test(plain[2][1]) && /\?elsewhere/.test(r.url || ''), JSON.stringify([plain, r.url]));
         console.log(`  a plain page: ${JSON.stringify(plain)}`);
+        // Safari opens such a page in two goes. The second takes the first one's answer over: the site is asked once.
+        r = await run({ action: 'goto', url: `${own}opener` }); await run({ action: 'wait', ms: 1500 });
+        check('a page with windows of its own opens, its site is asked once, and what it sends at once to its own address is stopped', r.ok && /opener$/.test(r.url || '') && opener.join() === 'GET', `${r.error || r.url}; the site was asked: ${opener.join(', ')}`);
+        r = await run({ action: 'goto', url: OWN_WINDOWS }); r = await run({ action: 'observe' });
+        check('a public page with windows of its own opens (Cross-Origin-Opener-Policy)', r.ok && r.url === OWN_WINDOWS && (r.elements || []).length > 0, r.error || `${r.url}${r.note ? `; ${r.note}` : ''}`);
         await run({ action: 'goto', url: own });
         r = await run({ action: 'pinch', direction: 'out' });
         check('two fingers enlarge the page', r.ok && /shown at (1[2-9]|[2-9])\d+%/.test(r.gesture?.line || ''), r.error || r.gesture?.line);

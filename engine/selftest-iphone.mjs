@@ -403,6 +403,49 @@ me.guarded = 'inspector';
 { const l = { send: async (m) => { if (m === 'Network.setInterceptionEnabled') throw new Error('gone'); return {}; } };
   await me.guard('page-gone', l);
   check('a page that went away while it was arriving does not take the connection setting away', me.guarded === 'inspector', me.guarded); }
+// A page that wants a group of windows of its own: when its answer comes, Safari puts a second new page in the place of
+// the first. That one takes the answer over, unless its request is held up: then it asks anew, and so on without end.
+{ const at = 'https://shop.example/own?a=1', safari = async ({ from = at, to = at, method = 'GET', posted = null, writes = false, bare = false } = {}) => {
+    await pw.goto(site); if (!bare) await pw.evaluate(guardScript(true, false)); if (posted) await pw.evaluate((u) => { window.__bridge_posts = [{ f: {}, there: u, at: Date.now() }]; }, posted);
+    const was = me.link, cfg = me.cfg; me.cfg = { ...cfg, ...(writes ? { blockWrites: false } : {}) };
+    const rules = new Map(), l = { targets: ['front'], dead: new Set(), evaluate: page.evaluate, send: async (m, p, ms, t) => { if (m === 'Network.addInterception') rules.set(t, [...(rules.get(t) || []), p]); if (m === 'Network.interceptContinue') went.push(t); return {}; } }, went = [];
+    const held = (t, u) => (rules.get(t) || []).some((x) => (x.isRegex ? new RegExp(x.url).test(u) : u.includes(x.url)));
+    me.link = l; let n = 0, asked = 0, after = null, url = from, shown = null;
+    for (; n < 12; n++) {
+      const t = `new-${n}`; l.next = t;
+      if (await me.heard('arriving', { after }, t, l) === false) break;
+      const taken = n > 0 && !held(t, url);
+      if (!taken) { asked++; me.heard('Network.requestIntercepted', { requestId: '0.7', request: { method, url, headers: { Accept: 'text/html' } } }, t, l); if (!went.includes(t)) break; }
+      if (taken) { shown = t; break; }
+      if (url !== to) { url = to; me.heard('Network.requestWillBeSent', { requestId: '0.7', redirectResponse: {}, request: { url: to } }, t, l); }
+      after = t;
+    }
+    const open = shown && !held(shown, to), others = shown && held(shown, 'https://shop.example/save') && held(shown, `${to}&bridge-held`) && held(shown, 'https://shop.example/own');
+    if (shown) { l.targets = [shown]; l.next = null; await me.heard('target', {}, shown, l); }
+    const out = { asked, shown: !!shown, open, others, shut: shown && held(shown, to), stuck: me.stuck };
+    me.stuck = null; me.link = was; me.cfg = cfg; return out;
+  };
+  let o = await safari();
+  check('a page with windows of its own (Cross-Origin-Opener-Policy) opens, and its site is asked once', o.asked === 1 && o.shown && !o.stuck, o);
+  check('only its own address is let through until it is shown; then nothing is', o.open && o.others && o.shut, o);
+  o = await safari({ from: 'https://example.org/old' });
+  check('the same after being sent on from another address', o.asked === 1 && o.shown && o.others && o.shut, o);
+  o = await safari({ posted: at });
+  check('not where the page in front has just sent a form there: every request stays held up, not without end, and it is said', !o.shown && o.asked <= 5 && o.stuck === at, o);
+  o = await safari({ bare: true });
+  check('nor where the page in front cannot say whether it did', !o.shown && o.asked <= 5 && o.stuck === at, o);
+  o = await safari({ method: 'POST' });
+  check('a form is stopped at the first request, as ever', !o.shown && o.asked === 1, o);
+  o = await safari({ method: 'POST', writes: true });
+  check('in a session that may send, a form is sent once and not again', o.shown && o.asked === 1, o);
+  me.blocked = 0; me.stoppedForm = null; me.lastBlocked = null; }
+{ const seen = []; await pw.route('**/own*', (q) => { seen.push(`${q.request().method()} ${new URL(q.request().url()).search}`); q.fulfill({ body: 'ok' }); });
+  await pw.goto(site); await pw.evaluate(guardScript(true, false, `${site}/own`));
+  await pw.evaluate(async () => { await fetch('/own'); await fetch('/own', { method: 'POST' }); await fetch(new Request('/own', { method: 'PUT', body: 'x' })); await new Promise((ok) => { const x = new XMLHttpRequest(); x.onloadend = ok; x.open('POST', '/own#a'); x.send('x'); });
+    const f = document.createElement('form'); f.method = 'post'; f.action = '/own'; document.body.append(f); f.submit(); });
+  await new Promise((ok) => setTimeout(ok, 200));
+  check('until then the page itself cannot send anything to that address: it goes where requests are held up, and a form stays', seen.join() === 'GET ,POST ?bridge-held,PUT ?bridge-held,POST ?bridge-held' && pw.url().replace(/\/$/, '') === site && await pw.evaluate(() => window.__bridge_stopped?.count === 1), [seen, pw.url()]);
+  await pw.unroute('**/own*'); }
 await pw.goto(site); await pw.evaluate(guardScript(true, false));
 await pw.evaluate(() => { const f = document.createElement('form'); f.method = 'post'; f.target = '_blank'; f.action = '/away'; f.id = 'away'; f.innerHTML = '<button>Send it away</button>'; f.addEventListener('submit', () => { window.heardIt = true; }); document.body.append(f); });
 { const before = me.blocked; r = await run({ action: 'tap', text: 'Send it away' });

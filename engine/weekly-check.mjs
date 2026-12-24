@@ -149,6 +149,11 @@ const ITEMS = [
         if (!r.until?.met) note(`The camera, asked for once more: ${await value("navigator.mediaDevices.getUserMedia({ video: true }).then((s) => s.getTracks().map((t) => t.label + ' ' + JSON.stringify(t.getSettings())).join(), (e) => e.name + ': ' + e.message)")}`);
         note(`Barcode reader: ${r.conditions?.reader ? 'the stand-in was asked (Chrome\'s own found nothing)' : 'Chrome\'s own'}.`);
         await check('a public scanner page asks for the phone\'s camera and reads the barcode in front of it', q.asked.length > 0 && r.until?.met, r.error || [q.asked, r.untilError]);
+        r = await run({ action: 'camera', barcode: '5901234123457', look: { far: 0.45, tilted: true } });
+        r = await run({ action: 'reset' });
+        if (await value(`!![...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(button)} && b.getClientRects().length)`)) await run({ action: 'tap', text: button });
+        r = await run({ action: 'wait', ms: 500, until: '5901234123457', within: 40 });
+        await check('another barcode put in front of the camera, tilted, is read too', r.until?.met, r.error || r.untilError);
         r = await run({ action: 'device', name: 'small' });
         await check('another screen: a small phone', r.ok && /small/.test(r.conditions?.line || ''), r.error || r.conditions?.line);
         await picture('small');

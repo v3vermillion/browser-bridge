@@ -3,13 +3,15 @@
 // phone can show (its keyboard, its questions, its camera) is checked every week on the emulator (weekly-check.mjs).
 import fs from 'node:fs/promises';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startLocal } from './session.mjs';
-import { Reader } from './scan.mjs';
+import { Reader, readCodes } from './scan.mjs';
+import { Camera } from './camera.mjs';
 import { barcodeSvg, readCode } from './barcode.mjs';
-import { Android, readScreen, inFront, buttonFor, resolvePhone } from './android.mjs';
+import { Android, Stage, readScreen, inFront, buttonFor, resolvePhone } from './android.mjs';
 
 let failed = 0;
 const check = (name, ok, more) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || more === undefined ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`.slice(0, 900)); };
@@ -200,6 +202,23 @@ try { await startLocal({ url, outDir: out, os: 'android', device: 'phone', phone
   await p.goto(url);
   check('what Chrome\'s own reader finds is left as it is', await p.evaluate(async () => { window.finds = [{ rawValue: 'its own' }]; return (await new BarcodeDetector().detect(document.createElement('canvas')))[0].rawValue; }) === 'its own');
   await ctx.close();
+}
+
+// ---- what the phone's camera is given to see, as the bytes that reach the machine's camera device
+{
+  const door = path.join(files, 'camera.sock'), SIZE = 1280 * 960 * 2;
+  let got = Buffer.alloc(0), frame = null;
+  const feed = net.createServer((c) => c.on('data', (d) => { got = Buffer.concat([got, d]); while (got.length >= SIZE) { frame = got.subarray(0, SIZE); got = got.subarray(SIZE); } }));
+  await new Promise((ok) => feed.listen(door, ok));
+  const cam = new Camera({ phone: true }), stage = new Stage({ to: door }), read = [];
+  for (const [barcode, look] of [['4006381333931', {}], ['5901234123457', { tilted: true, far: 0.4 }], ['96385074', { moving: true }]]) {
+    await cam.set({ barcode, look });
+    if (!stage.page) await stage.open(cam, machine);
+    await stage.show(); await sleep(700);
+    read.push((await readCodes({ w: 1280, h: 960, pixels: Buffer.from(Array.from({ length: SIZE / 2 }, (_, i) => frame[i * 2])).toString('base64') })).map((f) => f.text).join());
+  }
+  check('the phone\'s camera sees each barcode it is given, the second and third too', read.join(' ') === '4006381333931 5901234123457 96385074', read);
+  await stage.close(); feed.close();
 }
 await machine.close(); srv.close();
 console.log(failed ? `${failed} failed` : 'all ok');

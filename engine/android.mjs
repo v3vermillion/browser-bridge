@@ -724,6 +724,7 @@ export class Stage {
   async turn(wide) { if (wide === this.wide) return; this.wide = wide; if (this.running) await this.show(); }
   // The drawn camera's picture, as the bytes the device takes (YUYV, 1280x960).
   async show() {
+    await this.camera.push([this.page]);   // the page keeps what it was last told to show
     await this.page.evaluate(async (wide) => {
       const v = document.querySelector('video');
       if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop());

@@ -222,11 +222,11 @@ export class Android {
   // ---- where the page is on the screen
   // The bars as the phone's window manager has them: the page ends where the bar at the bottom begins.
   async measure() {
-    const t = await this.adb.shell('dumpsys window displays | grep -E "mCurrentRotation|cur=|mCurrentFocus"; dumpsys window | grep -E "type=(navigationBars|statusBars|displayCutout) frame|DisplayCutout\\{insets" | head -12').catch(() => '');
+    const t = await this.adb.shell('dumpsys window displays | grep -E "mCurrentRotation|cur=|mCurrentFocus"; dumpsys window > /sdcard/bars; grep -m1 "type=navigationBars frame" /sdcard/bars; grep -m1 "type=statusBars frame" /sdcard/bars; grep -m1 "DisplayCutout{insets" /sdcard/bars').catch(() => '');
     const size = /cur=(\d+)x(\d+)/.exec(t), bar = /type=statusBars frame=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\] visible=true/.exec(t), nav = /type=navigationBars frame=\[(-?\d+),(-?\d+)\]\[(\d+),(\d+)\] visible=(\w+)/.exec(t), cut = /insets=Rect\((\d+), (\d+) - (\d+), (\d+)\)/.exec(t);
     const turned = this.state.orientation === 'landscape', d = this.device;
     const w = size ? +size[1] : turned ? d.height : d.width, h = size ? +size[2] : turned ? d.width : d.height;
-    this.screen = { width: w, height: h, top: bar && +bar[4] < h / 4 ? +bar[4] : 0, left: cut ? +cut[1] : 0, right: cut ? +cut[3] : 0, bottom: nav && nav[5] === 'true' && +nav[2] > h / 2 ? +nav[2] : h };
+    this.screen = { width: w, height: h, top: Math.max(bar && +bar[4] < h / 4 ? +bar[4] : 0, cut ? +cut[2] : 0), left: cut ? +cut[1] : 0, right: cut ? +cut[3] : 0, bottom: nav && nav[5] === 'true' && +nav[2] > h / 2 ? +nav[2] : h };
     return this.screen;
   }
   // A place in the page (CSS pixels of the window) as a place on the glass.

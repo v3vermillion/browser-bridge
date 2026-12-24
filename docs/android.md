@@ -6,7 +6,6 @@ the pictures, and every picture is the phone's whole screen: status bar, Chrome'
 
 ```bash
 bridge.py session start https://example.org --os android --brief brief.md     # Android 17, a phone like a Pixel 7
-bridge.py session start https://example.org --os android --android 16 ...     # the Android before it
 bridge.py session start https://example.org --os android --device small ...   # small | large | tablet | 1080x2340@420
 bridge.py session do tap "Add to list" until "Added"
 bridge.py session do type 4 rice
@@ -22,7 +21,12 @@ session.
 
 ## Start time
 
-START_TIME
+About two and a half minutes from the command to the first picture (139 to 146 s in four live sessions): the machine
+starts, the phone is fetched (about a minute, 2 GB), Android starts (about half a minute), Chrome opens the page. A batch
+run of three screens took 4 minutes 6 seconds in all.
+
+After that a step takes 1 to 3 seconds, picture included. Typing takes about a second for every eight letters, and a step
+that meets a question of the phone 5 to 7 seconds, because Android needs two seconds to list what is on its screen.
 
 `session warm --os android` starts one ahead of need (with the relay).
 
@@ -41,7 +45,7 @@ START_TIME
 | `network slow \| 3g \| 4g` | Chrome's own brake for this page (emulated, and the stamp says so) |
 | `background [SECONDS]`, `foreground` | The home button, and Chrome opened again |
 | `camera FILE`, `camera barcode NUMBER`, `camera blurred tilted ...` | What the phone's back camera looks at ([camera.md](camera.md)). The page gets the phone's own camera, with Android's camera software between, and the phone asks whether it may film: `answer "While using the app"` |
-| `location LAT,LON` | Where the phone is (its GPS). Whether the page may know it, the phone asks by itself |
+| `location LAT,LON` | Where the phone is: its GPS, and what Chrome tells a page that may know it (Google's own location service does not know the emulator's place). The question comes from the phone itself |
 | `upload FILE`, `download 5` | The page's file field receives the file; a file that Chrome saves is fetched from the phone's Download folder |
 | `device small \| large \| tablet \| 1080x2340@420` | Another screen. Chrome is started afresh and the page loaded again |
 | `goto`, `reset`, `scroll`, `wait`, `evaluate`, `until`, `tabs`, batches | As in other sessions |
@@ -56,6 +60,8 @@ questions, dark mode, fewer animations, turning, aeroplane mode.
 
 The phone itself is Google's emulator on a computer, and every result says so. So these are not shown:
 
+- **The camera's sharpness.** It gives 1280x960 points, less than a phone's. A code held far away reads worse than on a
+  real phone.
 - **Speed.** The computer's processor draws everything. Loading and smoothness say nothing about a phone.
 - **Autocorrect, suggestions and automatic capitals.** The text goes in as from a keyboard with keys; a thumb on the
   screen's keyboard would get them.
@@ -74,11 +80,28 @@ field for a moment, and it would be in the picture), `--installed`, `--clock`, `
 checksums) and starts the phone while the engine installs. `engine/android.mjs` switches on what a person has on their
 phone, touches it through Android's own `input`, reads its questions through Android's list of what is on the screen, and
 connects to Chrome the way a developer reads a phone on a cable. The camera is a loopback device of the machine that the
-emulator shows to Android. Everything else (which element a step means, the layout check, what comes and goes between
+emulator shows to Android (`android/feed.py`). Everything else (which element a step means, the layout check, what comes and goes between
 steps, the conditions stamp, the channels) is shared with the other modes.
 
-The weekly self-check runs `android` on Android 17 and Android 16.
+The weekly self-check (`android`) starts the phone and carries out these steps, on a test page and on public pages;
+`engine/selftest-android.mjs` checks the parts that need no phone at each change.
 
 ## Proof
 
-PROOF
+On GitHub's machines, December 2026, Android 17 with Chrome 149:
+
+- **A public barcode scanner** (scanapp.org): after `tap "Use camera"` Chrome asked "scanapp.org wants to use your
+  camera", then Android asked "Allow Chrome to take pictures and record video?". Both were answered with `answer`, and
+  the page read 4006381333931 from the made barcode the phone's camera was looking at.
+- **Wikipedia**, live over the private relay: the search was opened with a tap and `barcode reader` typed. The keyboard
+  came up ("letters with a search key: it leaves 411x470 px of the page visible"); `back` closed the keyboard, the next
+  `back` closed the search, and the page stayed.
+- **GOV.UK**, live: swipes with Chrome's bar sliding away, dark mode, larger text, enlarging with two fingers, three
+  seconds in the background, and a small phone.
+- **The location**: the page's request, Android's question, the answer, and the place that was set reached the page.
+
+![The scanner page filming a barcode](android/scanner.jpg) ![Android's keyboard over a page](android/keyboard.jpg)
+
+One of the first live sessions was lost after three steps: GitHub's machine slowed down and was shut off, and the client
+said so. It did not happen again in the sessions and runs after it, and the cause is not known. A slow step now says how
+busy its machine was.

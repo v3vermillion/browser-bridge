@@ -50,7 +50,7 @@ class FakeAdb {
     this.said.push(cmd);
     const touch = (type, p) => this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
     if (/^dumpsys window InputMethod/.test(cmd)) return this.keys ? 'isOnScreen=true\nisVisible=true\ntouchable region=SkRegion((0,1517,1080,2400))' : 'isVisible=false\ntouchable region=SkRegion()';
-    if (/type=\(navigationBars/.test(cmd)) return this.turned ? 'init=1080x2400 cur=2400x1080 app\nmDisplayCutout=DisplayCutout{insets=Rect(136, 0 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,1017][2400,1080] visible=true' : 'init=1080x2400 cur=1080x2400 app\nmDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,2337][1080,2400] visible=true';
+    if (/type=navigationBars/.test(cmd)) return this.turned ? 'init=1080x2400 cur=2400x1080 app\nmDisplayCutout=DisplayCutout{insets=Rect(136, 0 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,1017][2400,1080] visible=true' : 'init=1080x2400 cur=1080x2400 app\nmDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) x}\nInsetsSource id=1 type=navigationBars frame=[0,2337][1080,2400] visible=true';
     if (/^dumpsys window \| grep -m1/.test(cmd)) return `  mCurrentFocus=Window{31 u0 ${this.xml && this.xml.app ? this.xml.app : this.front === 'chrome' ? 'com.android.chrome/com.google.android.apps.chrome.Main ChromeTabbedActivity' : 'com.google.android.apps.nexuslauncher/x.NexusLauncherActivity'}}\nV.E...... ........ 0,0-1080,2201 #2 app:id/compositor_view_holder\n${this.xml && !this.xml.app ? 'V.E...... ........ 0,0 #1 app:id/modal_dialog_view' : ''}`;
     if (/bridge\.xml$/.test(cmd) && /^cat/.test(cmd)) return this.xml ? this.xml.xml : '<hierarchy></hierarchy>';
     let m;
@@ -99,6 +99,8 @@ const spot = await s.page().evaluate(() => { const q = document.querySelector('#
 r = await run({ action: 'zoom', selector: '#b' });
 let z = r.ok && await sizeOf('zoom.jpg');
 check('zoom: the place cut out of the phone\'s own picture, at the glass\'s full sharpness', z && Math.abs(z[0] - spot[0] * DPR) < 4 && Math.abs(z[1] - spot[1] * DPR) < 4, r.error || [z, spot]);
+const slid = await phone.place({ evaluate: async () => ({ w: 412, h: 862, dpr: DPR, scale: 1, left: 0, top: 0, seen: 862, seenW: 412, y: 0, full: false }) });
+check('with Chrome\'s own bar slid away the page begins under the status bar, not above its end', slid.pageTop === 136, slid.pageTop);
 r = await run({ action: 'fullpage' });
 z = r.ok && await sizeOf('full.jpg');
 check('the whole page in one picture, and Chrome is put back on its own screen after it', z && z[1] > 2400 && mended === 1 && await s.page().evaluate(() => innerWidth) === 412, r.error || [z, mended]);

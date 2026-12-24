@@ -259,9 +259,9 @@ if (!onWindows) {
   await run0(process.execPath, [path.join(here, 'capture.mjs')], { env: { ...process.env, JOB_JSON: JSON.stringify({ ...job, health: undefined }), RUN_LABEL: 'health-off', OUT_DIR: plain }, cwd: here }).catch((e) => console.log(String(e.stderr || e).slice(0, 400)));
   check('a job that does not ask gets none', !(await walk(plain)).some((f) => /health\.json$/.test(f)) && (await walk(plain)).some((f) => /network\.json$/.test(f)));
 } else {
-  const { runWindowsJob } = await import('./capture-windows.mjs');
+  const { runMachineJob } = await import('./capture-machine.mjs');
   const batch = path.join(tmp, 'batch');
-  await runWindowsJob({ os: 'windows', url: `${base}/broken`, devices: ['desktop', 'laptop'], health: true, fullpage: false, steps: [{ action: 'goto', url: `${base}/` }] }, { outDir: batch, label: 'health-test' }).catch((e) => console.log(String(e.message || e)));
+  await runMachineJob({ os: 'windows', url: `${base}/broken`, devices: ['desktop', 'laptop'], health: true, fullpage: false, steps: [{ action: 'goto', url: `${base}/` }] }, { outDir: batch, label: 'health-test' }).catch((e) => console.log(String(e.message || e)));
   const manifest = JSON.parse((await read(path.join(batch, 'manifest.json')) || '{}').toString());
   const got = [];
   for (const v of manifest.variants || []) got.push({ h: JSON.parse(((await read(path.join(batch, v.dir, 'health.json'))) || '{}').toString()), summary: ((await read(path.join(batch, v.dir, 'summary.md'))) || '').toString(), files: (await walk(path.join(batch, v.dir))).map((f) => path.relative(path.join(batch, v.dir), f).replace(/\\/g, '/')) });

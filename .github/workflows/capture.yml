@@ -24,7 +24,8 @@ permissions:
 
 jobs:
   capture:
-    # A job with "os": "windows" runs real Microsoft Edge on GitHub's Windows machine (docs/windows.md).
+    # A job with "os": "windows" runs real Microsoft Edge on GitHub's Windows machine (docs/windows.md);
+    # "os": "android" runs Chrome on Google's Android emulator, on the Linux machine (docs/android.md).
     runs-on: ${{ fromJSON(inputs.job).os == 'windows' && (fromJSON(inputs.job).windows == '10' && 'windows-2022' || 'windows-2025') || 'ubuntu-24.04' }}
     timeout-minutes: 30
     defaults:
@@ -37,6 +38,13 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # Android: the phone is switched on while the engine installs (.github/actions/phone, docs/android.md).
+      - name: Android phone
+        if: fromJSON(inputs.job).os == 'android'
+        uses: ./.github/actions/phone
+        with:
+          android: ${{ fromJSON(inputs.job).android || '17' }}
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -47,12 +55,12 @@ jobs:
 
       - name: Plan browsers
         id: plan
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && fromJSON(inputs.job).os != 'android'
         working-directory: engine
         run: node plan.mjs
 
       - name: Browsers
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && fromJSON(inputs.job).os != 'android'
         uses: ./.github/actions/browser
         with:
           browsers: ${{ steps.plan.outputs.browsers }}

@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ startsWith(matrix.image, 'android') && 'ubuntu-24.04' || matrix.image }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -40,7 +40,8 @@ jobs:
         # The Windows machines run real Edge; the Linux machine runs the items that need a phone-sized screen
         # (the layout check on a phone, tour, zoom at a phone's pixel density) and repeats those that run anywhere.
         # The Macs run the iPhone item: the newest iOS on one, iOS 18 on the other.
-        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15]
+        # Two more Linux machines each run a phone: Android 17 and Android 16 in Google's emulator.
+        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15, android-17, android-16]
     defaults:
       run:
         shell: bash
@@ -49,11 +50,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Android phone
+        if: startsWith(matrix.image, 'android')
+        uses: ./.github/actions/phone
+        with:
+          android: ${{ matrix.image == 'android-16' && '16' || '17' }}
       - name: Install engine
         working-directory: engine
         run: npm ci --no-audit --no-fund
       - name: The Linux browser
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !startsWith(matrix.image, 'android')
         uses: ./.github/actions/browser
         with:
           browsers: chromium
@@ -74,6 +80,7 @@ jobs:
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
           SHOW_IMAGES: ${{ github.event_name == 'pull_request' && '1' || '' }}   # pictures in the log, for write-ups
           CHECK_IOS: ${{ matrix.image == 'macos-15' && '18' || '' }}
+          CHECK_ANDROID: ${{ matrix.image == 'android-16' && '16' || matrix.image == 'android-17' && '17' || '' }}
           CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}
           # Set once the private relay is deployed (docs/relay.md); without it only the local path is checked.
           # Never handed to a run started by a pull request: those check the local path only.

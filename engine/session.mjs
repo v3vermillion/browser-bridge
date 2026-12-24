@@ -47,6 +47,7 @@ import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
 import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
+import { Android, connectWith } from './android.mjs';
 import { Camera } from './camera.mjs';
 import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
 import { Tabs, tabsLine, ownPage, opensInPage, opensAsked, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS, TAB_WAIT_MS } from './tabs.mjs';
@@ -128,8 +129,8 @@ let askedChooser = null, readSentFile = null;
 let lastLayout = null, stepUntil = null;
 async function lookAtLayout(c, res) {
   if (cfg.layout === false || res.layout || !res.files.some((f) => /\.(jpe?g|png)$/i.test(f))) return;
-  const covered = [...(keyboard ? keyboard.covered() : []), ...(installed && page === installed.page ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
-  const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar' } : {}) });
+  const covered = [...(android ? android.covered() : keyboard ? keyboard.covered() : []), ...(installed && page === installed.page ? installed.covered(await page.evaluate(() => scrollY).catch(() => 0)) : [])];
+  const found = await checkLayout(page, { touch: touchDevice, covered, ...(touchDevice && !covered.length ? { knows: 'no on-screen keyboard is up, so nothing is checked against one; these browsers draw no notch or home bar'.replace(android ? /these browsers.*/ : /^$/, 'the phone\'s own bars lie outside the page') } : {}) });
   if (lastLayout && sameFindings(lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: lastLayout.seq, ms: found.ms };
   else { res.layout = found; lastLayout = { seq: c.seq, found }; }
 }
@@ -191,9 +192,17 @@ const gesturePoint = async (c, what) => {
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
 // would take is drawn while a text field has the cursor, and what lies under it is found. Off with "keyboard": false.
 let keyboard = null;
-const keyboardNow = () => (cfg.keyboard === false || isWindows() || !touchDevice ? null
+const keyboardNow = () => (cfg.keyboard === false || isWindows() || isAndroid() || !touchDevice ? null
   : (keyboard ??= new Keyboard(() => ({ page, device: cfg.device, userAgent: cfg.userAgentNow || '', touch: touchDevice }))));
 async function settleKeyboard(c, res) {
+  if (android) {   // the phone's own keyboard, as it is on the screen
+    const k = android.away ? null : await android.keyboard(page);
+    if (k || res.keyboardHidden) res.keyboard = { ...(k || { shown: false }), ...(res.keyboardHidden ? { line: res.keyboardHidden } : {}) };
+    else if (c.action === 'keyboard') res.keyboard = { shown: false, line: 'no on-screen keyboard: no text field has the cursor' };
+    delete res.keyboardHidden;
+    setCondition('keyboard', k && k.shown ? setting(`${k.kind}, Android's own`, REAL) : null);
+    return;
+  }
   const kb = keyboardNow();
   if (!kb) { if (keyboard) { keyboard.forget(); setCondition('keyboard', null); } return; }
   const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches).catch(() => false);
@@ -222,7 +231,12 @@ const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: tou
 let camera = null;
 async function useCamera(c) {
   if (!camera) camera = new Camera({ readFiles: (files) => readUploads(files, readSentFile), phone: touchDevice });
+  if (isAndroid() && c.answer !== undefined && c.answer !== null) throw new Error('On Android the phone itself asks whether a page may film. Answer when the question is on the screen: answer "Allow while visiting the site", or answer "Never allow".');
   const said = await camera.set(c);
+  if (android) {   // in front of the phone's own camera, which films it (android.mjs, Stage)
+    const bad = await android.film(camera, await toolHost()).then(() => camera.unreadable());
+    if (bad) throw new Error(bad);
+  }
   setCondition('camera', setting(camera.stamp(), EMULATED));
   return said;
 }
@@ -233,7 +247,7 @@ async function useCamera(c) {
 // Off with "prompts": false. Not in the Windows mode.
 let prompts = null, promptsNow = false, promptNotes = [];
 const promptsEnv = () => ({ family: touchDevice ? familyOf(cfg.device, cfg.userAgentNow || '') : null, phone: touchDevice, installed: !!(installed || cfg.installed) });
-const usePrompts = (always = false) => (cfg.prompts === false || isWindows() || (!touchDevice && !always && !prompts) ? null : (prompts ??= new Prompts(promptsEnv)));
+const usePrompts = (always = false) => (cfg.prompts === false || isWindows() || isAndroid() || (!touchDevice && !always && !prompts) ? null : (prompts ??= new Prompts(promptsEnv)));
 function stampPrompts() {
   const st = prompts ? prompts.stamp() : {};
   setCondition('location', st.location ? setting(st.location, EMULATED) : null);
@@ -281,8 +295,8 @@ async function settlePrompts(c, res) {
 // other modes every tab counts as visible to the browser, so the session tells the page.
 const tabs = new Tabs();
 let lastGesture = { start: 0, end: 0 }, tabNotes = [];
-const realTabs = () => !!(pc && !pc.standIn);
-const hasCdp = () => (pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
+const realTabs = () => !!((pc && !pc.standIn) || android);
+const hasCdp = () => (android || pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
 const tabCdp = new WeakMap();
 async function cdpFor(p) {
   if (!hasCdp()) return null;
@@ -450,6 +464,11 @@ const isWindows = () => cfg.os === 'windows';
 // and results. Loaded only on the Mac it needs.
 const isIphone = () => cfg.os === 'ios';
 let iphone = null, iphoneReady = null;
+// Real Android (docs/android.md): Chrome on a real Android system in Google's emulator. The page is read by this
+// engine as in any session; what a person's hand does goes through the phone (android.mjs).
+const isAndroid = () => cfg.os === 'android';
+let android = null, androidReady = null;
+const androidHand = { page: () => page, pointFor: (c) => pointFor(c), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
 const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
 async function startIphone() {
   const { IPhone } = await import('../ios/iphone.mjs');
@@ -500,7 +519,7 @@ registerMode('linux', {
     throw new Error(`Unknown device "${name}". Use desktop | laptop | tablet | mobile | android or a Playwright device name.`);
   },
 });
-const modeName = () => (isWindows() ? 'windows' : 'linux');
+const modeName = () => (isWindows() ? 'windows' : isAndroid() ? 'android' : 'linux');
 
 // The conditions stamp for the result being finished: what it was taken under, and whether each part was real.
 function conditionsNow(m) {
@@ -510,6 +529,7 @@ function conditionsNow(m) {
     if (zoom !== 100 && st.zoom) st.zoom.mouseScale = inputScale;
     return st;
   }
+  if (android) return android.conditions(measured);
   return emulatedDeviceStamp('linux', { system: `${os.type()} ${os.release()}`, browser: cfg.browser, version: browser ? browser.version() : '', device: cfg.device, touch: touchEnabled, measured });
 }
 
@@ -572,6 +592,60 @@ async function openWindows(url, change = {}) {
   }
   await pc.focusPage();
   await measure();
+}
+
+// Chrome on the phone, opened (again) on this address: on the start, on another screen or text size, and when Chrome
+// has gone away. It keeps its cookies and storage, as on a phone.
+async function openAndroid(url, deviceName) {
+  tabs.leaving();
+  if (!android) {
+    android = await (androidReady ?? Android.prepare({ version: String(cfg.android || '17') }));
+    android.connectTo ??= connectWith(ENGINES.chromium);
+    if (cfg.location) await android.locate(cfg.location);
+  }
+  browser = await android.open(deviceName);
+  context = android.context; cfg.device = android.device.name;
+  touchEnabled = touchDevice = true;
+  watchFiles(context);
+  await watchPhoneFiles();
+  if (between) await between.watch(context);
+  await blockWrites();
+  await watchOpens(context);
+  const lostTabs = tabs.watch(context);
+  page = context.pages()[0] || await context.newPage();
+  for (const p of context.pages()) if (p !== page) await p.close().catch(() => {});
+  if (lostTabs > 1) tabNotes.push(`Chrome was started afresh; of its tabs only this one was opened again`);
+  tabs.adopt(page);
+  // A message of the page (alert, confirm) is shown by the phone and stops the page's script until it is answered.
+  const hear = (p) => p.on('dialog', (d) => { if (android) android.heard({ type: d.type(), text: d.message() }); });
+  context.pages().forEach(hear); context.on('page', hear);
+  cdp = await cdpFor(page);
+  if (url && url !== 'about:blank') {
+    await android.unless(page.goto(url, { waitUntil: 'load', timeout: 45000 }));
+    if (android.dialog) return;
+    if (health) await health.noteLoad(page);
+    await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
+  }
+  if (live) await live.apply({ keep: true }).catch(() => {});
+}
+// The first page, once the phone, its Chrome and its camera are ready.
+async function androidFirst() {
+  await android.unless(page.goto(assertAddress(cfg.url, ownFolder), { waitUntil: 'load', timeout: 60000 }));
+  if (android.dialog) return;
+  if (health) await health.noteLoad(page);
+  await preparePage(page, { hide: cfg.hide, revealLazyContent: cfg.prescroll !== false, waitMs: 600 });
+}
+// A file that Chrome saves on the phone is fetched from the phone's own Download folder.
+async function watchPhoneFiles() {
+  const s = await browser.newBrowserCDPSession().catch(() => null), on = new Map();
+  if (!s) return;
+  s.on('Browser.downloadWillBegin', (e) => {
+    let ok, fail; const arrives = new Promise((a, b) => { ok = a; fail = b; });
+    on.set(e.guid, { ok, fail });
+    downloads.begun({ name: e.suggestedFilename, from: e.url, arrives: arrives.then((there) => android.fetchFile(there, e.suggestedFilename)) });
+  });
+  s.on('Browser.downloadProgress', (e) => { const d = on.get(e.guid); if (!d || e.state === 'inProgress') return; on.delete(e.guid); if (e.state === 'completed') d.ok(e.filePath); else d.fail(new Error('Chrome broke the download off')); });
+  await s.send('Browser.setDownloadBehavior', { behavior: 'default', eventsEnabled: true }).catch(() => {});
 }
 
 // The whole page in one picture, without touching the window: Playwright's own full-page screenshot resizes the
@@ -711,6 +785,7 @@ async function openContext(deviceName, url) {
   hand.forget();
   tabs.leaving();
   if (isWindows()) return openWindows(url, deviceName === cfg.device ? {} : { device: deviceName });
+  if (isAndroid()) return openAndroid(url, deviceName);
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
   if (installed) { await installed.close(); installed = null; context = null; }
   if (context) await context.close().catch(() => {});
@@ -780,7 +855,7 @@ async function openContext(deviceName, url) {
 // The window's own size and its scrollbar, for a window whose size the tool set (every emulated device). The part
 // of the page that is seen, times how large it is shown, is the window without its scrollbar.
 function windowOf(st) {
-  const vp = pc ? null : page.viewportSize();
+  const vp = pc || android ? null : page.viewportSize();
   const v = st.seen; delete st.seen;
   if (!vp || !v || !(v[2] > 0)) return st;
   st.windowSize = [vp.width, vp.height];
@@ -1313,9 +1388,10 @@ const diffChunk = async ({ frames, tw, cell, thr, reset }) => {
 // A clean page for rendering and analysis: no device emulation, no request blocking, CSS-pixel output.
 // On Windows the visible Edge window is the user's browser, so tool pages get a second, windowless Edge.
 let toolCtx = null;
+const toolHost = async () => (toolBrowser ??= await ENGINES.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : { channel: 'chrome' }));
 async function toolPage() {
   if (!toolCtx) {
-    let b = browser;
+    let b = android ? await toolHost() : browser;   // the phone's Chrome is the user's; the machine has one of its own
     if (pc) b = toolBrowser = await ENGINES.chromium.launch(pc.standIn ? (process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {}) : { channel: 'msedge', headless: true });
     toolCtx = await b.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   }
@@ -1629,7 +1705,7 @@ async function performTrigger(t, point, res = {}) {
   switch (t.action) {
     case 'human': await human(t, res); break;
     case 'hover': await mouse.move(point.x, point.y, { steps: 2 }); break;
-    case 'tap': if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await mouse.click(point.x, point.y); break;
+    case 'tap': if (android) await android.tap(page, point, res); else if (touchEnabled) await page.touchscreen.tap(point.x, point.y); else await mouse.click(point.x, point.y); break;
     case 'click': await mouse.click(point.x, point.y); break;
     case 'press': await page.keyboard.press(String(t.key || 'Enter')); break;
     case 'focus': await locatorFor(t).focus({ timeout: 5000 }); break;
@@ -1867,8 +1943,14 @@ async function watch(c, dir, res) {
 
 // ---------------------------------------------------------------------------- results
 let outDirFor;
+let phonePage = null;
 const shot = async (dir, name, opts = {}) => {
   const p = path.join(dir, name);
+  if (android && !opts.fullPage) {   // the phone's whole screen, one picture pixel for each CSS pixel
+    if (!phonePage || phonePage.isClosed()) phonePage = await toolPage();
+    await fs.writeFile(p, await android.picture(phonePage));
+    return name;
+  }
   // On Windows pictures keep the screen's real pixels (125% scale = 1.25 pixels per page pixel), as a person sees them.
   const o = { path: p, type: 'jpeg', quality: pc ? 86 : 80, scale: pc ? 'device' : 'css', animations: 'disabled', ...opts };
   // A picture asked for at the moment the page loads again (a reload, a redirect) is never answered by the browser.
@@ -2118,7 +2200,8 @@ async function doDownload(c, res) {
   }
   const had = downloads.count, from = page.url();
   const loc = locatorFor(c);
-  if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
+  if (android) { const p = await pointFor(c); if (!p) throw new Error('download needs something to tap (ref, selector or text) or a web address.'); await android.tap(page, await android.reach(page, p, () => pointFor(c), res), res); }
+  else if (loc && inputScale === 1) await loc.click({ timeout: Number(c.timeoutMs) || 8000 });
   else { const p = await pointFor(c); if (!p) throw new Error('download needs something to click (ref, selector or text) or a web address.'); await mouse.click(p.x, p.y); }
   await awaitDownload({ page, context, downloads, had, seconds, from });
 }
@@ -2184,8 +2267,36 @@ async function waitUntil(u, before, res) {
   res.until = out;
 }
 
+// Steps on Android that need both the phone and this engine's own state.
+async function androidStep(c, res) {
+  if (c.action === 'goto' || c.action === 'reset') {
+    await android.unless(c.action === 'goto' ? page.goto(assertAddress(c.url, ownFolder), { waitUntil: 'load', timeout: 45000 }) : page.reload({ waitUntil: 'load', timeout: 45000 }));
+    if (!android.dialog) { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: c.prescroll !== false && c.prescroll !== 0, waitMs: 600 }); }
+    return true;
+  }
+  if (c.action === 'camera' && (c.files !== undefined || c.file !== undefined || c.barcode !== undefined || c.look !== undefined || c.answer !== undefined || !camera)) {
+    res.cameraSaid = await useCamera({ files: c.files ?? c.file, barcode: c.barcode, look: c.look, answer: c.answer });
+    await sleep(Number(c.waitMs) || 700);
+    return true;
+  }
+  return c.action === 'camera' || (['observe', 'wait', 'end'].includes(c.action) && !!android.dialog);
+}
+// Does the phone, or Chrome, stand in front of the page after this step? Said with its answers. While a message of
+// the page (alert, confirm) stands, the page's script does not go on: such a step ends here, with the picture.
+const ASKS = new Set(['tap', 'click', 'goto', 'reset', 'answer', 'type', 'fill', 'press', 'wait', 'observe', 'evaluate', 'longpress', 'back', 'edgeswipe', 'device', 'foreground', 'tab']);
+async function behindTheQuestion(c, dir, res, autoShot) {
+  if (ASKS.has(c.action) || android.dialog || android.asked) await android.look();
+  if (android.asked) res.question = android.question();
+  if (!android.dialog) return false;
+  if (!android.asked) { android.dialog = null; return false; }
+  if (autoShot || c.action === 'observe') res.files.push(await shot(dir, 'shot.jpg'));
+  res.conditions = android.conditions(null);
+  return true;
+}
+
 async function execute(c, dir = outDirFor(c.seq)) {
   if (iphone) return iphone.execute(c, dir);
+  if (android && android.gone) { const at = page ? page.url() : cfg.url; await openAndroid(at).catch(() => {}); if (!android.gone) tabNotes.push('Chrome on the phone had closed; it was opened again on the same address'); }
   await fs.mkdir(dir, { recursive: true });
   const res = { seq: c.seq, action: c.action, ok: true, files: [] };
   const t0 = Date.now(), blockedBefore = blocked.length;
@@ -2195,6 +2306,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
   let autoShot = c.shot !== false;
   let exposed = [];
   try {
+    if (android) await android.standing(c);
     await assertRef(c);
     const own = carriesScript(c);
     if (own && secretTyped) throw new Error(`"${own}" is refused for the rest of this session, because a secret has been typed in it: script, CSS or HTML from a command could return the value in a form that can't be recognised and removed from the (public) results. Use a session that types no secrets for this.`);
@@ -2209,7 +2321,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
     await whichOf(c);
-    switch (c.action) {
+    if (!(android && (await android.step(c, res, androidHand) || await androidStep(c, res)))) switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);
         res.elements = els;
@@ -2580,7 +2692,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
           await openWindows(url, { device: String(c.name || 'desktop') });
           if (live) await live.apply();
           res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
-        } else await openContext(String(c.name || 'desktop'), url);
+        } else await openContext(String(c.name || (android ? 'phone' : 'desktop')), url);
+        if (android) res.restarted = 'the phone got another screen, so Chrome was started afresh and the page loaded again (cookies and storage kept)';
         // The connection, the colours and the rest hold across a change of device; what cannot hold there is said.
         const dropped = live ? await live.apply() : [];
         if (dropped && dropped.length) res.live = { said: dropped.map((d) => `${d}; it is no longer in force`), now: live.now() };
@@ -2715,6 +2828,12 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (live?.now().network === 'offline' && ['goto', 'open', 'back', 'forward'].includes(c.action)) res.error = `The connection is cut (network offline), so the page could not be loaded; the browser shows its own "no connection" page. (${res.error.slice(0, 160)})`;
   }
   mark('the step itself');
+  if (android && await behindTheQuestion(c, dir, res, autoShot).catch(() => false)) {
+    res.device = cfg.device; res.ms = Date.now() - t0; stepUntil = null;
+    if (between) between.pause(false);
+    await writeJson(path.join(dir, 'result.json'), res);
+    return res;
+  }
   if (!res.ok) delete res.tapped;   // it was found, and then not touched
   if (res.ok && stepUntil) await waitUntil(stepUntil.until, stepUntil.before, res).catch((e) => { res.untilError = String(e.message || e).split('\n')[0]; });
   stepUntil = null;
@@ -2784,7 +2903,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
   }
   await lookAtLayout(c, res).catch((e) => { res.layoutError = String(e.message || e).split('\n')[0]; });
   // The camera: said with every `camera` step, and with any step in which the page did something with it.
-  if (camera) {
+  if (camera && !android) {
     const cam = await camera.report(context.pages()).catch(() => null);
     if (cam && (cameraNow || cam.did || cam.waiting)) res.camera = cam;
   }
@@ -2978,7 +3097,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? `android-${c.android || '17'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3143,6 +3262,7 @@ async function main() {
     iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
     iphoneReady.catch(() => {});   // said when the session starts on it
   }
+  if (isAndroid()) { androidReady = Android.prepare({ version: String(cfg.android || '17') }); androidReady.catch(() => {}); }
   channel = PRIVATE ? relayChannel() : gitChannel();
   try { await channel.open(); }
   catch (e) {
@@ -3160,10 +3280,11 @@ async function main() {
     else {
       if (cfg.health) startHealth();
       startBetween();
-      if (cfg.camera) await useCamera(cfg.camera);
+      if (cfg.camera && !isAndroid()) await useCamera(cfg.camera);
       promptSettings();
       browser = await launchBrowser();
-      await openContext(cfg.device, cfg.url);
+      if (isAndroid()) { await openAndroid(null, cfg.device); if (cfg.camera) await useCamera(cfg.camera); await androidFirst(); }
+      else await openContext(cfg.device, cfg.url);
     }
     if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
     if (pc) status.caveats = pc.baseline();
@@ -3214,8 +3335,9 @@ async function main() {
 async function shutdown() {
   if (iphone) { await iphone.close().catch(() => {}); iphone = null; }
   if (installed) { await installed.close(); installed = null; browser = null; setCondition('app', null); }
+  if (android) { await android.stop().catch(() => {}); android = null; androidReady = null; browser = null; phonePage = null; }
   if (pc) await context?.close().catch(() => {});
-  await toolBrowser?.close().catch(() => {});
+  await toolBrowser?.close().catch(() => {}); toolBrowser = null; toolCtx = null;
   await browser?.close().catch(() => {});
   if (pc) await pc.stop().catch(() => {});
   if (profileDir) await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {});
@@ -3234,6 +3356,15 @@ async function prepareConfig(readSent) {
     const not = ['camera', 'signin', 'health', 'clock', 'timezone', 'installed', 'location', 'notifications', 'file'].filter((k) => cfg[k]);
     if (not.length) throw new Error(`Not offered in iPhone sessions yet: ${not.join(', ')} (docs/iphone.md says what is).`);
     cfg.browser = 'safari';
+    return;
+  }
+  if (isAndroid()) {
+    if (!cfg.url) throw new Error('Nothing to open: give a web address.');
+    const not = ['signin', 'clock', 'timezone', 'installed', 'notifications', 'file'].filter((k) => cfg[k]);
+    if (not.length) throw new Error(`Not offered in Android sessions yet: ${not.join(', ')} (docs/android.md says what is).`);
+    cfg.browser = 'chrome'; resolveDevice('android', cfg.device);
+    if (cfg.location && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(String(cfg.location))) throw new Error('On Android, "location" is a place (LAT,LON); whether the page may know it, the phone asks itself.');
+    startUrl = cfg.url;
     return;
   }
   if (!isWindows()) {
@@ -3281,6 +3412,7 @@ async function prepareConfig(readSent) {
 // proprietary codecs (H.264/AAC) most site videos use, which Playwright's own Chromium build doesn't have.
 async function launchBrowser() {
   if (isWindows()) return null;   // Edge is started by openWindows, as a real window with its own profile
+  if (isAndroid()) return null;   // Chrome runs on the phone (openAndroid)
   if (cfg.installed) return null;  // an installed web app runs in a browser of its own, started by openContext
   if (cfg.browser === 'chrome') return ENGINES.chromium.launch({ channel: 'chrome' });
   if (cfg.browser === 'edge') throw new Error('Microsoft Edge runs on Windows: start the session with --os windows.');
@@ -3328,10 +3460,12 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   if (overrides.keyboard === undefined) delete cfg.keyboard;
   if (overrides.installed === undefined) delete cfg.installed;
   if (overrides.camera === undefined) delete cfg.camera;
-  if (cfg.camera) await useCamera(cfg.camera);
+  if (cfg.camera && !isAndroid()) await useCamera(cfg.camera);
   promptSettings();
+  if (overrides.phone) androidReady = Promise.resolve(overrides.phone);
   browser = await launchBrowser();
-  await openContext(cfg.device, cfg.url);
+  if (isAndroid()) { await openAndroid(null, cfg.device); if (cfg.camera) await useCamera(cfg.camera); await androidFirst(); }
+  else await openContext(cfg.device, cfg.url);
   if (isWindows() && Number(cfg.zoom) && Number(cfg.zoom) !== 100) await setBrowserZoom(cfg.zoom);
   return {
     execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => page, close: shutdown,

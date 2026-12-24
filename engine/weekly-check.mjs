@@ -3,7 +3,7 @@
 // Run by .github/workflows/weekly-check.yml. Writes a report (markdown) and exits 1 if anything failed.
 //
 // Each capability of browser-bridge that depends on machines or software outside this repo adds one ITEM here:
-//   { id, name, where: 'windows' | 'linux' | 'mac', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
+//   { id, name, where: 'windows' | 'linux' | 'mac' | 'android', run(check, note), minutes? }   (an item is given 8 minutes unless it says)
 // "check(name, passed, detail)" records one result; "note(text)" adds a line to the report.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -19,6 +19,131 @@ const OUT = process.env.CHECK_OUT || path.join(os.tmpdir(), 'bridge-weekly-check
 const LAST = process.env.CHECK_LAST || '';   // file with the versions seen by the previous check, if any
 
 const ITEMS = [
+  {
+    // Real Android and Chrome in Google's emulator (docs/android.md), on Linux machines of their own. CHECK_ANDROID
+    // picks the Android.
+    id: 'android', name: 'Real Android and Chrome: taps, typing with its own keyboard, questions, back, camera, settings, files', where: 'android', minutes: 15,
+    async run(check, note, versions) {
+      const { Android } = await import('./android.mjs'), http = await import('node:http');
+      const out = path.join(OUT, 'android'), sent = [], version = process.env.CHECK_ANDROID || '17', t0 = Date.now();
+      const pages = http.createServer(async (q, r) => {
+        if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
+        if (q.url === '/list.csv') { r.setHeader('content-type', 'text/csv'); r.setHeader('content-disposition', 'attachment; filename="list.csv"'); r.end('a,b\n1,2\n'); return; }
+        r.setHeader('content-type', 'text/html'); r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
+      });
+      await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
+      await fs.mkdir(path.join(out, 'sent'), { recursive: true }); await fs.writeFile(path.join(out, 'sent', 'names.csv'), 'a,b\n1,2\n');
+      let phone, s;
+      try {
+        phone = await Android.prepare({ version });
+        await phone.adb.run(['reverse', 'tcp:8766', 'tcp:8766']);
+        s = await startLocal({ url: PAGE.replace('//en.wiki', '//en.m.wiki'), outDir: out, filesDir: path.join(out, 'sent'), os: 'android', android: version, device: 'phone', phone });
+      } catch (e) { check('an Android phone starts and Chrome opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
+      const own = 'http://localhost:8766/', times = {};
+      let seq = 0, last = null;
+      const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); if (r.files?.includes('shot.jpg')) last = seq; (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
+      const say = check;
+      check = (what, ok, why) => { say(what, ok, typeof why === 'string' ? why : JSON.stringify(why)); if (!ok && last) return show(`failed-${last}`, path.join(out, String(last).padStart(4, '0'), 'shot.jpg')); return null; };
+      const picture = (name) => show(name, path.join(out, String(last).padStart(4, '0'), 'shot.jpg'));
+      const value = async (script) => (await run({ action: 'evaluate', script, shot: false })).value;
+      const said = () => value("document.getElementById('said').textContent"), touches = () => value('window.touches.splice(0)');
+      // The phone's questions, one after the other, answered with the first of these words that is there.
+      const answerAll = async (r, words) => { const asked = []; for (let i = 0; i < 4; i++) { for (let k = 0; !r.question && k < (i ? 2 : 6); k++) r = await run({ action: 'wait', ms: 700 }); if (!r.question) break; asked.push(r.question.line); if (i === 0) await picture('question'); r = await run({ action: 'answer', text: r.question.buttons.find((b) => words.test(b)) || r.question.buttons[0] }); } return { r, asked }; };
+      try {
+        let r = await run({ action: 'observe' });
+        const c = r.conditions || {};
+        note(`Started in ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed (${phone.laps.join(', ')}).`);
+        note(`Conditions: ${c.line}`);
+        versions[`android ${version}`] = c.browser?.value;
+        await picture('public-page');
+        await check('Chrome on Android opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5 && !r.question, r.error || [r.url, r.question, r.stateError]);
+        await check('the stamp is complete: Android, Chrome and finger real, the phone Google\'s emulator', missing(c).length === 0 && c.browser?.how === 'real' && c.device?.how === 'emulated', c.line);
+        await check('the look comes with the layout check in words', !!r.layout?.line, r.layoutError);
+        r = await run({ action: 'swipe', direction: 'up' });
+        await check('a swipe moves the public page', r.ok && r.scrollY > 100, r.error || `scrollY ${r.scrollY}`);
+        r = await run({ action: 'goto', url: own }); await touches();
+        r = await run({ action: 'tap', text: 'Press me', until: 'Pressed' });
+        let t = await touches();
+        await check('a tap is a tap: touched, lifted, clicked, no menu', r.ok && r.until?.met && t.map((x) => x.kind).join() === 'touchstart,touchend,click' && t.every((x) => x.trusted && x.on === 'press'), r.error || t);
+        r = await run({ action: 'longpress', text: 'Press me' }); t = await touches();
+        await check('a long press rests as long as asked', r.ok && t.some((x) => /touchend|touchcancel|contextmenu/.test(x.kind) && x.after > 400), r.error || t);
+        await run({ action: 'goto', url: own });
+        r = await run({ action: 'type', selector: '#email', value: 'ada@example.org' });
+        await picture('keyboard');
+        await check('typing: Android\'s own keyboard comes up, and the field holds what was typed', r.ok && r.keyboard?.shown && !r.fieldHolds && await value("document.getElementById('email').value") === 'ada@example.org', r.error || [r.keyboard, r.fieldHolds]);
+        note(`Keyboard: ${r.keyboard?.line}`);
+        r = await run({ action: 'back' });
+        await check('the back button closes the keyboard first', r.gesture?.did === 'closed the keyboard' && !r.keyboard?.shown, r.error || r.gesture);
+        r = await run({ action: 'tap', text: 'Show a message' });
+        await check('a message of the page is seen, with its button', /Hello from the page/.test(r.question?.text || ''), r.error || r.question);
+        r = await run({ action: 'answer', text: 'OK' });
+        await check('its button closes it and the page goes on', r.ok && await said() === 'message closed', r.error);
+        await run({ action: 'location', value: '48.8584,2.2945' });
+        let q = await answerAll(await run({ action: 'tap', text: 'Where am I', waitMs: 1500 }), /^Allow this time|^Allow while|^While using|^Allow|^Yes|^OK/i);
+        for (const line of q.asked) note(`Asked: ${line}`);
+        for (let i = 0; i < 15 && !/^loca/.test(await said() || ''); i++) await run({ action: 'wait', ms: 700, shot: false });
+        const where = await said() === 'located' ? await value("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok(p.coords.latitude + ',' + p.coords.longitude), (e) => ok(e.message), { timeout: 15000 }))") : await said();
+        await check('the questions about the location are shown and answered, and the page learns the place', q.asked.length > 0 && /48\.8/.test(where), [q.asked, where]);
+        r = await run({ action: 'tap', text: 'Send it' });
+        await check('what the page tries to send is stopped before it leaves the phone', r.notSent?.requests === 1 && !sent.length && await said() === 'not sent', [r.notSent, sent, r.error]);
+        r = await run({ action: 'upload', files: ['files/names.csv'] });
+        await check('a file sent with the step reaches the page', r.ok && /names\.csv/.test(await said()), r.error);
+        await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.csv'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
+        r = await run({ action: 'download', text: 'Get the list' });
+        await check('a file: Chrome saves it on the phone and it comes back', r.ok && r.downloads?.[0]?.bytes === 8, r.error || [r.downloads, r.question]);
+        r = await run({ action: 'network', value: 'offline' });
+        const off = await value("fetch('/x').then(() => 'answered', () => 'failed').then((a) => a + ' ' + navigator.onLine)");
+        await run({ action: 'network', value: 'online' });
+        await check('aeroplane mode reaches the page and ends again', /false$/.test(off || '') && await value('navigator.onLine') === true, [r.error, off]);
+        r = await run({ action: 'goto', url: `${own}?second` }); r = await run({ action: 'edgeswipe' });
+        await check('Android\'s back gesture goes to the page before', r.gesture?.did === 'went to the page before' && r.url === own, r.error || r.gesture);
+        r = await run({ action: 'tap', text: 'Far down' });
+        await check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
+        r = await run({ action: 'colors', value: 'dark' });
+        await check('dark: the phone\'s own setting reaches the page', r.ok && r.conditions?.colours?.value === 'dark', r.error || r.live);
+        await run({ action: 'colors', value: 'light' });
+        r = await run({ action: 'motion', value: 'reduced' });
+        await check('less motion: the phone\'s own setting reaches the page', r.ok && await value("matchMedia('(prefers-reduced-motion: reduce)').matches") === true, r.error || r.live);
+        await run({ action: 'motion', value: 'normal' });
+        r = await run({ action: 'orientation', value: 'landscape' });
+        await check('the phone is turned on its side', r.ok && r.viewport?.[0] > r.viewport?.[1], r.error || r.viewport);
+        await run({ action: 'scroll', to: 'top' }); await touches();
+        r = await run({ action: 'tap', text: 'Press me' }); t = await touches(); await picture('landscape');
+        await check('a tap lands where it should with the phone on its side', r.ok && !r.note && t.some((x) => x.kind === 'click' && x.on === 'press'), r.error || [r.note, t]);
+        await run({ action: 'orientation', value: 'portrait' });
+        r = await run({ action: 'pinch', direction: 'out' }); note(`Pinch: ${r.gesture?.line}`);
+        await check('two fingers enlarge the page', r.ok && r.gesture?.scale[1] > 1.2, r.error || r.gesture);
+        r = await run({ action: 'pinch', direction: 'reset' });
+        await run({ action: 'scroll', to: 'top' });
+        r = await run({ action: 'pull' }); note(`Pull: ${r.gesture?.line}`);
+        await check('pulling at the top refreshes the page', r.ok && r.gesture?.reloaded, r.error || r.gesture);
+        r = await run({ action: 'background', value: 3 });
+        await check('Chrome goes to the background and comes back', r.ok && await value('document.visibilityState') === 'visible', r.error);
+        r = await run({ action: 'textsize', value: 'larger' }); note(`Text size: ${r.live?.said?.join('; ')}`);
+        await check('Android\'s larger text is set, and the page is there again', r.ok && r.url === own, r.error);
+        await run({ action: 'textsize', value: 'normal' });
+        // The phone's camera, on a public page that reads barcodes.
+        const [scanner, button, code] = (process.env.CHECK_CAMERA || 'https://scanapp.org/|Use camera|4006381333931').split('|');
+        r = await run({ action: 'camera', barcode: code, look: { moving: true } });
+        note(`Camera: ${r.ok ? (r.camera?.said || r.cameraSaid || []).toString() : r.error}`);
+        r = await run({ action: 'goto', url: scanner });
+        r = await run({ action: 'tap', text: button, waitMs: 1500 });
+        q = await answerAll(r, /^Allow while|^While using|^Allow/i);
+        for (const line of q.asked) note(`Asked: ${line}`);
+        r = await run({ action: 'wait', ms: 1000, until: code, within: 40 });
+        await picture('camera');
+        await check('a public scanner page asks for the phone\'s camera and reads the barcode in front of it', q.asked.length > 0 && r.until?.met, r.error || [q.asked, r.untilError]);
+        r = await run({ action: 'device', name: 'small' });
+        await check('another screen: a small phone', r.ok && /small/.test(r.conditions?.line || ''), r.error || r.conditions?.line);
+        await picture('small');
+      } catch (e) {
+        check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally {
+        note(`Time for a step, picture included (middle value): ${Object.entries(times).filter(([k]) => /observe|tap|type|swipe/.test(k)).map(([k, v]) => `${k} ${(v.sort((a, b) => a - b)[v.length >> 1] / 1000).toFixed(1)} s`).join(', ')}.`);
+        await s.close().catch(() => {}); pages.close();
+      }
+    },
+  },
   {
     // Real iPhone Safari (docs/iphone.md), on GitHub's Macs only. CHECK_IOS picks the iOS; the default is the newest.
     id: 'iphone', name: 'Real iPhone Safari: taps, typing on its own keyboard, questions, back, turning, files', where: 'mac', minutes: 20,
@@ -1133,7 +1258,7 @@ async function show(label, file) {
 }
 
 // CHECK_STANDIN=1 runs the Windows item on another system for development (its "real" checks then fail, as they should).
-const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+const here = onWindows || process.env.CHECK_STANDIN ? 'windows' : process.platform === 'darwin' ? 'mac' : process.env.BRIDGE_ANDROID_HOME ? 'android' : 'linux';
 let ran = 0;
 const only = (process.env.CHECK_ITEMS || '').split(',').map((x) => x.trim()).filter(Boolean);
 // Each item runs in a process of its own (a session engine serves one session), and reports back in a file.
@@ -1143,7 +1268,7 @@ const lines = PART ? [] : [`# browser-bridge weekly self-check`, '', `Machine: $
 const versions = {};
 const broken = [];
 for (const item of ITEMS) {
-  if ((item.where !== here && (item.where !== 'any' || here === 'mac')) || (only.length && !only.includes(item.id))) continue;
+  if ((item.where !== here && (item.where !== 'any' || here === 'mac' || here === 'android')) || (only.length && !only.includes(item.id))) continue;
   ran++;
   if (!PART) {
     await fs.mkdir(OUT, { recursive: true });

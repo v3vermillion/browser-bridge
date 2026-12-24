@@ -160,6 +160,10 @@ jobs:
         if: matrix.browser == 'chromium'
         working-directory: engine
         run: node selftest-installed.mjs
+      - name: The Android mode's own logic, with a stand-in for the phone (the phone itself is checked weekly on the emulator)
+        if: matrix.browser == 'chromium'
+        working-directory: engine
+        run: node selftest-android.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.

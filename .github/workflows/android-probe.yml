@@ -1,50 +1,34 @@
-# TEMPORARY: measures the Android emulator on GitHub's machines. Removed before the pull request.
+# TEMPORARY, for building the Android mode. Removed before the pull request.
 name: android-probe
 on:
   push:
     branches: [claude/sweet-brown-qckume]
-    paths: ['.github/workflows/android-probe.yml', 'engine/probe/**']
 permissions:
   contents: read
+concurrency:
+  group: android-probe
+  cancel-in-progress: true
 jobs:
   probe:
-    name: probe
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { v: '16', emu: '' }
-          - { v: '16.1', emu: '' }
-          - { v: '17', emu: '', nav: '1' }
-          - { v: '17', emu: '-feature -GLDirectMem,-HasSharedSlotsHostMemoryAllocator,-GLDMA,-GLDMA2,-HostComposition' }
-          - { v: '17', emu: '', zip: 'emulator-linux_x64-17302827.zip', sha: '353722f5ea175d007df3dab42df06b362f51bead' }
+        v: ['17', '16']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/phone
+        with:
+          android: ${{ matrix.v }}
       - run: npm ci --no-audit --no-fund
         working-directory: engine
-      - name: Probe
+      - name: Check
+        working-directory: engine
         env:
-          V: ${{ matrix.v }}
-          NAV: ${{ matrix.nav }}
-          ANDROID_EMULATOR_ARGS: ${{ matrix.emu }}
-          ANDROID_EMULATOR_ZIP: ${{ matrix.zip }}
-          ANDROID_EMULATOR_SHA: ${{ matrix.sha }}
+          CHECK_ITEMS: android
+          CHECK_ANDROID: ${{ matrix.v }}
+          SHOW_IMAGES: '1'
         run: |
-          set +e
-          D=$RUNNER_TEMP/android; echo "VARIANT $V nav=$NAV $ANDROID_EMULATOR_ARGS $ANDROID_EMULATOR_ZIP"
-          bash android/setup.sh $D $V; cat $D/state; [ -e $D/failed ] && exit 1
-          T0=$(date +%s); at() { echo "== $(( $(date +%s) - T0 )) s: $*"; }
-          export PATH=$D/sdk/platform-tools:$PATH
-          for n in 0 1; do nohup python3 engine/probe/feed.py /dev/video$n > feed$n.log 2>&1 & done
-          timeout 60 adb wait-for-device; at "adb sees it"
-          for i in $(seq 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path com.android.chrome 2>/dev/null | grep -q package && break; sleep 1; done; at booted
-          [ -n "$NAV" ] && adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton && at "three buttons"
-          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
-          adb shell am set-debug-app --persistent com.android.chrome
-          for p in POST_NOTIFICATIONS CAMERA; do adb shell pm grant com.android.chrome android.permission.$p; done
-          for n in 1 2; do adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d about:blank; for i in $(seq 20); do adb shell cat /proc/net/unix 2>/dev/null | grep -q "@chrome_devtools_remote" && break 2; sleep 1; done; at "try $n: no socket"; done; at "devtools socket"
-          sleep 6; adb logcat -d -b crash | grep "Abort message" | sort | uniq -c | tail -3
-          grep -i "feature\|webcam\|camera" $D/emulator.log | tail -12; adb shell dumpsys package com.android.chrome | grep -m1 versionName
-          if adb shell cat /proc/net/unix | grep -q "@chrome_devtools_remote"; then (cd engine && timeout 170 node probe/probe.mjs); fi; at end; tail -2 feed0.log
+          node weekly-check.mjs; E=$?
+          cat $RUNNER_TEMP/android/state $RUNNER_TEMP/android-setup.log; tail -5 $RUNNER_TEMP/android/emulator.log; exit $E

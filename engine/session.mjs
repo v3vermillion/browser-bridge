@@ -2807,7 +2807,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         }
         cameraNow = true; break;
       }
-      case 'evaluate': res.value = await page.evaluate(c.script); break;
+      case 'evaluate': res.value = await (android ? android.whileFree(page.evaluate(c.script), 'The script') : page.evaluate(c.script)); break;
       case 'signin': await signIn(c, res); break;
       case 'save-signin': await saveSignin(c, res); autoShot = false; break;
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
@@ -2879,6 +2879,10 @@ async function execute(c, dir = outDirFor(c.seq)) {
     // Overflow is measured against the width the page can use (the window minus a scrollbar that takes up space).
     if (res.pageWidth > res.clientWidth + 2) res.horizontalOverflow = res.pageWidth - res.clientWidth;
     res.conditions = conditionsNow(res);
+    if (android) {
+      res.pageAt = await android.corner(page);
+      if (android.laps.length) { res.startedIn = android.laps.join(', '); android.laps = []; }
+    }
     if (res.contentType && !/^(text\/html|application\/xhtml\+xml)$/i.test(res.contentType) && /^https?:/i.test(res.url || '')) res.shows = { type: res.contentType, note: 'the browser shows this file in the window instead of downloading it; "save" returns the file itself' };
     for (const k of ['pixelRatio', 'forcedColors', 'dark', 'contentType']) delete res[k];
     if (!res.scrollbarWidth) delete res.scrollbarWidth;

@@ -41,7 +41,7 @@ const ITEMS = [
       } catch (e) { check('an Android phone starts and Chrome opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
       const own = 'http://localhost:8766/', times = {};
       let seq = 0, last = null;
-      const run = async (c) => { const r = await s.execute({ ...c, seq: ++seq }); if (r.files?.includes('shot.jpg')) last = seq; (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
+      const run = async (c) => { const r = await Promise.race([s.execute({ ...c, seq: ++seq }), new Promise((ok, no) => setTimeout(() => no(new Error(`step ${seq}, ${c.action}, did not end within 100 s`)), 100000).unref())]); if (r.files?.includes('shot.jpg')) last = seq; if (process.env.SHOW_IMAGES) console.log(`  . ${seq} ${c.action} ${(r.ms / 1000).toFixed(1)} s ${JSON.stringify([r.viewport, r.pageWidth, r.shownAt, r.note, r.typedHow, r.keyboard?.line, r.question?.line, r.gesture?.line, r.live?.said, r.pageAt?.line, r.dropped])}`.slice(0, 900)); (times[c.action] ||= []).push(r.ms); if (!r.ok) console.log(`  step ${seq} ${c.action}: ${r.error}`); return r; };
       const say = check;
       check = (what, ok, why) => { say(what, ok, typeof why === 'string' ? why : JSON.stringify(why)); if (!ok && last) return show(`failed-${last}`, path.join(out, String(last).padStart(4, '0'), 'shot.jpg')); return null; };
       const picture = (name) => show(name, path.join(out, String(last).padStart(4, '0'), 'shot.jpg'));

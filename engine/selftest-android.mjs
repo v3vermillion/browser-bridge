@@ -113,7 +113,7 @@ r = await run({ action: 'scroll', to: 'top' });
 
 // a message of the page stops its script until the phone's button is pressed
 const boxed = '[700,1400][900,1500]';
-adb.xml = null; s.page().once('dialog', (dlg) => { adb.xml = { xml: `<hierarchy>${bars}${node({ text: '127.0.0.1 says' })}${node({ text: 'Hello' })}${node({ text: 'OK', press: true, box: boxed })}</hierarchy>`, press: async () => { adb.xml = null; await dlg.accept().catch(() => {}); } }; });
+adb.xml = null; s.page().once('dialog', (dlg) => { adb.xml = { xml: `<hierarchy>${bars}${node({ press: true, cls: 'android.widget.FrameLayout', box: '[30,1000][1050,1560]' }, node({ text: '127.0.0.1 says' }) + node({ text: 'Hello' }) + node({ text: 'OK', press: true, box: boxed }))}</hierarchy>`, press: async () => { adb.xml = null; await dlg.accept().catch(() => {}); } }; });
 r = await run({ action: 'tap', text: 'Say hello' });
 check('a message of the page is said with its button and its picture', r.ok && /Hello/.test(r.question?.text) && r.question.buttons[0] === 'OK' && r.files.includes('shot.jpg'), r);
 r = await run({ action: 'tap', text: 'Buy' });

@@ -85,11 +85,12 @@ const FURNITURE = /^(control_container|toolbar|toolbar_container|bottom_containe
 export function inFront(tree) {
   const words = [], buttons = [], seen = new Set();
   let app = null;
+  const holds = (n) => n.kids.some((k) => (k.press && !k.field) || holds(k));   // a card around the real buttons may count as pressable too
   const inner = (n) => [n.text || n.label, ...n.kids.flatMap(inner)].map((t) => t.trim()).filter(Boolean);
   const walk = (n) => {
     if (/WebView/.test(n.cls) || FURNITURE.test(n.id) || n.app === 'com.android.systemui' || /inputmethod/.test(n.app)) return;
     app ??= n.app || null;
-    if (n.press && n.box && !n.field) {
+    if (n.press && n.box && !n.field && !holds(n)) {
       const label = [...new Set(inner(n))].join(' ').replace(/\s+/g, ' ').trim();
       if (label) {
         const k = `${label}|${n.box.join()}`;
@@ -228,6 +229,14 @@ export class Android {
     const s = this.screen, wide = s.width - s.left - s.right, k = wide / f.w, one = Math.abs(k / f.dpr - 1) < 0.02 ? f.dpr : k;
     const top = Math.max(0, Math.round((f.full ? s.height : s.bottom) - f.h * one)), px = f.scale * f.dpr;
     return { ...f, pageTop: top, px, at: (p) => ({ x: Math.round(s.left + (p.x - f.left) * px), y: Math.round(top + (p.y - f.top) * px) }) };
+  }
+
+  // Where the page begins in the pictures, which show the whole screen; said when it changes.
+  async corner(page) {
+    const g = await this.place(page), k = this.device.density / 160, at = [Math.round(this.screen.left / k), Math.round(g.pageTop / k)];
+    if (String(at) === String(this.cornerSaid)) return undefined;
+    this.cornerSaid = at;
+    return { at, line: `pictures show the phone's whole screen; the page begins ${at[1]} px from its top${at[0] ? ` and ${at[0]} px from its left` : ''} (x and y in steps are counted from the page's own corner)` };
   }
 
   // ---- a finger
@@ -373,7 +382,6 @@ export class Android {
       await this.adb.shell(`input tap ${b.x} ${b.y}`);
       res.answered = `"${b.label}" to "${q.text.slice(0, 160)}"`;
     }
-    this.dialog = null;
     await sleep(900 * this.k);
   }
 
@@ -385,6 +393,12 @@ export class Android {
     (this.waitingFor ??= []).push(stop); if (this.dialog) stop();
     work.catch(() => {});
     return Promise.race([work, shown]);
+  }
+  // A script that waits behind a message of the page: the step ends, and says so.
+  async whileFree(work, what) {
+    const got = await this.unless(work);
+    if (this.dialog) throw new Error(`${what} waits: the page put a message on the screen meanwhile. Answer it (answer "OK").`);
+    return got;
   }
   // Before a step: a question in front of the page wants its answer first.
   async standing(c) {
@@ -482,8 +496,8 @@ export class Android {
     return stamp('android', {
       os: setting(`Android ${this.version}`, REAL), browser: setting(`Chrome ${this.chromeVersion}`, REAL),
       device: setting(`${d.name} (${d.words}), Google's emulator`, EMULATED), screen: setting(`${d.width}x${d.height}`, EMULATED),
-      window: setting(x.window.join('x'), REAL), pixelRatio: setting(x.pixelRatio, REAL), scrollbar: setting(x.scrollbar || 0, REAL),
-      colours: setting(x.dark ? 'dark' : 'light', REAL), input: setting("a finger on the phone's screen", REAL),
+      window: setting(x.window.join('x'), REAL), scale: setting(Math.round(x.pixelRatio * 100), EMULATED, { by: "the phone's screen density" }), pixelRatio: setting(x.pixelRatio, REAL), scrollbar: setting(x.scrollbar || 0, REAL),
+      contrast: setting(x.forcedColors ? 'on' : 'off', REAL), colours: setting(x.dark ? 'dark' : 'light', REAL), input: setting("a finger on the phone's screen", REAL),
     });
   }
 

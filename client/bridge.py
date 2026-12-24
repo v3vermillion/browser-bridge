@@ -1690,6 +1690,11 @@ def print_prompts(res):
     for part in ("typedAs", "notSent"):
         if res.get(part):
             print(f"  note: {res[part].get('line') or res[part].get('note')}")
+    for part in ("typedHow", "keyboardClosed", "fieldHolds", "restarted"):
+        if res.get(part):
+            print(f"  note: {res[part]}")
+    if (res.get("pageAt") or {}).get("line"):
+        print(f"  {res['pageAt']['line']}")
     if res.get("bars"):
         print(f"  {res['bars']}")
     if res.get("zoomed"):

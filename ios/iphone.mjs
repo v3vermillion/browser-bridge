@@ -242,7 +242,6 @@ export class IPhone {
         const n = (await this.quiet(() => this.touch.kind('Image'))).find((e) => e.label === 'bridge corner');
         const good = await put() && n && Math.abs(n.rect.width - 40) < 4 && Math.abs(n.rect.height - 40) < 4;
         if (good && last && Math.abs(n.rect.x - last.x) < 1 && Math.abs(n.rect.y - last.y) < 1) m = n;
-        if (process.env.TRACE && !m && (i || !good)) console.log(`TRACE marker not taken, look ${i + 1}: ${JSON.stringify(n && n.rect)} before ${JSON.stringify(last)} page still ${good}`);
         last = good ? n.rect : null;
       }
       await this.page.evaluate(() => { document.getElementById('__bridge_corner')?.remove(); });

@@ -26,8 +26,7 @@ const ITEMS = [
       const http = await import('node:http');
       const pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
-        if (/list/.test(q.url)) console.log(`TRACE asked for ${q.url} at ${new Date().toISOString()}`);
-        if (/^\/list\d*\.zip$/.test(q.url)) { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', `attachment; filename="${q.url.slice(1)}"`); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
+        if (q.url === '/list.zip') { r.setHeader('content-type', 'application/zip'); r.setHeader('content-disposition', 'attachment; filename="list.zip"'); r.end(Buffer.from('PK\u0005\u0006' + '\0'.repeat(18), 'latin1')); return; }
         r.setHeader('content-type', 'text/html'); r.end(await fs.readFile(new URL('../ios/test-pages/phone.html', import.meta.url)));
       });
       await new Promise((ok) => pages.listen(8766, '127.0.0.1', ok));
@@ -55,33 +54,6 @@ const ITEMS = [
         return r; };
       const touches = async () => (await run({ action: 'evaluate', script: 'window.touches.splice(0)', shot: false })).value || [];
       const said = async () => (await run({ action: 'evaluate', script: "document.getElementById('said').textContent", shot: false })).value;
-      if (process.env.TRACE) {
-        const { spawn } = await import('node:child_process'); const t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(1);
-        const image = async (r, name) => { const b = await fs.readFile(path.join(out, String(r.seq).padStart(4, '0'), 'shot.jpg')).catch(() => null); console.log(`BB-IMG ${name}\n${b ? b.toString('base64') : 'none'}\nBB-IMG-END`); };
-        await run({ action: 'goto', url: own });
-        let stepAt = 0, stepOf = ''; const real = s.execute.bind(s); s.execute = async (c) => { stepAt = Date.now(); stepOf = c.action; try { return await real(c); } finally { stepAt = 0; } };
-        setInterval(() => { if (stepAt && Date.now() - stepAt > 40000) console.log(`TRACE ${at()} ${stepOf} is taking ${Math.round((Date.now() - stepAt) / 1000)} s; last asked of the touch service: ${s.phone.touch.now}; of simctl: ${globalThis.simctlNow}`); }, 20000).unref();
-        const load = Number(process.env.TRACE) > 1 ? [1, 2, 3].map(() => spawn('yes', { stdio: ['ignore', 'ignore', 'ignore'] })) : [];
-        try {
-          for (let i = 1; i <= 30 && Date.now() - t0 < 720000; i++) {
-            await run({ action: 'tap', text: 'Second page' }); await run({ action: 'edgeswipe' });
-            if (i % 3 === 1) {
-              await run({ action: 'evaluate', script: `const a = document.createElement('a'); a.href = '/list${i}.zip'; a.textContent = 'Get number ${i}'; a.style.cssText = 'display:block;padding:16px'; document.body.append(a);`, shot: false });
-              const r = await run({ action: 'download', text: `Get number ${i}` });
-              console.log(`TRACE ${at()} download ${i}: ${r.ok} ${JSON.stringify((r.downloads || []).map((d) => [d.name, d.bytes, d.state]))} ${r.error || ''}`);
-            }
-            await run({ action: 'tap', text: 'Far down' });
-            await run({ action: 'colors', value: i % 2 ? 'dark' : 'light' });
-            const say = await run({ action: 'orientation', value: 'landscape' });
-            await run({ action: 'scroll', to: 'top' }); await touches();
-            const p = await run({ action: 'tap', text: 'Press me' }), hit = await touches(), l = s.phone.lastFelt, fine = p.ok && hit.some((x) => x.kind === 'click' && x.on === 'press');
-            console.log(`TRACE ${at()} turned ${i} ${say.viewport} ${say.error || ''}: ${fine ? 'fine' : 'MISSED'} ${JSON.stringify(hit.map((x) => [x.kind, x.on]))} ${JSON.stringify(l)} ${p.error || ''}`);
-            if (!fine) { await image(say, `turned-${i}`); await image(p, `tap-${i}`); const q = await touches(); console.log(`TRACE later: ${JSON.stringify(q)}`); }
-            await run({ action: 'orientation', value: 'portrait' });
-          }
-        } finally { for (const x of load) x.kill('SIGKILL'); }
-        await s.close(); pages.close(); return;
-      }
       // A phone that has just been switched on can take many seconds over what takes one later: looked at again until
       // what is waited for has happened, as a person would, for up to seconds.
       const lookUntil = async (r, seen, seconds = 30) => { for (const end = Date.now() + seconds * 1000; !seen(r) && Date.now() < end;) r = await run({ action: 'wait', ms: 1500 }); return r; };

@@ -29,7 +29,7 @@ result says how long each part took.
 | Step | On the iPhone |
 |---|---|
 | `observe`, `tour`, `zoom`, `inspect` | As in other sessions; pictures show the whole screen. The layout check comes with every look |
-| `tap`, `longpress`, `swipe`, `drag`, `pinch`, `pull`, `edgeswipe`, `back` | A finger on the screen, through Apple's own test framework. The page gets trusted touch events; a long press opens iOS's own preview or menu; a swipe has momentum and folds Safari's address bar (said in the result) |
+| `tap`, `longpress`, `swipe`, `drag`, `pinch`, `pull`, `edgeswipe`, `back` | A finger on the screen, through Apple's own test framework. The page gets trusted touch events; a long press opens iOS's own preview or menu; a swipe has momentum and folds Safari's address bar (said in the result). A `tap` is followed until the finger has lifted: if the page did not feel it, or felt it somewhere else, the step says so. On a busy phone iOS sometimes takes a touch away before it is a tap; the page makes no click of it, so it is made again (up to three times in all), and that is said |
 | `type`, `press` | The field is tapped and the text goes in key by key. The result names the keyboard, its height and what it leaves of the page. If the field then holds something else than was typed, that is said |
 | `keyboard hide` | Puts the keyboard away with its own "Done" button |
 | `answer "Allow"` | Presses a button of whatever is in front of the page: a question of the phone (camera, location), a message of the page (`alert`, `confirm`), an entry of a menu, a list, the share sheet or the file chooser. While a question stands, the result says it with its answers, and other steps wait |
@@ -38,7 +38,7 @@ result says how long each part took.
 | `network offline \| slow \| 3g \| 4g \| online` | For this page's requests, held or refused as they leave Safari |
 | `background [SECONDS]`, `foreground` | The home button, and Safari opened again |
 | `upload FILE` | The page's file field receives the file by script. Tapping the field shows the phone's own chooser |
-| `download 5`, `download "words"`, `download ADDRESS` | Taps the link, answers Safari's "Do you want to download...?" and returns the file Safari saved |
+| `download 5`, `download "words"`, `download ADDRESS` | Taps the link, answers Safari's "Do you want to download...?" and returns the file Safari saved, from where the phone keeps it (from iOS 26 on in Downloads of "On My iPhone") |
 | `goto`, `reset`, `scroll`, `wait`, `evaluate`, `until`, batches | As in other sessions |
 
 Requests that would send something (a form, POST) are stopped before they leave the phone and counted, unless the

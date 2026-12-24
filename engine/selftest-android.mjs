@@ -36,7 +36,9 @@ const machine = await chromium.launch({ args: [`--remote-debugging-port=${port}`
 const files = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-fake-'));
 class FakeAdb {
   constructor() { this.keys = false; this.front = 'chrome'; this.xml = null; this.said = []; this.night = false; this.turned = false; this.kill = null; }
-  async side() {
+  // Commands come side by side (a picture while another command runs): each waits until the one before has the page.
+  side() { return (this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(() => this.reach())); }
+  async reach() {
     this.browser ??= await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true });
     const pages = this.browser.contexts()[0].pages(), page = pages[pages.length - 1];
     if (this.of !== page) { this.of = page; this.cdp = await page.context().newCDPSession(page); page.on('dialog', (d) => { this.message = d; }); await this.dress(); }
@@ -143,6 +145,7 @@ check('a menu in a window of its own is seen, though Chrome\'s own screen looks 
 r = await run({ action: 'answer', text: 'Copy link address' });
 check('one of its entries is pressed', r.ok && !r.question, r);
 adb.xml = { app: 'com.google.android.permissioncontroller/x.GrantPermissionsActivity', xml: PERMISSION, press: async (x, y) => { adb.pressed = [x, y]; adb.xml = null; } };
+await s.page().evaluate(() => scrollTo(0, 0));   // how far the swipe rolled differs, and only what is in the window is listed
 r = await run({ action: 'observe' });
 check('the phone\'s own question is said, and the page can still be read', r.question?.from === 'the phone' && r.elements.length > 3, r.question || r);
 r = await run({ action: 'answer', text: 'Perhaps' });

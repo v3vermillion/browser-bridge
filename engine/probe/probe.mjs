@@ -14,6 +14,7 @@ const unused = await timed('second connection', async () => chromium.connectOver
 const b0 = b, ctx = b0.contexts()[0]; say('contexts', b0.contexts().length, 'pages', ctx.pages().map((p) => p.url()));
 const page = ctx.pages().find((p) => /httpbin|newtab|8765/.test(p.url())) || ctx.pages()[0] || await ctx.newPage();
 await timed('goto', () => page.goto('http://localhost:8765/', { timeout: 20000 }).then(() => page.url()));
+process.on('unhandledRejection', (e) => { say('STOPPED', String(e.stack || e).slice(0, 600)); setTimeout(() => process.exit(1), 300); });
 await timed('sizes', () => page.evaluate(() => [innerWidth, innerHeight, outerWidth, outerHeight, screenX, screenY, screen.width, screen.height, devicePixelRatio, visualViewport.height]));
 await timed('page picture', () => page.screenshot({ type: 'jpeg', timeout: 15000 }).then((x) => `${x.length} bytes`));
 const bounds = await timed('where the page is', async () => { await sh('uiautomator dump /sdcard/u.xml'); const x = await sh('cat /sdcard/u.xml'); return [...x.matchAll(/<node [^>]*>/g)].map((m) => m[0]).filter((s) => /WebView|compositor|control_container|toolbar"/.test(s)).map((s) => `${/class="([^"]*)/.exec(s)[1]} ${/resource-id="([^"]*)/.exec(s)[1]} ${/bounds="([^"]*)/.exec(s)[1]}`); });
@@ -21,18 +22,36 @@ const top = Number(/\[\d+,(\d+)\]/.exec((bounds || []).find((b) => /webkit.WebVi
 const place = (s) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; }, s);
 const tap = async (s) => { const [x, y] = await place(s); await timed(`finger on ${s}`, () => sh(`input tap ${Math.round(x)} ${Math.round(y + top)}`)); };
 const log = () => page.evaluate(() => log.splice(0));
-await tap('#t'); await sleep(1500); say('page heard', await log());
-await timed('keyboard', () => sh('dumpsys input_method | grep -E "mInputShown|mServedInputConnection=|inputType=|isInputViewShown" | head -6; dumpsys window InputMethod | grep -E "touchable region|mGivenContentInsets|Requested w|isVisible" | head -8')); await shot('keyboard');
-await timed('sizes with the keyboard', () => page.evaluate(() => [innerHeight, visualViewport.height]));
-await timed('typing', () => sh('input text Hallo')); say('field holds', await page.evaluate(() => document.getElementById('t').value));
-await timed('back (keyboard goes)', () => sh('input keyevent 4')); await sleep(700); say(await sh('dumpsys input_method | grep -m1 -E "mInputShown"'));
-await tap('#n'); await sleep(1200); await shot('numbers'); await sh('input keyevent 4'); await sleep(500); say('still on', page.url());
-await tap('#b'); await sleep(500); await sh('input keyevent 4'); await sleep(600); say('back on an open sheet', await log(), page.url());
-await timed('long press', () => sh('input swipe 120 400 120 400 900')); await sleep(600); say(await log(), 'selected:', await page.evaluate(() => String(getSelection()))); await shot('longpress'); await page.goto('http://localhost:8765/'); await sleep(500);
-await timed('swipe', () => sh('input swipe 500 1700 500 900 250')); await sleep(900); say('scrolled to', await page.evaluate(() => scrollY)); await page.evaluate(() => { scrollTo(0, 0); log.splice(0); }); await sleep(500);
-await tap('#c'); await sleep(2500); await shot('camera-question'); say(await log());
-await timed('what the phone asks', async () => { await sh('uiautomator dump /sdcard/u.xml'); const x = await sh('cat /sdcard/u.xml'); return [...x.matchAll(/text="([^"]+)"[^>]*?package="([^"]*)"[^>]*?bounds="([^"]*)"/g)].map((m) => m.slice(1).join(' ')).filter((s) => !/systemui/.test(s)); });
-const press = async (re) => { await sh('uiautomator dump /sdcard/u.xml'); const x = await sh('cat /sdcard/u.xml'); const m = [...x.matchAll(/text="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].find((q) => re.test(q[1])); if (!m) return `no ${re}`; await sh(`input tap ${(Number(m[2]) + Number(m[4])) / 2 | 0} ${(Number(m[3]) + Number(m[5])) / 2 | 0}`); return m[1]; };
-say('pressed', await press(/^(Allow|While using the app|Allow while visiting the site|Continue)/i)); await sleep(2000); say('pressed', await press(/^(Allow|While using the app|Allow while visiting the site)/i)); await sleep(5000); say(await log()); await shot('camera');
-say('video', await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 48); const d = x.getImageData(0, 24, 64, 1).data; return [v.videoWidth, v.videoHeight, [...d].filter((_, i) => i % 16 === 0).join(' ')]; }));
-await page.evaluate(() => { v.srcObject = null; }); await tap('#a'); await sleep(1500); await shot('alert'); say('done'); process.exit(0);
+
+const shown = async () => { const s = await sh('dumpsys window InputMethod | grep -E "touchable region|isVisible"'); return /isVisible=true/.test(s) ? (/\((\d+,\d+,\d+,\d+)\)/.exec(s) || [])[1] : null; };
+const t1 = Date.now(); await tap('#t'); let last = null; for (let n = 0; n < 40; n++) { const v = await page.evaluate(() => visualViewport.height); const k = await shown(); if (k && v === last) break; last = v; }
+say('keyboard settled after', Date.now() - t1, await shown()); await shot('keyboard');
+for (const words of ['Hallo', 'the%squick%sbrown%sfox', 'teh%srecieve', 'a1b2@x.org']) {
+  await page.evaluate(() => { t.value = ''; }); await timed(`typing ${words}`, () => sh(`input text '${words}'`)); await sleep(500); say('field holds', JSON.stringify(await page.evaluate(() => t.value)));
+}
+await sh('input keyevent 4'); await sleep(900); say('keyboard now', await shown());
+await timed('geometry by dumpsys activity', async () => (await sh('dumpsys activity top | grep -E "compositor_view_holder|control_container|DecorView"')).slice(0, 700));
+await timed('insets', async () => (await sh('dumpsys window | grep -E "mDisplayCutout|navigationBars|statusBars" | head -6')).slice(0, 900));
+await timed('screencap jpeg', async () => { const b = await adb('exec-out', 'screencap -h 2>&1; screencap -j > /data/local/tmp/a.jpg; ls -l /data/local/tmp/a.jpg'); return b.toString().slice(0, 700); });
+const facts = () => page.evaluate(() => [innerWidth, innerHeight, screen.width, screen.height, devicePixelRatio, 'dark ' + matchMedia('(prefers-color-scheme:dark)').matches, 'less motion ' + matchMedia('(prefers-reduced-motion:reduce)').matches, 'online ' + navigator.onLine, document.visibilityState, 'h1 ' + getComputedStyle(document.querySelector('h1')).fontSize + ' ' + document.querySelector('h1').getBoundingClientRect().height]);
+const change = async (n, on, off, ms = 2500) => { await timed(n, () => sh(on)); await sleep(ms); say('  page says', JSON.stringify(await facts())); if (n !== 'landscape') { await sh(off); await sleep(1200); } };
+say('as it is', JSON.stringify(await facts()));
+await change('dark', 'cmd uimode night yes', 'cmd uimode night no');
+await change('less motion', 'settings put global animator_duration_scale 0; settings put global transition_animation_scale 0', 'settings put global animator_duration_scale 1; settings put global transition_animation_scale 1');
+await change('larger text', 'settings put system font_scale 1.5', 'settings put system font_scale 1.0');
+await change('no connection', 'cmd connectivity airplane-mode enable', 'cmd connectivity airplane-mode disable');
+await change('landscape', 'settings put system accelerometer_rotation 0; settings put system user_rotation 1', ''); await shot('landscape'); await sh('settings put system user_rotation 0'); await sleep(2000);
+await change('home', 'input keyevent 3', 'am start -n com.android.chrome/com.google.android.apps.chrome.Main');
+say('back again', JSON.stringify(await facts()));
+await timed('touch devices', async () => (await sh('getevent -lp 2>/dev/null | grep -E "add device|name:|ABS_MT_POSITION|ABS_MT_TRACKING|ABS_MT_SLOT" | head -40')).replace(/\s+/g, ' ').slice(0, 1400));
+await timed('chosen file', async () => { await page.evaluate(() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'f'; document.body.prepend(i); }); await page.setInputFiles('#f', { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }); return page.evaluate(() => document.getElementById('f').files[0].name + ' ' + document.getElementById('f').files[0].size); });
+await timed('chooser', async () => { const w = page.waitForEvent('filechooser', { timeout: 6000 }); await tap('#f'); const c = await w; await c.setFiles({ name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from('hey') }); return page.evaluate(() => document.getElementById('f').files[0].name); });
+await timed('blocked write', async () => { await ctx.route('**/*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); const x = await page.evaluate(() => Promise.all([fetch('/a', { method: 'POST' }).then(() => 'sent', () => 'stopped'), fetch('/b').then(() => 'got', () => 'failed')])); await ctx.unroute('**/*'); return x; });
+await timed('download', async () => { const w = page.waitForEvent('download', { timeout: 5000 }).then((d) => `event ${d.suggestedFilename()}`, (e) => String(e.message).split('\n')[0]); await page.evaluate(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['hello there'])); a.download = 'given.txt'; a.click(); }); const r = await w; await sleep(1500); return `${r} | ${await sh('ls -l /sdcard/Download')}`; });
+await page.goto('http://localhost:8765/'); await sleep(500);
+await tap('#c'); await sleep(1500); await timed('uiautomator', () => sh('uiautomator dump /sdcard/u.xml')); await shot('camera-question');
+const xml = await sh('cat /sdcard/u.xml'); const btn = [...xml.matchAll(/text="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].find((m) => /^Allow while visiting/.test(m[1])); say('button', btn && btn[1]);
+if (btn) await sh(`input tap ${(Number(btn[2]) + Number(btn[4])) / 2 | 0} ${(Number(btn[3]) + Number(btn[5])) / 2 | 0}`); await sleep(5000); say('page', JSON.stringify(await log())); await shot('camera');
+say('video', JSON.stringify(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 48); const d = x.getImageData(0, 24, 64, 1).data; return [v.videoWidth, v.videoHeight, [...d].filter((_, i) => i % 16 === 0).join(' ')]; })));
+page.on('dialog', () => say('dialog heard')); await tap('#a'); await sleep(1500); await shot('alert'); await timed('uiautomator in an alert', async () => { await sh('uiautomator dump /sdcard/u.xml'); return [...(await sh('cat /sdcard/u.xml')).matchAll(/text="([^"]+)"/g)].map((m) => m[1]); });
+say('done'); await new Promise((r) => process.stdout.write('\n', r)); process.exit(0);

@@ -13,7 +13,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ['system-images;android-36;google_apis;x86_64', 'system-images;android-37.0;google_apis;x86_64', 'system-images;android-37.2;google_apis;x86_64']
+        include:
+          - { image: 'system-images;android-36;google_apis;x86_64', emu: '-gpu swiftshader_indirect' }
+          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swiftshader_indirect -feature -HasSharedSlotsHostMemoryAllocator' }
+          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swiftshader_indirect -feature -GLDirectMem' }
+          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swangle_indirect' }
+          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu lavapipe' }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: npm ci --no-audit --no-fund
@@ -35,10 +40,11 @@ jobs:
           avdmanager list device -c | grep -i pixel | tr '\n' ' '
           echo no | avdmanager create avd -n p -k "$IMAGE" -d pixel_7 --force | tail -1
           [ 1 = 2 ] && sdkmanager --list 2>/dev/null | grep -o "system-images;android-[0-9A-Za-z.]*;google_apis[a-z_0-9]*;x86_64" | sort -u -V | tail -12
+          echo "VARIANT $IMAGE ${{ matrix.emu }}"; bash engine/probe/pkgs.sh
           ls /dev/video* 2>&1; lsmod | grep v4l2; sudo apt-get install -y -q v4l2loopback-dkms 2>&1 | tail -2; sudo modprobe v4l2loopback exclusive_caps=1 card_label=bridge; ls -l /dev/video* 2>&1; sudo udevadm settle; sleep 1; sudo chmod 666 /dev/video*; ls -l /dev/video*; at "loopback camera"
           V=$(ls /dev/video* | tail -1); nohup python3 engine/probe/feed.py $V > feed.log 2>&1 &
           sleep 1; cat feed.log; emulator -webcam-list 2>&1 | grep -v "^#" | tail -4; which ffmpeg
-          nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 -camera-back webcam0 > emu.log 2>&1 &
+          nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot ${{ matrix.emu }} -memory 4096 -cores 4 -camera-back webcam0 > emu.log 2>&1 &
           timeout 60 adb wait-for-device || { cat emu.log | tail -30; exit 1; }; at "adb sees it"
           for i in $(seq 200); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; pgrep -f qemu-system >/dev/null || { tail -30 emu.log; exit 1; }; sleep 1; done; at booted
           adb shell getprop ro.build.version.release; adb shell getprop ro.build.fingerprint
@@ -48,7 +54,7 @@ jobs:
           adb root || true; sleep 2; timeout 30 adb wait-for-device; adb shell id | cut -c1-60
           adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-notifications-prompt' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; ls -l /data/local/tmp"
           adb shell am set-debug-app --persistent com.android.chrome
-          adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
+          adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS; adb shell pm grant com.android.chrome android.permission.CAMERA
           for i in $(seq 40); do adb shell service check activity | grep -q ": found" && adb shell pm path com.android.chrome | grep -q package && break; sleep 1; done; at "services up"
           open() { timeout 40 adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://httpbin.org/forms/post 2>&1 | tail -4; }
           for n in 1 2 3; do open; for i in $(seq 25); do adb shell cat /proc/net/unix 2>/dev/null | grep -q "@chrome_devtools_remote" && break 2; sleep 1; done; at "try $n: no socket"; adb shell getprop sys.boot_completed; adb shell pidof system_server com.android.chrome; adb logcat -d -b crash -t 40 | cut -c1-220 | tail -30; done; at "devtools socket"

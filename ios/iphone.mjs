@@ -132,7 +132,7 @@ export class IPhone {
   guard(target = null, l = this.link) {
     const it = target || l.targets?.[l.targets.length - 1] || null, key = it || 'the page', sets = (l.guards ||= new Map());
     if (!sets.has(key)) {
-      const put = this.putGuard(it, l).catch(() => false).then((ok) => { if (!ok && sets.get(key) === put) sets.delete(key); return ok; });
+      const put = this.putGuard(it, l).catch((e) => { l.tell?.(`guard ${key} failed: ${e.message}`); return false; }).then((ok) => { if (!ok && sets.get(key) === put) sets.delete(key); return ok; });
       sets.set(key, put);
     }
     return sets.get(key);
@@ -555,7 +555,7 @@ export class IPhone {
       if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
     try { await this.settle(c, dir, res, auto); } catch (e) { res.stateError = line1(e); }
-    if (this.held.size) res.note = [res.note, 'a new page is held back until what stops it from sending something is in place; the next step shows it'].filter(Boolean).join('; ');
+    if (this.held.size) res.note = [res.note, `TRACE held ${[...this.held].join(',')} \n${(this.inspector.trace || []).slice(-60).join('\n')}`, 'a new page is held back until what stops it from sending something is in place; the next step shows it'].filter(Boolean).join('; ');
     if (c.action !== 'download') await this.returnFiles(dir, res).catch((e) => { res.downloadError = line1(e); });
     if (this.blocked) res.blockedWrites = this.blocked;
     if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };

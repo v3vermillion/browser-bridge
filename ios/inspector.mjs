@@ -131,8 +131,11 @@ export class Link {
   }
   close() { this.i.send('_rpc_forwardDidClose:', { WIRApplicationIdentifierKey: this.page.app, WIRPageIdentifierKey: this.page.page, WIRSenderKey: this.id }); this.drop('the link to the page was closed'); }
   drop(why) { this.gone = why; for (const w of this.waiting.values()) w.no(new Error(why)); this.waiting.clear(); this.i.links.delete(this.id); }
+  tell(s) { (this.i.trace ||= []).push(`${Date.now() % 1000000} ${s}`); }
   take(m) {
     const p = m.params || {};
+    if (/^Target\./.test(m.method || '') && m.method !== 'Target.dispatchMessageFromTarget') this.tell(`${m.method.slice(7)} ${JSON.stringify(p).slice(0, 260)}`);
+    if (m.error) this.tell(`ERR ${m.id} ${m.error.message}`);
     // Going back brings a page up again under the name it had: it is a new one, with nothing in place yet.
     if (m.method === 'Target.targetCreated') { this.dead.delete(p.targetInfo.targetId); this.guards?.delete(p.targetInfo.targetId); this.arrives(p.targetInfo).catch(() => {}); if (p.targetInfo.type === 'page') { if (p.targetInfo.isProvisional) this.next = p.targetInfo.targetId; else this.targets.push(p.targetInfo.targetId); } }
     else if (m.method === 'Target.didCommitProvisionalTarget') { this.targets = [p.newTargetId]; this.on('target', p, p.newTargetId); }
@@ -141,7 +144,7 @@ export class Link {
       this.targets = this.targets.filter((t) => t !== p.targetId);
       for (const [id, w] of this.waiting) if (w.target === p.targetId) { this.waiting.delete(id); w.no(new Error('the page changed while the script ran')); }
     } else if (m.method === 'Target.dispatchMessageFromTarget') {
-      const inner = JSON.parse(p.message);
+      const inner = JSON.parse(p.message); if (inner.method === 'Network.requestIntercepted' || inner.error) this.tell(`from ${p.targetId}: ${JSON.stringify(inner).slice(0, 200)}`);
       const w = this.waiting.get(inner.id);
       if (w) { this.waiting.delete(inner.id); inner.error ? w.no(new Error(inner.error.message)) : w.ok(inner.result); } else if (inner.method) this.on(inner.method, inner.params, p.targetId);
     } else if (m.id > 1e6 && this.waiting.has(m.id)) { const w = this.waiting.get(m.id); this.waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result);
@@ -153,6 +156,7 @@ export class Link {
     const end = Date.now() + ms;
     while (!to && !this.targets.length) { if (Date.now() > end) throw new Error('the page did not answer the inspector'); await new Promise((r) => setTimeout(r, 20)); }
     const id = ++this.seq, target = to || this.targets[this.targets.length - 1];
+    if (to) this.tell(`${id} ${method} -> ${to}`);
     const data = Buffer.from(JSON.stringify({ id, method: 'Target.sendMessageToTarget', params: { targetId: target, message: JSON.stringify({ id, method, params }) } }));
     return new Promise((ok, no) => {
       const t = setTimeout(() => { this.waiting.delete(id); no(new Error(`the page did not answer within ${Math.round(ms / 1000)} s`)); }, ms);

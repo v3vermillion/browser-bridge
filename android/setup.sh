@@ -17,12 +17,14 @@ at() { echo "$(( $(date +%s) - T0 )) $*" >> state; }
 stop() { echo "$*" > failed; at "failed: $*"; exit 1; }
 
 GOOGLE=https://dl.google.com/android/repository
-# (The build before this one, 37.3.10, cannot draw Android 17: its screen process stops again and again.)
-EMULATOR=emulator-linux_x64-17302827.zip; EMULATOR_SHA=353722f5ea175d007df3dab42df06b362f51bead
 TOOLS=platform-tools_r37.0.3-linux.zip; TOOLS_SHA=e1579b288a7ae4e9bc28dedec6a154d78b3c04ed
+# Each Android has the emulator build that draws it: on 37.3.10 the screen process of Android 17 stops again and
+# again, and on 37.4.5 Chrome on Android 16 shows empty pages.
 case "$WHICH" in
-  16) API=android-36; IMAGE=x86_64-36_r07.zip; IMAGE_SHA=c6bf44bdcd885bb902b4ba752d111a073ad7a817 ;;
-  17) API=android-37.2; IMAGE=x86_64-37.2_r08.zip; IMAGE_SHA=3bb0633af633263a067acfcb31ddc957bdea7656 ;;
+  16) API=android-36; IMAGE=x86_64-36_r07.zip; IMAGE_SHA=c6bf44bdcd885bb902b4ba752d111a073ad7a817
+      EMULATOR=emulator-linux_x64-16970787.zip; EMULATOR_SHA=5f7314368fc6c05c937f6991bb4106214dc389e7 ;;
+  17) API=android-37.2; IMAGE=x86_64-37.2_r08.zip; IMAGE_SHA=3bb0633af633263a067acfcb31ddc957bdea7656
+      EMULATOR=emulator-linux_x64-17302827.zip; EMULATOR_SHA=353722f5ea175d007df3dab42df06b362f51bead ;;
   *) stop "there is no Android $WHICH here" ;;
 esac
 

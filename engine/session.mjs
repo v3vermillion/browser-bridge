@@ -2320,7 +2320,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (between) { between.stepStarts(); between.pause(['watch', 'livescroll', 'frames', 'tour', 'fullpage', 'print'].includes(c.action) || (c.action === 'human' && c.clip)); }
     const until = untilOf(c), untilBefore = until ? await seen(until.text) : 0;
     stepUntil = until ? { until, before: untilBefore } : null;
-    await whichOf(c);
+    if (!(android && c.action === 'answer')) await whichOf(c);   // the words of an answer are the phone's, not the page's
     if (!(android && (await android.step(c, res, androidHand) || await androidStep(c, res)))) switch (c.action) {
       case 'observe': {
         const els = await page.evaluate(mapElements, Number(c.maxElements) || 60);

@@ -35,7 +35,7 @@ class FakeAdb {
   async side() {
     this.browser ??= await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true });
     const pages = this.browser.contexts()[0].pages(), page = pages[pages.length - 1];
-    if (this.of !== page) { this.of = page; this.cdp = await page.context().newCDPSession(page); await this.dress(); }
+    if (this.of !== page) { this.of = page; this.cdp = await page.context().newCDPSession(page); page.on('dialog', (d) => { this.message = d; }); await this.dress(); }
     return this;
   }
   async dress() {
@@ -45,7 +45,7 @@ class FakeAdb {
   }
   css(x, y) { return { x: (x - (this.turned ? 136 : 0)) / DPR, y: (y - (this.turned ? 222 : TOP)) / DPR }; }
   async run(args) { if (args[0] === 'pull') await fs.copyFile(path.join(files, 'list.csv'), args[2]); this.said.push(args.join(' ')); return Buffer.from(''); }
-  async png() { await this.side(); return Buffer.from((await this.cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'); }
+  async png() { await this.side(); if (!this.message) this.seen = Buffer.from((await this.cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'); return this.seen; }   // (a page that waits behind a message is not drawn anew here)
   async shell(cmd) {
     this.said.push(cmd);
     const touch = (type, p) => this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
@@ -113,7 +113,7 @@ r = await run({ action: 'scroll', to: 'top' });
 
 // a message of the page stops its script until the phone's button is pressed
 const boxed = '[700,1400][900,1500]';
-adb.xml = null; s.page().once('dialog', (dlg) => { adb.xml = { xml: `<hierarchy>${bars}${node({ press: true, cls: 'android.widget.FrameLayout', box: '[30,1000][1050,1560]' }, node({ text: '127.0.0.1 says' }) + node({ text: 'Hello' }) + node({ text: 'OK', press: true, box: boxed }))}</hierarchy>`, press: async () => { adb.xml = null; await dlg.accept().catch(() => {}); } }; });
+adb.xml = null; s.page().once('dialog', () => { adb.xml = { xml: `<hierarchy>${bars}${node({ press: true, cls: 'android.widget.FrameLayout', box: '[30,1000][1050,1560]' }, node({ text: '127.0.0.1 says' }) + node({ text: 'Hello' }) + node({ text: 'OK', press: true, box: boxed }))}</hierarchy>`, press: async () => { adb.xml = null; await adb.message.accept(); adb.message = null; } }; });   // as a finger does: not through the engine's own connection
 r = await run({ action: 'tap', text: 'Say hello' });
 check('a message of the page is said with its button and its picture', r.ok && /Hello/.test(r.question?.text) && r.question.buttons[0] === 'OK' && r.files.includes('shot.jpg'), r);
 r = await run({ action: 'tap', text: 'Buy' });

@@ -60,7 +60,8 @@ export class Adb {
       else ok(out);
     }));
   }
-  async shell(cmd, opts) { return (await this.run(['shell', cmd], opts)).toString().replace(/\r/g, '').trim(); }
+  async shell(cmd, opts) { const t0 = Date.now(); try { return await this.sh(cmd, opts); } finally { if (process.env.BRIDGE_ADB_LOG) console.log(`      adb ${Date.now() - t0} ms: ${cmd.slice(0, 70).replace(/\n/g, ' ')}`); } }
+  async sh(cmd, opts) { return (await this.run(['shell', cmd], opts)).toString().replace(/\r/g, '').trim(); }
   png() { return this.run(['exec-out', 'screencap', '-p']); }
 }
 

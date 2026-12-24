@@ -52,7 +52,7 @@ const ITEMS = [
       try {
         let r = await run({ action: 'observe' });
         const c = r.conditions || {};
-        note(`Started in ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed (${phone.laps.join(', ')}).`);
+        note(`Started in ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed (${r.startedIn}).`);
         note(`Conditions: ${c.line}`);
         versions[`android ${version}`] = c.browser?.value;
         await picture('public-page');

@@ -1,4 +1,4 @@
-# TEMPORARY: measures the Android emulator on GitHub's Linux machine. Removed before the pull request.
+# TEMPORARY: measures the Android emulator on GitHub's machines. Removed before the pull request.
 name: android-probe
 on:
   push:
@@ -8,58 +8,43 @@ permissions:
   contents: read
 jobs:
   probe:
+    name: probe
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { image: 'system-images;android-36;google_apis;x86_64', emu: '-gpu swiftshader_indirect' }
-          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swiftshader_indirect -feature -HasSharedSlotsHostMemoryAllocator' }
-          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swiftshader_indirect -feature -GLDirectMem' }
-          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu swangle_indirect' }
-          - { image: 'system-images;android-37.2;google_apis;x86_64', emu: '-gpu lavapipe' }
+          - { v: '16', emu: '' }
+          - { v: '16.1', emu: '' }
+          - { v: '17', emu: '', nav: '1' }
+          - { v: '17', emu: '-feature -GLDirectMem,-HasSharedSlotsHostMemoryAllocator,-GLDMA,-GLDMA2,-HostComposition' }
+          - { v: '17', emu: '', zip: 'emulator-linux_x64-17302827.zip', sha: '353722f5ea175d007df3dab42df06b362f51bead' }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: npm ci --no-audit --no-fund
         working-directory: engine
       - name: Probe
         env:
-          IMAGE: ${{ matrix.image }}
+          V: ${{ matrix.v }}
+          NAV: ${{ matrix.nav }}
+          ANDROID_EMULATOR_ARGS: ${{ matrix.emu }}
+          ANDROID_EMULATOR_ZIP: ${{ matrix.zip }}
+          ANDROID_EMULATOR_SHA: ${{ matrix.sha }}
         run: |
-          T0=$(date +%s); at() { echo "== $(( $(date +%s) - T0 )) s: $*"; }
-          nproc; free -g | sed -n 2p; df -h / | tail -1; ls -l /dev/kvm
-          sudo chmod 666 /dev/kvm
-          (sudo apt-get install -y -q libpulse0 >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null; sudo apt-get install -y -q libpulse0 >/dev/null)); at "sound library"
-          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk} ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
           set +e
-          PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
-          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install emulator platform-tools "$IMAGE" 2>&1 | grep -v "%" | tail -3; at installed
-          du -sh $ANDROID_HOME/system-images $ANDROID_HOME/emulator; emulator -version | head -1
-          avdmanager list device -c | grep -i pixel | tr '\n' ' '
-          echo no | avdmanager create avd -n p -k "$IMAGE" -d pixel_7 --force | tail -1
-          [ 1 = 2 ] && sdkmanager --list 2>/dev/null | grep -o "system-images;android-[0-9A-Za-z.]*;google_apis[a-z_0-9]*;x86_64" | sort -u -V | tail -12
-          echo "VARIANT $IMAGE ${{ matrix.emu }}"; bash engine/probe/pkgs.sh
-          ls /dev/video* 2>&1; lsmod | grep v4l2; sudo apt-get install -y -q v4l2loopback-dkms 2>&1 | tail -2; sudo modprobe v4l2loopback exclusive_caps=1 card_label=bridge; ls -l /dev/video* 2>&1; sudo udevadm settle; sleep 1; sudo chmod 666 /dev/video*; ls -l /dev/video*; at "loopback camera"
-          V=$(ls /dev/video* | tail -1); nohup python3 engine/probe/feed.py $V > feed.log 2>&1 &
-          sleep 1; cat feed.log; emulator -webcam-list 2>&1 | grep -v "^#" | tail -4; which ffmpeg
-          nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot ${{ matrix.emu }} -memory 4096 -cores 4 -camera-back webcam0 > emu.log 2>&1 &
-          timeout 60 adb wait-for-device || { cat emu.log | tail -30; exit 1; }; at "adb sees it"
-          for i in $(seq 200); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; pgrep -f qemu-system >/dev/null || { tail -30 emu.log; exit 1; }; sleep 1; done; at booted
-          adb shell getprop ro.build.version.release; adb shell getprop ro.build.fingerprint
-          adb shell dumpsys package com.android.chrome | grep -m2 "versionName" || echo "no chrome"
-          adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
-          adb shell ime list -s -a; adb shell settings get secure default_input_method; adb shell wm size; adb shell wm density
-          adb root || true; sleep 2; timeout 30 adb wait-for-device; adb shell id | cut -c1-60
-          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-notifications-prompt' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; ls -l /data/local/tmp"
+          D=$RUNNER_TEMP/android; echo "VARIANT $V nav=$NAV $ANDROID_EMULATOR_ARGS $ANDROID_EMULATOR_ZIP"
+          bash android/setup.sh $D $V; cat $D/state; [ -e $D/failed ] && exit 1
+          T0=$(date +%s); at() { echo "== $(( $(date +%s) - T0 )) s: $*"; }
+          export PATH=$D/sdk/platform-tools:$PATH
+          for n in 0 1; do nohup python3 engine/probe/feed.py /dev/video$n > feed$n.log 2>&1 & done
+          timeout 60 adb wait-for-device; at "adb sees it"
+          for i in $(seq 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path com.android.chrome 2>/dev/null | grep -q package && break; sleep 1; done; at booted
+          [ -n "$NAV" ] && adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton && at "three buttons"
+          adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
           adb shell am set-debug-app --persistent com.android.chrome
-          adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS; adb shell pm grant com.android.chrome android.permission.CAMERA
-          for i in $(seq 40); do adb shell service check activity | grep -q ": found" && adb shell pm path com.android.chrome | grep -q package && break; sleep 1; done; at "services up"
-          open() { timeout 40 adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://httpbin.org/forms/post 2>&1 | tail -4; }
-          for n in 1 2 3; do open; for i in $(seq 25); do adb shell cat /proc/net/unix 2>/dev/null | grep -q "@chrome_devtools_remote" && break 2; sleep 1; done; at "try $n: no socket"; adb shell getprop sys.boot_completed; adb shell pidof system_server com.android.chrome; adb logcat -d -b crash -t 40 | cut -c1-220 | tail -30; done; at "devtools socket"
-          adb logcat -d | grep -E "FATAL|Watchdog|system_server.*(died|crash)|lowmemorykiller|am_kill" | cut -c1-220 | tail -12
-          adb shell free -m | head -2; adb shell uptime
-          adb shell cat /proc/net/unix | grep devtools || true
-          adb forward tcp:9222 localabstract:chrome_devtools_remote; curl -s -m 20 http://127.0.0.1:9222/json/version; curl -s -m 20 http://127.0.0.1:9222/json/list | head -c 1500; at "devtools answers"
-          (cd engine && timeout 150 node probe/probe.mjs); at end; grep -i camera emu.log | tail -5; cat feed.log | tail -3
+          for p in POST_NOTIFICATIONS CAMERA; do adb shell pm grant com.android.chrome android.permission.$p; done
+          for n in 1 2; do adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d about:blank; for i in $(seq 20); do adb shell cat /proc/net/unix 2>/dev/null | grep -q "@chrome_devtools_remote" && break 2; sleep 1; done; at "try $n: no socket"; done; at "devtools socket"
+          sleep 6; adb logcat -d -b crash | grep "Abort message" | sort | uniq -c | tail -3
+          grep -i "feature\|webcam\|camera" $D/emulator.log | tail -12; adb shell dumpsys package com.android.chrome | grep -m1 versionName
+          if adb shell cat /proc/net/unix | grep -q "@chrome_devtools_remote"; then (cd engine && timeout 170 node probe/probe.mjs); fi; at end; tail -2 feed0.log

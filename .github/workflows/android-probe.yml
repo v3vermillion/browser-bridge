@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ['system-images;android-36;google_apis;x86_64', 'system-images;android-37.2;google_apis;x86_64']
+        image: ['system-images;android-36;google_apis;x86_64', 'system-images;android-37.0;google_apis;x86_64', 'system-images;android-37.2;google_apis;x86_64']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: npm ci --no-audit --no-fund
@@ -49,8 +49,11 @@ jobs:
           adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-notifications-prompt' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; ls -l /data/local/tmp"
           adb shell am set-debug-app --persistent com.android.chrome
           adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
-          timeout 60 adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://httpbin.org/forms/post; at "chrome started"
-          for i in $(seq 60); do adb shell cat /proc/net/unix | grep -q chrome_devtools_remote && break; sleep 1; done; at "devtools socket"
+          for i in $(seq 40); do adb shell service check activity | grep -q ": found" && adb shell pm path com.android.chrome | grep -q package && break; sleep 1; done; at "services up"
+          open() { timeout 40 adb shell am start -W -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d https://httpbin.org/forms/post 2>&1 | tail -4; }
+          for n in 1 2 3; do open; for i in $(seq 25); do adb shell cat /proc/net/unix 2>/dev/null | grep -q "@chrome_devtools_remote" && break 2; sleep 1; done; at "try $n: no socket"; adb shell getprop sys.boot_completed; adb shell pidof system_server com.android.chrome; adb logcat -d -b crash -t 40 | cut -c1-220 | tail -30; done; at "devtools socket"
+          adb logcat -d | grep -E "FATAL|Watchdog|system_server.*(died|crash)|lowmemorykiller|am_kill" | cut -c1-220 | tail -12
+          adb shell free -m | head -2; adb shell uptime
           adb shell cat /proc/net/unix | grep devtools || true
           adb forward tcp:9222 localabstract:chrome_devtools_remote; curl -s -m 20 http://127.0.0.1:9222/json/version; curl -s -m 20 http://127.0.0.1:9222/json/list | head -c 1500; at "devtools answers"
           (cd engine && timeout 150 node probe/probe.mjs); at end; grep -i camera emu.log | tail -5; cat feed.log | tail -3

@@ -105,7 +105,7 @@ const PAGES = {
 <div style="height:1800px"></div><button id="low" onclick="said.textContent='low'">Far down</button><div style="height:300px"></div></body></html>`,
   '/two': '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Two</title></head><body><h1>Second</h1></body></html>',
 };
-const server = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(PAGES[q.url] || PAGES['/']); });
+const server = http.createServer((q, r) => { if (q.url === '/nothing') { r.statusCode = 204; r.end(); return; } if (q.url === '/late') { setTimeout(() => { r.setHeader('content-type', 'text/html'); r.end(PAGES['/two']); }, 1500); return; } r.setHeader('content-type', 'text/html'); r.end(PAGES[q.url] || PAGES['/']); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const site = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
@@ -234,6 +234,14 @@ check('a file that is still being filled is waited for, not returned empty or cu
   check('a finger that comes down elsewhere: said, with how far away', !r.ok && /came down 200 pixels away/.test(r.error), r.error);
   const ev = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x, y: y - TOP }] : [] });
   touch.tap = async (x, y) => { await ev('touchStart', x, y); await ev('touchCancel'); }; r = await run({ action: 'tap', text: 'Add to list' });
+  { let taken = 0; const clicks = () => pw.evaluate(() => window.clicked || 0); await pw.evaluate(() => { add.addEventListener('click', () => { window.clicked = (window.clicked || 0) + 1; }); }); const n0 = await clicks(), was = r;
+    touch.tap = async (x, y) => { if (taken++) return tap(x, y); await ev('touchStart', x, y); await ev('touchCancel'); }; r = await run({ action: 'tap', text: 'Add to list' });
+    check('taken away once: tapped again, clicked once, and said', r.ok && taken === 2 && await clicks() === n0 + 1 && /tapped again \(2 times/.test(r.note || ''), [r.error, r.note, taken]);
+    const real = me.page.evaluate; let mute = 0; touch.tap = async (x, y) => { mute = 2; await ev('touchStart', x, y); await ev('touchCancel'); touch.tap = tap; };
+    me.page.evaluate = async (...a) => { if (mute > 0) { mute--; throw new Error('no answer'); } return real(...a); };
+    r = await run({ action: 'tap', text: 'Add to list' }); me.page.evaluate = real;
+    check('also when the page is too busy to say so at first', r.ok && await clicks() === n0 + 2 && /tapped again/.test(r.note || ''), [r.error, r.note]);
+    r = was; }
   check('a touch that iOS takes away again for a gesture of its own: said, not called a tap', !r.ok && /iOS then took the touch away/.test(r.error), r.error);
   await pw.evaluate(() => { said.textContent = 'none'; }); touch.tap = async (x, y) => { setTimeout(() => tap(x, y), 400); }; r = await run({ action: 'tap', text: 'Add to list' });
   check('a touch that a busy phone hands on late is waited for until it is a click', r.ok && await pw.evaluate(() => window.__bridge_felt.click), [r.error, r.note]);
@@ -299,6 +307,15 @@ check('colors: the phone\'s own setting', r.ok && /dark colours/.test(r.conditio
 check('while something of the phone\'s own was looked for, the page kept out of the way, and nothing of that stays on it', !loud && await pw.evaluate(() => !document.querySelector('[aria-hidden]')), loud);
 await run({ action: 'goto', url: `${site}/two` });
 r = await run({ action: 'edgeswipe' });
+const swiped = r;
+// Opening a page: what is said is where Safari is, not where it was sent.
+{ me.patience = 800; r = await run({ action: 'goto', url: `${site}/nothing` }); me.patience = 0;
+  check('goto: an address that Safari does not go to: said, with where it still is', !r.ok && /still on the page before \(http/.test(r.error), [r.ok, r.error]);
+  const real = me.page.evaluate; let mute = 0;
+  me.page.evaluate = async (fn, ...a) => { if (mute > 0 && /__bridge_left = 1; return 1/.test(String(fn))) { mute--; throw new Error('no answer'); } return real(fn, ...a); };
+  mute = 1; await me.goto(`${site}/late`); const there = pw.url(); me.page.evaluate = real;
+  check('goto: with a page before that was slow to answer, the new page is still waited for', /\/late$/.test(there) && /\/late$/.test(me.address), [there, me.address]);
+  await pw.goto(site); r = swiped; }
 check('back: the swipe from the left edge, and what it did in words', r.ok && /back went to the page before/.test(r.gesture.line), r.gesture || r.error);
 // A page that is silent for a while (a busy Mac) has not said that it is another one.
 { await pw.goto(`${site}?one`); await pw.goto(`${site}?two`);

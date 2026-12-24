@@ -65,7 +65,7 @@ class FakeAdb {
     } else if ((m = /^input text '(.*)'$/.exec(cmd))) { await this.side(); await this.cdp.send('Input.insertText', { text: (this.double ? m[1][0] : '') + m[1].replace(/%s/g, ' ') }); this.double = false; } else if (/^input keyevent 67/.test(cmd)) { for (const type of ['keyDown', 'keyUp']) await this.cdp.send('Input.dispatchKeyEvent', { type, key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 }); } else if (/^input keyevent 4$/.test(cmd)) {
       await this.side();
       if (this.keys) this.keys = false; else if (this.xml) await this.xml.press(-1, -1); else { const r = await this.cdp.send('Runtime.evaluate', { expression: '(()=>{const x=document.querySelector("dialog[open]");if(x){x.close();return "closed"}return history.length>2?(history.back(),"back"):"home"})()', returnByValue: true }); if (r.result.value === 'home') this.front = 'home'; }
-    } else if (/^input keyevent 3$/.test(cmd)) this.front = 'home'; else if (/^am start|; am start/.test(cmd)) this.front = 'chrome'; else if ((m = /night (yes|no)/.exec(cmd))) { this.night = m[1] === 'yes'; await this.side(); await this.dress(); } else if ((m = /user_rotation (\d)/.exec(cmd))) { this.turned = m[1] === '1'; await this.side(); await this.dress(); }
+    } else if (/^input keyevent 3$/.test(cmd)) this.front = 'home'; else if (/^am start|; am start/.test(cmd)) this.front = 'chrome'; else if ((m = /night (yes|no)/.exec(cmd))) { this.night = m[1] === 'yes'; await this.side(); await this.dress(); } else if ((m = /user-rotation lock (\d)/.exec(cmd))) { this.turned = m[1] === '1'; await this.side(); await this.dress(); }
     return '';
   }
 }

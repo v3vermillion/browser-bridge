@@ -599,7 +599,7 @@ async function openWindows(url, change = {}) {
 async function openAndroid(url, deviceName) {
   tabs.leaving();
   if (!android) {
-    android = await (androidReady ?? Android.prepare({ version: String(cfg.android || '17') }));
+    android = await (androidReady ?? Android.prepare());
     android.connectTo ??= connectWith(ENGINES.chromium);
     if (cfg.location) await android.locate(cfg.location);
   }
@@ -2285,7 +2285,7 @@ async function androidStep(c, res) {
 // the page (alert, confirm) stands, the page's script does not go on: such a step ends here, with the picture.
 const ASKS = new Set(['tap', 'click', 'goto', 'reset', 'answer', 'type', 'fill', 'press', 'wait', 'observe', 'evaluate', 'longpress', 'back', 'edgeswipe', 'device', 'foreground', 'tab']);
 async function behindTheQuestion(c, dir, res, autoShot) {
-  if (ASKS.has(c.action) || android.dialog || android.asked) await android.look();
+  if (!android.fresh && (ASKS.has(c.action) || android.dialog || android.asked)) await android.look();
   if (android.asked) res.question = android.question();
   if (!android.dialog) return false;
   if (!android.asked) { android.dialog = null; return false; }
@@ -3101,7 +3101,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? `android-${c.android || '17'}` : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3266,7 +3266,7 @@ async function main() {
     iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
     iphoneReady.catch(() => {});   // said when the session starts on it
   }
-  if (isAndroid()) { androidReady = Android.prepare({ version: String(cfg.android || '17') }); androidReady.catch(() => {}); }
+  if (isAndroid()) { androidReady = Android.prepare(); androidReady.catch(() => {}); }
   channel = PRIVATE ? relayChannel() : gitChannel();
   try { await channel.open(); }
   catch (e) {

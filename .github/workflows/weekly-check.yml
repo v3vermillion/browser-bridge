@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ${{ startsWith(matrix.image, 'android') && 'ubuntu-24.04' || matrix.image }}
+    runs-on: ${{ matrix.image == 'android' && 'ubuntu-24.04' || matrix.image }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -40,8 +40,8 @@ jobs:
         # The Windows machines run real Edge; the Linux machine runs the items that need a phone-sized screen
         # (the layout check on a phone, tour, zoom at a phone's pixel density) and repeats those that run anywhere.
         # The Macs run the iPhone item: the newest iOS on one, iOS 18 on the other.
-        # Two more Linux machines each run a phone: Android 17 and Android 16 in Google's emulator.
-        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15, android-17, android-16]
+        # One more Linux machine runs a phone: Android in Google's emulator.
+        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15, android]
     defaults:
       run:
         shell: bash
@@ -51,15 +51,13 @@ jobs:
         with:
           node-version: 22
       - name: Android phone
-        if: startsWith(matrix.image, 'android')
+        if: matrix.image == 'android'
         uses: ./.github/actions/phone
-        with:
-          android: ${{ matrix.image == 'android-16' && '16' || '17' }}
       - name: Install engine
         working-directory: engine
         run: npm ci --no-audit --no-fund
       - name: The Linux browser
-        if: runner.os == 'Linux' && !startsWith(matrix.image, 'android')
+        if: runner.os == 'Linux' && matrix.image != 'android'
         uses: ./.github/actions/browser
         with:
           browsers: chromium
@@ -80,7 +78,6 @@ jobs:
           CHECK_LAST: ${{ github.workspace }}/weekly-last/versions.json
           SHOW_IMAGES: ${{ github.event_name == 'pull_request' && '1' || '' }}   # pictures in the log, for write-ups
           CHECK_IOS: ${{ matrix.image == 'macos-15' && '18' || '' }}
-          CHECK_ANDROID: ${{ matrix.image == 'android-16' && '16' || matrix.image == 'android-17' && '17' || '' }}
           CHECK_REHEARSE: ${{ inputs.rehearse && '1' || '' }}
           # Set once the private relay is deployed (docs/relay.md); without it only the local path is checked.
           # Never handed to a run started by a pull request: those check the local path only.

@@ -341,7 +341,6 @@ def windows_device(name):
 
 
 ANDROID_PHONES = ("phone", "small", "large", "tablet")
-ANDROID_VERSIONS = ("17", "16")
 
 
 def android_device(name):
@@ -376,8 +375,6 @@ def build_android_job(args):
         raise BridgeError("An Android run uses Chrome; leave --browsers out.")
     if getattr(args, "health", False):
         job["health"] = True
-    if getattr(args, "android", None):
-        job["android"] = args.android
     return job
 
 
@@ -421,8 +418,6 @@ def build_job(args):
         return build_windows_job(args)
     if getattr(args, "os", None) == "android":
         return build_android_job(args)
-    if getattr(args, "android", None):
-        raise BridgeError("--android chooses the phone's Android: add --os android.")
     if getattr(args, "file", None) or getattr(args, "print", None) or getattr(args, "theme", None):
         raise BridgeError("--file, --print and --theme belong to Windows runs: add --os windows.")
     if args.url:
@@ -1380,7 +1375,7 @@ def pool_name(public):
     if public.get("os") == "ios":
         return f"pool|ios-{public.get('ios') or 'newest'}|safari"
     if public.get("os") == "android":
-        return f"pool|android-{public.get('android') or '17'}|chrome"
+        return "pool|android|chrome"
     return f"pool|linux|{public.get('browser') or 'chromium'}"
 
 
@@ -2607,7 +2602,7 @@ def cmd_session(token, repo, args):
             public.update({"os": "ios", "browser": "safari", **({"ios": ios_version(args.ios)} if args.ios else {})})
         android = args.os == "android"
         if android:
-            public.update({"os": "android", "browser": "chrome", **({"android": args.android} if args.android else {})})
+            public.update({"os": "android", "browser": "chrome"})
         kind = "Windows machine" if windows else "Mac with an iPhone" if iphone else "machine with an Android phone" if android else "Linux machine"
         ref = args.ref or default_branch(token, repo)
         wid = "w" + os.urandom(8).hex()
@@ -2615,7 +2610,7 @@ def cmd_session(token, repo, args):
                 body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
         print(f"warming a {kind} ({public['browser']}); it is usually waiting within {'seven minutes' if iphone else 'three minutes' if android else 'a minute'} and stops by itself "
               f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
-              f"Then: session start --private{' --os ' + args.os if windows or iphone or android else ''}{' --ios ' + args.ios if iphone and args.ios else ''}{' --android ' + args.android if android and args.android else ''} --url ...")
+              f"Then: session start --private{' --os ' + args.os if windows or iphone or android else ''}{' --ios ' + args.ios if iphone and args.ios else ''} --url ...")
         return
     if args.session_cmd == "start":
         if args.address:   # "session start URL" and "session start --url URL" are the same
@@ -2668,8 +2663,6 @@ def cmd_session(token, repo, args):
             if args.timeout == 300:
                 args.timeout = 720   # a Mac is slower to come, and its phone to switch on
         android = args.os == "android"
-        if args.android and not android:
-            raise BridgeError("--android chooses the phone's Android: add --os android.")
         if android:
             # Chrome on a real Android (docs/android.md). What it does not offer is said before a machine is started.
             not_yet = [n for n, v in (("--installed", args.installed), ("--signin", args.signin), ("--clock", args.clock),
@@ -2700,7 +2693,7 @@ def cmd_session(token, repo, args):
         browser = "edge" if windows else "safari" if iphone else "chrome" if android else (args.browser or "chromium")
         if iphone and args.device == "desktop":
             args.device = "iphone"
-        where_on = " on Windows" if windows else f", {'iOS ' + args.ios if args.ios else 'the newest iOS'}, on a Mac" if iphone else f", Android {args.android or '17'}" if android else ""
+        where_on = " on Windows" if windows else f", {'iOS ' + args.ios if args.ios else 'the newest iOS'}, on a Mac" if iphone else ", on an Android phone" if android else ""
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
@@ -2775,8 +2768,6 @@ def cmd_session(token, repo, args):
                 config["ios"] = ios_version(args.ios)
         if android:
             config["os"] = "android"
-            if args.android:
-                config["android"] = args.android
         if windows:
             config.pop("detail")  # a real screen has the pixel ratio Windows gives it
             config["os"] = "windows"
@@ -2804,7 +2795,7 @@ def cmd_session(token, repo, args):
                 config["file"], config["files"] = sent[0], sent[1:]
         if private:
             # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
-            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows", "ios", "android") if k in config}}
+            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows", "ios") if k in config}}
             st.update({"channel": "relay", "name": own_name})
             sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
             st["startedAt"] = time.time()
@@ -3085,7 +3076,6 @@ def main():
     r.add_argument("--os", choices=["linux", "windows", "android"], default="linux",
                    help="windows = real Microsoft Edge on a Windows machine (docs/windows.md); --devices are then PCs: desktop,laptop,...; "
                         "android = Chrome on a real Android in Google's emulator (docs/android.md); --devices: phone,small,large,tablet")
-    r.add_argument("--android", choices=ANDROID_VERSIONS, help="(--os android) the Android version; default 17")
     r.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
     r.add_argument("--file", help="(--os windows) web address of an HTML file to download and open from disk, like a desktop shortcut")
     r.add_argument("--print", action="store_true", help="(--os windows) also print each page to PDF through Edge and return the pages")
@@ -3172,7 +3162,6 @@ def main():
                     help="windows = real Microsoft Edge in a real window on a Windows machine (docs/windows.md); "
                          "ios = real iPhone Safari on Apple's simulator, on a Mac (docs/iphone.md); "
                          "android = Chrome on a real Android in Google's emulator (docs/android.md)")
-    st.add_argument("--android", choices=ANDROID_VERSIONS, help="(--os android) the Android version; default 17")
     st.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version: 18 is the older one, the default is the newest")
     st.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
     st.add_argument("--screen", help="(--os windows) screen resolution, e.g. 1600x900 (overrides the device's)")
@@ -3252,7 +3241,6 @@ def main():
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
     sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
     sw.add_argument("--os", choices=["linux", "windows", "ios", "android"], default="linux")
-    sw.add_argument("--android", choices=ANDROID_VERSIONS)
     sw.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version")
     sw.add_argument("--windows", choices=["11", "10"], default="11")
     sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])

@@ -19,7 +19,7 @@ import { openThingsInPage, sameThings } from './gestures.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const line1 = (e) => String((e && e.message) || e).split('\n')[0];
-const CHROME = 'com.android.chrome', PORT = 9222;
+const CHROME = 'com.android.chrome', PORT = 9222, VERSION = '17';   // the Android that android/setup.sh fetches
 
 // Screens in the phone's own pixels, with Android's density (160 = one pixel for each CSS pixel).
 export const PHONES = {
@@ -81,7 +81,7 @@ export function readScreen(xml) {
   return root;
 }
 // Chrome's own furniture around a page, which is no question to anyone.
-const FURNITURE = /^(control_container|toolbar|toolbar_container|bottom_container|bottom_controls|keyboard_accessory.*|compositor_view_holder|status_bar.*|navigation_bar.*|tab_switcher.*|snackbar.*|message_banner.*|overview_.*)$/;
+const FURNITURE = /^(control_container|toolbar|toolbar_container|bottom_container|bottom_controls|keyboard_accessory.*|compositor_view_holder|status_bar.*|navigation_bar.*|tab_switcher.*|snackbar.*|message_.*|overview_.*)$/;
 // What stands in front of the page: { from, text, buttons: [{ label, x, y }] }, or null when nothing does.
 export function inFront(tree) {
   const words = [], buttons = [], seen = new Set();
@@ -147,13 +147,13 @@ const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 export class Android {
   // env(): what the shared engine has at this moment ({ page, context, pointFor, touched, toJpeg, typeInto, tell }).
-  constructor({ adb, home = null, version = '17', url = `http://127.0.0.1:${PORT}`, connect, settle = 1 }) {
+  constructor({ adb, home = null, version = VERSION, url = `http://127.0.0.1:${PORT}`, connect, settle = 1 }) {
     Object.assign(this, { adb, home, version, url, connectTo: connect, k: settle });
-    this.state = {}; this.screen = null; this.device = null; this.asked = null; this.dialog = null; this.laps = []; this.location = null; this.away = false; this.chromeVersion = ''; this.stage = null;
+    this.state = {}; this.screen = null; this.device = null; this.asked = null; this.dialog = null; this.laps = []; this.location = null; this.away = false; this.chromeVersion = ''; this.stage = null; this.harmless = new Set();
   }
 
   // ---- on
-  static async prepare({ home = process.env.BRIDGE_ANDROID_HOME, version = '17' } = {}) {
+  static async prepare({ home = process.env.BRIDGE_ANDROID_HOME } = {}) {
     if (!home) throw new Error('An Android session runs on GitHub\'s Linux machine, which switches the phone on first (android/setup.sh). There is no phone here.');
     const t0 = Date.now(), laps = [], lap = (what) => laps.push(`${what} after ${Math.round((Date.now() - t0) / 1000)} s`);
     const here = (f) => fs.readFile(path.join(home, f), 'utf8').catch(() => null);
@@ -166,7 +166,7 @@ export class Android {
     }
     lap('phone downloaded');
     const adb = new Adb(path.join(home, 'sdk', 'platform-tools', 'adb'));
-    const p = new Android({ adb, home, version });
+    const p = new Android({ adb, home });
     await adb.run(['wait-for-device'], { timeout: 90000 });
     const ready = async () => /package:/.test(await adb.shell(`[ "$(getprop sys.boot_completed)" = 1 ] && pm path ${CHROME}`, { timeout: 8000 }).catch(() => ''));
     for (const end = Date.now() + 180000; !await ready();) {
@@ -177,8 +177,10 @@ export class Android {
     // The keyboard comes up although a machine has a keyboard of its own; the screen stays on and does not turn by
     // itself; Chrome opens without its welcome pages, as on a phone that is in use.
     await adb.shell(['settings put secure show_ime_with_hard_keyboard 1', 'settings put system accelerometer_rotation 0', 'settings put system user_rotation 0', 'settings put system screen_off_timeout 1800000', 'svc power stayon true',
-      `pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`, `am set-debug-app --persistent ${CHROME}`,
-      "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line", 'chmod 644 /data/local/tmp/chrome-command-line', 'input keyevent 82'].join('; '));
+      `pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`, 'input keyevent 82'].join('; '));
+    // Chrome's own note that its welcome pages have been seen (the one it writes when a person goes through them).
+    const seen = `<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map>${['first_run_flow', 'first_run_tos_accepted', 'lightweight_first_run_flow'].map((k) => `<boolean name="${k}" value="true" />`).join('')}</map>`;
+    await adb.shell(`su 0 sh -c ${quote(`d=/data/data/${CHROME}; o=$(stat -c %u:%g $d); mkdir -p $d/shared_prefs; echo '${seen}' > $d/shared_prefs/${CHROME}_preferences.xml; chown -R $o $d/shared_prefs; chmod 771 $d/shared_prefs; chmod 660 $d/shared_prefs/*; restorecon -R $d/shared_prefs`)}`);
     p.laps = laps;
     return p;
   }
@@ -186,14 +188,17 @@ export class Android {
   // The screen, then Chrome, then a connection to it. Chrome starts afresh on a new screen or text size, as on a phone.
   async open(device) {
     const want = resolvePhone(device ?? this.device?.name ?? 'phone');
+    // Chrome comes back with the tabs it had: they are emptied first, so that no page loads before the session is ready for it.
+    if (!this.gone) for (const p of this.context.pages()) await Promise.race([p.goto('about:blank'), sleep(4000)]).catch(() => {});
     await this.close();
     if (!this.device || want.name !== this.device.name) {
-      await this.adb.shell(`am force-stop ${CHROME}; wm size ${want.width}x${want.height}; wm density ${want.density}`);
+      const own = !this.device && want.name === 'phone';   // the screen the phone was made with
+      if (!own) await this.adb.shell(`am force-stop ${CHROME}; wm size ${want.width}x${want.height}; wm density ${want.density}`);
       this.device = want;
-      await sleep(600 * this.k);
+      if (!own) await sleep(600 * this.k);
     }
-    this.asked = null; this.dialog = null; this.away = false;
-    await this.front('about:blank');
+    this.asked = null; this.dialog = null; this.away = false; this.harmless.clear();
+    await this.front(this.started ? undefined : 'about:blank'); this.started = true;
     await this.adb.run(['forward', `tcp:${PORT}`, 'localabstract:chrome_devtools_remote']).catch(() => {});
     let last = 'no answer';
     for (const end = Date.now() + 90000; ;) {
@@ -205,6 +210,7 @@ export class Android {
     this.again = false;
     this.context = this.browser.contexts()[0];
     this.chromeVersion = this.browser.version();
+    if (this.location) await this.placeInChrome();
     await this.measure();
     return this.browser;
   }
@@ -362,11 +368,15 @@ export class Android {
     const focus = (/mCurrentFocus=Window\{\S+ \S+ ([^}]+)\}/.exec(t) || [])[1] || '';
     this.away = !this.dialog && /launcher|nexuslauncher/i.test(focus);
     const quiet = /ChromeTabbedActivity/.test(focus) && !/modal_dialog|sheet_container|bottom_sheet/.test(t.replace(/^.*mCurrentFocus.*$/m, '')) && !this.dialog;
-    if (quiet || this.away) { this.asked = null; return null; }
+    this.fresh = true;
+    // Reading the whole screen takes two seconds. What was read once and held nothing is not read again while it looks the same.
+    const same = t.replace(/\{[0-9a-f]+ /g, '{').replace(/#[0-9a-f]+/g, '');
+    if (quiet || this.away || (!this.dialog && this.harmless.has(same))) { this.asked = null; return null; }
     await this.adb.shell('uiautomator dump /sdcard/bridge.xml', { timeout: 20000 }).catch(() => {});
     const xml = await this.adb.shell('cat /sdcard/bridge.xml').catch(() => '');
     this.lastScreen = xml;
     this.asked = inFront(readScreen(xml));
+    if (!this.asked && /<node/.test(xml)) { this.harmless.add(same); if (process.env.BRIDGE_ADB_LOG) console.log(`      harmless: ${same}`); }
     return this.asked;
   }
   question() {
@@ -384,6 +394,7 @@ export class Android {
       res.answered = `"${b.label}" to "${q.text.slice(0, 160)}"`;
     }
     await sleep(900 * this.k);
+    this.fresh = false;
   }
 
   // A message of the page was heard before it could be seen.
@@ -442,8 +453,8 @@ export class Android {
     if (kind === 'orientation') {
       one(['portrait', 'landscape']);
       this.state.orientation = v;
-      await this.adb.shell(`settings put system user_rotation ${v === 'landscape' ? 1 : 0}`);
-      await until((on) => (innerWidth > innerHeight) === on, v === 'landscape');
+      await this.adb.shell(`cmd window user-rotation lock ${v === 'landscape' ? 1 : 0}`);
+      if (!await until((on) => (innerWidth > innerHeight) === on, v === 'landscape')) { this.state.orientation = undefined; throw new Error('The phone was turned, and the page did not turn with it within 8 s.'); }
       await sleep(700 * this.k); await this.measure(); if (this.stage) await this.stage.turn(v === 'landscape');
       const g = await page.evaluate(() => [innerWidth, innerHeight]);
       return `the phone is held ${v === 'landscape' ? 'on its side' : 'upright'}: Chrome leaves the page ${g.join('x')} px`;
@@ -504,6 +515,7 @@ export class Android {
 
   // ---- one step. True: done here. False: the shared engine does it.
   async step(c, res, e) {
+    this.fresh = false;
     const page = e.page(), k = (ms) => sleep(Number(c.waitMs) || ms * this.k), vp = async () => page.evaluate(factsInPage);
     const point = async (t, what) => { const p = await e.pointFor(t); if (!p) throw new Error(`${what} needs a target: an element number from observe, text, a selector, or x and y`); return p; };
     if (CANNOT[c.action]) throw new Error(`${c.action}: ${CANNOT[c.action]}.`);
@@ -644,13 +656,17 @@ export class Android {
       default: return false;
     }
   }
+  async placeInChrome() { const [latitude, longitude] = this.location.split(',').map(Number); if (this.context) await this.context.setGeolocation({ latitude, longitude, accuracy: 20 }); }
   async drag(page, a, b, ms) { const g = await this.place(page), A = g.at(a), B = g.at(b); await this.adb.shell(`input swipe ${A.x} ${A.y} ${B.x} ${B.y} ${Math.round(ms)}`, { timeout: 30000 }); }
   async locate(value, res) {
     const m = /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(String(value ?? ''));
     if (!m) throw new Error('On Android, location takes a place: location 48.8584,2.2945. Whether a page may know it is the phone\'s own question, which comes up when the page asks; then: answer "While using the app" (or the other answer).');
-    await this.adb.run(['emu', 'geo', 'fix', m[2], m[1]]);
+    if (Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) throw new Error('location takes a place as LAT,LON: -90 to 90, -180 to 180.');
+    // For the phone's GPS, and for Chrome itself: Google's own location service, which Chrome asks, does not know the emulator's place.
+    await this.adb.run(['emu', 'geo', 'fix', m[2], m[1]]).catch(() => {});
     this.location = `${m[1]},${m[2]}`;
-    if (res) res.live = { said: [`the phone's position is ${this.location} now (its GPS receives it)`] };
+    await this.placeInChrome();
+    if (res) res.live = { said: [`the phone is at ${this.location} now`] };
   }
 }
 

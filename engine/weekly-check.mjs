@@ -20,12 +20,11 @@ const LAST = process.env.CHECK_LAST || '';   // file with the versions seen by t
 
 const ITEMS = [
   {
-    // Real Android and Chrome in Google's emulator (docs/android.md), on Linux machines of their own. CHECK_ANDROID
-    // picks the Android.
+    // Real Android and Chrome in Google's emulator (docs/android.md), on a Linux machine of its own.
     id: 'android', name: 'Real Android and Chrome: taps, typing with its own keyboard, questions, back, camera, settings, files', where: 'android', minutes: 15,
     async run(check, note, versions) {
       const { Android } = await import('./android.mjs'), http = await import('node:http');
-      const out = path.join(OUT, 'android'), sent = [], version = process.env.CHECK_ANDROID || '17', t0 = Date.now();
+      const out = path.join(OUT, 'android'), sent = [], t0 = Date.now();
       const pages = http.createServer(async (q, r) => {
         if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
         if (q.url === '/list.csv') { r.setHeader('content-type', 'text/csv'); r.setHeader('content-disposition', 'attachment; filename="list.csv"'); r.end('a,b\n1,2\n'); return; }
@@ -35,9 +34,9 @@ const ITEMS = [
       await fs.mkdir(path.join(out, 'sent'), { recursive: true }); await fs.writeFile(path.join(out, 'sent', 'names.csv'), 'a,b\n1,2\n');
       let phone, s;
       try {
-        phone = await Android.prepare({ version });
+        phone = await Android.prepare();
         await phone.adb.run(['reverse', 'tcp:8766', 'tcp:8766']);
-        s = await startLocal({ url: PAGE.replace('//en.wiki', '//en.m.wiki'), outDir: out, filesDir: path.join(out, 'sent'), os: 'android', android: version, device: 'phone', phone });
+        s = await startLocal({ url: PAGE.replace('//en.wiki', '//en.m.wiki'), outDir: out, filesDir: path.join(out, 'sent'), os: 'android', device: 'phone', phone });
       } catch (e) { check('an Android phone starts and Chrome opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
       const own = 'http://localhost:8766/', times = {};
       let seq = 0, last = null;
@@ -54,7 +53,7 @@ const ITEMS = [
         const c = r.conditions || {};
         note(`Started in ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed (${r.startedIn}).`);
         note(`Conditions: ${c.line}`);
-        versions[`android ${version}`] = c.browser?.value;
+        versions['android'] = `${c.os?.value}, ${c.browser?.value}`;
         await picture('public-page');
         await check('Chrome on Android opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5 && !r.question, r.error || [r.url, r.question, r.stateError]);
         await check('the stamp is complete: Android, Chrome and finger real, the phone Google\'s emulator', missing(c).length === 0 && c.browser?.how === 'real' && c.device?.how === 'emulated', c.line);
@@ -85,7 +84,7 @@ const ITEMS = [
         const where = await said() === 'located' ? await value("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok(p.coords.latitude + ',' + p.coords.longitude), (e) => ok(e.message), { timeout: 15000 }))") : await said();
         await check('the questions about the location are shown and answered, and the page learns the place', q.asked.length > 0 && /48\.8/.test(where), [q.asked, where]);
         r = await run({ action: 'tap', text: 'Send it' });
-        await check('what the page tries to send is stopped before it leaves the phone', r.notSent?.requests === 1 && !sent.length && await said() === 'not sent', [r.notSent, sent, r.error]);
+        await check('what the page tries to send is stopped before it leaves the phone', r.blockedWrites >= 1 && !sent.length && await said() === 'not sent', [r.blockedWrites, sent, r.error]);
         r = await run({ action: 'upload', files: ['files/names.csv'] });
         await check('a file sent with the step reaches the page', r.ok && /names\.csv/.test(await said()), r.error);
         await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.csv'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
@@ -99,6 +98,11 @@ const ITEMS = [
         await check('Android\'s back gesture goes to the page before', r.gesture?.did === 'went to the page before' && r.url === own, r.error || r.gesture);
         r = await run({ action: 'tap', text: 'Far down' });
         await check('something far down is brought into view and tapped', r.ok && await said() === 'low', r.error);
+        await run({ action: 'evaluate', script: "document.body.insertAdjacentHTML('afterbegin', '<a href=\"?second\" target=_blank style=\"padding:16px\">In a new tab</a>')", shot: false });
+        r = await run({ action: 'tap', text: 'In a new tab', waitMs: 1500 });
+        await check('a link that opens a new tab: the new one is in front, in the session as on the phone', r.ok && /\?second$/.test(r.url || '') && r.tabs?.open?.length !== 1, r.error || [r.url, r.tabs]);
+        r = await run({ action: 'back' }); note(`Back in the new tab: ${r.gesture?.line}`); r = await run({ action: 'observe' });
+        await check('back in a tab that a link opened closes it, and the page before is in front', r.ok && r.url === own, r.error || [r.url, r.tabs, r.question]);
         r = await run({ action: 'colors', value: 'dark' });
         await check('dark: the phone\'s own setting reaches the page', r.ok && r.conditions?.colours?.value === 'dark', r.error || r.live);
         await run({ action: 'colors', value: 'light' });

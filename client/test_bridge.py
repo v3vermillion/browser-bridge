@@ -1552,9 +1552,8 @@ class IPhoneSessions(unittest.TestCase):
 
     def test_a_waiting_iphone_is_not_taken_for_another_kind(self):
         names = [bridge.pool_name(p) for p in ({}, {"os": "windows"}, {"os": "ios"}, {"os": "ios", "ios": "18"},
-                                                      {"os": "android"}, {"os": "android", "android": "16"})]
-        self.assertEqual(len(set(names)), 6, names)
-        self.assertEqual(bridge.pool_name({"os": "android"}), bridge.pool_name({"os": "android", "android": "17"}))
+                                                      {"os": "android"})]
+        self.assertEqual(len(set(names)), 5, names)
 
 
 class AndroidRuns(unittest.TestCase):
@@ -1562,13 +1561,13 @@ class AndroidRuns(unittest.TestCase):
 
     def ns(self, **kw):
         base = dict(job=None, url=None, file=None, devices=None, browsers=None, print=False, theme=None, zoom=None, health=False,
-                    os="android", android=None, preset=None)
+                    os="android", preset=None)
         return argparse.Namespace(**{**base, **kw})
 
     def test_a_job(self):
         self.assertEqual(bridge.build_job(self.ns(url="https://example.org")), {"os": "android", "url": "https://example.org"})
-        job = bridge.build_job(self.ns(url="https://example.org", devices="mobile,small,1080x2340@420", android="16", health=True))
-        self.assertEqual(job, {"os": "android", "url": "https://example.org", "devices": ["phone", "small", "1080x2340@420"], "android": "16", "health": True})
+        job = bridge.build_job(self.ns(url="https://example.org", devices="mobile,small,1080x2340@420", health=True))
+        self.assertEqual(job, {"os": "android", "url": "https://example.org", "devices": ["phone", "small", "1080x2340@420"], "health": True})
         self.assertEqual(bridge.build_job(self.ns(job='{"url": "https://example.org", "devices": ["tablet"]}'))["devices"], ["tablet"])
 
     def test_what_a_phone_does_not_have_is_refused(self):
@@ -1577,8 +1576,6 @@ class AndroidRuns(unittest.TestCase):
             with self.assertRaises(bridge.BridgeError) as e:
                 bridge.build_job(self.ns(**{"url": "https://example.org", **kw}))
             self.assertIn(words, str(e.exception))
-        with self.assertRaisesRegex(bridge.BridgeError, "add --os android"):
-            bridge.build_job(self.ns(os="linux", url="https://example.org", android="16"))
 
 
 class StepWait(unittest.TestCase):

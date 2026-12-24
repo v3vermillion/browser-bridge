@@ -84,7 +84,7 @@ export async function runMachineJob(job, { outDir, label, phone }) {
           }
         };
         if (!s) {
-          s = await startLocal({ outDir: work, os: job.os, phone, android: job.android, camera: windows ? undefined : job.camera, device: pcName, url: t.file ? undefined : t.url, file: t.file, theme: job.theme, zoom: job.zoom, hide: job.hide || [], blockWrites: job.blockWrites !== false, health: !!job.health });
+          s = await startLocal({ outDir: work, os: job.os, phone, camera: windows ? undefined : job.camera, device: pcName, url: t.file ? undefined : t.url, file: t.file, theme: job.theme, zoom: job.zoom, hide: job.hide || [], blockWrites: job.blockWrites !== false, health: !!job.health });
           caveats = s.environment()?.caveats || [];
         } else {
           let r = await run({ action: 'device', name: pcName, shot: false });

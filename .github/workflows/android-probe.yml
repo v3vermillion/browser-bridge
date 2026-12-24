@@ -12,30 +12,17 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        v: ['17', '16']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/phone
-        with:
-          android: ${{ matrix.v }}
       - run: npm ci --no-audit --no-fund
         working-directory: engine
       - name: Check
         working-directory: engine
         env:
           CHECK_ITEMS: android
-          CHECK_ANDROID: ${{ matrix.v }}
           SHOW_IMAGES: '1'
           BRIDGE_ADB_LOG: '1'
         run: |
           node weekly-check.mjs || E=$?
-          A=$RUNNER_TEMP/android/sdk/platform-tools/adb
-          b() { S=$(date +%s%N); for i in 1 2 3; do $A shell "$1" > /tmp/o; done; echo "BENCH $(( ($(date +%s%N) - S) / 3000000 )) ms $(wc -c < /tmp/o) bytes: $1"; }
-          $A shell am start -n com.android.chrome/com.google.android.apps.chrome.Main; sleep 4
-          b true; b "dumpsys window"; b "dumpsys window displays"; b "dumpsys window InputMethod"; b "dumpsys window visible"; b "dumpsys window visible-apps"; b "dumpsys window windows"; b "dumpsys window w"; b "dumpsys input_method"; b "dumpsys activity com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity"; b "dumpsys activity top"; b "dumpsys activity activities"; b "dumpsys window tokens"; b "uiautomator dump /sdcard/x.xml"; b "input keyevent 0"
-          b "screencap -p"; b "screencap"; $A shell uptime
-          $A shell "dumpsys window InputMethod | head -60"
           cat $RUNNER_TEMP/android/state $RUNNER_TEMP/android-setup.log; tail -5 $RUNNER_TEMP/android/emulator.log; exit ${E:-0}

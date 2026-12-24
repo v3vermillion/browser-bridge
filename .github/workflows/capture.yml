@@ -42,8 +42,6 @@ jobs:
       - name: Android phone
         if: fromJSON(inputs.job).os == 'android'
         uses: ./.github/actions/phone
-        with:
-          android: ${{ fromJSON(inputs.job).android || '17' }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:

@@ -337,8 +337,16 @@ const exists = (p) => fs.access(p).then(() => true, () => false);
   console.log(pub.log.trim().split('\n').map((l) => '        | ' + l).join('\n'));
   check('the run\'s log (above, complete) says only that steps happened', inLog.length === 0 && /step 1 done/.test(pub.log) && /session ended: ended by client/.test(pub.log), `found: ${inLog.join(', ')}`);
   const held = Buffer.concat(relay.state.seen);
-  const inRelay = [...secrets, 'JFIF', '"action"', '"result"'].filter((s) => held.includes(s));
+  const inRelay = [...secrets, '"action"', '"result"'].filter((s) => held.includes(s));
   check(`what passed through the relay (${relay.state.seen.length} frames, ${Math.round(held.length / 1024)} KB) holds none of it in readable form`, inRelay.length === 0, `found: ${inRelay.join(', ')}`);
+  // The pictures: pieces of 32 bytes from every one that came back, and the first 11 bytes of any JPEG file. (Four
+  // letters of it, "JFIF", are too few to look for: in this much encrypted data they turn up by chance, about once in
+  // 550 runs, and did.)
+  const pics = (await fs.readdir(sessionDir, { recursive: true })).filter((f) => f.endsWith('.jpg'));
+  const pieces = [Buffer.from('ffd8ffe000104a46494600', 'hex')];
+  for (const f of pics) { const b = await fs.readFile(path.join(sessionDir, f)); for (const at of [0, 0.25, 0.5, 0.75]) pieces.push(b.subarray(Math.floor(b.length * at), Math.floor(b.length * at) + 32)); }
+  const bare = pieces.filter((b) => held.includes(b)).length;
+  check(`...nor any piece of the ${pics.length} pictures that came back through it`, pics.length > 0 && bare === 0, `${bare} of ${pieces.length} pieces found`);
   check('the machine made no results branch or folder, and the client asked GitHub for nothing else', !(await exists(path.join(tmp, 'no-out'))) && !(await exists(path.join(tmp, 'no-repo'))) && !pub.other, JSON.stringify(pub.other));
   check('the session file on the client holds no key', !(await fs.readFile(path.join(work, 'bridge-sessions', '..', '.bridge-session.json'), 'utf8').catch(() => '')).includes(key));
 }

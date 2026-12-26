@@ -88,7 +88,9 @@ class Hands {
   tap(x, y, hold) { return this.d.click(x, y, hold); }
   swipe(x1, y1, x2, y2, o) { return this.d.drag(x1, y1, x2, y2, o); }
   keys(text) { return this.d.keys([...String(text)].map((k) => ({ '\n': KEYS.enter, '\b': KEYS.backspace, '\t': KEYS.tab }[k] || k))); }
-  async picture() { return Buffer.from(await this.d.ask('GET', '/screenshot'), 'base64'); }
+  // Safari's driver never answers again once it is asked for a picture while a message of the page is open. So that is
+  // looked at first; the Mac then takes the picture (phone.shot).
+  async picture() { return await this.me.question() ? null : Buffer.from(await this.d.ask('GET', '/screenshot'), 'base64'); }
   async find() { return []; } async kind() { return []; } async systemQuestion() { return null; } async safariQuestion() { return null; }
 }
 
@@ -98,7 +100,7 @@ export class MacSafari extends IPhone {
     this.driver = driver; this.host = host; this.touch = new Hands(this); this.owner = 'the Mac'; this.kind = 'a Mac session'; this.cannot = CANNOT; this.known = KNOWN; this.finger = false;
     this.link = { evaluate: (fn, arg, ms) => driver.evaluate(fn, arg, ms), send: async (m) => { if (m !== 'Page.reload') throw new Error(`${m} is not known here`); await driver.ask('POST', '/refresh'); } };
     this.size_ = WINDOWS.desktop; this.far = 0;
-    // With a message of the page in front Safari's driver takes no picture; the Mac takes one of its whole screen then.
+    // With a message of the page in front the Mac takes the picture, of its whole screen.
     this.phone.shot = (file) => host.picture(file, 'png');
     this.phone.shelves = async () => ({ through: null, kept: host.downloads(), own: false });
   }
@@ -264,7 +266,7 @@ export class MacSafari extends IPhone {
   }
 
   conditions(m) {
-    if (m) this.measured = m;
+    if (m) { m.scrollbarWidth = Math.max(0, m.layoutViewport[0] - m.clientWidth); this.measured = m; }
     const x = this.measured || { layoutViewport: ['?', '?'], pixelRatio: 1 };
     setCondition('motion', this.state.motion ? setting(this.state.motion, REAL) : null);
     return stamp('mac', {

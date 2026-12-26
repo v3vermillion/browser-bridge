@@ -92,7 +92,7 @@ async function standIn() {
         case 'DELETE /window': await page().close(); return say([...pages.keys()]);
         case 'POST /window/rect': await page().setViewportSize({ width: b.width, height: b.height - 60 }); return say(b);
         case 'POST /window/maximize': await page().setViewportSize({ width: 1920, height: 950 }); return say(null);
-        case 'GET /screenshot': if (asks) return say({ error: 'unexpected alert open', message: 'unexpected alert open: ' }, 500); return say((await page().screenshot()).toString('base64'));
+        case 'GET /screenshot': if (asks) throw new Error('asked for a picture with a message open: the real driver never answers again after that'); return say((await page().screenshot()).toString('base64'));
         case 'GET /alert/text': return asks ? say(asks.message()) : say({ error: 'no such alert', message: '' }, 404);
         case 'POST /alert/accept': { const a = asks; asks = null; await a.accept(); return say(null); }
         case 'POST /alert/dismiss': { const a = asks; asks = null; await a.dismiss(); return say(null); }
@@ -125,6 +125,7 @@ try {
   check('observe: the numbered elements, the page and one with the numbers on it', r.ok && r.elements.some((e) => e.name === 'Add to list') && r.files.join() === 'shot.jpg,marks.jpg', [r.error, r.files]);
   check('the stamp is complete, and says what it is', !missing(r.conditions).length && r.conditions.mode === 'mac' && /macOS .* \| Safari .*desktop window.*pixel ratio 1.*mouse and keys|macOS/.test(r.conditions.line), r.conditions);
   onlyReal('everything on the stamp is real: macOS, Safari, the window', /macOS \d+\.\d+ ?.*Safari \d+/.test(r.conditions.line) && r.conditions.os.how === 'real' && r.layoutViewport[0] === 1920, [r.conditions.line, r.layoutViewport]);
+  onlyReal('at the start scroll bars take no space, as on a MacBook', !r.scrollbarWidth, r.scrollbarWidth);
   check('the layout check comes with the look, for a mouse', !!r.layout && /a mouse/.test(r.layout.checked), r.layout || r.layoutError);
   const add = r.elements.find((e) => e.name === 'Add to list').ref;
   r = await run({ action: 'click', ref: add, until: 'Added' });
@@ -140,7 +141,7 @@ try {
   r = await run({ action: 'type', selector: '#name', value: 'Ada' }); r = await run({ action: 'type', selector: '#name', value: 'Grace é' });
   check('type: what was there is replaced', r.ok && await s.page().evaluate(() => document.getElementById('name').value) === 'Grace é', [r.error, r.typedAs]);
   r = await run({ action: 'press', key: 'Shift+Tab' });
-  check('press: a key with another held', r.ok && await s.page().evaluate(() => events.some((e) => e[0] === 'keydown' && e[2] === 'Tab')), r.error);
+  check('press: a key with another held', r.ok && await s.page().evaluate(() => events.some((e) => e[0] === 'keydown' && e[2] === 'Tab')), [r.error, await s.page().evaluate(() => [events.slice(-6), document.activeElement.id])]);
   r = await run({ action: 'type', selector: '#pw', value: 'hunter2' });
   check('a password field takes no plain text', !r.ok && /password/.test(r.error), r.error);
   r = await run({ action: 'click', text: 'Remove' });

@@ -1,0 +1,30 @@
+name: probe
+on:
+  push:
+    branches: [claude/sweet-brown-qckume]
+    paths: ["probe/**", ".github/workflows/probe.yml"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy: { fail-fast: false, matrix: { image: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: bash probe/mac.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.image }}", path: out }
+  win:
+    strategy: { fail-fast: false, matrix: { image: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 12
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: cd engine && npm ci --no-audit --no-fund
+      - run: cp probe/win.mjs engine/ && cd engine && node win.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.image }}", path: engine/out }

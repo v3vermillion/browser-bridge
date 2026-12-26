@@ -78,8 +78,9 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
   would stand over the page.
 - **A file field pressed a second time**: Firefox opens no second chooser for it while it is driven. The file is put into
   that field all the same.
-- **Steered through WebDriver BiDi**, so `cpu` and `network slow | 3g | 4g`, which use Chromium's own tools, are not
-  there (`network offline` is), and `navigator.webdriver` is true.
+- **Steered through WebDriver BiDi**, so what uses Chromium's own tools is not there: `cpu`, `network slow | 3g | 4g`
+  (`network offline` is) and `storage full`. Firefox shows a striped address bar while it is driven, and
+  `navigator.webdriver` is true.
 - **A scale Windows does not offer** cannot be made up for as in Edge without changing Firefox's own setting for it; the
   stamp says approximate then too.
 

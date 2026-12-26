@@ -2050,7 +2050,7 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
            "camera",
            # conditions changed mid-session (docs/conditions-live.md)
-           "network", "orientation", "colors", "colours", "motion", "cpu", "textsize", "background", "foreground", "storage",
+           "network", "orientation", "colors", "colours", "motion", "scrollbars", "cpu", "textsize", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
            # one page on several devices, and what an older iPhone lacks (docs/matrix.md)
@@ -2461,6 +2461,7 @@ LIVE_CONDITIONS = {
     "colors": ("dark", "light"),
     "colours": ("dark", "light"),
     "motion": ("reduced", "normal"),
+    "scrollbars": ("always", "automatic"),   # Mac sessions (docs/mac.md)
     "cpu": ("2 to 20 (times slower)", "normal"),
     "textsize": ("50 to 300 (percent)", "larger", "largest", "normal"),
 }

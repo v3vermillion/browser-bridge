@@ -173,6 +173,7 @@ export class WindowsPC {
     // GitHub's machines switch Windows' animations off, which Edge reports to pages as "prefers reduced motion".
     // A PC out of the box has them on.
     try { pc.prepared = await pc.desktop.call('prepare'); } catch (e) { pc.prepared = { error: String(e.message || e) }; }
+    if (pc.browser.engine === 'firefox') await pc.desktop.call('noNotices').catch(() => {});
     return pc;
   }
 

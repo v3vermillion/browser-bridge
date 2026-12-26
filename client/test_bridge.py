@@ -168,6 +168,31 @@ class WindowsParsing(unittest.TestCase):
             bridge.build_job(argparse.Namespace(os="linux", job=None, url="https://example.org", file=None, devices=None, browsers=None,
                                                 print=True, theme=None, zoom=None, windows="11", preset=None))
 
+    def test_windows_browsers(self):
+        ns = argparse.Namespace(os="windows", job=None, url="https://example.org", file=None, devices=None, browsers="edge,firefox",
+                                print=False, theme=None, zoom=None, windows="11", preset=None)
+        self.assertEqual(bridge.build_job(ns)["browsers"], ["edge", "firefox"])
+        ns.browsers = "edge,safari"
+        with self.assertRaisesRegex(bridge.BridgeError, "not safari"):
+            bridge.build_job(ns)
+
+    def test_mac_windows(self):
+        self.assertEqual(build("scrollbars", "always"), {"action": "scrollbars", "value": "always"})
+        for ok in ("desktop", "macbook", "small", "1280x800"):
+            self.assertEqual(bridge.mac_device(ok), ok)
+        for bad in ("mobile", "iPhone 15", "1280x800@2"):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.mac_device(bad)
+
+    def test_what_a_mac_session_does_not_offer_is_said_before_a_machine_is_started(self):
+        for extra, says in ((["--camera", "FILE"], "--camera"), (["--location", "48.8,2.3"], "--location"), (["--browser", "firefox"], "runs Safari"),
+                            (["--device", "mobile"], "size of the Safari window"), (["--scale", "125"], "belong to Windows")):
+            args = ["session", "start", "https://example.org", "--os", "mac", "--no-brief", "test", *extra]
+            here = subprocess.run([sys.executable, bridge.__file__, *args], capture_output=True, text=True, timeout=30,
+                                  env={**os.environ, "GH_TOKEN": "none", "BRIDGE_REPO": "o/r", "HTTPS_PROXY": "http://127.0.0.1:9"})
+            self.assertNotEqual(here.returncode, 0)
+            self.assertIn(says, here.stderr + here.stdout)
+
 
 
 class WhereIsIt(unittest.TestCase):
@@ -1558,8 +1583,8 @@ class IPhoneSessions(unittest.TestCase):
 
     def test_a_waiting_iphone_is_not_taken_for_another_kind(self):
         names = [bridge.pool_name(p) for p in ({}, {"os": "windows"}, {"os": "ios"}, {"os": "ios", "ios": "18"},
-                                                      {"os": "android"})]
-        self.assertEqual(len(set(names)), 5, names)
+                                                      {"os": "android"}, {"os": "mac"}, {"os": "mac", "mac": "15"}, {"os": "windows", "browser": "firefox"})]
+        self.assertEqual(len(set(names)), 8, names)
 
 
 class AndroidRuns(unittest.TestCase):

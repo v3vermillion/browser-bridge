@@ -50,6 +50,9 @@ public static class BridgeWin
     [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
@@ -313,6 +316,15 @@ public static class BridgeWin
                 if (i > 0 && String.Equals(ProcName(GetForegroundWindow()), "ShellExperienceHost", StringComparison.OrdinalIgnoreCase)) { keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); System.Threading.Thread.Sleep(100); }
                 BringWindowToTop(hwnd); SetForegroundWindow(hwnd);
                 System.Threading.Thread.Sleep(150);
+                // Something of Windows' own (a notice) can keep the keys all the same. A click on the empty part of the
+                // window's title bar, beside its tabs, takes them back, as it does for a person.
+                if (i == 3 && GetForegroundWindow() != hwnd)
+                {
+                    RECT r; POINT was; GetWindowRect(hwnd, out r); GetCursorPos(out was);
+                    SetCursorPos(r.Left + (int)((r.Right - r.Left) * 0.72), Math.Max(r.Top, 0) + 12);
+                    mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(40); mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+                    System.Threading.Thread.Sleep(200); SetCursorPos(was.X, was.Y);
+                }
             }
         }
         return GetForegroundWindow() == hwnd ? "ok" : "the window did not come to the front";
@@ -352,6 +364,15 @@ function Bridge-info {
         alwaysShowScrollbars = if ($null -eq $dyn) { $null } else { $dyn -eq 0 }
         culture = (Get-Culture).Name; timezone = (Get-TimeZone).Id
     }
+}
+
+# Firefox asks Windows to ask whether it may be pinned to the taskbar. That notice stands over the page in pictures of
+# the screen and keeps the keyboard. With notices switched off (Settings, System, Notifications) it does not come.
+function Bridge-noNotices {
+    $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
+    if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+    Set-ItemProperty -Path $k -Name ToastEnabled -Value 0 -Type DWord
+    @{ done = $true }
 }
 
 function Bridge-fonts {

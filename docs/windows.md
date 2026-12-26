@@ -1,6 +1,6 @@
 # Windows + Microsoft Edge
 
-Add `--os windows` and the page is opened in the real Microsoft Edge, in a real window, on a real Windows
+Add `--os windows` and the page is opened in the real Microsoft Edge (or Firefox, [below](#firefox-on-the-same-machines)), in a real window, on a real Windows
 desktop (one of GitHub's free Windows machines). Use it for anything that only shows on a Windows PC: the
 scrollbar that takes up space, Windows fonts, the 125% and 150% display scales laptops ship with, contrast
 themes, Edge's own zoom, apps delivered as a single HTML file, and print layouts.
@@ -57,6 +57,34 @@ Inside a session the usual actions work (`observe`, `click`, `type`, `press`, `s
 
 `observe` also lists elements that reach under the scrollbar.
 
+### Firefox on the same machines
+
+`--browser firefox` opens Mozilla Firefox instead of Edge: the one installed on the machine, in a real window. A batch
+run takes `--browsers firefox`, or `--browsers edge,firefox` for both, one after the other.
+
+```bash
+python3 client/bridge.py session start --os windows --browser firefox --url https://example.org --device laptop
+python3 client/bridge.py run --os windows --url https://example.org --browsers edge,firefox --devices desktop,laptop
+```
+
+The same steps and options work, and the stamp says Firefox and its version. What is different:
+
+- **Scroll bars** lie over the page on the Windows 11 generation and take no space, as Firefox does there. With
+  `--windows 10` they take space.
+- **Zoom** goes by Firefox's own steps (110, 120, 133, 150 ...).
+- **Printing**: the pages come from Firefox's own print engine (`print`), and Ctrl+P opens its own preview.
+- **A download** has no panel of Edge's to look at; the file comes back all the same.
+- **Windows' notices are switched off**: Firefox has Windows ask whether it may be pinned to the taskbar, and that notice
+  would stand over the page.
+- **A file field pressed a second time**: Firefox opens no second chooser for it while it is driven. The file is put into
+  that field all the same.
+- **Steered through WebDriver BiDi**, so `cpu` and `network slow | 3g | 4g`, which use Chromium's own tools, are not
+  there (`network offline` is), and `navigator.webdriver` is true.
+- **A scale Windows does not offer** cannot be made up for as in Edge without changing Firefox's own setting for it; the
+  stamp says approximate then too.
+
+FFPROOF
+
 ### The conditions stamp
 
 Every result carries `conditions`: exactly what it was taken under, and for each item whether it was **real**
@@ -74,8 +102,8 @@ Edge's emulation is used and the item is marked, for example `scale 150% (approx
 `approximations`. Linux results carry the same stamp (`desktop (emulated) | window 1440x900 (emulated) | ...`).
 
 The stamp and the list of devices come from one small shared base, `engine/conditions.mjs`. Linux browsers and
-Windows + Edge are two modes registered with it; a later mode (iPhone, Android, a screen reader) registers its
-devices and fills in the same stamp rather than inventing its own.
+Windows are two modes registered with it; Android, iPhone and Mac register their devices there and fill in the same stamp
+rather than inventing their own.
 
 ### A session's life
 
@@ -191,7 +219,7 @@ branch; 3 minutes 20 seconds from start to results for both PCs).
 
 ## How it was checked
 
-- `selftest.yml` runs about 60 checks in real Edge on both Windows generations, against a page whose
+- `selftest.yml` runs about 60 checks in real Edge, and again in real Firefox, on both Windows generations, against a page whose
   behaviour is known (`engine/test-pages/windows.html`): scrollbar width, each scale, zoom, themes, clicking and
   typing at every scale, file opening, printing, secrets, restart. It also runs a whole live session - start,
   a file sent with it, commands, a secret, print, end - over a throwaway git repository on the Windows machine.

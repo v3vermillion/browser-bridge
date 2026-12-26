@@ -98,7 +98,7 @@ Optional fields on any step: `optional` (fail fast, 3s, without noise), `timeout
 
 ## Windows + Edge jobs
 
-A job with `"os": "windows"` runs real Microsoft Edge on a Windows machine and has its own, smaller set of
+A job with `"os": "windows"` runs real Microsoft Edge (`"browsers": ["edge", "firefox"]` adds the real Firefox) on a Windows machine and has its own, smaller set of
 fields (`devices` are PCs, `steps` are live-session actions, `print` returns the printed pages). See
 [windows.md](windows.md), "Batch runs".
 

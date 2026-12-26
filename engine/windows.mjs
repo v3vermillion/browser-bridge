@@ -297,7 +297,7 @@ export class WindowsPC {
 
   // Less motion. Pages in Edge are told by Playwright; it cannot tell those in the installed Firefox, so there it is
   // Windows' own setting (Accessibility, "Animation effects"), which Firefox passes on to its pages.
-  get ownMotion() { return !this.standIn && this.browser.engine === 'firefox'; }
+  get installedFirefox() { return !this.standIn && this.browser.engine === 'firefox'; }
   async lessMotion(less) {
     const r = await this.desktop.call('animations', { on: !less });
     if (r.animations === !!less) throw new Error('Windows did not change its "Animation effects" setting.');

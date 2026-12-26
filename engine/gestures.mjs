@@ -329,6 +329,27 @@ export async function pull(env) {
 }
 
 // A finger (or, without a touch screen, the mouse) put down at `from`, moved to `to`, and lifted.
+// Things marked draggable="true" are carried by the browser itself (dragstart ... drop), not by the page's mouse
+// handlers. Carries out `act` and says whether such a thing was pressed, and whether the browser took it up.
+export async function ownDrag(page, act) {
+  const frames = page.frames();
+  await Promise.all(frames.map((f) => f.evaluate(() => {
+    const d = window.__bridgeDrag = { own: false, started: false };
+    d.down = (e) => { const t = e.composedPath()[0]; setTimeout(() => { d.own = !!(t && t.closest && t.closest('[draggable="true"]')); }); };   // after the page's own handlers, which may mark it only now
+    d.start = () => { d.started = true; };
+    addEventListener('mousedown', d.down, true); addEventListener('dragstart', d.start, true);
+  }).catch(() => {})));
+  let did;
+  const seen = async () => (await Promise.all(frames.map((f) => f.evaluate(() => {
+    const d = window.__bridgeDrag; if (!d) return null;
+    removeEventListener('mousedown', d.down, true); removeEventListener('dragstart', d.start, true); delete window.__bridgeDrag;
+    return { own: d.own, started: d.started };
+  }).catch(() => null)))).filter(Boolean);
+  try { did = await act(); } catch (e) { await seen(); throw e; }
+  const all = await seen();
+  return { did, own: all.some((d) => d.own), started: all.some((d) => d.started) };
+}
+
 export async function fingerDrag(env, from, to, { holdMs = 0, durationMs = 500 } = {}) {
   const { cdp, mouse } = env;
   const hold = Math.min(Math.max(Number(holdMs) || 0, 0), 5000), ms = Math.min(Math.max(Number(durationMs) || 500, 100), 5000), steps = 16;

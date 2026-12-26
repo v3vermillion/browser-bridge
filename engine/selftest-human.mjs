@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { startLocal } from './session.mjs';
 import { movePlan, typePlan, scrollPlan, seeded } from './human.mjs';
 import { onWindows } from './windows.mjs';
+import { ownDrag } from './gestures.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let failures = 0, seq = 0;
@@ -45,6 +46,7 @@ const bow = (pts) => { const [a, b] = [pts[0], pts[pts.length - 1]]; const len =
   const sc = scrollPlan(2400, { rand: seeded(5), viewportHeight: 800 });
   check('scrolling comes in strokes that add up exactly, each tailing off', sc.ticks.reduce((s, t) => s + t.dy, 0) === 2400 && sc.strokes >= 3 && sc.strokes <= 8 && sc.ticks[0].dy > sc.ticks[5].dy, `${sc.strokes} strokes`);
   check('scrolling up is the same in reverse', scrollPlan(-900, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === -900);
+  check('a page that stands at half a pixel is scrolled all the way: 3244.5 px take 3245, a whole number takes itself', scrollPlan(-3244.5, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === -3245 && scrollPlan(1800, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === 1800);
   // Found on GitHub's machine: about one plan in 800 ended with a movement of one pixel the other way, to make the sum
   // come out. At the top of a page the browser had already cut the excess off, so the page ended one pixel down.
   let wrongWay = 0, inexact = 0;
@@ -121,17 +123,28 @@ try {
   r = await run({ action: 'human', do: 'drag', from: { selector: '#box' }, to: { selector: '#zone' } });
   l = await log();
   check('drag: pressed, carried along a path, dropped on the target', r.ok && l.drag && l.drag.inside === true && l.drag.moves > 15 && l.drag.ms > 400 && await said() === 'box dropped in the zone', JSON.stringify([l.drag, r.error]));
-  if (browser === 'chromium' || onWindows) {
+  if (browser === 'firefox' && onWindows) {
+    r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
+    const r2 = await run({ action: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
+    l = await log();
+    check('drag: what the browser itself would carry is not dragged in the installed Firefox, and both steps say so', !r.ok && !r2.ok && [r, r2].every((x) => /^Nothing was dragged.*--browser edge/.test(x.error || '')) && !l.dropped, JSON.stringify([l.dragstart, l.dropped, r.error, r2.error]));
+  } else if (browser === 'chromium' || onWindows) {
     r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
     l = await log();
     check('drag: the browser\'s own drag and drop works too', r.ok && l.dragstart === 1 && l.dropped === 'card', JSON.stringify([l.dragstart, l.dropped, r.error]));
+    // How it is told whether the browser took it up: a real drag, and a press that never becomes one.
+    const page = s.page(), at = async (q) => { const b = await page.locator(q).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const card = await at('#card'), bin = await at('#bin'), press = (to) => async () => { await page.mouse.move(card.x, card.y); await page.mouse.down(); if (to) await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up(); return 'done'; };
+    const real = await ownDrag(page, press(bin)), still = await ownDrag(page, press(null)), left = await page.evaluate(() => typeof window.__bridgeDrag);
+    check('a drag the browser took up is told from one it did not, and nothing of the watching stays in the page', real.own && real.started && real.did === 'done' && still.own && !still.started && left === 'undefined', JSON.stringify({ real, still, left }));
   }
 
   await clear();
+  const from = await s.page().evaluate(() => scrollY);   // a drag can have moved the page
   r = await run({ action: 'human', do: 'scroll', dy: 1800 });
   l = await log();
   const pauses = l.wheels.slice(1).map((w, i) => w[1] - l.wheels[i][1]).filter((g) => g > 200).length;
-  check('scroll: many small wheel movements in strokes with pauses, ending where asked', r.ok && l.wheels.length > 12 && pauses >= 1 && Math.abs(r.human.reached - 1800) < 120, `${l.wheels.length} wheel events, ${pauses} pauses, reached ${r.human?.reached}; ${r.error || ''}`);
+  check('scroll: many small wheel movements in strokes with pauses, ending where asked', r.ok && l.wheels.length > 12 && pauses >= 1 && Math.abs(r.human.reached - from - 1800) < 120, `${l.wheels.length} wheel events, ${pauses} pauses, from ${from}, reached ${r.human?.reached}; ${r.error || ''}`);
   r = await run({ action: 'human', do: 'scroll', selector: '#late' });
   l = await log();
   check('scroll to an element: it comes into view, and what loads on the way has loaded', r.ok && l.lazy >= 1 && await s.page().evaluate(() => { const b = document.getElementById('late').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), `lazy ${l.lazy}, ${r.error || ''}`);

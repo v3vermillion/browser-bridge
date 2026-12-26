@@ -199,6 +199,15 @@ const gesturePoint = async (c, what) => {
   return p;
 };
 
+// A drag. The installed Firefox does not start the browser's own drag and drop while it is driven from outside; the
+// mouse moves and nothing is carried. That is not passed off as a drag.
+async function carried(act) {
+  if (!pc?.installedFirefox) return act();
+  const { did, own, started } = await gestures.ownDrag(page, act);
+  if (own && !started) throw new Error('Nothing was dragged: this is moved by the browser\'s own drag and drop (draggable="true"), which Firefox does not start while it is driven from outside. Edge does: --browser edge. Things a page moves with its own mouse handling can be dragged here.');
+  return did;
+}
+
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
 // would take is drawn while a text field has the cursor, and what lies under it is found. Off with "keyboard": false.
 let keyboard = null;
@@ -234,7 +243,7 @@ const landscapeOf = (name) => {
   const twin = devices[`${PRESET_IS[name] || name} landscape`];
   return twin?.viewport ? { ...twin.viewport } : null;
 };
-const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf, lessMotion: pc?.ownMotion ? (less) => pc.lessMotion(less) : null })));
+const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf, lessMotion: pc?.installedFirefox ? (less) => pc.lessMotion(less) : null })));
 
 // A camera for pages that ask for one (camera.mjs): a stand-in stream that shows a picture, a video or a made
 // barcode. Only in sessions that ask for it (started with "camera", or by the first `camera` step).
@@ -1700,7 +1709,7 @@ async function human(c, res) {
       if (c.submit) { await sleep(250); await page.keyboard.press('Enter'); }
       break;
     }
-    case 'drag': did = await hand.drag(io, await point(c.from, 'what to drag ("from")'), await point(c.to, 'where to drop it ("to")')); break;
+    case 'drag': { const from = await point(c.from, 'what to drag ("from")'), to = await point(c.to, 'where to drop it ("to")'); did = await carried(() => hand.drag(io, from, to)); break; }
     case 'scroll': {
       const vp = await viewport();
       const at = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
@@ -1779,7 +1788,7 @@ async function watch(c, dir, res) {
   let rec = null, zero = null, collected = null, recording = null, init = null, source = null;
   try {
     // Conditions for this recording only.
-    if (on(c.reduced) && pc?.ownMotion) {
+    if (on(c.reduced) && pc?.installedFirefox) {
       const e = { page, lessMotion: (less) => pc.lessMotion(less) }, before = live?.now().motion === 'reduced';
       restore.push(() => lessMotion(e, before)); await lessMotion(e, true);
     } else if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
@@ -2412,7 +2421,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'drag': {
         if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500');
-        res.gesture = await gestures.fingerDrag(gestureEnv(), await gesturePoint(c.from, 'drag (from)'), await gesturePoint(c.to, 'drag (to)'), { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs });
+        const from = await gesturePoint(c.from, 'drag (from)'), to = await gesturePoint(c.to, 'drag (to)');
+        res.gesture = await carried(() => gestures.fingerDrag(gestureEnv(), from, to, { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs }));
         await sleep(Number(c.waitMs) || 500); break;
       }
       case 'reset': {

@@ -103,7 +103,7 @@ async function standIn() {
   await new Promise((ok) => api.listen(0, '127.0.0.1', ok));
   const driver = new Driver(`http://127.0.0.1:${api.address().port}`), got = await driver.ask('POST', '/session', {}); driver.at = `/session/${got.sessionId}`; driver.is = got.capabilities;
   const all = (o) => Promise.all([...pages.values()].map((p) => p.emulateMedia(o)));
-  const host = { screen: async () => {}, dark: (on) => all({ colorScheme: on ? 'dark' : 'light' }), bars: async () => {}, motion: (on) => all({ reducedMotion: on ? 'reduce' : 'no-preference' }), picture: async (f) => { if (asks) await fs.writeFile(f, 'the whole screen, with the message'); else await page().screenshot({ path: f, type: 'jpeg' }); }, downloads: () => kept };
+  const host = { screen: async () => {}, dark: (on) => all({ colorScheme: on ? 'dark' : 'light' }), bars: async () => {}, motion: (on) => all({ reducedMotion: on ? 'reduce' : 'no-preference' }), pictureWith: (page, x, y, f) => fs.writeFile(f, page), picture: async (f) => { if (asks) await fs.writeFile(f, 'the whole screen, with the message'); else await page().screenshot({ path: f, type: 'jpeg' }); }, downloads: () => kept };
   return { ready: { driver, host, macos: 'stand-in', laps: [], notes: [], t0: Date.now() }, stop: async () => { api.close(); await browser.close(); } };
 }
 
@@ -145,7 +145,8 @@ try {
   r = await run({ action: 'type', selector: '#pw', value: 'hunter2' });
   check('a password field takes no plain text', !r.ok && /password/.test(r.error), r.error);
   r = await run({ action: 'click', text: 'Remove' });
-  check('a message of the page is seen, with its text', /Really remove it/.test(r.question?.text || ''), r.question || r.error);
+  check('a message of the page is seen, with its text; the picture is the whole screen, and that is said', /Really remove it/.test(r.question?.text || '') && /behind it is left empty/.test(r.note || ''), [r.question, r.note, r.error]);
+  await show('message', path.join(dirOf(seq), 'shot.jpg'));
   r = await run({ action: 'click', text: 'Add to list' });
   check('nothing else is done before it is answered', !r.ok && /Answer it first/.test(r.error), r.error);
   r = await run({ action: 'answer', text: 'Cancel' });
@@ -196,6 +197,7 @@ try {
   // ---- the Mac's own settings
   r = await run({ action: 'colors', value: 'dark' });
   check('dark: the Mac\'s own appearance reaches the page', r.ok && /dark now/.test(r.live.said[0]) && /dark colours/.test(r.conditions.line), r.live || r.error);
+  await run({ action: 'scroll', to: 'top' });
   r = await run({ action: 'screen' }); await show('screen', path.join(dirOf(seq), 'screen.jpg'));
   check('the whole screen, with Safari\'s own bar', r.ok && (await fs.stat(path.join(dirOf(seq), 'screen.jpg'))).size > 5000, r.error);
   await run({ action: 'colors', value: 'light' });

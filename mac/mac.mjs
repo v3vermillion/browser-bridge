@@ -79,6 +79,15 @@ export class MacHost {
   // GitHub's Macs have "Reduce motion" switched on; a Mac out of the box has not.
   async motion(reduced) { await run('defaults', ['write', 'com.apple.universalaccess', 'reduceMotion', '-bool', String(reduced)], { timeout: 10000 }); }
   picture(file, type = 'jpg') { return run('screencapture', ['-x', '-t', type, file], { timeout: 20000 }); }
+  // The Mac's whole screen with Safari's picture of the page laid in at x, y. (On GitHub's
+  // Macs a picture of the screen shows Safari's window with its page left empty.)
+  async pictureWith(page, x, y, file) {
+    const a = `${file}.screen.png`, b = `${file}.page.png`;
+    try {
+      await Promise.all([this.picture(a, 'png'), fs.writeFile(b, page)]);
+      await run('osascript', ['-l', 'JavaScript', path.join(HERE, 'onto.js'), a, b, String(x), String(y), file], { timeout: 20000 });
+    } finally { await Promise.all([a, b].map((f) => fs.rm(f, { force: true }))); }
+  }
   downloads() { return path.join(os.homedir(), 'Downloads'); }
 }
 
@@ -94,6 +103,7 @@ class Hands {
   async find() { return []; } async kind() { return []; } async systemQuestion() { return null; } async safariQuestion() { return null; }
 }
 
+const EMPTY = 'the picture shows the message on the Mac\'s screen; the page behind it is left empty (these Macs leave it out of a picture of the screen)';
 export class MacSafari extends IPhone {
   constructor({ driver, host, cfg = {}, settle = 1, readSent = null, secrets = null, screen = null }) {
     super({ phone: screen || Object.assign(new Phone({ name: 'Safari' }), { density: 1 }), touch: null, page: null, cfg, secrets, readSent, settle });
@@ -101,7 +111,7 @@ export class MacSafari extends IPhone {
     this.link = { evaluate: (fn, arg, ms) => driver.evaluate(fn, arg, ms), send: async (m) => { if (m !== 'Page.reload') throw new Error(`${m} is not known here`); await driver.ask('POST', '/refresh'); } };
     this.size_ = WINDOWS.desktop; this.far = 0;
     // With a message of the page in front the Mac takes the picture, of its whole screen.
-    this.phone.shot = (file) => host.picture(file, 'png');
+    this.phone.shot = (file) => { this.whole = true; return host.picture(file, 'png'); };
     this.phone.shelves = async () => ({ through: null, kept: host.downloads(), own: false });
   }
 
@@ -114,7 +124,7 @@ export class MacSafari extends IPhone {
     await Promise.all([own('the screen', host.screen(1920, 1080)), own('the scroll bars', host.bars(false)), own('motion', host.motion(false))]);
     const macos = (await run('sw_vers', ['-productVersion'])).stdout.trim();
     const driver = await Driver.start();
-    lap('Safari was open');
+    lap(`Safari was open${driver.late ? ` (asked for ${driver.late + 1} times: it opened slowly)` : ''}`);
     return { host, driver, macos, laps, notes, t0 };
   }
   static async start(cfg, { ready, secrets, readSent, write }) {
@@ -174,7 +184,9 @@ export class MacSafari extends IPhone {
     await this.driver.ask('POST', '/back').catch(() => {}); await this.arrived(8000);
   }
 
-  shot(dir, name) { return super.shot(dir, name); }   // no notch to draw
+  // No notch to draw. With a message in front it is the whole screen.
+  async shot(dir, name) { this.whole = false; await super.shot(dir, name); return name; }
+  async settle(c, dir, res, auto) { this.whole = false; await super.settle(c, dir, res, auto); if (this.whole) add(res, EMPTY); }
   // ---- places: the page's own pixels are the window's
   async where() { const v = await this.page.evaluate(() => ({ w: innerWidth, h: innerHeight })); return { x: 0, y: 0, s: 1, left: 0, top: 0, iw: v.w, ih: v.h, ...v }; }
   onScreen(p, v) { return { x: p.x - v.x, y: p.y - v.y }; }
@@ -325,7 +337,16 @@ export class MacSafari extends IPhone {
         this.state.motion = v === 'reduced' ? 'reduced' : undefined;
         live(v === 'reduced' ? 'the Mac asks for less motion now (System Settings, Accessibility)' : 'the Mac no longer asks for less motion'); return true;
       }
-      case 'screen': await fs.mkdir(dir, { recursive: true }); await this.host.picture(path.join(dir, 'screen.jpg')); res.files.push('screen.jpg'); return false;
+      case 'screen': {
+        await fs.mkdir(dir, { recursive: true });
+        const file = path.join(dir, 'screen.jpg'), page = await this.touch.picture();
+        if (page) {
+          const at = await this.page.evaluate(() => [screenX, screenY + outerHeight - innerHeight]);
+          await this.host.pictureWith(page, at[0], at[1], file);
+          add(res, 'the page in this picture is Safari\'s own picture of it, laid in at its place: these Macs leave it out of a picture of the screen');
+        } else { await this.host.picture(file); add(res, EMPTY); }
+        res.files.push('screen.jpg'); return false;
+      }
       case 'tab': case 'tabs': await this.tab(c, res); await wait(200); return c.value !== undefined && c.value !== '';
       default: return super.act(c, dir, res, wait);
     }

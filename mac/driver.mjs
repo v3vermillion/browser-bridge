@@ -21,7 +21,13 @@ export class Driver {
     // A message of the page (alert, confirm) stays until the session answers it. A page is not waited for here: what
     // guards it goes in while it loads (guard.mjs).
     const want = { browserName: 'safari', unhandledPromptBehavior: 'ignore', pageLoadStrategy: 'none' };
-    const got = await d.ask('POST', '/session', { capabilities: { alwaysMatch: want } }, 90000);
+    // On a Mac that was switched on a moment ago Safari can take longer to open than its driver waits (30 s). It goes on
+    // opening, so it is asked for again.
+    let got;
+    for (let i = 1; !got; i++) {
+      try { got = await d.ask('POST', '/session', { capabilities: { alwaysMatch: want } }, 90000); }
+      catch (e) { if (i === 3 || !/timed out/i.test(e.message)) throw e; d.late = i; await sleep(1000); }
+    }
     d.at = `/session/${got.sessionId}`; d.is = got.capabilities;
     return d;
   }

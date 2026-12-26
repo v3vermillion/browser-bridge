@@ -1696,7 +1696,7 @@ def print_matrix(res):
 def print_prompts(res):
     """The phone's own prompts (docs/prompts.md): what the page asked for, what is open, how to answer."""
     if res.get("startedIn"):
-        print(f"  the phone: {res['startedIn']}")
+        print(f"  {'the Mac' if (res.get('conditions') or {}).get('mode') == 'mac' else 'the phone'}: {res['startedIn']}")
     if res.get("answered"):
         print(f"  pressed: {res['answered']}")
     if (res.get("question") or {}).get("line"):

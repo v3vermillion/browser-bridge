@@ -31,11 +31,11 @@ Quick, for a Mac: Safari was open 7 to 16 seconds after the engine was installed
 | `click`, `hover`, `drag`, `type`, `press` | The real mouse and keys, as far as the page can tell (`isTrusted`). `press` takes keys with others held: `press Shift+Tab`, `press Cmd+a` |
 | `scroll`, `swipe` | The mouse wheel |
 | `back`, `tab N`, `tab new`, `tab close` | Safari's own history and tabs. A tab the page opens is followed, and that is said |
-| `answer "OK"`, `answer "Cancel"` | A message of the page (`alert`, `confirm`, `prompt`). While it stands other steps wait, and the picture is the whole screen |
+| `answer "OK"`, `answer "Cancel"` | A message of the page (`alert`, `confirm`, `prompt`). While it stands other steps wait, and the picture is the whole screen with the message, the page behind it empty |
 | `device desktop \| macbook \| small \| 1280x800` | The size of Safari's window |
 | `colors dark \| light`, `motion reduced \| normal` | The Mac's own settings, so Safari's bars change too |
 | `scrollbars always \| automatic` | The Mac's own setting: "always" is what a Mac with a mouse plugged in shows, bars that take space beside the page; "automatic" (at the start) is a trackpad's, bars that lie over it while scrolling |
-| `screen` | The whole screen of the Mac |
+| `screen` | The whole screen of the Mac: menu bar, Safari's own bars, Dock. These Macs leave the page out of a picture of the screen, so Safari's picture of it is laid in at its place, and the result says so |
 | `upload FILE`, `download ...` | The page's file field receives the file by script; a download is the file Safari saved |
 
 ## Nothing is sent

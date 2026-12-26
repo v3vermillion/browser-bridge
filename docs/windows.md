@@ -75,8 +75,8 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
 - **Printing**: the pages come from Firefox's own print engine (`print`), without the headers and footers of its dialog; Ctrl+P opens its own preview.
 - **Starting**: 50 seconds from the start command to the first picture (one session, Wikipedia).
 - **Drag and drop**: things a page moves with its own mouse handling (sliders, most sortable lists) can be dragged.
-  What the browser itself carries (`draggable="true"`) cannot: Firefox does not start that while it is driven, and the
-  step says so. Use Edge for it.
+  What the browser itself carries (`draggable="true"`) is picked up and carried but never dropped while Firefox is
+  driven, and the step says so. Use Edge for it.
 - **`motion reduced`** changes Windows' own "Animation effects" setting, which Firefox passes on to its pages; the step
   fails if the page is not told.
 - **A download** has no panel of Edge's to look at; the file comes back all the same.

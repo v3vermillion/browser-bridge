@@ -225,12 +225,12 @@ async function bothEnds(point, a, b) {
   return [from, to];
 }
 
-// A drag. The installed Firefox does not start the browser's own drag and drop while it is driven from outside; the
-// mouse moves and nothing is carried. That is not passed off as a drag.
+// A drag. The installed Firefox, while it is driven from outside, takes a thing up by its own drag and drop and carries
+// it, and at the release the page hears neither a drop nor the end of the drag. That is not passed off as done.
 async function carried(act) {
   if (!pc?.installedFirefox) return act();
-  const { did, own, started } = await gestures.ownDrag(page, act);
-  if (own && !started) throw new Error('Nothing was dragged: this is moved by the browser\'s own drag and drop (draggable="true"), which Firefox does not start while it is driven from outside. Edge does: --browser edge. Things a page moves with its own mouse handling can be dragged here.');
+  const { did, started, ended } = await gestures.ownDrag(page, act);
+  if (started && !ended) throw new Error('Picked up and carried, but not dropped: this is moved by the browser\'s own drag and drop (as with draggable="true"), and Firefox does not finish that while it is driven from outside. The page may still look as if it were being dragged. Edge does finish it: --browser edge. Things a page moves with its own mouse handling can be dragged here.');
   return did;
 }
 
@@ -515,7 +515,7 @@ let iphone = null, iphoneReady = null;
 // engine as in any session; what a person's hand does goes through the phone (android.mjs).
 const isAndroid = () => cfg.os === 'android';
 let android = null, androidReady = null;
-const androidHand = { page: () => page, pointFor: (c) => pointFor(c), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
+const androidHand = { page: () => page, pointFor: (c) => pointFor(c), bothEnds: (point, a, b) => bothEnds(point, a, b), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
 const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
 async function startIphone() {
   if (isMac()) {

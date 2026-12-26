@@ -147,7 +147,7 @@ const KEYS = { enter: 66, tab: 61, escape: 111, backspace: 67, delete: 112, arro
 const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 export class Android {
-  // env(): what the shared engine has at this moment ({ page, context, pointFor, touched, toJpeg, typeInto, tell }).
+  // env(): what the shared engine has at this moment ({ page, context, pointFor, bothEnds, touched, toJpeg, typeInto, tell }).
   constructor({ adb, home = null, version = VERSION, url = `http://127.0.0.1:${PORT}`, connect, settle = 1 }) {
     Object.assign(this, { adb, home, version, url, connectTo: connect, k: settle });
     this.state = {}; this.screen = null; this.device = null; this.asked = null; this.dialog = null; this.laps = []; this.location = null; this.away = false; this.chromeVersion = ''; this.stage = null; this.harmless = new Set();
@@ -593,7 +593,7 @@ export class Android {
       }
       case 'drag': {
         if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500');
-        const a = await point(c.from, 'drag (from)'), b = await point(c.to, 'drag (to)'), g = await this.place(page), hold = Number(c.hold ?? c.holdMs) || 0, ms = Number(c.ms ?? c.durationMs) || 600, A = g.at(a), B = g.at(b), n = 14;
+        const [a, b] = await e.bothEnds((t) => point(t, t === c.from ? 'drag (from)' : 'drag (to)'), c.from, c.to), g = await this.place(page), hold = Number(c.hold ?? c.holdMs) || 0, ms = Number(c.ms ?? c.durationMs) || 600, A = g.at(a), B = g.at(b), n = 14;
         const move = Array.from({ length: n }, (_, i) => `input motionevent MOVE ${Math.round(A.x + (B.x - A.x) * (i + 1) / n)} ${Math.round(A.y + (B.y - A.y) * (i + 1) / n)}`);
         const heard = await this.finger(page, [`input motionevent DOWN ${A.x} ${A.y}`, ...(hold ? [`sleep ${hold / 1000}`] : []), ...(ms > 1500 ? move.flatMap((m) => [m, `sleep ${(ms / n / 1000).toFixed(3)}`]) : move), 'sleep 0.1', `input motionevent UP ${B.x} ${B.y}`].join('; '));
         const why = this.felt(heard, a); if (why) res.note = why;

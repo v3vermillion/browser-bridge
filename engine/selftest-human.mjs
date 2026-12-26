@@ -123,15 +123,21 @@ try {
   r = await run({ action: 'human', do: 'drag', from: { selector: '#box' }, to: { selector: '#zone' } });
   l = await log();
   check('drag: pressed, carried along a path, dropped on the target', r.ok && l.drag && l.drag.inside === true && l.drag.moves > 15 && l.drag.ms > 400 && await said() === 'box dropped in the zone', JSON.stringify([l.drag, r.error]));
-  if (browser === 'chromium' || onWindows) {
+  if (browser === 'firefox' && onWindows) {
+    const answers = [];
+    for (const step of [{ action: 'human', do: 'drag' }, { action: 'drag' }]) answers.push(await run({ ...step, from: { selector: '#card' }, to: { selector: '#bin' } }));
+    l = await log();
+    check('drag: the installed Firefox takes up what it carries itself and does not drop it, and both steps say so', l.dragstart === 1 && !l.dropped && answers.every((x) => !x.ok && /^Picked up and carried, but not dropped.*--browser edge/.test(x.error || '')), JSON.stringify([l.dragstart, l.dropped, ...answers.map((x) => x.error)]));
+  } else if (browser === 'chromium' || onWindows) {
     r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
     l = await log();
     check('drag: the browser\'s own drag and drop works too', r.ok && l.dragstart === 1 && l.dropped === 'card', JSON.stringify([l.dragstart, l.dropped, r.error]));
     // How it is told whether the browser took it up: a real drag, and a press that never becomes one.
     const page = s.page(), at = async (q) => { const b = await page.locator(q).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-    const card = await at('#card'), bin = await at('#bin'), press = (to) => async () => { await page.mouse.move(card.x, card.y); await page.mouse.down(); if (to) await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up(); return 'done'; };
-    const real = await ownDrag(page, press(bin)), still = await ownDrag(page, press(null)), left = await page.evaluate(() => typeof window.__bridgeDrag);
-    check('a drag the browser took up is told from one it did not, and nothing of the watching stays in the page', real.own && real.started && real.did === 'done' && still.own && !still.started && left === 'undefined', JSON.stringify({ real, still, left }));
+    const card = await at('#card'), bin = await at('#bin'), carry = (letGo) => async () => { await page.mouse.move(card.x, card.y); await page.mouse.down(); await page.mouse.move(bin.x, bin.y, { steps: 12 }); if (letGo) await page.mouse.up(); return 'done'; };
+    const real = await ownDrag(page, carry(true)), stuck = await ownDrag(page, carry(false)); await page.mouse.up();
+    const left = await page.evaluate(() => typeof window.__bridgeDrag);
+    check('a drag the browser finished is told from one it only took up, and nothing of the watching stays in the page', real.started && real.ended && real.did === 'done' && stuck.started && !stuck.ended && left === 'undefined', JSON.stringify({ real, stuck, left }));
   }
 
   // Bringing the target into the window moves the thing itself: it is pressed where it is then. (The press went where it

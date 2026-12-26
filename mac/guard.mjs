@@ -50,9 +50,12 @@ export const guardPage = () => {
     if (w.__bridge_stopped) { count += w.__bridge_stopped.count; last = w.__bridge_stopped; w.__bridge_stopped = null; }
     for (const f of w.document.querySelectorAll('iframe,frame')) {
       let inner = null; try { inner = f.contentDocument && f.contentWindow; } catch {}
-      if (inner) { try { each(inner); } catch {} } else if (f.getClientRects().length) far++;
+      if (inner) { try { each(inner); } catch {} continue; }
+      // Another site's: the driver goes in once for each page it loads (going in takes the keyboard's focus along).
+      if (f.__bridge_in === undefined) { f.__bridge_in = 0; f.addEventListener('load', () => { f.__bridge_in = 0; }); }
+      if (!f.__bridge_in && f.getClientRects().length) far++;
     }
   };
   each(window);
-  return { far, from: window.__bridge_guard, url: location.href, stopped: count ? { count, how: last.how, url: last.url } : null };
+  return { far, ready: document.readyState === 'complete', from: window.__bridge_guard, url: location.href, stopped: count ? { count, how: last.how, url: last.url } : null };
 };

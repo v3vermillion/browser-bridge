@@ -84,7 +84,8 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
 - **A scale Windows does not offer** cannot be made up for as in Edge without changing Firefox's own setting for it; the
   stamp says approximate then too.
 
-FFPROOF
+The self-tests run in real Firefox on both Windows generations with every change, and the weekly self-check runs
+`windows-firefox` on a public page.
 
 ### The conditions stamp
 

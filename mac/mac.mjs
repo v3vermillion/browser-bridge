@@ -141,7 +141,7 @@ export class MacSafari extends IPhone {
     const g = await this.driver.evaluate(guardPage, null, 5000);
     const count = (s) => { if (s) { this.blocked += s.count; this.lastBlocked = { method: s.how, url: s.url.slice(0, 300) }; } };
     count(g.stopped);
-    if (all && g.far) { const n = await this.driver.inFrames(`(${guardPage})()`); this.far = Math.max(0, g.far - n); } else if (all) this.far = 0;
+    if (all && g.far) { const n = await this.driver.inFrames(guardPage); this.far = Math.max(0, g.far - n); } else if (all) this.far = 0;
     return g;
   }
   async sure(_, c) {
@@ -164,10 +164,12 @@ export class MacSafari extends IPhone {
     }
     return false;
   }
+  // What Safari's own error page says.
+  async said() { return (await this.page.evaluate(() => document.body.innerText, null, 3000).catch(() => '')).replace(/\s+/g, ' ').trim(); }
   // Safari shows an error page for a form that its own rule has refused: back to the page the form is on.
   async stay() {
     const g = await this.guard().catch(() => null);
-    if (!g || !/^safari-resource:/.test(g.url)) return;
+    if (!g || !/^safari-resource:/.test(g.url) || !/content blocker/i.test(await this.said())) return;
     this.blocked++; this.lastBlocked = { method: 'POST', url: this.address };
     await this.driver.ask('POST', '/back').catch(() => {}); await this.arrived(8000);
   }
@@ -214,7 +216,10 @@ export class MacSafari extends IPhone {
     }
     if (!await this.arrived(40000)) return 'the page had not finished loading after 40 s';
     await this.idle(500 * this.k);
-    if (/^safari-resource:/.test(this.address)) return 'Safari could not open that address and shows its own error page (the picture shows what it says)';
+    if (/^safari-resource:/.test(this.address)) {
+      const why = await this.said();
+      return /content blocker/i.test(why) ? 'that page sent a form as soon as it opened. Safari refused to send it, so the page before is shown again (--allow-writes at the start of a session lets such a page go on)' : `Safari could not open that address. It says: "${why.slice(0, 240)}"`;
+    }
     return null;
   }
   async goBack() {

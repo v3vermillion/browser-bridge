@@ -20,7 +20,8 @@ It works over the private relay like any session, and `session warm --os mac` st
 
 ## Start time
 
-STARTTIME
+Quick, for a Mac: Safari was open 7 to 16 seconds after the engine was installed, and the page 4 to 5 seconds later
+(four starts, on both macOS versions). The first result says how long each part took.
 
 ## Steps
 
@@ -47,7 +48,9 @@ result counts it. Safari lets nobody hold its requests up from outside, so two t
 - **Requests by script** (`fetch`, `XMLHttpRequest`, `sendBeacon`) are stopped in the page. This is put into the page and
   its frames as soon as it arrives and made sure of before every step.
 
-What is left open: what a page's script sends in its first moments of loading, and what a worker sends. Use Chromium
+What is left open: what a page's script sends in its first moments of loading, what a worker sends, and what a frame
+inside another site's frame sends after it has moved on to another page. What is stopped in frames of other sites is
+not counted. Use Chromium
 (or `--os ios`) where even that must not happen.
 
 ## What it shows faithfully, and what it cannot
@@ -75,4 +78,7 @@ There is no batch run (`run --os mac`): a session does it.
 (`ios/iphone.mjs`) with other hands: finding what a step means, the numbered elements, the layout check, files and
 results are the same code. `mac/mac-host.py` sets the screen, dark mode and the scroll bars.
 
-PROOF
+## Proof
+
+The self-test runs in real Safari on macOS 26 and macOS 15 with every change (`selftest.yml`, job `mac`), and the weekly
+self-check runs `mac-safari` on a public page on both.

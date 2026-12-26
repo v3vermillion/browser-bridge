@@ -67,14 +67,27 @@ export class Driver {
   windows() { return this.ask('GET', '/window/handles'); }
   current() { return this.ask('GET', '/window'); }
   use(handle) { return this.ask('POST', '/window', { handle }); }
-  // Runs fn in every frame that a script of the page cannot reach (another site's), and in those within them.
-  async inFrames(fn, most = 12, deep = 2) {
-    const far = await this.ask('POST', '/execute/sync', { script: 'return [...document.querySelectorAll("iframe,frame")].filter((f) => { try { if (f.contentDocument) return false; } catch {} return f.getClientRects().length; })', args: [] });
+  // Runs fn in every frame that a script of the page cannot reach (another site's) and that has loaded something since
+  // the last time, and in those within them. Says how many. The keyboard goes back to the page afterwards.
+  async inFrames(fn, most = 12) {
     let done = 0;
-    for (const f of far.slice(0, most)) {
-      if (!f || !f[EL]) continue;
-      try { await this.ask('POST', '/frame', { id: f }, 5000); await this.evaluate(fn, null, 3000); done++; if (deep > 1) done += await this.inFrames(fn, most, deep - 1); } catch {} finally { await this.ask('POST', deep === 2 ? '/frame' : '/frame/parent', deep === 2 ? { id: null } : {}).catch(() => {}); }
-    }
+    const back = () => this.ask('POST', '/frame', { id: null });
+    const walk = async (deep) => {
+      const far = await this.ask('POST', '/execute/sync', { script: 'return [...document.querySelectorAll("iframe,frame")].filter((f) => { try { if (f.contentDocument) return false; } catch {} return !f.__bridge_in && f.getClientRects().length; })', args: [] });
+      for (const f of far.slice(0, most)) {
+        if (!f || !f[EL]) continue;
+        try {
+          await this.ask('POST', '/frame', { id: f }, 5000);
+          const got = await this.evaluate(fn, null, 3000);
+          done++;
+          if (deep > 1) await walk(deep - 1);
+          await this.ask('POST', '/frame/parent', {});
+          if (got && got.ready) await this.ask('POST', '/execute/sync', { script: 'arguments[0].__bridge_in = 1', args: [f] });
+        } catch { if (deep < 2) throw new Error('a frame went away'); await back(); }
+      }
+    };
+    try { await walk(2); } finally { await back(); }
+    if (done) await this.ask('POST', '/execute/sync', { script: 'window.focus()', args: [] });
     return done;
   }
   async close() { await this.ask('DELETE', '', null, 8000).catch(() => {}); this.process?.kill(); }

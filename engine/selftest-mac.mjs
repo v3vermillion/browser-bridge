@@ -168,6 +168,7 @@ try {
   if (real) {
     r = await run({ action: 'goto', url: `${site}early` });
     check('a form sent the moment a page loads is refused by Safari itself', !sent.length, [sent, r.url, r.note, r.error]);
+    check('...and said', /as soon as it opened/.test(r.note || '') && r.url === site, [r.url, r.note]);
     console.log(`      then: ${r.url} | ${r.note || r.error || ''} | stopped so far ${r.blockedWrites}`);
   }
 
@@ -210,8 +211,9 @@ try {
   await show('macbook', path.join(dirOf(seq), 'shot.jpg'));
   r = await run({ action: 'pinch', direction: 'out' });
   check('what a Mac has not is said, with a way on', !r.ok && /no touch screen/.test(r.error), r.error);
+  const before = r.blockedWrites;
   r = await run({ action: 'goto', url: 'http://localhost:9/' });
-  onlyReal('an address that does not answer: said', /could not open/.test(r.note || r.error || ''), [r.note, r.error]);
+  onlyReal('an address that does not answer: said, in Safari\'s words, and not taken for a stopped form', /could not open.*says: "Safari/.test(r.note || '') && r.blockedWrites === before, [r.note, r.error, before, r.blockedWrites]);
 } catch (e) { failed++; console.log(`FAIL  the test itself stopped: ${e.stack}`); }
 await s.close(); await stand?.stop(); server.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

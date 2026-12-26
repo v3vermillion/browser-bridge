@@ -322,6 +322,12 @@ const ITEMS = [
         r = await run({ action: 'goto', url: own });
         await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.zip'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
         r = await run({ action: 'download', text: 'Get the list' });
+        // The phone can take longer than a step waits to hand its first file over (6 to 40 s seen). The result then says
+        // that the file comes with a later step, and that is held to it.
+        if (r.ok && r.answered && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].state === 'still downloading') {
+          console.log('  the file was still on its way after the step\'s 30 s; it has to come with the next one');
+          r = await run({ action: 'wait', ms: 5000 });
+        }
         check('a file: Safari\'s question is answered and the file comes back', r.ok && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].bytes === 22, r.error || JSON.stringify(r.downloads));
         r = await run({ action: 'upload', files: ['files/list.csv'] });
         check('a file sent with the step reaches the page', r.ok && await said() === 'got list.csv 8', r.error);

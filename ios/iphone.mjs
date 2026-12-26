@@ -586,7 +586,7 @@ export class IPhone {
       if (standing) { this.asked = standing; throw new Error(`${standing.from === 'the phone' ? 'The phone asks' : 'The page shows a message'}: "${String(standing.text).slice(0, 200)}". Answer it first: ${standing.buttons.map((b) => `answer "${b}"`).join(' | ')}`); }
       const untilWords = until ? String(until.gone ?? until.text) : null;
       const was = until ? await this.page.evaluate(wordsScript(untilWords), null, 3000).catch(() => 0) : 0;
-      if (!['observe', 'wait', 'end'].includes(c.action)) await this.sure(c);
+      if (!['observe', 'wait', 'end'].includes(c.action)) await this.sure(undefined, c);
       auto = (await this.act(c, dir, res, wait)) !== false && auto;
       if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }

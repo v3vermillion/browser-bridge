@@ -7,15 +7,15 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: false
     strategy: { fail-fast: false, matrix: { image: [macos-26, macos-15] } }
     runs-on: ${{ matrix.image }}
-    timeout-minutes: 12
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: cd engine && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
-      - run: cd engine && SHOW_IMAGES=1 node selftest-mac.mjs
+      - run: node probe/mac.mjs
   win:
+    if: false
     strategy: { fail-fast: false, matrix: { image: [windows-2025] } }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 25

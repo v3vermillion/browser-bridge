@@ -142,7 +142,7 @@ export class MacSafari extends IPhone {
     if (all && g.far) { const n = await this.driver.inFrames(`(${guardPage})()`); this.far = Math.max(0, g.far - n); } else if (all) this.far = 0;
     return g;
   }
-  async sure(c) {
+  async sure(_, c) {
     if (c && c.action === 'answer') return;   // a message holds the page's scripts, so nothing can be sent before it is answered
     if (!this.needsGuard()) return;
     try { await this.guard(); } catch (e) {

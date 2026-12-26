@@ -21,8 +21,9 @@ It works over the private relay like any session, and `session warm --os mac` st
 ## Start time
 
 Quick, for a Mac: the page was open 12 to 21 seconds after the engine was installed (seven starts, on both macOS
-versions), and a session took about a minute from the start command to the first picture. The first result says how long
-each part took. Safari's driver once gave up on a Mac that had just been switched on; it is now asked again, up to three times.
+versions). One session had its first picture 26 seconds after the start command; another waited 53 seconds just for
+GitHub to hand it a Mac. The first result says how long each part took. Safari's driver once gave up on a Mac that had
+just been switched on; it is now asked again, up to three times.
 
 ## Steps
 

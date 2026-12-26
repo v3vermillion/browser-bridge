@@ -73,6 +73,7 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
   `--windows 10` they take space.
 - **Zoom** goes by Firefox's own steps (110, 120, 133, 150 ...).
 - **Printing**: the pages come from Firefox's own print engine (`print`), without the headers and footers of its dialog; Ctrl+P opens its own preview.
+- **Starting**: 50 seconds from the start command to the first picture (one session, Wikipedia).
 - **A download** has no panel of Edge's to look at; the file comes back all the same.
 - **Its question whether it may be pinned to the taskbar is switched off**: on a new profile that notice would stand over
   the page.

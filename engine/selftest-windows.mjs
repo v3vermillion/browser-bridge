@@ -171,11 +171,12 @@ try {
   const agree = ref(obs, (e) => e.type === 'checkbox');
   r = await run({ action: 'click', ref: agree });
   check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, E(r)]));
-  const box = (obs.elements || []).find((e) => e.ref === agree)?.box;
+  obs = await run({ action: 'observe' });
+  const box = (obs.elements || []).find((e) => e.type === 'checkbox')?.box;
   if (box) {
     await value(`(addEventListener('click', (e) => { window.__hit = [e.clientX, e.clientY, e.target.id || e.target.tagName]; }, { once: true, capture: true }), 1)`);
     r = await run({ action: 'click', x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
-    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, await value('window.__hit'), r.error, E(r).browserZoom]));
+    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, await value('window.__hit'), await value(`(() => { const b = document.querySelector('#agree').getBoundingClientRect(); return [b.x, b.y, b.width, scrollY]; })()`), r.error, E(r).browserZoom]));
   }
   r = await run({ action: 'hover', selector: '#name' });
   check('hovering while zoomed', r.ok, r.error);

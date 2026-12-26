@@ -295,6 +295,15 @@ export class WindowsPC {
     return this.desktop.call('focus', { maximize, process: this.browser.process });
   }
 
+  // Less motion. Pages in Edge are told by Playwright; it cannot tell those in the installed Firefox, so there it is
+  // Windows' own setting (Accessibility, "Animation effects"), which Firefox passes on to its pages.
+  get ownMotion() { return !this.standIn && this.browser.engine === 'firefox'; }
+  async lessMotion(less) {
+    const r = await this.desktop.call('animations', { on: !less });
+    if (r.animations === !!less) throw new Error('Windows did not change its "Animation effects" setting.');
+    this.still = !!less;
+  }
+
   // Another size of window, or maximized (w and h left out).
   async place(w, h) {
     const r = await this.desktop.call('place', { process: this.browser.process, width: w || 0, height: h || 0 });
@@ -373,6 +382,7 @@ export class WindowsPC {
     // Leave the machine as it was found (it is thrown away after the run, but local Windows machines are not).
     try { if (this.applied.theme !== 'light' && this.applied.themeBy === 'windows') await this.desktop.call('applyTheme', { file: `${process.env.WINDIR || 'C:\\Windows'}\\Resources\\${THEMES.light.file}`, highContrast: false }, 60000); } catch {}
     try { if (this.applied.scale !== 100 && this.applied.scaleBy === 'windows') await this.desktop.call('setScale', { percent: 100 }); } catch {}
+    try { if (this.still) await this.lessMotion(false); } catch {}
     await this.desktop.stop();
   }
 }

@@ -423,6 +423,9 @@ function Bridge-prepare {
     @{ animationsBefore = $before; animations = [BridgeWin]::Animations(); fontSmoothing = [BridgeWin]::FontSmoothing(); minimized = $minimized }
 }
 
+# "Animation effects" in Windows' settings; running programs are told of the change.
+function Bridge-animations($a) { @{ accepted = [BridgeWin]::SetAnimations([bool]$a.on); animations = [BridgeWin]::Animations() } }
+
 function Bridge-setClearType { @{ accepted = [BridgeWin]::SetClearType(); fontSmoothing = [BridgeWin]::FontSmoothing() } }
 
 function Bridge-capture($a) {

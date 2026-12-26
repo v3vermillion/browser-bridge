@@ -20,7 +20,7 @@
 //
 // They stay until changed back, across page loads and a change of device, and plug into the shared stamp
 // (conditions.mjs setCondition), so every mode says them the same way.
-import { setCondition, setting, EMULATED, APPROXIMATE } from './conditions.mjs';
+import { setCondition, setting, REAL, EMULATED, APPROXIMATE } from './conditions.mjs';
 
 // Down and up in bytes a second, delay in ms. 3g and 4g are Lighthouse's mobile figures; slow is Chrome's "Slow 3G".
 export const NETWORKS = {
@@ -88,6 +88,15 @@ const clearInPage = async () => {
 };
 const one = (kind, value, list) => { const v = String(value ?? '').toLowerCase().trim(); if (!list.includes(v)) throw new Error(`${kind} takes one of: ${list.join(', ')}${v ? ` (not "${v.slice(0, 30)}")` : ''}.`); return v; };
 
+// Where the system's own setting is changed (Windows with Firefox): change it, and see that the page was told.
+export async function lessMotion(e, less) {
+  await e.lessMotion(less);
+  const told = () => e.page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches).catch(() => null);
+  for (let i = 0; i < 25; i++) { if ((await told()) === less) return; await new Promise((ok) => setTimeout(ok, 200)); }
+  if (less) await e.lessMotion(false).catch(() => {});
+  throw new Error(`Windows' setting was changed, but the browser did not tell the page within 5 s that ${less ? 'less motion is wanted' : 'motion is wanted again'}.`);
+}
+
 export class Live {
   // env(): { page, context, cdp, touch, device, windows, landscapeOf(name) } as they are now.
   constructor(env) { this.env = env; this.state = {}; this.upright = null; }
@@ -99,7 +108,7 @@ export class Live {
     const s = this.state;
     setCondition('network', s.network ? setting(s.network, EMULATED) : null);
     setCondition('orientation', s.orientation ? setting(s.orientation, EMULATED) : null);
-    setCondition('motion', s.motion ? setting(s.motion, EMULATED) : null);
+    setCondition('motion', s.motion ? setting(s.motion, this.env().lessMotion ? REAL : EMULATED) : null);
     setCondition('cpu', s.cpu ? setting(`${s.cpu}x slower`, EMULATED) : null);
     setCondition('textsize', s.textsize ? setting(s.textsize, APPROXIMATE) : null);
     // Colours are already in every stamp, as measured in the page.
@@ -188,8 +197,9 @@ export class Live {
       said = `the system's colours are ${v}: pages that follow the system's choice change, others stay as they are`;
     } else if (kind === 'motion') {
       const v = one(kind, value, ['reduced', 'normal']);
+      const was = this.state.motion;
       this.state.motion = v === 'reduced' ? 'reduced' : undefined;
-      await this.media();
+      try { await this.media(); } catch (err) { this.state.motion = v === 'reduced' ? undefined : was; throw err; }
       said = v === 'reduced' ? 'the system asks for less motion: pages that honour it calm their animations' : 'the system no longer asks for less motion';
     } else if (kind === 'cpu') {
       const v = String(value ?? '').toLowerCase().trim();
@@ -226,6 +236,7 @@ export class Live {
 
   async media() {
     const e = this.env(), s = this.state;
+    if (e.lessMotion) return lessMotion(e, s.motion === 'reduced');   // (colours are Windows' own there, too)
     for (const p of e.context.pages()) await p.emulateMedia({ ...(s.colors ? { colorScheme: s.colors } : {}), reducedMotion: s.motion === 'reduced' ? 'reduce' : 'no-preference' }   /* not null: that hands the choice to the machine's own setting, which is "reduce" for WebKit on Linux */).catch(() => {});
   }
 
@@ -252,7 +263,7 @@ export class Live {
   async apply({ keep = false } = {}) {
     const e = this.env(), s = this.state, dropped = [];
     if (s.network) await this.network(s.network).catch(() => {});
-    if (s.colors || s.motion) await this.media();
+    if (s.colors || s.motion) await this.media().catch((err) => { dropped.push(`motion ${s.motion} does not hold: ${err.message}`); s.motion = undefined; });
     if (s.cpu && e.cdp) await e.cdp.send('Emulation.setCPUThrottlingRate', { rate: s.cpu }).catch(() => {});
     if (s.textsize) {
       if (e.touch && e.cdp && !e.windows) await this.textSize().catch(() => {});

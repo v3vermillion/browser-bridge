@@ -49,7 +49,7 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Android, connectWith } from './android.mjs';
 import { Camera } from './camera.mjs';
-import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
+import { Live, KINDS as LIVE_KINDS, tellHidden, lessMotion } from './live.mjs';
 import { Tabs, tabsLine, ownPage, opensInPage, opensAsked, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS, TAB_WAIT_MS } from './tabs.mjs';
 import { Clock, readZone } from './clock.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
@@ -234,7 +234,7 @@ const landscapeOf = (name) => {
   const twin = devices[`${PRESET_IS[name] || name} landscape`];
   return twin?.viewport ? { ...twin.viewport } : null;
 };
-const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf })));
+const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf, lessMotion: pc?.ownMotion ? (less) => pc.lessMotion(less) : null })));
 
 // A camera for pages that ask for one (camera.mjs): a stand-in stream that shows a picture, a video or a made
 // barcode. Only in sessions that ask for it (started with "camera", or by the first `camera` step).
@@ -1779,7 +1779,10 @@ async function watch(c, dir, res) {
   let rec = null, zero = null, collected = null, recording = null, init = null, source = null;
   try {
     // Conditions for this recording only.
-    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
+    if (on(c.reduced) && pc?.ownMotion) {
+      const e = { page, lessMotion: (less) => pc.lessMotion(less) }, before = live?.now().motion === 'reduced';
+      restore.push(() => lessMotion(e, before)); await lessMotion(e, true);
+    } else if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
     if (c.network || c.cpu) {
       if (!cdp) notes.push('network/cpu throttling needs Chromium; recorded without it');
       else {

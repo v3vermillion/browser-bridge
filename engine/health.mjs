@@ -31,6 +31,7 @@ const cut = (s, n = LIMITS.text) => { s = String(s ?? ''); return s.length > n ?
 // paused, a link turned into a download). Not something that went wrong.
 const CANCELLED = /ERR_ABORTED|NS_BINDING_ABORTED|NS_ERROR_ABORT|NS_IMAGELIB_ERROR_FAILURE.*abort|cancell?ed/i;
 const BROWSER_OWN = /^(edge|chrome|chrome-extension|chrome-error|devtools|about|moz-extension|webkit-extension):/i;
+const FIREFOX_CORS = /^(Cross-Origin Request Blocked: )?The Same Origin Policy disallows reading the remote resource at /;
 const KINDS = ['consoleErrors', 'pageErrors', 'failedRequests', 'httpErrors'];
 const WORDS = { consoleErrors: ['console error', 'console errors'], pageErrors: ['uncaught script error', 'uncaught script errors'], failedRequests: ['failed request', 'failed requests'], httpErrors: ['HTTP error', 'HTTP errors'] };
 const IMPACTS = ['critical', 'serious', 'moderate', 'minor'];
@@ -227,13 +228,13 @@ export class Health {
     const at = (e) => (e.url ? `${describeOnly ? bare(e.url) : cut(e.url)}${e.line ? `:${e.line}` : ''}` : '');
     for (const e of all) {
       if (e.n <= mark) continue;
-      if (e.kind === 'console') {
+      if (e.kind === 'console' || (e.kind === 'page' && !e.url && FIREFOX_CORS.test(e.text))) {
         // The browser's own line about a request: when the tool stopped that request it is the tool's doing, and
         // when the request is listed below it would be the same thing said twice.
         // (Chromium and WebKit: "Failed to load resource", placed at the request's address. Firefox: "Cross-Origin
         // Request Blocked ... CORS request did not succeed" for a request that could not connect, with the address
-        // in the text.)
-        const about = /^Failed to load resource/i.test(e.text) ? e.url : (/Cross-Origin Request Blocked: .*? at (\S+?)\. \(Reason: CORS request did not succeed\)/.exec(e.text) || [])[1];
+        // in the text; the installed Firefox hands that line over as a script error, which it is not.)
+        const about = /^Failed to load resource/i.test(e.text) ? e.url : (/The Same Origin Policy disallows reading the remote resource at (\S+?)\. \(Reason: CORS request did not succeed\)/.exec(e.text) || [])[1];
         if (this.isBlocked(e.url) || (about && this.isBlocked(about)) || (anyBlocked && /^Failed to load resource: net::ERR_FAILED/.test(e.text))) { not.causedByBlocking++; continue; }
         if (about && requestUrls.has(about)) { not.saidTwice++; continue; }
         out.consoleErrors.push(describeOnly ? { at: at(e) } : { text: e.text, at: at(e) });

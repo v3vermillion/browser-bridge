@@ -1,6 +1,6 @@
-// Windows + Microsoft Edge mode: the parts of "a person at a Windows PC" that live outside the page.
+// Windows mode (Microsoft Edge, or Mozilla Firefox): the parts of "a person at a Windows PC" that live outside the page.
 //
-// On a Windows machine (GitHub's free Windows runners) this drives the real thing: the installed Edge in a real,
+// On a Windows machine (GitHub's free Windows runners) this drives the real thing: the installed browser in a real,
 // maximized window, with Windows' own screen resolution, display scale and contrast theme changed the way the
 // Settings app changes them. A long-running PowerShell helper (windows-host.ps1) does the Windows side: settings,
 // whole-screen screenshots, real key presses.
@@ -117,10 +117,16 @@ export function resolveTheme(name) {
   return t;
 }
 
-// Edge's zoom steps (Ctrl +/-), in percent.
-export const ZOOM_STEPS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500];
+// The browsers a Windows session can run: each is the one installed on the machine, not a build made for testing.
+//   engine    what drives it (Playwright's name); Firefox answers over WebDriver BiDi, so nothing here may count on
+//             the Chromium protocol
+//   process, zoomSteps   its program's name on Windows, and the steps of its own zoom (Ctrl +/-), in percent
+export const BROWSERS = {
+  edge: { name: 'Edge', full: 'Microsoft Edge', engine: 'chromium', process: 'msedge', zoomSteps: [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500] },
+  firefox: { name: 'Firefox', full: 'Mozilla Firefox', engine: 'firefox', process: 'firefox', zoomSteps: [30, 50, 67, 80, 90, 100, 110, 120, 133, 150, 170, 200, 240, 300, 400, 500] },
+};
 
-// Virtual-key codes for key combinations sent through Windows itself. They reach Edge's own shortcuts, which keys
+// Virtual-key codes for key combinations sent through Windows itself. They reach the browser's own shortcuts, which keys
 // sent through the page can't: zoom, print preview, find, the address bar.
 const VK = {
   ctrl: 0x11, control: 0x11, shift: 0x10, alt: 0x12, enter: 0x0D, return: 0x0D, escape: 0x1B, esc: 0x1B, tab: 0x09, space: 0x20,
@@ -139,25 +145,27 @@ export function chordToVks(chord) {
 }
 
 // What every Windows result should say once, so nobody mistakes the runner for the user's own PC.
-const BASELINE = [
-  'This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same Microsoft Edge and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.',
-  'No graphics card: Edge draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.',
-  'A fresh Edge profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.',
+const BASELINE = (b) => [
+  `This is Windows Server (a GitHub-hosted machine), not Windows 11 Home/Pro: same ${b.full} and Windows fonts, but no fonts added by Microsoft 365 or other installed apps.`,
+  'No graphics card: the browser draws with software rendering. Layout, fonts and colours are unaffected; animation smoothness and timing are not those of a real PC.',
+  `A fresh ${b.name} profile for every session: not signed in, no extensions, no saved zoom or site data, default settings.`,
   'The screen is at most 1920x1080, with a mouse and keyboard only (no touch screen, one monitor).',
+  ...(b.engine === 'firefox' ? ['Firefox marks a window that a tool steers with stripes in its address bar, and tells pages so (navigator.webdriver), which some sites answer with a robot check.'] : []),
 ];
 
 // ---------------------------------------------------------------------------- the PC
 export class WindowsPC {
   // standIn: run the same code path on Playwright's Chromium with everything emulated (tests, non-Windows machines).
-  static async start({ standIn = !onWindows } = {}) {
+  static async start({ standIn = !onWindows, browser = 'edge' } = {}) {
     const pc = new WindowsPC();
+    pc.browser = BROWSERS[browser];
     pc.standIn = !!standIn;
     pc.asked = { width: 1920, height: 1080, scale: 100, theme: 'light', name: 'desktop' };
     pc.applied = { width: null, height: null, scale: 100, scaleBy: 'windows', theme: 'light', themeBy: 'windows' };
     pc.approximations = [];
     pc.window = 'maximized';
     if (pc.standIn) {
-      pc.info = { os: `${os.type()} ${os.release()} (not Windows)`, build: null, edge: null, modes: '', fontSmoothing: null };
+      pc.info = { os: `${os.type()} ${os.release()} (not Windows)`, build: null, edge: null, firefox: null, modes: '', fontSmoothing: null };
       return pc;
     }
     pc.desktop = await Desktop.start();
@@ -170,14 +178,14 @@ export class WindowsPC {
 
   get real() { return !this.standIn; }
 
-  // Sets the screen, scale and theme (only what changed). Edge must be closed: it reads these when it starts.
+  // Sets the screen, scale and theme (only what changed). The browser must be closed: it reads these when it starts.
   async apply({ width, height, scale, theme, name }) {
     const want = { ...this.asked, ...(width ? { width, height } : {}), ...(scale ? { scale } : {}), ...(theme ? { theme } : {}), ...(name ? { name } : {}) };
     const notes = [];
-    const a = this.applied;
+    const a = this.applied, who = this.browser.name;
     if (this.standIn) {
       Object.assign(a, { width: want.width, height: want.height, scale: want.scale, scaleBy: 'browser', theme: want.theme, themeBy: 'emulation' });
-      notes.push('Not a Windows machine: this is Chromium standing in for Edge, with the window size, scale and theme emulated. Nothing here shows Windows fonts, scrollbars or Edge itself.');
+      notes.push('Not a Windows machine: this is Chromium standing in for ' + who + ', with the window size, scale and theme emulated. Nothing here shows Windows fonts, scrollbars or ' + who + ' itself.');
     } else {
       const d = this.desktop;
       // Windows keeps the scale within what the resolution allows, so go back to 100% before changing resolution.
@@ -200,11 +208,11 @@ export class WindowsPC {
       const r = await d.call('setScale', { percent: want.scale }, 90000);
       if (r.scale === want.scale) { a.scale = want.scale; a.scaleBy = 'windows'; }
       else {
-        // Windows said no (it only offers scales that leave a usable desktop). Edge can still be started at this
+        // Windows said no (it only offers scales that leave a usable desktop). The browser can still be started at this
         // scale by itself, which gives the page the same pixel ratio and width but leaves the taskbar unscaled.
         if (r.scale !== 100) await d.call('setScale', { percent: 100 });
-        a.scale = want.scale; a.scaleBy = 'edge';
-        notes.push(`Windows itself would not go to ${want.scale}% on a ${a.width}x${a.height} screen: ${r.result}. (Windows only offers scales that leave a usable desktop for the screen's size.) Edge alone was started at ${want.scale}% instead: the page has the right pixel ratio and width, but Edge's own bars and the taskbar are not sized as Windows would size them (so the page's height is approximate) and the page is told the wrong screen size (screen.width/height).`);
+        a.scale = want.scale; a.scaleBy = 'browser alone';
+        notes.push(`Windows itself would not go to ${want.scale}% on a ${a.width}x${a.height} screen: ${r.result}. (Windows only offers scales that leave a usable desktop for the screen's size.) ${who} alone was started at ${want.scale}% instead: the page has the right pixel ratio and width, but ${who}'s own bars and the taskbar are not sized as Windows would size them (so the page's height is approximate) and the page is told the wrong screen size (screen.width/height).`);
       }
       if (a.theme !== want.theme || a.themeBy !== 'windows') {
         const t = THEMES[want.theme];
@@ -218,7 +226,7 @@ export class WindowsPC {
         if (ok) { a.theme = want.theme; a.themeBy = 'windows'; }
         else {
           a.theme = want.theme; a.themeBy = 'emulation';
-          notes.push(`The ${t.label} could not be applied in Windows (${why}). Edge was told to pretend instead: pages see ${t.contrast ? 'forced colours' : 'dark mode'}, but with Chromium's stand-in colours rather than the theme's, and Edge's own window keeps its normal look.`);
+          notes.push(`The ${t.label} could not be applied in Windows (${why}). ${who} was told to pretend instead: pages see ${t.contrast ? 'forced colours' : 'dark mode'}, but with stand-in colours rather than the theme's, and ${who}'s own window keeps its normal look.`);
         }
       }
     }
@@ -239,7 +247,16 @@ export class WindowsPC {
       reducedMotion: this.prepared && this.prepared.animations === false ? 'no-preference' : null,
       contrast: null,
     };
-    const args = [];
+    const args = [], firefox = this.browser.engine === 'firefox';
+    if (firefox && !this.standIn) {
+      // The installed Firefox as it opens for a person, without the "save password?" offer (see newProfile). Its own
+      // settings stand in where Windows would not switch.
+      return { ...base, colorScheme: null, forcedColors: null, reducedMotion: null, channel: 'moz-firefox', firefoxUserPrefs: {
+        'signon.rememberSignons': false, 'browser.formfill.enable': false,
+        ...(a.scaleBy !== 'windows' && a.scale !== 100 ? { 'layout.css.devPixelsPerPx': String(a.scale / 100) } : {}),
+        ...(emulateTheme ? { 'ui.systemUsesDarkTheme': t.dark ? 1 : 0, ...(t.contrast ? { 'browser.display.document_color_use': 2 } : {}) } : {}),
+      } };
+    }
     if (a.scaleBy !== 'windows' && a.scale !== 100) args.push(`--force-device-scale-factor=${a.scale / 100}`);
     if (this.standIn) {
       const w = Math.round(a.width / (a.scale / 100)), h = Math.round((a.height - 132) / (a.scale / 100));   // roughly what Edge leaves for the page
@@ -253,7 +270,8 @@ export class WindowsPC {
   // A profile folder with the "save password?" offer switched off: its bubble would show a typed user name in
   // whole-screen screenshots.
   async newProfile() {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-edge-'));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-browser-'));
+    if (this.browser.engine === 'firefox' && !this.standIn) return dir;   // Firefox takes its settings when it starts
     await fs.mkdir(path.join(dir, 'Default'), { recursive: true });
     await fs.writeFile(path.join(dir, 'Default', 'Preferences'), JSON.stringify({ credentials_enable_service: false, profile: { password_manager_enabled: false }, autofill: { profile_enabled: false, credit_card_enabled: false } }));
     return dir;
@@ -261,17 +279,23 @@ export class WindowsPC {
 
   async focus(maximize = false) {
     if (this.standIn) return { result: 'stand-in' };
-    return this.desktop.call('focus', { maximize });
+    return this.desktop.call('focus', { maximize, process: this.browser.process });
+  }
+
+  // Another size of window, or maximized (w and h left out).
+  async place(w, h) {
+    const r = await this.desktop.call('place', { process: this.browser.process, width: w || 0, height: h || 0 });
+    if (r.result !== 'ok') throw new Error(`${this.browser.name}'s window could not be resized (${r.result}).`);
   }
 
   // After Edge starts, the keyboard is in the address bar (its text selected). Ctrl+F6 is Edge's own shortcut for
   // "back to the page", which is where a person's attention is.
   async focusPage() {
     if (this.standIn) return;
-    try { const f = await this.focus(true); if (f.result === 'ok') await this.desktop.call('keys', { vks: [0x11, 0x75] }); } catch {}
+    try { const f = await this.focus(true); if (f.result === 'ok' && this.browser.name === 'Edge') await this.desktop.call('keys', { vks: [0x11, 0x75] }); } catch {}
   }
 
-  // Whole-screen screenshot: Edge's window as Windows shows it, with tabs, address bar, dialogs, menus, taskbar.
+  // Whole-screen screenshot: the browser's window as Windows shows it, with tabs, address bar, dialogs, menus, taskbar.
   async screenshot(file, quality = 88) {
     if (this.standIn) throw new Error('Whole-screen screenshots need a real Windows machine (this run is a stand-in).');
     await this.focus();
@@ -283,7 +307,7 @@ export class WindowsPC {
     const vks = chordToVks(chord);
     if (this.standIn) throw new Error('Real key presses need a real Windows machine (this run is a stand-in).');
     const f = await this.focus();
-    if (f.result !== 'ok') throw new Error(`Edge's window could not be brought to the front (${f.result}), so the keys were not sent.`);
+    if (f.result !== 'ok') throw new Error(`${this.browser.name}'s window could not be brought to the front (${f.result}), so the keys were not sent.`);
     return this.desktop.call('keys', { vks });
   }
 
@@ -293,12 +317,12 @@ export class WindowsPC {
     const gen = i.build ? (Number(i.build) >= 22000 ? 'the Windows 11 generation' : 'the Windows 10 generation') : null;
     return {
       os: i.os + (i.build ? ` (build ${i.build}, ${gen})` : ''),
-      browser: this.standIn ? 'Chromium (stand-in for Edge)' : `Microsoft Edge ${i.edge ? i.edge.version : '(version unknown)'}`,
+      browser: this.standIn ? `Chromium (stand-in for ${this.browser.name})` : `${this.browser.full} ${(this.browser.name === 'Edge' ? i.edge : i.firefox)?.version || '(version unknown)'}`,
       real: this.real,
       pc: this.asked.name,
       screen: `${a.width}x${a.height}`,
       scale: a.scale,
-      scaleSetBy: a.scaleBy === 'windows' ? 'Windows display settings' : a.scaleBy === 'edge' ? 'Edge only (approximate)' : 'emulation',
+      scaleSetBy: a.scaleBy === 'windows' ? 'Windows display settings' : a.scaleBy === 'browser alone' ? `${this.browser.name} only (approximate)` : 'emulation',
       theme: (THEMES[a.theme] || THEMES.light).label,
       themeSetBy: a.themeBy === 'windows' ? 'Windows' : 'emulation (approximate)',
       window: this.window,
@@ -306,13 +330,13 @@ export class WindowsPC {
       approximations: [...this.approximations],
     };
   }
-  baseline() { return this.standIn ? [] : [...BASELINE]; }
+  baseline() { return this.standIn ? [] : BASELINE(this.browser); }
   // The conditions stamp every result carries (conditions.mjs). "measured" is what the page itself reports now:
   // { window: [w, h], scrollbar, zoom, pixelRatio, forcedColors, dark }.
   conditions(measured = {}) {
     const a = this.applied, e = this.environment(), t = THEMES[a.theme] || THEMES.light;
     const base = this.standIn ? EMULATED : REAL;
-    const scaleHow = a.scaleBy === 'windows' ? REAL : a.scaleBy === 'edge' ? APPROXIMATE : EMULATED;
+    const scaleHow = a.scaleBy === 'windows' ? REAL : a.scaleBy === 'browser alone' ? APPROXIMATE : EMULATED;
     const themeHow = a.themeBy === 'windows' ? REAL : EMULATED;
     const forced = measured.forcedColors ?? !!t.contrast;
     return stamp('windows', {
@@ -320,9 +344,9 @@ export class WindowsPC {
       browser: setting(e.browser, this.standIn ? EMULATED : REAL),
       device: setting(this.asked.name, scaleHow === REAL && base === REAL ? REAL : scaleHow === APPROXIMATE ? APPROXIMATE : base),
       screen: setting(e.screen, base, a.width !== this.asked.width || a.height !== this.asked.height ? { asked: `${this.asked.width}x${this.asked.height}` } : {}),
-      window: setting(measured.window ? measured.window.join('x') : null, a.scaleBy === 'edge' ? APPROXIMATE : base, { state: this.window, unit: 'CSS px the page is drawn in' }),
+      window: setting(measured.window ? measured.window.join('x') : null, a.scaleBy === 'browser alone' ? APPROXIMATE : base, { state: this.window, unit: 'CSS px the page is drawn in' }),
       scale: setting(a.scale, scaleHow, { by: e.scaleSetBy }),
-      zoom: setting(measured.zoom ?? 100, base, { by: this.standIn ? 'not applied in the stand-in' : 'Edge (Ctrl +/-)' }),
+      zoom: setting(measured.zoom ?? 100, base, { by: this.standIn ? 'not applied in the stand-in' : `${this.browser.name} (Ctrl +/-)` }),
       pixelRatio: setting(measured.pixelRatio ?? null, scaleHow),
       scrollbar: setting(measured.scrollbar ?? 0, base, { unit: 'CSS px taken from the window' }),
       contrast: setting(forced ? (t.contrast ? t.label : 'forced colours') : 'off', themeHow, { by: e.themeSetBy }),
@@ -354,5 +378,5 @@ export function localFolder(name = 'browser-bridge', base = onWindows ? path.joi
   return full;
 }
 
-// Windows + Edge is one mode of the shared device-and-conditions base.
-registerMode('windows', { label: 'Windows + Microsoft Edge', devices: PC_PRESETS, resolve: resolvePc });
+// Windows is one mode of the shared device-and-conditions base.
+registerMode('windows', { label: 'Windows with Microsoft Edge or Mozilla Firefox', devices: PC_PRESETS, resolve: resolvePc });

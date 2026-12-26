@@ -27,7 +27,7 @@ const run0 = promisify(execFile);
 const pages = path.join(here, 'test-pages', 'files');
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-files-test-'));
 const onWindows = process.platform === 'win32' || process.env.FILES_OS === 'windows';   // off Windows: the same path with a stand-in for Edge
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 600)})` : ''}`); if (!cond) failures++; };
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -113,7 +113,7 @@ const sent = path.join(tmp, 'sent');
 await fs.mkdir(sent, { recursive: true });
 for (const f of ['dot.png', 'report.csv', 'sample.pdf']) await fs.copyFile(path.join(pages, f), path.join(sent, f));
 await fs.writeFile(path.join(sent, 'notes.txt'), 'second file\n');
-const kind = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'desktop' };
+const kind = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'desktop' };
 let seq = 0, s = null, out = null;
 const arrived = [];   // what the test server was sent
 const open = async (name, url, extra = {}) => {

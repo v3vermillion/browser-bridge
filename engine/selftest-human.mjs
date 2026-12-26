@@ -62,7 +62,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const out = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-human-'));
 const browser = process.env.BROWSER || 'chromium';
 const s = await startLocal({
-  url: `http://127.0.0.1:${server.address().port}/`, outDir: out, device: 'desktop', ...(onWindows ? { os: 'windows', browser: 'edge' } : { browser }),
+  url: `http://127.0.0.1:${server.address().port}/`, outDir: out, device: 'desktop', ...(onWindows ? { os: 'windows', browser: process.env.BROWSER || 'edge' } : { browser }),
   secrets: { values: { LOGIN: 'correct horse battery' }, sites: { LOGIN: ['127.0.0.1'] } },
 });
 const run = (c) => s.execute({ seq: ++seq, ...c });

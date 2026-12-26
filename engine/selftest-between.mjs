@@ -23,7 +23,7 @@ import { startLocal } from './session.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-between-test-'));
 const onWindows = process.platform === 'win32' || process.env.BETWEEN_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 const measuresJumps = browserName === 'chromium' || browserName === 'edge';
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 1100)})` : ''}`); if (!cond) failures++; };
@@ -86,7 +86,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 }
 
 // ---------------------------------------------------------------------------- sessions
-const mode = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'mobile' };
+const mode = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'mobile' };
 let seq = 0, s = null, out = null;
 const openAt = async (name, url, extra = {}) => { out = path.join(tmp, name); seq = 0; s = await startLocal({ url, outDir: out, ...mode, ...extra }); };
 const run = async (c) => s.execute({ ...c, seq: ++seq });

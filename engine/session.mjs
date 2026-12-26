@@ -41,7 +41,7 @@ import { Hand, appearedProbe } from './human.mjs';
 import { mapElements, drawMarks, clearMarks, inspectElement, pageState } from './inpage.mjs';
 import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
-import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
+import { WindowsPC, resolveTheme, BROWSERS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
@@ -296,7 +296,7 @@ async function settlePrompts(c, res) {
 const tabs = new Tabs();
 let lastGesture = { start: 0, end: 0 }, tabNotes = [];
 const realTabs = () => !!((pc && !pc.standIn) || android);
-const hasCdp = () => (android || pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
+const hasCdp = () => (pc && pc.browser.engine === 'firefox' ? false : android || pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
 const tabCdp = new WeakMap();
 async function cdpFor(p) {
   if (!hasCdp()) return null;
@@ -545,13 +545,13 @@ async function blockWrites() {
   });
 }
 
-// Opens Edge on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
-// then a fresh Edge starts maximized, as it would for someone who just switched their PC on.
+// Opens the browser (Edge, or Firefox) on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
+// then a fresh browser starts maximized, as it would for someone who just switched their PC on.
 async function openWindows(url, change = {}) {
   tabs.leaving();
   if (context) await context.close().catch(() => {});
   context = null;
-  if (!pc) pc = await WindowsPC.start({ standIn: !onWindows });
+  if (!pc) pc = await WindowsPC.start({ standIn: !onWindows, browser: cfg.browser });
   if (change.device !== undefined || pc.applied.width === null) {
     const want = resolveDevice('windows', change.device ?? cfg.device, change.device !== undefined ? {} : { screen: cfg.screen, scale: cfg.scale });
     await pc.apply({ ...want, theme: resolveTheme(change.theme ?? cfg.theme ?? pc.asked.theme) });
@@ -561,7 +561,7 @@ async function openWindows(url, change = {}) {
   // The profile (saved data, per-site zoom) survives a restart, as on a PC, unless a new one is asked for.
   if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
   profileDir ??= await pc.newProfile();
-  context = await ENGINES.chromium.launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
+  context = await ENGINES[pc.standIn ? 'chromium' : pc.browser.engine].launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
   if (between) await between.watch(context);
@@ -582,7 +582,7 @@ async function openWindows(url, change = {}) {
   page = context.pages()[0] || await context.newPage();
   tabs.adopt(page);
   await clockAtStart(page);
-  cdp = cfg.cdp !== false ? await context.newCDPSession(page) : null;
+  cdp = hasCdp() ? await context.newCDPSession(page) : null;
   pc.window = 'maximized';
   zoom = 100; inputScale = 1;
   if (url) {
@@ -707,14 +707,14 @@ async function describedPicture(describe, file) {
   } finally { if (bar > 0) await restoreScrollbar(bar); }
 }
 
-// What the page is really being shown at. Edge's zoom is remembered per site, so it is measured, not assumed.
+// What the page is really being shown at. The browser's zoom is remembered per site, so it is measured, not assumed.
 async function measure() {
   if (!pc) return;
   const dpr = await page.evaluate(() => devicePixelRatio).catch(() => null);
   if (!dpr) return;
   cfg.detail = Math.round(dpr * 1000) / 1000;
   const z = (dpr / (pc.applied.scale / 100)) * 100;
-  const now = ZOOM_STEPS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+  const now = pc.browser.zoomSteps.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
   if (now === zoom) return;
   zoom = now;
   inputScale = 1;
@@ -728,10 +728,10 @@ async function measure() {
   } catch {}
 }
 
-// Sets Edge's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
+// Sets the browser's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
 async function setBrowserZoom(percent) {
   const target = Number(String(percent).replace('%', ''));
-  if (!ZOOM_STEPS.includes(target)) throw new Error(`Edge zooms in steps: ${ZOOM_STEPS.join(', ')} (percent). "${percent}" is not one of them.`);
+  if (!pc.browser.zoomSteps.includes(target)) throw new Error(`${pc.browser.name} zooms in steps: ${pc.browser.zoomSteps.join(', ')} (percent). "${percent}" is not one of them.`);
   await measure();
   if (pc.standIn) {
     // No real browser window to zoom: scale the page's CSS instead, and say so.
@@ -751,16 +751,18 @@ async function setBrowserZoom(percent) {
   }
   await sleep(400);
   await measure();
-  if (zoom !== target) throw new Error(`Edge's zoom is at ${zoom}%, not ${target}% (the key presses did not all take effect).`);
-  return { zoom, by: 'Edge (Ctrl +/-)' };
+  if (zoom !== target) throw new Error(`${pc.browser.name}'s zoom is at ${zoom}%, not ${target}% (the key presses did not all take effect).`);
+  return { zoom, by: `${pc.browser.name} (Ctrl +/-)` };
 }
 
-// Resizes Edge's window: maximized (the default), half (as when snapped to one side), or WxH.
+// Resizes the browser's window: maximized (the default), half (as when snapped to one side), or WxH.
 async function setWindow(spec) {
   const how = String(spec || 'maximized').toLowerCase();
-  const { windowId } = await cdp.send('Browser.getWindowForTarget');
-  const set = (bounds) => cdp.send('Browser.setWindowBounds', { windowId, bounds });
-  if (how === 'maximized' || how === 'max') { await set({ windowState: 'normal' }).catch(() => {}); await set({ windowState: 'maximized' }); pc.window = 'maximized'; }
+  const windowId = cdp && (await cdp.send('Browser.getWindowForTarget')).windowId;
+  // Without the Chromium protocol Windows itself resizes it, in the screen's own pixels.
+  const set = (bounds) => (cdp ? cdp.send('Browser.setWindowBounds', { windowId, bounds }) : pc.place(Math.round((bounds.width || 0) * k), Math.round((bounds.height || 0) * k)));
+  const k = pc.applied.scaleBy === 'windows' ? pc.applied.scale / 100 : 1;
+  if (how === 'maximized' || how === 'max') { if (cdp) await set({ windowState: 'normal' }).catch(() => {}); await set({ windowState: 'maximized' }); pc.window = 'maximized'; }
   else {
     const scr = await page.evaluate(() => ({ w: screen.availWidth, h: screen.availHeight }));
     let w, h;
@@ -768,7 +770,7 @@ async function setWindow(spec) {
     if (how === 'half' || how === 'snap') { w = Math.round(scr.w / 2); h = scr.h; }
     else if (m) { w = Math.min(+m[1], scr.w); h = Math.min(+m[2], scr.h); }
     else throw new Error('window must be maximized | half | WIDTHxHEIGHT (the window\'s outer size, e.g. 1280x800)');
-    await set({ windowState: 'normal' });
+    if (cdp) await set({ windowState: 'normal' });
     await set({ left: 0, top: 0, width: w, height: h });
     pc.window = how === 'half' || how === 'snap' ? `half the screen (${w}x${h})` : `${w}x${h}`;
   }
@@ -2156,7 +2158,7 @@ async function withhold(dir, res, hits) {
 const KEYS_NOT_SENT = ['alt+f4', 'ctrl+w', 'ctrl+shift+w', 'ctrl+f4', 'ctrl+t', 'ctrl+n', 'ctrl+shift+n', 'ctrl+shift+t', 'ctrl+shift+delete', 'ctrl+tab', 'ctrl+shift+tab', 'alt+tab', 'alt+space', 'ctrl+escape', 'ctrl+alt+delete'];
 
 async function doPrint(c, dir, res) {
-  const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
+  const out = await printPage({ cdp, pdfOf: pc && !cdp ? (o) => page.pdf(o) : null, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc && !pc.standIn ? pc.browser.full : 'Chromium' });
   res.print = out.summary;
   res.files.push(...out.files);
   // A PDF keeps the address behind every link. Where one of them holds a secret or sign-in data, the PDF is not
@@ -2514,7 +2516,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': case 'textsize': {
         const kind = c.action === 'colours' ? 'colors' : c.action;
         // On a real Windows machine the colours are Windows' own setting (the theme step), not an emulation.
-        if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (Edge starts again on the new setting).');
+        if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (the browser starts again on the new setting).');
         res.live = { said: [await liveNow().set(kind, c.value ?? c.name ?? c.to)], now: live.now() };
         await sleep(Number(c.waitMs) || 500);   // the page hears of the change (its events, its styles) before the picture
         break;
@@ -2694,7 +2696,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
           // into it is gone, as after closing the browser).
           await openWindows(url, { device: String(c.name || 'desktop') });
           if (live) await live.apply();
-          res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
+          res.restarted = `${pc.browser.name} was closed and started again on the new screen settings (same profile)`;
         } else await openContext(String(c.name || (android ? 'phone' : 'desktop')), url);
         if (android) res.restarted = 'the phone got another screen, so Chrome was started afresh and the page loaded again (cookies and storage kept)';
         // The connection, the colours and the rest hold across a change of device; what cannot hold there is said.
@@ -2708,7 +2710,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await openWindows(page.url(), { theme: name });
         if (live) await live.apply();
         res.theme = pc.environment().theme;
-        res.restarted = 'Edge was closed and started again with the new Windows theme (same profile)';
+        res.restarted = `${pc.browser.name} was closed and started again with the new Windows theme (same profile)`;
         break;
       }
       case 'restart': {
@@ -2718,7 +2720,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // like a different computer.
         await openWindows(assertAddress(c.here ? page.url() : (c.url || startUrl || page.url()), ownFolder), { newProfile: !!c.new });
         if (live) await live.apply();
-        res.restarted = c.new ? 'Edge was closed and started again with a new, empty profile (like a different computer)' : 'Edge was closed and started again with the same profile (saved data kept)';
+        res.restarted = `${pc.browser.name} was closed and started again with ${c.new ? 'a new, empty profile (like a different computer)' : 'the same profile (saved data kept)'}`;
         break;
       }
       case 'browserzoom': {
@@ -2728,7 +2730,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'window': {
         needPc('window');
-        if (!cdp) throw new Error('window needs protocol access to the browser');
+        if (!cdp && pc.standIn) throw new Error('window needs a real Windows machine for this browser (this run is a stand-in).');
         res.window = await setWindow(c.size ?? c.name);
         break;
       }
@@ -2741,7 +2743,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // The effect is often in Edge itself (print preview, find bar, zoom bubble), which only the screen shows.
         await pc.screenshot(path.join(dir, 'screen.jpg'));
         res.files.push('screen.jpg');
-        res.sentTo = 'Windows, as real key presses to the Edge window';
+        res.sentTo = `Windows, as real key presses to the ${pc.browser.name} window`;
         break;
       }
       case 'screen': {
@@ -3107,7 +3109,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? (c.browser === 'firefox' ? 'firefox' : 'edge') : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3382,7 +3384,7 @@ async function prepareConfig(readSent) {
     return;
   }
   if (cfg.browser === 'chromium' || !cfg.browser) cfg.browser = 'edge';
-  if (cfg.browser !== 'edge') throw new Error(`A Windows session runs Microsoft Edge (not "${cfg.browser}").`);
+  if (!BROWSERS[cfg.browser]) throw new Error(`A Windows session runs Microsoft Edge or Firefox (not "${cfg.browser}").`);
   if (cfg.contrast && !cfg.theme) cfg.theme = cfg.contrast === true ? 'aquatic' : cfg.contrast;
   cfg.theme = resolveTheme(cfg.theme);
   const files = [cfg.file, ...(cfg.files || [])].filter(Boolean);

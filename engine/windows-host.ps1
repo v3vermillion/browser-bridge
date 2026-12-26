@@ -52,6 +52,7 @@ public static class BridgeWin
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -256,7 +257,8 @@ public static class BridgeWin
         EnumWindows(delegate (IntPtr hwnd, IntPtr l)
         {
             if (!IsWindowVisible(hwnd) || WinText(hwnd).Length == 0) return true;
-            if (!WinClass(hwnd).StartsWith("Chrome_WidgetWin")) return true;
+            string c = WinClass(hwnd);
+            if (!c.StartsWith("Chrome_WidgetWin") && c != "MozillaWindowClass") return true;
             if (!String.Equals(ProcName(hwnd), process, StringComparison.OrdinalIgnoreCase)) return true;
             found = hwnd; return false;
         }, IntPtr.Zero);
@@ -281,6 +283,16 @@ public static class BridgeWin
             return true;
         }, IntPtr.Zero);
         return n;
+    }
+
+    // Gives the browser's window a size of its own at the top left of the screen (in the screen's pixels), or maximizes it.
+    public static string Place(string process, int w, int h)
+    {
+        IntPtr hwnd = FindWindowOf(process);
+        if (hwnd == IntPtr.Zero) return "no " + process + " window";
+        if (w <= 0) { ShowWindow(hwnd, 3); return "ok"; }
+        ShowWindow(hwnd, 9);
+        return SetWindowPos(hwnd, IntPtr.Zero, 0, 0, w, h, 4) ? "ok" : "Windows refused";
     }
 
     public static string Focus(string process, bool maximize)
@@ -318,11 +330,14 @@ function Bridge-info {
     foreach ($p in @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) {
         if (Test-Path $p) { $edge = @{ path = $p; version = (Get-Item $p).VersionInfo.ProductVersion }; break }
     }
+    $firefox = $null
+    $p = "$env:ProgramFiles\Mozilla Firefox\firefox.exe"
+    if (Test-Path $p) { $firefox = @{ path = $p; version = (Get-Item $p).VersionInfo.ProductVersion } }
     $dyn = $null
     try { $dyn = (Get-ItemProperty 'HKCU:\Control Panel\Accessibility' -Name DynamicScrollbars -ErrorAction Stop).DynamicScrollbars } catch {}
     @{
         os = $os.Caption; version = $os.Version; build = $os.BuildNumber
-        edge = $edge; video = $video; session = $env:SESSIONNAME; interactive = [Environment]::UserInteractive
+        edge = $edge; firefox = $firefox; video = $video; session = $env:SESSIONNAME; interactive = [Environment]::UserInteractive
         user = $env:USERNAME; dpiAwareness = $dpiAwareness
         resolution = [BridgeWin]::CurrentMode(); modes = [BridgeWin]::Modes()
         scale = [BridgeWin]::MonitorScale(); systemScale = [BridgeWin]::SystemScale(); scaleOverride = [BridgeWin]::ScaleOverride()
@@ -403,6 +418,8 @@ function Bridge-windows {
         @{ process = $p[1]; class = $p[2]; rect = $p[3]; state = $p[4]; title = $p[5] }
     })
 }
+
+function Bridge-place($a) { @{ result = [BridgeWin]::Place([string]$a.process, [int]$a.width, [int]$a.height) } }
 
 function Bridge-focus($a) {
     $proc = if ($a.process) { [string]$a.process } else { 'msedge' }

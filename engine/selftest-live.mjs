@@ -22,7 +22,7 @@ import { startLocal } from './session.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-live-test-'));
 const onWindows = process.platform === 'win32' || process.env.LIVE_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 const canSlow = browserName === 'chromium' || browserName === 'edge';
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 1100)})` : ''}`); if (!cond) failures++; };
@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const mode = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'mobile' };
+const mode = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'mobile' };
 let seq = 0, s = null;
 const openAt = async (name, extra = {}) => { seq = 0; s = await startLocal({ url: `${base}/`, outDir: path.join(tmp, name), ...mode, ...extra }); };
 const run = async (c) => s.execute({ ...c, seq: ++seq });

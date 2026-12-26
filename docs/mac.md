@@ -20,8 +20,9 @@ It works over the private relay like any session, and `session warm --os mac` st
 
 ## Start time
 
-Quick, for a Mac: Safari was open 7 to 16 seconds after the engine was installed, and the page 4 to 5 seconds later
-(four starts, on both macOS versions). The first result says how long each part took.
+Quick, for a Mac: the page was open 12 to 21 seconds after the engine was installed (seven starts, on both macOS
+versions), and a session took about a minute from the start command to the first picture. The first result says how long
+each part took. Safari's driver once gave up on a Mac that had just been switched on; it is now asked again, up to three times.
 
 ## Steps
 
@@ -79,6 +80,13 @@ There is no batch run (`run --os mac`): a session does it.
 results are the same code. `mac/mac-host.py` sets the screen, dark mode and the scroll bars.
 
 ## Proof
+
+A private session on `https://en.wikipedia.org/wiki/Web_browser`, macOS 15 switched to dark mode, `session do screen`.
+Safari's bars and the menu bar are dark; this page stays light until its reader chooses otherwise, as on any Mac.
+
+![Safari on the Mac's screen](mac/wikipedia-dark-screen.jpg)
+
+(Wikipedia text and images are CC BY-SA 4.0, by Wikipedia contributors.)
 
 The self-test runs in real Safari on macOS 26 and macOS 15 with every change (`selftest.yml`, job `mac`), and the weekly
 self-check runs `mac-safari` on a public page on both.

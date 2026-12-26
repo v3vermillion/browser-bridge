@@ -84,6 +84,11 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
 - **A scale Windows does not offer** cannot be made up for as in Edge without changing Firefox's own setting for it; the
   stamp says approximate then too.
 
+| `https://en.wikipedia.org/wiki/Web_browser` in a live session | |
+|---|---|
+| The whole screen: Firefox's own bars, no scroll bar beside the page. | ![Firefox](windows/firefox-screen.jpg) |
+| `session do keys ctrl+p`: Firefox's own print preview. | ![Firefox's print preview](windows/firefox-print-preview.jpg) |
+
 The self-tests run in real Firefox on both Windows generations with every change, and the weekly self-check runs
 `windows-firefox` on a public page.
 

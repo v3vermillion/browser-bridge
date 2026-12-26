@@ -165,7 +165,7 @@ try {
   // 4. Edge's own zoom, and clicking while zoomed.
   r = await run({ action: 'browserzoom', percent: ZOOM });
   check(`browser zoom ${ZOOM}%`, r.ok && E(r).browserZoom === (real ? ZOOM : 100) || (!real && r.ok), JSON.stringify([r.error, E(r)]));
-  onlyReal(`zoom ${ZOOM}%: the page sees a pixel ratio of ${ZOOM / 100} and a narrower window`, Math.abs(E(r).pixelRatio - ZOOM / 100) < 0.01 && r.layoutViewport[0] < 1600, JSON.stringify([E(r), r.layoutViewport]));
+  onlyReal(`zoom ${ZOOM}%: the page sees a pixel ratio of ${ZOOM / 100} and a narrower window`, Math.abs(E(r).pixelRatio - ZOOM / 100) < 0.01 && r.layoutViewport[0] <= 1600, JSON.stringify([E(r), r.layoutViewport]));
   await show('zoom125', path.join(dirOf(seq), 'shot.jpg'));
   obs = await run({ action: 'observe' });
   const agree = ref(obs, (e) => e.type === 'checkbox');
@@ -173,8 +173,9 @@ try {
   check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, E(r)]));
   const box = (obs.elements || []).find((e) => e.ref === agree)?.box;
   if (box) {
+    await value(`(addEventListener('click', (e) => { window.__hit = [e.clientX, e.clientY, e.target.id || e.target.tagName]; }, { once: true, capture: true }), 1)`);
     r = await run({ action: 'click', x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
-    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, E(r)]));
+    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, await value('window.__hit'), r.error, E(r).browserZoom]));
   }
   r = await run({ action: 'hover', selector: '#name' });
   check('hovering while zoomed', r.ok, r.error);

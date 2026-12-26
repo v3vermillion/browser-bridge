@@ -81,10 +81,13 @@ export async function printPage({ cdp, pdfOf = null, dir, toolPage, opts = {}, s
     ...(s.margins === 'none' ? { marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 } : s.margins === 'minimum' ? { marginTop: 0.17, marginBottom: 0.17, marginLeft: 0.17, marginRight: 0.17 } : {}),
     ...(s.pages ? { pageRanges: s.pages } : {}),
   };
-  const m = { none: '0in', minimum: '0.17in', default: '0.5in' }[s.margins];   // half an inch: the default of Firefox's own print dialog
+  const m = { none: 0, minimum: 0.17, default: 0.5 }[s.margins];   // half an inch: the default of Firefox's own print dialog
+  // Playwright hands these on to Firefox in inches, and Firefox reads centimetres (WebDriver BiDi's unit): so they are
+  // multiplied here. A picture of the sheet's size is in the result, and the self-test compares it.
+  const cm = (inches) => `${inches * 2.54}in`;
   const pdf = cdp ? Buffer.from((await cdp.send('Page.printToPDF', params)).data, 'base64') : await pdfOf({
-    width: `${pw}in`, height: `${ph}in`, landscape: s.landscape, printBackground: s.background, scale: s.scale / 100,
-    margin: { top: m, bottom: m, left: m, right: m }, ...(s.pages ? { pageRanges: s.pages } : {}),
+    width: cm(pw), height: cm(ph), landscape: s.landscape, printBackground: s.background, scale: s.scale / 100,
+    margin: { top: cm(m), bottom: cm(m), left: cm(m), right: cm(m) }, ...(s.pages ? { pageRanges: s.pages } : {}),
   });
   const said = cdp ? [] : ['Firefox prints the page\'s address, title and page numbers in the margins unless a person switches them off; printed by a tool it leaves them out'];
   await fs.mkdir(dir, { recursive: true });

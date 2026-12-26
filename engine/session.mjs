@@ -494,7 +494,7 @@ const mouse = {
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
   wheel: async (dx, dy) => {
     if (!wheelByScript) {
-      try { lastWheelAt = Date.now(); return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
+      try { lastWheelAt = Date.now(); return await page.mouse.wheel(Math.round(dx * inputScale), Math.round(dy * inputScale)); }   // whole pixels: Firefox takes no others
       catch (e) { if (!/not supported in mobile WebKit/.test(String(e.message || e))) throw e; wheelByScript = true; }
     }
     await page.evaluate(({ x, y, dx, dy }) => {
@@ -561,6 +561,7 @@ async function openWindows(url, change = {}) {
   // The profile (saved data, per-site zoom) survives a restart, as on a PC, unless a new one is asked for.
   if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
   profileDir ??= await pc.newProfile();
+  await pc.cleanProfile(profileDir);
   context = await ENGINES[pc.standIn ? 'chromium' : pc.browser.engine].launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
@@ -721,9 +722,11 @@ async function measure() {
   if (zoom === 100) return;
   // Find out where a mouse position lands in a zoomed page by trying it once.
   try {
-    await page.evaluate(() => { window.__bridgeMouse = null; addEventListener('mousemove', (e) => { window.__bridgeMouse = e.clientX; }, { once: true, capture: true }); });
+    // The browser can report the pointer's old place first (the page has moved under it), so the one near the top counts.
+    await page.evaluate(() => { window.__bridgeMouse = null; const on = (e) => { if (e.clientY < 8) { window.__bridgeMouse = e.clientX; removeEventListener('mousemove', on, true); } }; addEventListener('mousemove', on, true); });
     await page.mouse.move(240, 2);
-    const x = await page.evaluate(() => window.__bridgeMouse);
+    let x = null;
+    for (let i = 0; i < 10 && !(x = await page.evaluate(() => window.__bridgeMouse)); i++) await sleep(30);
     if (x > 0) inputScale = Math.round((240 / x) * 100) / 100;
   } catch {}
 }

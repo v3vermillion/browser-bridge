@@ -178,6 +178,16 @@ export class WindowsPC {
 
   get real() { return !this.standIn; }
 
+  // Firefox keeps what it was started with: the scale and colours of an earlier start are taken out of its profile,
+  // so that only what launchOptions gives this time counts.
+  async cleanProfile(dir) {
+    if (this.browser.engine !== 'firefox' || this.standIn) return;
+    for (const f of ['prefs.js', 'user.js']) {
+      const text = await fs.readFile(path.join(dir, f), 'utf8').catch(() => null);
+      if (text) await fs.writeFile(path.join(dir, f), text.split('\n').filter((l) => !/layout\.css\.devPixelsPerPx|ui\.systemUsesDarkTheme|browser\.display\.document_color_use/.test(l)).join('\n'));
+    }
+  }
+
   // Sets the screen, scale and theme (only what changed). The browser must be closed: it reads these when it starts.
   async apply({ width, height, scale, theme, name }) {
     const want = { ...this.asked, ...(width ? { width, height } : {}), ...(scale ? { scale } : {}), ...(theme ? { theme } : {}), ...(name ? { name } : {}) };

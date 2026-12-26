@@ -150,7 +150,7 @@ try {
   // Edge's own Downloads panel counts as a page to the tool; it is not a window the page opened.
   const openNow = await Promise.all(s.page().context().pages().filter((p) => !/^edge:\/\//.test(p.url())).map(async (p) => `${p === s.page() ? 'the session\'s: ' : ''}"${p.url()}"${(await p.opener().catch(() => null)) ? ' (opened by a page)' : ''}`));
   check('a download that opens in a new window is caught, and the empty window it leaves is closed', data && data.equals(zip) && openNow.length === 1, `${JSON.stringify(r.downloads || r.error)}; windows open: ${openNow.join(', ')}`);
-  if (process.platform === 'win32') check('real Edge: its own Downloads panel, which stays open over the window, is named in the result', /Downloads panel/.test(r.downloadsPanel || '') && /keys Escape/.test(r.downloadsPanel), JSON.stringify(r.downloadsPanel));
+  if (process.platform === 'win32' && browserName === 'edge') check('real Edge: its own Downloads panel, which stays open over the window, is named in the result', /Downloads panel/.test(r.downloadsPanel || '') && /keys Escape/.test(r.downloadsPanel), JSON.stringify(r.downloadsPanel));
 
   r = await run({ action: 'click', selector: '#later' });
   const none = !r.downloads;

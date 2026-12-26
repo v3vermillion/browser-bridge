@@ -305,9 +305,13 @@ public static class BridgeWin
         {
             // Windows only lets the process that received the last input change the foreground window; a tap on a
             // key that does nothing (F15) makes this process that one.
-            keybd_event(0x7E, 0, 0, UIntPtr.Zero); keybd_event(0x7E, 0, 2, UIntPtr.Zero);
-            BringWindowToTop(hwnd); SetForegroundWindow(hwnd);
-            System.Threading.Thread.Sleep(150);
+            // Asked again while it is not there: a browser that is busy (Firefox after its window changed) comes late.
+            for (int i = 0; i < 6 && GetForegroundWindow() != hwnd; i++)
+            {
+                keybd_event(0x7E, 0, 0, UIntPtr.Zero); keybd_event(0x7E, 0, 2, UIntPtr.Zero);
+                BringWindowToTop(hwnd); SetForegroundWindow(hwnd);
+                System.Threading.Thread.Sleep(150);
+            }
         }
         return GetForegroundWindow() == hwnd ? "ok" : "the window did not come to the front";
     }

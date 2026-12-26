@@ -123,12 +123,7 @@ try {
   r = await run({ action: 'human', do: 'drag', from: { selector: '#box' }, to: { selector: '#zone' } });
   l = await log();
   check('drag: pressed, carried along a path, dropped on the target', r.ok && l.drag && l.drag.inside === true && l.drag.moves > 15 && l.drag.ms > 400 && await said() === 'box dropped in the zone', JSON.stringify([l.drag, r.error]));
-  if (browser === 'firefox' && onWindows) {
-    r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
-    const r2 = await run({ action: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
-    l = await log();
-    check('drag: what the browser itself would carry is not dragged in the installed Firefox, and both steps say so', !r.ok && !r2.ok && [r, r2].every((x) => /^Nothing was dragged.*--browser edge/.test(x.error || '')) && !l.dropped, JSON.stringify([l.dragstart, l.dropped, r.error, r2.error]));
-  } else if (browser === 'chromium' || onWindows) {
+  if (browser === 'chromium' || onWindows) {
     r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
     l = await log();
     check('drag: the browser\'s own drag and drop works too', r.ok && l.dragstart === 1 && l.dropped === 'card', JSON.stringify([l.dragstart, l.dropped, r.error]));
@@ -138,6 +133,31 @@ try {
     const real = await ownDrag(page, press(bin)), still = await ownDrag(page, press(null)), left = await page.evaluate(() => typeof window.__bridgeDrag);
     check('a drag the browser took up is told from one it did not, and nothing of the watching stays in the page', real.own && real.started && real.did === 'done' && still.own && !still.started && left === 'undefined', JSON.stringify({ real, still, left }));
   }
+
+  // Bringing the target into the window moves the thing itself: it is pressed where it is then. (The press went where it
+  // had been, onto the bare page, and the step said it was done.)
+  const lay = (gap) => s.page().evaluate((g) => {
+    document.getElementById('far')?.remove();
+    const d = document.createElement('div'); d.id = 'far'; d.innerHTML = '<div id="thing">thing</div><div id="place">place</div>';
+    document.body.appendChild(d); window.__far = {};
+    const css = (el, top) => { el.style.cssText = `position:absolute;left:300px;top:${top}px;width:120px;height:60px;background:#cde`; };
+    const thing = document.getElementById('thing'), place = document.getElementById('place');
+    css(thing, innerHeight - 200); css(place, innerHeight - 200 + g);
+    thing.addEventListener('mousedown', (e) => { e.preventDefault(); window.__far.pressed = true; });
+    addEventListener('mouseup', (e) => { const b = place.getBoundingClientRect(); window.__far.on = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom; }, { once: true });
+    scrollTo(0, 0);
+  }, gap);
+  for (const step of [{ action: 'human', do: 'drag' }, { action: 'drag' }]) {
+    await lay(450);
+    r = await run({ ...step, from: { selector: '#thing' }, to: { selector: '#place' } });
+    const near = await s.page().evaluate(() => ({ ...window.__far, y: scrollY }));
+    check(`${step.do ? 'drag at a person\'s pace' : 'drag'}: a target below the window is scrolled to, and the thing is still pressed and dropped on it`, r.ok && near.pressed === true && near.on === true && near.y > 0, JSON.stringify([near, r.error]));
+    await lay(3000);
+    r = await run({ ...step, from: { selector: '#thing' }, to: { selector: '#place' } });
+    const apart = await s.page().evaluate(() => window.__far);
+    check('...and one too far away to be in the window with it is refused, with nothing pressed', !r.ok && /^Nothing was dragged: the two ends are too far apart/.test(r.error || '') && !apart.pressed, JSON.stringify([apart, r.error]));
+  }
+  await s.page().evaluate(() => { document.getElementById('far').remove(); scrollTo(0, 0); });
 
   await clear();
   const from = await s.page().evaluate(() => scrollY);   // a drag can have moved the page

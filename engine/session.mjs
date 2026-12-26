@@ -199,6 +199,32 @@ const gesturePoint = async (c, what) => {
   return p;
 };
 
+// Both ends of a drag, where they are at the same time: bringing the second into the window can move the first.
+// Where the first is then is read without scrolling again.
+async function bothEnds(point, a, b) {
+  const corner = async (c) => {
+    if (c.x !== undefined && c.y !== undefined) return [0, 0];
+    let loc = locatorFor(c);
+    if (c.selector && c.ref === undefined && !(await loc.isVisible().catch(() => true))) loc = page.locator(c.selector).filter({ visible: true }).first();   // as pointFor chooses
+    if (inputScale !== 1) return loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top]; }, null, { timeout: 5000 });
+    const r = await loc.boundingBox({ timeout: 5000 });
+    return r ? [r.x, r.y] : null;
+  };
+  const moved = async (p, c, was) => { const now = await corner(c); return now && was ? { x: p.x + now[0] - was[0], y: p.y + now[1] - was[1] } : p; };
+  const vp = await viewport(), inside = (p) => p.x >= 0 && p.y >= 0 && p.x < vp.width && p.y < vp.height;
+  let from = await point(a), was = await corner(a), to = await point(b);
+  from = await moved(from, a, was);
+  if (!inside(from) || !inside(to)) {
+    // One pushes the other out. With the middle between them in the middle of the window both may fit.
+    was = await corner(a); const wasB = await corner(b);
+    await page.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), (from.y + to.y) / 2 - vp.height / 2);
+    await sleep(100);
+    from = await moved(from, a, was); to = await moved(to, b, wasB);
+  }
+  if (!inside(from) || !inside(to)) throw new Error('Nothing was dragged: the two ends are too far apart to be in the window at the same time. Drag to something nearer first, or use a taller window or a smaller zoom.');
+  return [from, to];
+}
+
 // A drag. The installed Firefox does not start the browser's own drag and drop while it is driven from outside; the
 // mouse moves and nothing is carried. That is not passed off as a drag.
 async function carried(act) {
@@ -1709,7 +1735,7 @@ async function human(c, res) {
       if (c.submit) { await sleep(250); await page.keyboard.press('Enter'); }
       break;
     }
-    case 'drag': { const from = await point(c.from, 'what to drag ("from")'), to = await point(c.to, 'where to drop it ("to")'); did = await carried(() => hand.drag(io, from, to)); break; }
+    case 'drag': { const [from, to] = await bothEnds((t) => point(t, t === c.from ? 'what to drag ("from")' : 'where to drop it ("to")'), c.from, c.to); did = await carried(() => hand.drag(io, from, to)); break; }
     case 'scroll': {
       const vp = await viewport();
       const at = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
@@ -2421,7 +2447,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'drag': {
         if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500');
-        const from = await gesturePoint(c.from, 'drag (from)'), to = await gesturePoint(c.to, 'drag (to)');
+        const [from, to] = await bothEnds((t) => gesturePoint(t, t === c.from ? 'drag (from)' : 'drag (to)'), c.from, c.to);
         res.gesture = await carried(() => gestures.fingerDrag(gestureEnv(), from, to, { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs }));
         await sleep(Number(c.waitMs) || 500); break;
       }

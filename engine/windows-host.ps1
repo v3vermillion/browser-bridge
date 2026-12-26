@@ -309,6 +309,8 @@ public static class BridgeWin
             for (int i = 0; i < 6 && GetForegroundWindow() != hwnd; i++)
             {
                 keybd_event(0x7E, 0, 0, UIntPtr.Zero); keybd_event(0x7E, 0, 2, UIntPtr.Zero);
+                // A notice or flyout of Windows' own that has the keys gives them back on Escape, as for a person.
+                if (i > 0 && String.Equals(ProcName(GetForegroundWindow()), "ShellExperienceHost", StringComparison.OrdinalIgnoreCase)) { keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); System.Threading.Thread.Sleep(100); }
                 BringWindowToTop(hwnd); SetForegroundWindow(hwnd);
                 System.Threading.Thread.Sleep(150);
             }

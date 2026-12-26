@@ -7,15 +7,15 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: false
     strategy: { fail-fast: false, matrix: { image: [macos-26, macos-15] } }
     runs-on: ${{ matrix.image }}
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: node probe/mac.mjs
+      - run: cd engine && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund
+      - run: cd engine && SHOW_IMAGES=1 node selftest-mac.mjs
   win:
-    strategy: { fail-fast: false, matrix: { image: [windows-2022, windows-2025] } }
+    strategy: { fail-fast: false, matrix: { image: [windows-2025] } }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 25
     defaults: { run: { shell: bash } }
@@ -23,5 +23,3 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: cd engine && npm ci --no-audit --no-fund
       - run: cd engine && BROWSER=firefox SHOW_IMAGES=1 node selftest-windows.mjs
-      - run: cd engine && for t in files; do timeout 200 env BROWSER=firefox node selftest-$t.mjs 2>&1 | grep -v ^PASS | sed "s/^/$t /"; done; true
-        if: always()

@@ -44,6 +44,9 @@ registerMode('iphone', { label: "Real iPhone Safari on Apple's simulator", devic
 export class IPhone {
   constructor({ phone, touch, inspector, page, cfg = {}, secrets = null, readSent = null, machine = '', settle = 1 }) {
     Object.assign(this, { phone, touch, inspector, link: page || null, cfg, secrets, readSent, machine, k: settle });
+    // What a session of the same kind on another machine (mac/mac.mjs) has otherwise: its words, what it offers, and
+    // whether a finger does the steps.
+    this.owner = 'the phone'; this.kind = 'an iPhone session'; this.cannot = CANNOT; this.known = KNOWN; this.finger = true;
     this.corner = null; this.state = {}; this.blocked = 0; this.lastLayout = null; this.hiddenSince = null; this.landscape = false; this.address = '';
     this.downloads = new Downloads(); this.onPhone = null; this.held = new Set(); this.awaited = [];
     // The page as the shared parts expect it (Playwright's names).
@@ -295,12 +298,12 @@ export class IPhone {
       const flat = Math.abs(dy) < h * 0.45 && Math.abs(dx) > w * 0.4, by = flat ? dx : dy, most = (flat ? w : h) * 0.6, go = Math.max(-most, Math.min(most, by));
       if (Math.abs(by) < 1) break;
       const mx = v.left + (flat ? w / 2 : w - 30), my = v.top + h / 2;
-      await this.touch.swipe(...(flat ? [mx + go / 2, my, mx - go / 2, my] : [mx, my + go / 2, mx, my - go / 2]), { ms: 400, rest: 200 });
+      await this.pan(...(flat ? [mx + go / 2, my, mx - go / 2, my] : [mx, my + go / 2, mx, my - go / 2]), { ms: 400, rest: 200 });
       await sleep(500 * this.k);
       f = { ...await this.page.evaluate(findScript({ ...c, stay: true })), scrolled: true };
     }
     if (f.missing === 'ref') throw new Error(`Element ${c.ref} is not in the current map (page changed or never mapped). Run observe and use the new numbers.`);
-    if (f.missing) throw new Error(c.text ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words). For something of the phone's own (a menu, a question), use: answer "${c.text}"` : 'Target not visible (map may be stale: run observe again).');
+    if (f.missing) throw new Error(c.text ? `Nothing to be seen on the page reads "${c.text}". Run observe to see what is there (use an element's number, or its exact words). For something of ${this.owner}'s own (a menu, a question), use: answer "${c.text}"` : 'Target not visible (map may be stale: run observe again).');
     delete c.over; delete c.named;
     if (f.named) c.named = 0;
     if (act && !c.text && (!f.box || f.box[2] <= 0 || f.box[3] <= 0)) throw new Error(`${this.ofTarget(c).replace(/^./, (s) => s.toUpperCase())} is on the page but not shown now (it takes no space), so there is nothing to touch. Run observe and use the new numbers.`);
@@ -328,6 +331,8 @@ export class IPhone {
     const [x, y, w, h, s] = p.seen;
     return [p, { ...v, x, y, w, h, s }];
   }
+  // Moves the page by hand.
+  pan(...by) { return this.touch.swipe(...by); }
   async point(c, res, what) {
     let p = await this.find(c);
     if (!p) throw new Error(`${what} needs ref, selector, text, or x/y`);
@@ -539,7 +544,7 @@ export class IPhone {
     if (this.cfg.layout === false || res.layout || !res.files.some((f) => /\.jpg$/.test(f)) || res.question) return;
     const covered = [];
     if (res.keyboard?.shown) covered.push({ name: 'the on-screen keyboard', box: [0, res.keyboard.top, res.layoutViewport[0], 2000], stuckOnly: true });
-    const found = await checkLayout(this.page, { touch: true, covered, ...(covered.length ? {} : { knows: 'no on-screen keyboard is up, so nothing is checked against one; the notch and the home bar are in the picture' }) });
+    const found = await checkLayout(this.page, { touch: this.finger, covered, ...(covered.length || !this.finger ? {} : { knows: 'no on-screen keyboard is up, so nothing is checked against one; the notch and the home bar are in the picture' }) });
     if (this.lastLayout && sameFindings(this.lastLayout.found, found) && found.found) res.layout = { line: `${found.line} (the same as in step ${this.lastLayout.seq})`, found: found.found, counts: found.counts, sameAs: this.lastLayout.seq, ms: found.ms };
     else { res.layout = found; this.lastLayout = { seq: c.seq, found }; }
   }
@@ -574,14 +579,14 @@ export class IPhone {
     const wait = (ms) => sleep((Number(c.waitMs) || ms) * (c.waitMs ? 1 : this.k));
     const until = c.until ? { gone: typeof c.until === 'object' ? c.until.gone : undefined, text: typeof c.until === 'object' ? c.until.text : c.until } : null;
     try {
-      if (CANNOT[c.action]) throw new Error(`${c.action}: ${CANNOT[c.action]}.`);
-      if (c.secret) throw new Error(`type secret:${c.secret}: ${CANNOT.signin}.`);
+      if (this.cannot[c.action]) throw new Error(`${c.action}: ${this.cannot[c.action]}.`);
+      if (c.secret) throw new Error(`type secret:${c.secret}: ${this.cannot.signin}.`);
       // A question in front of the page: only its answer goes on.
       const standing = this.asked && !['answer', 'observe', 'wait', 'end'].includes(c.action) ? await this.question(this.asked.from === 'the phone') : null;
       if (standing) { this.asked = standing; throw new Error(`${standing.from === 'the phone' ? 'The phone asks' : 'The page shows a message'}: "${String(standing.text).slice(0, 200)}". Answer it first: ${standing.buttons.map((b) => `answer "${b}"`).join(' | ')}`); }
       const untilWords = until ? String(until.gone ?? until.text) : null;
       const was = until ? await this.page.evaluate(wordsScript(untilWords), null, 3000).catch(() => 0) : 0;
-      if (!['observe', 'wait', 'end'].includes(c.action)) await this.sure();
+      if (!['observe', 'wait', 'end'].includes(c.action)) await this.sure(c);
       auto = (await this.act(c, dir, res, wait)) !== false && auto;
       if (until && res.ok) await this.waitUntil(untilWords, until.gone !== undefined, was, Math.min(Number(c.within) || 10, 60), res);
     } catch (e) { res.ok = false; res.error = line1(e); delete res.tapped; }
@@ -590,7 +595,7 @@ export class IPhone {
     if (this.stuck) { res.note = [res.note, `Safari kept starting ${this.stuck} over instead of opening it, so it was stopped`].filter(Boolean).join('; '); this.stuck = null; }
     if (c.action !== 'download') await this.returnFiles(dir, res).catch((e) => { res.downloadError = line1(e); });
     if (this.blocked) res.blockedWrites = this.blocked;
-    if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left the phone, as in every session unless it is started otherwise` };
+    if (this.blocked > blockedBefore) res.notSent = { requests: this.blocked - blockedBefore, note: `the page tried to send something (${this.lastBlocked.method}) and it was stopped before it left ${this.owner}, as in every session unless it is started otherwise` };
     res.device = this.phone.name; res.ms = Date.now() - t0;
     if (this.startedIn) { res.startedIn = this.startedIn; this.startedIn = null; if (this.startNote) res.note = [res.note, this.startNote].filter(Boolean).join('; '); }
     return this.write ? this.write(path.join(dir, 'result.json'), res) : (await fs.writeFile(path.join(dir, 'result.json'), JSON.stringify(res, null, 2)), res);
@@ -612,7 +617,7 @@ export class IPhone {
     this.asked = null;
     if (!await this.answers() && !await this.follow(res)) {
       this.asked = await this.question(false);
-      if (!this.asked && !await this.answers(6000)) res.note = [res.note, 'the page does not answer (its script may be busy, or something of the phone\'s own is in front of it; the picture shows the screen)'].filter(Boolean).join('; ');
+      if (!this.asked && !await this.answers(6000)) res.note = [res.note, `the page does not answer (its script may be busy, or something of ${this.owner}'s own is in front of it; the picture shows the screen)`].filter(Boolean).join('; ');
     } else if (['tap', 'click', 'goto', 'reset', 'answer', 'type', 'wait'].includes(c.action) || (c.action === 'observe' && asked)) this.asked = await this.question();
     if (this.asked) res.question = { ...this.asked, line: `${this.asked.from === 'the phone' ? 'the phone asks' : 'the page shows a message'}: "${String(this.asked.text).replace(/\s+/g, ' ').slice(0, 300)}" (${this.asked.buttons.map((b) => `answer "${b}"`).join(' | ')})` };
     const blockedPage = this.asked && this.asked.from === 'the page';
@@ -729,7 +734,7 @@ export class IPhone {
         await t.keys(value + (c.submit ? '\n' : ''));
         await wait(400);
         const now = await this.page.evaluate(() => { const e = document.querySelector('[data-bridge-target]'); return e ? (e.isContentEditable ? e.innerText : e.value) : null; }, null, 4000).catch(() => null);
-        if (now !== null && now !== value && !c.submit) res.typedAs = { asked: value, became: now, line: `the field holds "${String(now).slice(0, 80)}", not what was typed: the page or the phone's correction changed it` };
+        if (now !== null && now !== value && !c.submit) res.typedAs = { asked: value, became: now, line: `the field holds "${String(now).slice(0, 80)}", not what was typed: the page or ${this.owner}'s correction changed it` };
         return true;
       }
       case 'press': {
@@ -807,9 +812,9 @@ export class IPhone {
       }
       case 'tour': {
         const max = Math.min(Math.max(Number(c.max) || 15, 1), 30), shots = [];
-        const lay = await checkLayoutWholePage(this.page, { touch: true }, { screens: max, settleMs: Number(c.waitMs) || 300 * this.k, each: async (i) => { shots.push(await this.shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
+        const lay = await checkLayoutWholePage(this.page, { touch: this.finger }, { screens: max, settleMs: Number(c.waitMs) || 300 * this.k, each: async (i) => { shots.push(await this.shot(dir, `tour/${String(i + 1).padStart(2, '0')}.jpg`)); } });
         res.files.push(...shots);
-        res.tour = { screens: shots.length, pageHeight: lay.pageHeight, screenHeight: lay.screenHeight, wholePage: lay.allOfIt, note: `${shots.length} screen${shots.length === 1 ? '' : 's'}, top to bottom${lay.allOfIt ? '' : ' (the page goes on: max=30 takes more)'}, each the phone's whole screen` };
+        res.tour = { screens: shots.length, pageHeight: lay.pageHeight, screenHeight: lay.screenHeight, wholePage: lay.allOfIt, note: `${shots.length} screen${shots.length === 1 ? '' : 's'}, top to bottom${lay.allOfIt ? '' : ' (the page goes on: max=30 takes more)'}, each ${this.finger ? 'the phone\'s whole screen' : 'the page as the window shows it'}` };
         if (this.cfg.layout !== false) { const { pageHeight: _p, screenHeight: _s, allOfIt: _a, ...found } = lay; res.layout = found; }
         return false;
       }
@@ -861,7 +866,7 @@ export class IPhone {
       case 'wait': await sleep(Number(c.ms) || 1000); return true;
       case 'invalid': throw new Error(`The command could not be read: ${c.parseError || 'not valid JSON'}`);
       case 'end': return false;
-      default: throw new Error(`"${c.action}" is not something an iPhone session does (yet). It does: ${KNOWN.join(', ')}.`);
+      default: throw new Error(`"${c.action}" is not something ${this.kind} does (yet). It does: ${this.known.join(', ')}.`);
     }
   }
   async network(v) {
@@ -914,7 +919,7 @@ export class IPhone {
           }
           if (copies.length === fresh.length || late) {
             for (const [f] of fresh) if (!copies.some(([x]) => x === f)) now.files.delete(f);
-            for (const [f, copy] of copies) this.downloads.add({ name: path.basename(f), from: this.address, file: copy, how: 'downloaded by the phone\'s Safari' });
+            for (const [f, copy] of copies) this.downloads.add({ name: path.basename(f), from: this.address, file: copy, how: `downloaded by ${this.owner}'s Safari` });
             break;
           }
           was = '';
@@ -944,7 +949,7 @@ export class IPhone {
     const yes = q && q.buttons.find((b) => /^download$/i.test(b));
     if (q && !yes) return;   // another question: said with the step
     if (yes) { await this.quiet(() => this.touch.press(yes, q)); res.answered = `"${yes}" to the phone's question "${String(q.text).split('\n')[0]}"`; }
-    if (!await this.returnFiles(dir, res, { start: yes ? seconds : Math.max(1, (end - Date.now()) / 1000), seconds: Math.max(seconds, LIMITS.finishSeconds) })) throw new Error(`no file arrived on the phone within ${seconds} s. The picture shows what Safari did instead (it opens many files in the window; what a page only shows is not on the phone)`);
+    if (!await this.returnFiles(dir, res, { start: yes ? seconds : Math.max(1, (end - Date.now()) / 1000), seconds: Math.max(seconds, LIMITS.finishSeconds) })) throw new Error(`no file arrived on ${this.owner} within ${seconds} s. The picture shows what Safari did instead (it opens many files in the window; what a page only shows is not on ${this.owner})`);
   }
   // The file is handed to the page's file field; the phone's own chooser is not opened.
   async upload(c, res) {
@@ -965,7 +970,7 @@ export class IPhone {
       return { got: [...el.files].map((f) => ({ name: f.name, bytes: f.size })), accept: el.accept };
     }, { files: files.map((f) => ({ name: f.name, type: f.mimeType, data: f.buffer.toString('base64') })), has: !!target }, 60000);
     if (put.error) throw new Error(`upload: ${put.error}.`);
-    res.upload = { received: put.got, how: 'handed to the page\'s file field by script; the phone\'s own chooser was not opened (tap the field to see it)' };
+    res.upload = { received: put.got, how: `handed to the page's file field by script; ${this.owner}'s own chooser was not opened${this.finger ? ' (tap the field to see it)' : ''}` };
   }
   async close() { this.inspector?.close?.(); }
 }

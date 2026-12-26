@@ -1,0 +1,8 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": { "requestMethods": ["post", "put", "patch", "delete"], "resourceTypes": ["main_frame", "sub_frame"] }
+  }
+]

@@ -472,7 +472,9 @@ const signedIn = () => secretTyped || secrets.used.size > 0 || !!(restoredSignin
 const isWindows = () => cfg.os === 'windows';
 // Real iPhone Safari (docs/iphone.md): a session of its own kind (ios/iphone.mjs) behind the same commands, channels
 // and results. Loaded only on the Mac it needs.
-const isIphone = () => cfg.os === 'ios';
+const isIphone = () => cfg.os === 'ios' || isMac();
+// Real Safari on a Mac (docs/mac.md): the same kind of session with a mouse and keys (mac/mac.mjs).
+const isMac = () => cfg.os === 'mac';
 let iphone = null, iphoneReady = null;
 // Real Android (docs/android.md): Chrome on a real Android system in Google's emulator. The page is read by this
 // engine as in any session; what a person's hand does goes through the phone (android.mjs).
@@ -481,6 +483,11 @@ let android = null, androidReady = null;
 const androidHand = { page: () => page, pointFor: (c) => pointFor(c), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
 const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
 async function startIphone() {
+  if (isMac()) {
+    const { MacSafari } = await import('../mac/mac.mjs');
+    iphone = await MacSafari.start(cfg, { ready: iphoneReady, readSent: readSentFile, write: async (file, res) => { await writeJson(file, res); return JSON.parse(secrets.scrub(JSON.stringify(res))); } });
+    return;
+  }
   const { IPhone } = await import('../ios/iphone.mjs');
   iphone = await IPhone.start(cfg, {
     ready: iphoneReady, readSent: readSentFile, app: iphoneApp(),
@@ -3124,7 +3131,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? (c.browser === 'firefox' ? 'firefox' : 'edge') : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'mac' ? `mac-${c.mac || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? (c.browser === 'firefox' ? 'firefox' : 'edge') : c.os === 'ios' || c.os === 'mac' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3286,7 +3293,7 @@ async function main() {
   const started = Date.now();
   if (isIphone()) {
     // A phone takes a minute or two to switch on: it starts now, while the client is still sending what to open.
-    iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
+    iphoneReady = isMac() ? import('../mac/mac.mjs').then(({ MacSafari }) => MacSafari.prepare()) : import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
     iphoneReady.catch(() => {});   // said when the session starts on it
   }
   if (isAndroid()) { androidReady = Android.prepare(); androidReady.catch(() => {}); }
@@ -3381,7 +3388,7 @@ async function prepareConfig(readSent) {
   if (isIphone()) {
     if (!cfg.url) throw new Error('Nothing to open: give a web address.');
     const not = ['camera', 'signin', 'health', 'clock', 'timezone', 'installed', 'location', 'notifications', 'file'].filter((k) => cfg[k]);
-    if (not.length) throw new Error(`Not offered in iPhone sessions yet: ${not.join(', ')} (docs/iphone.md says what is).`);
+    if (not.length) throw new Error(`Not offered in ${isMac() ? 'Mac' : 'iPhone'} sessions yet: ${not.join(', ')} (docs/${isMac() ? 'mac' : 'iphone'}.md says what is).`);
     cfg.browser = 'safari';
     return;
   }
@@ -3464,6 +3471,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
   if (isIphone()) {
+    if (isMac()) iphoneReady = overrides.phone ? Promise.resolve(overrides.phone) : null;
     await startIphone();
     return { execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => iphone.page, close: shutdown, config: () => ({ ...cfg }), phone: iphone };
   }

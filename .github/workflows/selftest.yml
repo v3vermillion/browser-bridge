@@ -267,24 +267,31 @@ jobs:
           SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
         run: node selftest-windows.mjs
       - name: Files in and out, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-files.mjs
       - name: Layout check, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-layout.mjs
       - name: Page health, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-health.mjs
       - name: Nothing missed between steps, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-between.mjs
       - name: A camera for pages that ask for one, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-camera.mjs
       - name: Conditions changed mid-session, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-live.mjs
       - name: Actions at a person's pace, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
         working-directory: engine
         run: node selftest-human.mjs
 

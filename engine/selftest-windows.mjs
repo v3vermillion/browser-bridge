@@ -15,6 +15,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 const E = (r) => { const c = (r && r.conditions) || {}; return { pc: c.device?.value, screen: c.screen?.value, scale: c.scale?.value, theme: c.colours?.theme, browserZoom: c.zoom?.value, pixelRatio: c.pixelRatio?.value, real: c.allReal, line: c.line }; };
 import { startLocal } from './session.mjs';
+import { Desktop } from './windows.mjs';
 import { missing } from './conditions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -266,6 +267,13 @@ try {
   check('restart new=1: an empty profile, like another computer', r.ok && (await value(`localStorage.getItem('bridge-kept')`)) === null, r.error);
   r = await run({ action: 'screen' });
   await show('after-restart-screen', path.join(dirOf(seq), 'screen.jpg'));
+  if (real) {
+    // Windows' notices are windows of its own; one from the browser (pin me to the taskbar) would lie over the page.
+    const d = await Desktop.start(), up = (await d.call('windows')).filter((w) => /ShellExperienceHost/i.test(w.process) && w.state !== 'minimized');
+    d.stop();
+    if (up.length) console.log('      windows of the shell:', JSON.stringify(up));
+    check('no notice of Windows lies over the page', !up.some((w) => /notification/i.test(w.title)), JSON.stringify(up));
+  }
   r = await run({ action: 'swipe', direction: 'up' });
   check('swipe on a PC scrolls with the wheel', r.ok && /wheel/.test(r.method || '') && r.scrollY > 50, JSON.stringify([r.method, r.scrollY]));
 } catch (e) {

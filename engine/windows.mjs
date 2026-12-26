@@ -173,7 +173,6 @@ export class WindowsPC {
     // GitHub's machines switch Windows' animations off, which Edge reports to pages as "prefers reduced motion".
     // A PC out of the box has them on.
     try { pc.prepared = await pc.desktop.call('prepare'); } catch (e) { pc.prepared = { error: String(e.message || e) }; }
-    if (pc.browser.engine === 'firefox') await pc.desktop.call('noNotices').catch(() => {});
     return pc;
   }
 
@@ -264,6 +263,9 @@ export class WindowsPC {
       // settings stand in where Windows would not switch.
       return { ...base, colorScheme: null, forcedColors: null, reducedMotion: null, channel: 'moz-firefox', firefoxUserPrefs: {
         'signon.rememberSignons': false, 'browser.formfill.enable': false,
+        // On a new profile Firefox has Windows ask whether it may be pinned to the taskbar. That notice stands over the
+        // page and keeps the keyboard. This is Firefox's own switch for what it starts by itself.
+        'browser.bypassAutoTriggerActions': true,
         ...(a.scaleBy !== 'windows' && a.scale !== 100 ? { 'layout.css.devPixelsPerPx': String(a.scale / 100) } : {}),
         ...(emulateTheme ? { 'ui.systemUsesDarkTheme': t.dark ? 1 : 0, ...(t.contrast ? { 'browser.display.document_color_use': 2 } : {}) } : {}),
       } };

@@ -366,15 +366,6 @@ function Bridge-info {
     }
 }
 
-# Firefox asks Windows to ask whether it may be pinned to the taskbar. That notice stands over the page in pictures of
-# the screen and keeps the keyboard. With notices switched off (Settings, System, Notifications) it does not come.
-function Bridge-noNotices {
-    $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications'
-    if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
-    Set-ItemProperty -Path $k -Name ToastEnabled -Value 0 -Type DWord
-    @{ done = $true }
-}
-
 function Bridge-fonts {
     $c = New-Object System.Drawing.Text.InstalledFontCollection
     @($c.Families | ForEach-Object { $_.Name })

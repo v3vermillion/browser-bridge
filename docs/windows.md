@@ -72,10 +72,10 @@ The same steps and options work, and the stamp says Firefox and its version. Wha
 - **Scroll bars** lie over the page on the Windows 11 generation and take no space, as Firefox does there. With
   `--windows 10` they take space.
 - **Zoom** goes by Firefox's own steps (110, 120, 133, 150 ...).
-- **Printing**: the pages come from Firefox's own print engine (`print`), and Ctrl+P opens its own preview.
+- **Printing**: the pages come from Firefox's own print engine (`print`), without the headers and footers of its dialog; Ctrl+P opens its own preview.
 - **A download** has no panel of Edge's to look at; the file comes back all the same.
-- **Windows' notices are switched off**: Firefox has Windows ask whether it may be pinned to the taskbar, and that notice
-  would stand over the page.
+- **Its question whether it may be pinned to the taskbar is switched off**: on a new profile that notice would stand over
+  the page.
 - **A file field pressed a second time**: Firefox opens no second chooser for it while it is driven. The file is put into
   that field all the same.
 - **Steered through WebDriver BiDi**, so what uses Chromium's own tools is not there: `cpu`, `network slow | 3g | 4g`

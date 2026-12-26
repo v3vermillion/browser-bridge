@@ -334,7 +334,7 @@ export async function putFiles({ page, loc, chooser, files, drop = false, asked,
   forget();
   await loc.click({ timeout: 8000 });
   let fc = null;
-  for (const until = Date.now() + clickMs; !fc && Date.now() < until;) { fc = asked(); if (!fc) await new Promise((ok) => setTimeout(ok, 100)); }
+  for (const until = Date.now() + clickMs; !fc && Date.now() < until;) { fc = await asked(); if (!fc) await new Promise((ok) => setTimeout(ok, 100)); }
   if (!fc) throw new Error('Clicking this did not open a file chooser. Name the file field itself or the button that opens the chooser; for an area that only takes dropped files add drop=1.');
   forget();
   if (files.length > 1 && !fc.isMultiple()) throw new Error(`The file chooser takes one file, and ${files.length} were given.`);

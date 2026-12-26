@@ -317,7 +317,7 @@ export class WindowsPC {
     const vks = chordToVks(chord);
     if (this.standIn) throw new Error('Real key presses need a real Windows machine (this run is a stand-in).');
     const f = await this.focus();
-    if (f.result !== 'ok') throw new Error(`${this.browser.name}'s window could not be brought to the front (${f.result}), so the keys were not sent.`);
+    if (f.result !== 'ok') throw new Error(`${this.browser.name}'s window could not be brought to the front (${f.result}${f.foreground ? `; in front is a window of ${String(f.foreground).split('|')[0]}` : ''}), so the keys were not sent.`);
     return this.desktop.call('keys', { vks });
   }
 

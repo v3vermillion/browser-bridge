@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: false
     strategy: { fail-fast: false, matrix: { image: [macos-26, macos-15] } }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 8
@@ -14,7 +15,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: node probe/mac.mjs
   win:
-    if: false
     strategy: { fail-fast: false, matrix: { image: [windows-2022, windows-2025] } }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 25
@@ -22,7 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: cd engine && npm ci --no-audit --no-fund
-      - run: cd engine && timeout 60 node probe-chooser.mjs || true
       - run: cd engine && BROWSER=firefox SHOW_IMAGES=1 node selftest-windows.mjs
-      - run: cd engine && for t in files between live layout health camera human; do timeout 200 env BROWSER=firefox node selftest-$t.mjs 2>&1 | grep -v ^PASS | sed "s/^/$t /"; done; true
+      - run: cd engine && for t in files; do timeout 200 env BROWSER=firefox node selftest-$t.mjs 2>&1 | grep -v ^PASS | sed "s/^/$t /"; done; true
         if: always()

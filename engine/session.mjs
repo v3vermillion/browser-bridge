@@ -124,6 +124,16 @@ let ownFolder = null;   // the folder filled from the files sent with the sessio
 // is held (no dialog appears on the machine) until "upload" answers it.
 const downloads = new Downloads();
 let askedChooser = null, readSentFile = null;
+// Firefox opens no second chooser for a field whose first one the tool has held: it takes that one for still open. A
+// person's Firefox does. So there the click on a file field is watched for too (chooserAgain, after each step).
+const watchFileFields = () => addEventListener('click', (e) => { const t = e.composedPath()[0]; if (t instanceof HTMLInputElement && t.type === 'file') setTimeout(() => { if (!e.defaultPrevented) window.__bridge_file_field = t; }, 0); }, true);
+async function chooserAgain(take = true) {
+  if (!pc || pc.standIn || cfg.browser !== 'firefox') return;
+  const el = (await page.evaluateHandle(() => { const f = window.__bridge_file_field || null; window.__bridge_file_field = null; return f; }).catch(() => null))?.asElement();
+  if (!el || !take || askedChooser) return;
+  const many = await el.evaluate((f) => f.multiple);
+  askedChooser = { fc: { isMultiple: () => many, element: () => el, setFiles: (files, o) => el.setInputFiles(files, o) }, url: page.url(), told: false };
+}
 // The layout check (layout.mjs) with every picture a step returns: what a person would notice at a glance, in words.
 // A step that finds what the look before it found says so instead of repeating it. Off with --no-layout.
 let lastLayout = null, stepUntil = null;
@@ -577,6 +587,7 @@ async function openWindows(url, change = {}) {
       try { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); } catch {}
     };
   });
+  if (pc.browser.engine === 'firefox' && !pc.standIn) await context.addInitScript(watchFileFields);
   await watchOpens(context);
   const lostTabs = tabs.watch(context);
   if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
@@ -2772,7 +2783,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'upload': {
         const files = await readUploads(c.files ?? c.file, readSentFile);
         const held = askedChooser && askedChooser.url === page.url() ? askedChooser.fc : null;
-        res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: () => (askedChooser ? askedChooser.fc : null), forget: () => { askedChooser = null; } });
+        res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: async () => { if (!askedChooser) await chooserAgain(); return askedChooser ? askedChooser.fc : null; }, forget: () => { askedChooser = null; } });
         askedChooser = null; filePutIn = true;
         await sleep(Number(c.waitMs) || 700); break;
       }
@@ -2943,6 +2954,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
   }
   await returnDownloads(c, dir, res);
+  await chooserAgain(c.action !== 'upload');
   if (askedChooser && !askedChooser.told && c.action !== 'upload') {
     askedChooser.told = true;
     res.fileChooser = { multiple: askedChooser.fc.isMultiple(), note: 'the page opened a file chooser and is waiting for a file (no dialog is shown on the machine); answer it with: upload <file>' };

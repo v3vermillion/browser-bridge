@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Self-test for the Windows + Edge mode (docs/windows.md), against a local fixture page whose behaviour is known.
+// Self-test for the Windows mode (docs/windows.md), against a local fixture page whose behaviour is known.
 //
-// On a Windows machine it drives the real thing: Windows' own display settings, the installed Edge in a real
-// window, real key presses. Anywhere else it runs the same engine code as a stand-in (Chromium, everything
+// On a Windows machine it drives the real thing: Windows' own display settings, the installed Edge (BROWSER=firefox: the
+// installed Firefox) in a real window, real key presses. Anywhere else it runs the same engine code as a stand-in (Chromium, everything
 // emulated), which checks the plumbing but none of the Windows-specific facts.
 //
 //   node selftest-windows.mjs
@@ -15,10 +15,14 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 const E = (r) => { const c = (r && r.conditions) || {}; return { pc: c.device?.value, screen: c.screen?.value, scale: c.scale?.value, theme: c.colours?.theme, browserZoom: c.zoom?.value, pixelRatio: c.pixelRatio?.value, real: c.allReal, line: c.line }; };
 import { startLocal } from './session.mjs';
+import { Desktop } from './windows.mjs';
 import { missing } from './conditions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const real = process.platform === 'win32';
+const browser = process.env.BROWSER === 'firefox' ? 'firefox' : 'edge', firefox = browser === 'firefox', Name = firefox ? 'Firefox' : 'Edge';
+// Firefox draws the narrow scrollbar of Windows 11 over the page, and on the Windows 10 generation the wide one beside it.
+const bar = !firefox || Number(os.release().split('.')[2]) < 22000, ZOOM = firefox ? 120 : 125;
 const SECRET = 'Tr0ub4dor&3 horse';   // a made-up value; the test checks it never reaches a result
 const server = http.createServer(async (req, res) => {
   try { res.setHeader('content-type', 'text/html'); res.end(await fs.readFile(path.join(here, 'test-pages', path.basename(req.url.split('?')[0]) || 'windows.html'))); }
@@ -46,7 +50,7 @@ const show = async (label, file) => {
 
 // The page is opened from a file, the way a desktop shortcut to a single-file app opens it.
 const s = await startLocal({
-  outDir: out, os: 'windows', device: 'desktop', file: 'files/windows.html', filesDir: path.join(here, 'test-pages'), folder: 'Bridge self-test',
+  outDir: out, os: 'windows', browser, device: 'desktop', file: 'files/windows.html', filesDir: path.join(here, 'test-pages'), folder: 'Bridge self-test',
   secrets: { values: { LOGIN: SECRET, ELSEWHERE: 'only-for-another-site' }, sites: { LOGIN: ['file', '127.0.0.1'], ELSEWHERE: ['example.org'] } },
 });
 const unstamped = [];
@@ -72,14 +76,14 @@ try {
   check('page opened from a file in the Documents folder', /^file:\/\/\/.*Bridge%20self-test\/windows\.html$/.test(obs.url), obs.url);
   check('result says what PC this is', E(obs) && E(obs).pc === 'desktop' && E(obs).scale === 100 && E(obs).browserZoom === 100, JSON.stringify(E(obs)));
   onlyReal('real machine: 1920x1080 screen, pixel ratio 1', E(obs).screen === '1920x1080' && E(obs).pixelRatio === 1, JSON.stringify(E(obs)));
-  onlyReal('real Edge, set by Windows, nothing approximated', env.real && /Microsoft Edge \d+/.test(env.browser) && !obs.approximations, JSON.stringify([env.browser, obs.approximations]));
+  onlyReal(`real ${Name}, set by Windows, nothing approximated`, env.real && (firefox ? /Mozilla Firefox \d+/ : /Microsoft Edge \d+/).test(env.browser) && !obs.approximations, JSON.stringify([env.browser, obs.approximations]));
   console.log('    STAMP ' + obs.conditions?.line);
   const cnd = obs.conditions || {};
-  check('the stamp names Windows, Edge, window, scale, scrollbar and contrast', missing(cnd).length === 0 && /\d+x\d+/.test(cnd.window.value) && cnd.scale.value === 100 && cnd.contrast.value === 'off', JSON.stringify(cnd));
-  onlyReal('the stamp says every condition was real', cnd.allReal === true && cnd.scrollbar.how === 'real' && cnd.scrollbar.value >= 12 && /Edge \d+/.test(cnd.browser.value) && /build \d+/.test(cnd.os.value), cnd.line);
+  check('the stamp names Windows, the browser, window, scale, scrollbar and contrast', missing(cnd).length === 0 && /\d+x\d+/.test(cnd.window.value) && cnd.scale.value === 100 && cnd.contrast.value === 'off', JSON.stringify(cnd));
+  onlyReal('the stamp says every condition was real', cnd.allReal === true && cnd.scrollbar.how === 'real' && (bar ? cnd.scrollbar.value >= 12 : cnd.scrollbar.value === 0) && /(Edge|Firefox) \d+/.test(cnd.browser.value) && /build \d+/.test(cnd.os.value), cnd.line);
   if (!real) check('a stand-in says its conditions are emulated', cnd.allReal === false && cnd.scale.how === 'emulated' && cnd.browser.how === 'emulated', cnd.line);
-  onlyReal('Windows scrollbar takes up space (about 15px)', obs.scrollbarWidth >= 12 && obs.scrollbarWidth <= 20, String(obs.scrollbarWidth));
-  onlyReal('the 100vw bar is reported as reaching under the scrollbar', (obs.underScrollbar?.elements || []).some((e) => /bar/.test(e.element)), JSON.stringify(obs.underScrollbar));
+  onlyReal(bar ? 'Windows scrollbar takes up space (about 15px)' : 'Firefox draws its scrollbar over the page, as on Windows 11', bar ? obs.scrollbarWidth >= 12 && obs.scrollbarWidth <= 20 : !obs.scrollbarWidth, String(obs.scrollbarWidth));
+  if (bar) onlyReal('the 100vw bar is reported as reaching under the scrollbar', (obs.underScrollbar?.elements || []).some((e) => /bar/.test(e.element)), JSON.stringify(obs.underScrollbar));
   onlyReal('whole-screen picture taken', await exists(path.join(dirOf(seq), 'screen.jpg')));
   await show('desktop-screen', path.join(dirOf(seq), 'screen.jpg'));
   await show('desktop-page', path.join(dirOf(seq), 'shot.jpg'));
@@ -87,12 +91,12 @@ try {
   {
     // Tabs and the clock work in the Windows mode as in the others.
     let r = await run({ action: 'tab', value: 'new' });
-    check('tab new: a second tab in the same Edge window, in front', r.ok && r.tabs?.open === 2 && r.tabs.list[1].front, JSON.stringify(r.tabs || r.error));
+    check('tab new: a second tab in the same window, in front', r.ok && r.tabs?.open === 2 && r.tabs.list[1].front, JSON.stringify(r.tabs || r.error));
     r = await run({ action: 'tab', value: 'close' });
     check('tab close: back on the first tab', r.ok && r.tabs?.open === 1, JSON.stringify(r.tabs || r.error));
     r = await run({ action: 'clock', value: 'set', to: '2031-05-05T12:00' });
     const at = await value('new Date().getFullYear()');
-    check('clock set: the page in Edge is at that time, and the stamp says so', r.ok && at === 2031 && /the page's clock .* ahead \(emulated\)/.test(r.conditions?.line || ''), JSON.stringify([r.clock || r.error, at]));
+    check('clock set: the page is at that time, and the stamp says so', r.ok && at === 2031 && /the page's clock .* ahead \(emulated\)/.test(r.conditions?.line || ''), JSON.stringify([r.clock || r.error, at]));
     r = await run({ action: 'clock', value: 'real' });
     check('clock real: back on the real time', r.ok && !r.conditions?.clock, JSON.stringify(r.clock || r.error));
   }
@@ -160,18 +164,20 @@ try {
   check('a page that prints itself: pages are made instead of a dialog', r.ok && !!r.printRequested && r.files.includes('print.pdf'), JSON.stringify([r.printRequested, r.printError, r.files]));
 
   // 4. Edge's own zoom, and clicking while zoomed.
-  r = await run({ action: 'browserzoom', percent: 125 });
-  check('browser zoom 125%', r.ok && E(r).browserZoom === (real ? 125 : 100) || (!real && r.ok), JSON.stringify([r.error, E(r)]));
-  onlyReal('zoom 125%: the page sees a 1.25 pixel ratio and a narrower window', E(r).pixelRatio === 1.25 && r.layoutViewport[0] < 1600, JSON.stringify([E(r), r.layoutViewport]));
+  r = await run({ action: 'browserzoom', percent: ZOOM });
+  check(`browser zoom ${ZOOM}%`, r.ok && E(r).browserZoom === (real ? ZOOM : 100) || (!real && r.ok), JSON.stringify([r.error, E(r)]));
+  onlyReal(`zoom ${ZOOM}%: the page sees a pixel ratio of ${ZOOM / 100} and a narrower window`, Math.abs(E(r).pixelRatio - ZOOM / 100) < 0.01 && r.layoutViewport[0] <= 1600, JSON.stringify([E(r), r.layoutViewport]));
   await show('zoom125', path.join(dirOf(seq), 'shot.jpg'));
   obs = await run({ action: 'observe' });
   const agree = ref(obs, (e) => e.type === 'checkbox');
   r = await run({ action: 'click', ref: agree });
   check('clicking lands on the right element while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === true, JSON.stringify([agree, r.error, E(r)]));
-  const box = (obs.elements || []).find((e) => e.ref === agree)?.box;
+  obs = await run({ action: 'observe' });
+  const box = (obs.elements || []).find((e) => e.type === 'checkbox')?.box;
   if (box) {
+    await value(`(addEventListener('click', (e) => { window.__hit = [e.clientX, e.clientY, e.target.id || e.target.tagName]; }, { once: true, capture: true }), 1)`);
     r = await run({ action: 'click', x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
-    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, E(r)]));
+    check('clicking a position (page pixels) lands there while zoomed', r.ok && (await value(`document.querySelector('#agree').checked`)) === false, JSON.stringify([box, await value('window.__hit'), await value(`(() => { const b = document.querySelector('#agree').getBoundingClientRect(); return [b.x, b.y, b.width, scrollY]; })()`), r.error, E(r).browserZoom]));
   }
   r = await run({ action: 'hover', selector: '#name' });
   check('hovering while zoomed', r.ok, r.error);
@@ -198,13 +204,13 @@ try {
   await show('laptop-fullpage', path.join(dirOf(seq), 'full.jpg'));
   console.log('    (scrollbar after the full-page picture restored by: ' + (r.scrollbarRestoredBy || 'not needed') + ')');
   r = await run({ action: 'observe' });
-  onlyReal('straight after a full-page picture the window still has its scrollbar', r.scrollbarWidth >= 12, String(r.scrollbarWidth));
+  onlyReal('straight after a full-page picture the window still has its scrollbar', !bar || r.scrollbarWidth >= 12, String(r.scrollbarWidth));
   r = await run({ action: 'zoom', selector: 'h1' });
   r = await run({ action: 'inspect', selector: 'h1' });
   r = await run({ action: 'livescroll', distance: 600 });
   check('livescroll (recorded scrolling) works in the real window', r.ok && r.files.includes('sheet.jpg'), r.error);
   r = await run({ action: 'observe' });
-  onlyReal('after recordings and full-page pictures the window still has its scrollbar', r.scrollbarWidth >= 12, String(r.scrollbarWidth));
+  onlyReal('after recordings and full-page pictures the window still has its scrollbar', !bar || r.scrollbarWidth >= 12, String(r.scrollbarWidth));
 
   // 6. A screen Windows can't scale that far: said, not hidden.
   r = await run({ action: 'device', name: '1366x768@150' });
@@ -230,14 +236,16 @@ try {
   check('back to the light theme', r.ok && (await value(`matchMedia('(forced-colors: active)').matches`)) === false && (await value(`matchMedia('(prefers-color-scheme: dark)').matches`)) === false, r.error);
   onlyReal('animations are on, as on a PC out of the box', (await value(`matchMedia('(prefers-reduced-motion: reduce)').matches`)) === false);
 
-  // 8. Window sizes, real keys, Edge's own print preview.
+  // 8. Window sizes, real keys, the browser's own print preview.
+  if (real || !firefox) {
   r = await run({ action: 'window', size: 'half' });
   check('window half: about half the screen wide', r.ok && r.layoutViewport[0] > 900 && r.layoutViewport[0] < 980, JSON.stringify([r.error, r.layoutViewport]));
   r = await run({ action: 'window', size: 'maximized' });
   check('window maximized again', r.ok && r.layoutViewport[0] > 1800, JSON.stringify([r.error, r.layoutViewport]));
+  }
   if (real) {
     r = await run({ action: 'keys', keys: 'ctrl+p', waitMs: 3500 });
-    check('real key presses: Ctrl+P opens Edge\'s print preview (see screen.jpg)', r.ok && r.files.includes('screen.jpg'), r.error);
+    check('real key presses: Ctrl+P opens the print preview (see screen.jpg)', r.ok && r.files.includes('screen.jpg'), r.error);
     await show('print-preview', path.join(dirOf(seq), 'screen.jpg'));
     r = await run({ action: 'keys', keys: 'escape' });
     r = await run({ action: 'keys', keys: 'alt+f4' });
@@ -247,11 +255,11 @@ try {
     check('stand-in: real keys say they need a real Windows machine', !r.ok && /real Windows machine/.test(r.error || ''), r.error);
   }
 
-  // 9. A web address works as before; restart gives a fresh Edge back at the file.
+  // 9. A web address works as before; restart gives a fresh browser back at the file.
   r = await run({ action: 'goto', url: `${base}/windows.html` });
   check('goto a web address', r.ok && r.url.startsWith(base), r.error);
   r = await run({ action: 'restart' });
-  check('restart: Edge reopened at the starting page', r.ok && r.url.startsWith('file:///') && (await value(`document.querySelector('#name').value`)) === '', JSON.stringify([r.error, r.url]));
+  check('restart: the browser reopened at the starting page', r.ok && r.url.startsWith('file:///') && (await value(`document.querySelector('#name').value`)) === '', JSON.stringify([r.error, r.url]));
   await value(`localStorage.setItem('bridge-kept', 'yes')`);
   r = await run({ action: 'restart' });
   check('restart keeps what the page saved (same profile)', r.ok && (await value(`localStorage.getItem('bridge-kept')`)) === 'yes', r.error);
@@ -259,6 +267,13 @@ try {
   check('restart new=1: an empty profile, like another computer', r.ok && (await value(`localStorage.getItem('bridge-kept')`)) === null, r.error);
   r = await run({ action: 'screen' });
   await show('after-restart-screen', path.join(dirOf(seq), 'screen.jpg'));
+  if (real) {
+    // Windows' notices are windows of its own; one from the browser (pin me to the taskbar) would lie over the page.
+    const d = await Desktop.start(), up = (await d.call('windows')).filter((w) => /ShellExperienceHost/i.test(w.process) && w.state !== 'minimized');
+    d.stop();
+    if (up.length) console.log('      windows of the shell:', JSON.stringify(up));
+    check('no notice of Windows lies over the page', !up.some((w) => /notification/i.test(w.title)), JSON.stringify(up));
+  }
   r = await run({ action: 'swipe', direction: 'up' });
   check('swipe on a PC scrolls with the wheel', r.ok && /wheel/.test(r.method || '') && r.scrollY > 50, JSON.stringify([r.method, r.scrollY]));
 } catch (e) {

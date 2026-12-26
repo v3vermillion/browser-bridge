@@ -5,10 +5,10 @@ name: selftest
 
 on:
   pull_request:
-    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", "mac/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   push:
     branches: [main]
-    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
+    paths: ["engine/**", "client/**", "worker/**", "relay/**", "ios/**", "mac/**", ".github/workflows/selftest.yml", ".github/workflows/capture.yml", ".github/workflows/ios.yml"]
   workflow_dispatch:
     inputs:
       show_images:
@@ -175,6 +175,9 @@ jobs:
       - name: The Android mode's own logic, with a stand-in for the phone (the phone itself is checked weekly on the emulator)
         working-directory: engine
         run: node selftest-android.mjs
+      - name: The Mac mode's own logic, with a stand-in for Safari (the real thing runs in the mac job)
+        working-directory: engine
+        run: node selftest-mac.mjs
 
   # The Windows + Edge mode on GitHub's Windows machines: Windows' real display settings, the installed Edge
   # in a real window, real key presses, printing (docs/windows.md). windows-2022 is the Windows 10 generation.
@@ -239,6 +242,80 @@ jobs:
       - name: Conditions changed mid-session, in real Edge
         working-directory: engine
         run: node selftest-live.mjs
+
+  # The same machines with Mozilla Firefox, which is installed there too (docs/windows.md).
+  windows-firefox:
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 25
+    env:
+      BROWSER: firefox
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-2025, windows-2022]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install engine
+        working-directory: engine
+        run: npm ci --no-audit --no-fund
+      - name: Windows self-test, in real Firefox
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-windows.mjs
+      - name: Files in and out, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-files.mjs
+      - name: Layout check, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-layout.mjs
+      - name: Page health, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-health.mjs
+      - name: Nothing missed between steps, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-between.mjs
+      - name: A camera for pages that ask for one, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-camera.mjs
+      - name: Conditions changed mid-session, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-live.mjs
+      - name: Actions at a person's pace, in real Firefox
+        if: ${{ !cancelled() }}   # one failure does not hide the next
+        working-directory: engine
+        run: node selftest-human.mjs
+
+  # Real Safari on GitHub's Macs (docs/mac.md): macOS 26 and macOS 15.
+  mac:
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-26, macos-15]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install engine
+        working-directory: engine
+        run: npm ci --no-audit --no-fund
+      - name: Mac self-test, in real Safari
+        working-directory: engine
+        env:
+          SHOW_IMAGES: ${{ inputs.show_images && '1' || '' }}
+        run: node selftest-mac.mjs
 
   client:
     runs-on: ubuntu-24.04

@@ -66,11 +66,14 @@ const paperName = (wPt, hPt) => {
   return `${(wPt / 72).toFixed(2)} x ${(hPt / 72).toFixed(2)} in`;
 };
 
-// cdp: a Chromium-family protocol session for the page. toolPage: () => a blank page in a separate browser context.
+// cdp: a Chromium-family protocol session for the page. pdfOf: for a browser without one, a function that has it make
+// the PDF from Playwright's settings (Firefox; its print engine takes no headers and footers from a tool). toolPage: () => a blank page in a separate browser context.
 // scrub: applied to any text written to disk (keeps secrets out). Returns a summary and the files written in `dir`.
-export async function printPage({ cdp, dir, toolPage, opts = {}, scrub = (s) => s, browserName = 'the browser' }) {
-  if (!cdp) throw new Error('Printing to PDF needs a Chromium-family browser (chromium, chrome or edge).');
+export async function printPage({ cdp, pdfOf = null, dir, toolPage, opts = {}, scrub = (s) => s, browserName = 'the browser' }) {
+  if (!cdp && !pdfOf) throw new Error('Printing to PDF needs a Chromium-family browser (chromium, chrome or edge), or Firefox on Windows.');
   const s = printSettings(opts);
+  if (!cdp && opts.headers === undefined) s.headers = false;
+  if (!cdp && s.headers) throw new Error('Firefox does not add headers and footers when a tool prints: leave headers out.');
   const [pw, ph] = PAPER[s.paper];
   const params = {
     landscape: s.landscape, printBackground: s.background, displayHeaderFooter: s.headers, scale: s.scale / 100,
@@ -78,15 +81,22 @@ export async function printPage({ cdp, dir, toolPage, opts = {}, scrub = (s) => 
     ...(s.margins === 'none' ? { marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0 } : s.margins === 'minimum' ? { marginTop: 0.17, marginBottom: 0.17, marginLeft: 0.17, marginRight: 0.17 } : {}),
     ...(s.pages ? { pageRanges: s.pages } : {}),
   };
-  const { data } = await cdp.send('Page.printToPDF', params);
-  const pdf = Buffer.from(data, 'base64');
+  const m = { none: 0, minimum: 0.17, default: 0.5 }[s.margins];   // half an inch: the default of Firefox's own print dialog
+  // Playwright hands these on to Firefox in inches, and Firefox reads centimetres (WebDriver BiDi's unit): so they are
+  // multiplied here. A picture of the sheet's size is in the result, and the self-test compares it.
+  const cm = (inches) => `${inches * 2.54}in`;
+  const pdf = cdp ? Buffer.from((await cdp.send('Page.printToPDF', params)).data, 'base64') : await pdfOf({
+    width: cm(pw), height: cm(ph), landscape: s.landscape, printBackground: s.background, scale: s.scale / 100,
+    margin: { top: cm(m), bottom: cm(m), left: cm(m), right: cm(m) }, ...(s.pages ? { pageRanges: s.pages } : {}),
+  });
+  const said = cdp ? [] : ['Firefox prints the page\'s address, title and page numbers in the margins unless a person switches them off; printed by a tool it leaves them out'];
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, 'print.pdf'), pdf);
   const files = ['print.pdf'];
   const summary = {
     by: `${browserName}'s own print engine (the one behind its print preview and "Save as PDF")`,
     settings: { paper: s.paper, orientation: s.landscape ? 'landscape' : 'portrait', margins: s.margins, scale: s.scale, headersAndFooters: s.headers, backgroundGraphics: s.background, pages: s.pages || 'all' },
-    bytes: pdf.length, pages: null, sheet: null, shown: 0, text: [], notes: [],
+    bytes: pdf.length, pages: null, sheet: null, shown: 0, text: [], notes: said,
   };
   const maxPages = Math.min(Math.max(Number(opts.max) || 12, 1), 40);
   let tp;

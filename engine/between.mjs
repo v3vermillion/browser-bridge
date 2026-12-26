@@ -375,7 +375,7 @@ export class Between {
         if (shot) {
           if (!shot.file) { shot.file = `between/${String(++n).padStart(2, '0')}.jpg`; await write(shot.file, shot.buf); kept.push(shot.file); }
           shot.used = true; e.picture = shot.file;
-        } else if (e.kind === 'came-and-went') e.noPicture = this.noPictures ? `no picture: ${this.noPictures}` : shots.some((s) => e.ids.some((id) => s.ids.has(id))) || e.shownMs < 250 ? 'gone before a picture could be taken' : 'no picture was taken in time';
+        } else if (e.kind !== 'takes-turns') e.noPicture = this.noPictures ? `no picture: ${this.noPictures}` : shots.some((s) => e.ids.some((id) => s.ids.has(id))) || e.shownMs < 250 ? 'gone before a picture could be taken' : 'no picture was taken in time';
       }
       const { ids: _i, id: _d, key: _k, at: _a, lastAt: _l, goneAt: _g, allIds: _s, ...pub } = e;
       if (pub.times === 1) delete pub.times;

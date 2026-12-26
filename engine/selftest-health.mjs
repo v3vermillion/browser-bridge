@@ -28,7 +28,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const run0 = promisify(execFile);
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-health-test-'));
 const onWindows = process.platform === 'win32' || process.env.HEALTH_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 700)})` : ''}`); if (!cond) failures++; };
 const read = (p) => fs.readFile(p).catch(() => null);
@@ -104,6 +104,17 @@ const base = `http://127.0.0.1:${server.address().port}`;
   const all = h.since(0);
   check('what the browser says twice about one request is listed once; what the tool stopped itself and what the browser cancelled are not counted',
     all.counts.httpErrors === 1 && all.counts.consoleErrors === 1 && all.counts.failedRequests === 1 && all.counts.pageErrors === 1 && all.notCounted.saidTwice === 2 && all.notCounted.causedByBlocking === 2 && all.notCounted.cancelled === 1, JSON.stringify(all));
+  {
+    // The installed Firefox hands the same line over as a script error without a place, and without its first words.
+    const f = new Health({ isBlocked: (u) => u.endsWith('/collect') }), said = (u, why) => ({ text: `The Same Origin Policy disallows reading the remote resource at ${u}. (Reason: ${why}). Status code: (null).`, url: '', line: 0 });
+    for (const u of ['https://b.example/api', 'https://b.example/collect']) f.add('failed', { method: 'GET', url: u, full: u, error: 'NS_ERROR_CONNECTION_REFUSED', type: 'fetch', cancelled: false });
+    f.add('page', said('https://b.example/api', 'CORS request did not succeed'));
+    f.add('page', said('https://b.example/collect', 'CORS request did not succeed'));
+    f.add('page', said('https://c.example/data', 'CORS header ‘Access-Control-Allow-Origin’ missing'));
+    f.add('page', { text: 'nope is not defined', url: 'https://a.example/app.js', line: 4 });
+    const r = f.since(0);
+    check('...also as the installed Firefox says it: no script error, once with its request, and a refused answer is a console error', r.counts.pageErrors === 1 && r.counts.failedRequests === 1 && r.counts.consoleErrors === 1 && /c\.example/.test(r.consoleErrors[0].text) && r.notCounted.saidTwice === 1 && r.notCounted.causedByBlocking === 2, JSON.stringify(r));
+  }
   const mark = h.mark();
   ev('page', { text: 'later', url: '', line: 0 });
   check('a report covers what happened since the one before', h.since(mark).counts.pageErrors === 1 && h.since(mark).counts.httpErrors === 0);
@@ -121,7 +132,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 }
 
 // ---------------------------------------------------------------------------- sessions
-const kind = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'desktop' };
+const kind = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'desktop' };
 let seq = 0, s = null, out = null;
 const openAt = async (name, url, extra = {}) => {
   out = path.join(tmp, name); seq = 0;

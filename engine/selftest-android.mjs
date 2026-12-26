@@ -124,6 +124,16 @@ r = await run({ action: 'back' });
 check('back closes the keyboard first', r.gesture?.did === 'closed the keyboard' && r.keyboard?.shown === false, r.gesture || r);
 r = await run({ action: 'tap', text: 'Buy' });
 check('what the page sends is stopped before it leaves the phone', r.ok && r.blockedWrites === 1 && sent === 0, r);
+// A drag whose end has to be brought onto the screen first: the finger goes down where the thing is by then.
+await s.page().evaluate(() => { const d = document.createElement('div'); d.id = 'pair'; d.innerHTML = `<p id=thing style="position:absolute;left:40px;top:${scrollY + innerHeight - 120}px;margin:0;width:80px;height:40px;background:#cde">thing</p><p id=place style="position:absolute;left:40px;top:${scrollY + innerHeight + 150}px;margin:0;width:80px;height:40px;background:#edc">place</p>`; document.body.append(d); });
+{
+  const n = adb.said.length, before = await s.page().evaluate(() => scrollY);
+  r = await run({ action: 'drag', from: { selector: '#thing' }, to: { selector: '#place' } });
+  const all = adb.said.slice(n).join('; '), down = /motionevent DOWN (\S+) ([\d.]+)/.exec(all), up = /motionevent UP (\S+) ([\d.]+)/.exec(all);
+  const is = await s.page().evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect().top; const o = { gap: (y('#place') - y('#thing')) * devicePixelRatio, y: scrollY }; document.getElementById('pair').remove(); return o; });
+  check('a drag whose end is below the screen: the finger goes down on the thing where it is once the end is in sight', r.ok && is.y > before && down && up && Math.abs((up[2] - down[2]) - is.gap) < 4, [down?.[0], up?.[0], is, r.error]);
+  await s.page().evaluate((y) => scrollTo(0, y), before);
+}
 const y0 = await s.page().evaluate(() => scrollY); r = await run({ action: 'swipe', direction: 'up' });
 check('a swipe scrolls', r.ok && await s.page().evaluate(() => scrollY) > y0 + 100, r);
 r = await run({ action: 'scroll', to: 'top' });

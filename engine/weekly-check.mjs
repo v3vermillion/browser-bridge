@@ -166,6 +166,56 @@ const ITEMS = [
     },
   },
   {
+    // Real Safari on the Mac itself (docs/mac.md), steered by Apple's own driver.
+    id: 'mac-safari', name: 'Real Safari on a Mac: clicks, wheel, keys, dark mode, window sizes, tabs, nothing sent', where: 'mac', minutes: 10,
+    async run(check, note, versions) {
+      const http = await import('node:http'), out = path.join(OUT, 'mac-safari'), sent = [], t0 = Date.now();
+      const pages = http.createServer((q, r) => {
+        if (q.method === 'POST') { sent.push(q.url); r.end('ok'); return; }
+        r.setHeader('content-type', 'text/html');
+        r.end(q.url === '/early' ? '<!doctype html><title>Early</title><form id="f" method="post" action="/early-form"></form><script>f.submit()</script>'
+          : `<!doctype html><title>Own</title><p id="said">Nothing yet</p><p><input id="name"></p><p><button onclick="fetch('/fetch',{method:'POST'}).then(()=>said.textContent='sent',()=>said.textContent='not sent')">Send it</button></p><form method="post" action="/form"><button>Send the form</button></form><p><a href="/two" target="_blank">New tab</a></p>`);
+      });
+      await new Promise((ok) => pages.listen(8767, '127.0.0.1', ok));
+      let s;
+      try { s = await startLocal({ url: PAGE, outDir: out, os: 'mac', device: 'desktop' }); }
+      catch (e) { check('Safari opens a public page', false, String(e.message || e).split('\n')[0]); pages.close(); return; }
+      let seq = 0;
+      const run = (c) => s.execute({ ...c, seq: ++seq }), own = 'http://localhost:8767/', said = () => s.page().evaluate(() => document.getElementById('said').textContent);
+      const picture = (name) => show(name, path.join(out, String(seq).padStart(4, '0'), 'shot.jpg'));
+      try {
+        let r = await run({ action: 'observe' });
+        const c = r.conditions || {};
+        note(`Started in ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed (${r.startedIn}).`);
+        note(`Conditions: ${c.line}`);
+        versions['mac-safari'] = `${c.os?.value}, ${c.browser?.value}`;
+        await picture('mac-public-page');
+        check('Safari opens the public page, with its elements numbered', r.ok && /^https:/.test(r.url || '') && (r.elements || []).length > 5, r.error || r.url);
+        check('the result carries a complete conditions stamp, all of it real', missing(c).length === 0 && c.allReal === true, `${c.line}; missing: ${missing(c).join(', ')}`);
+        r = await run({ action: 'scroll', dy: 900 });
+        check('the wheel moves the page', r.ok && r.scrollY > 300, r.error || `scrollY ${r.scrollY}`);
+        r = await run({ action: 'colors', value: 'dark' });
+        check('the Mac\'s own dark mode reaches the page', r.ok && /dark colours/.test(r.conditions?.line || ''), r.error || r.live);
+        await run({ action: 'screen' }); await show('mac-dark-screen', path.join(out, String(seq).padStart(4, '0'), 'screen.jpg'));
+        await run({ action: 'colors', value: 'light' });
+        r = await run({ action: 'device', name: 'small' });
+        check('a smaller window: the page is as wide as it', r.ok && r.layoutViewport?.[0] === 1024, r.error || r.layoutViewport);
+        await run({ action: 'goto', url: own });
+        r = await run({ action: 'type', selector: '#name', value: 'Ada' });
+        check('typing: the field holds what was typed', r.ok && await s.page().evaluate(() => document.getElementById('name').value) === 'Ada', r.error);
+        r = await run({ action: 'click', text: 'Send it' }); const first = await said();
+        r = await run({ action: 'click', text: 'Send the form' });
+        await run({ action: 'goto', url: `${own}early` });
+        check('nothing a page tries to send gets out: by script, by a form, by a form sent while the page loads', !sent.length && first === 'not sent' && r.blockedWrites >= 2, `${sent.join()} ${first} ${r.blockedWrites}`);
+        await run({ action: 'goto', url: own });
+        r = await run({ action: 'click', text: 'New tab' });
+        check('a tab the page opens is followed', /\/two$/.test(r.url || ''), r.error || r.url);
+      } catch (e) {
+        check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally { await s.close().catch(() => {}); pages.close(); }
+    },
+  },
+  {
     // Real iPhone Safari (docs/iphone.md), on GitHub's Macs only. CHECK_IOS picks the iOS; the default is the newest.
     id: 'iphone', name: 'Real iPhone Safari: taps, typing on its own keyboard, questions, back, turning, files', where: 'mac', minutes: 20,
     async run(check, note, versions) {
@@ -272,6 +322,12 @@ const ITEMS = [
         r = await run({ action: 'goto', url: own });
         await run({ action: 'evaluate', script: "const a = document.createElement('a'); a.href = '/list.zip'; a.textContent = 'Get the list'; a.style.cssText = 'display:block;padding:16px'; document.body.prepend(a);", shot: false });
         r = await run({ action: 'download', text: 'Get the list' });
+        // The phone can take longer than a step waits to hand its first file over (6 to 40 s seen). The result then says
+        // that the file comes with a later step, and that is held to it.
+        if (r.ok && r.answered && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].state === 'still downloading') {
+          console.log('  the file was still on its way after the step\'s 30 s; it has to come with the next one');
+          r = await run({ action: 'wait', ms: 5000 });
+        }
         check('a file: Safari\'s question is answered and the file comes back', r.ok && r.downloads?.[0]?.name === 'list.zip' && r.downloads[0].bytes === 22, r.error || JSON.stringify(r.downloads));
         r = await run({ action: 'upload', files: ['files/list.csv'] });
         check('a file sent with the step reaches the page', r.ok && await said() === 'got list.csv 8', r.error);
@@ -351,6 +407,39 @@ const ITEMS = [
         r = await run({ action: 'theme', name: 'light' });
         r = await run({ action: 'print' });
         check('Edge prints the page to PDF and the pages come back', r.ok && r.print?.pages >= 2 && (r.files || []).includes('print.pdf'), r.error || JSON.stringify(r.print?.pages));
+      } catch (e) {
+        check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
+      } finally { await s.close().catch(() => {}); }
+    },
+  },
+  {
+    // Mozilla Firefox, installed on the same machines (docs/windows.md): steered through WebDriver BiDi, not CDP.
+    id: 'windows-firefox', name: 'Windows + Firefox on a public page', where: 'windows',
+    async run(check, note, versions) {
+      const out = path.join(OUT, 'windows-firefox'), t0 = Date.now();
+      let s;
+      try { s = await startLocal({ url: PAGE, outDir: out, os: 'windows', browser: 'firefox', device: 'desktop' }); }
+      catch (e) { check('real Firefox opens the public page', false, String(e.message || e).split('\n')[0]); return; }
+      let seq = 0;
+      const run = (c) => s.execute({ ...c, seq: ++seq });
+      try {
+        let r = await run({ action: 'observe', screen: true });
+        const c = r.conditions || {};
+        note(`The page was open ${Math.round((Date.now() - t0) / 1000)} s after the engine was installed.`);
+        note(`Conditions: ${c.line}`);
+        versions.firefox = c.browser?.value;
+        await show('firefox-screen', path.join(out, '0001', 'screen.jpg'));
+        check('real Firefox opens the public page', r.ok && /Firefox/.test(c.browser?.value || '') && /^https:/.test(r.url || '') && (r.elements || []).length > 5, r.error || [r.url, c.browser?.value].join(' '));
+        check('the result carries a complete conditions stamp, all of it real', missing(c).length === 0 && c.allReal === true, `${c.line}; missing: ${missing(c).join(', ')}`);
+        r = await run({ action: 'scroll', to: 1200 });
+        check('scrolling moves the page', r.ok && r.scrollY > 300, r.error || `scrollY ${r.scrollY}`);
+        r = await run({ action: 'device', name: 'laptop' });
+        check('125% display scale is set in Windows itself and Firefox follows', r.ok && r.conditions?.scale?.value === 125 && r.conditions.scale.how === 'real' && r.conditions.pixelRatio?.value === 1.25, r.error || r.conditions?.line);
+        r = await run({ action: 'contrast', name: 'aquatic' });
+        check('a Windows contrast theme reaches the page as forced colours', r.ok && /Aquatic/.test(r.conditions?.contrast?.value || '') && r.conditions.contrast.how === 'real', r.error || r.conditions?.line);
+        r = await run({ action: 'theme', name: 'light' });
+        r = await run({ action: 'print' });
+        check('Firefox prints the page to PDF and the pages come back', r.ok && r.print?.pages >= 2 && (r.files || []).includes('print.pdf'), r.error || JSON.stringify(r.print?.pages));
       } catch (e) {
         check('the check ran to the end', false, String(e.message || e).split('\n')[0]);
       } finally { await s.close().catch(() => {}); }

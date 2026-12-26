@@ -80,7 +80,8 @@ export function typePlan(text, { rand = seeded(), wpm = 52, maxMs = 20000 } = {}
 // tail off, with a pause between strokes. [{ dy, wait }], wait = ms before that wheel event.
 export function scrollPlan(distance, { rand = seeded(), viewportHeight = 800 } = {}) {
   const sign = distance < 0 ? -1 : 1;
-  let left = Math.abs(Math.round(distance));
+  // Up, not to the nearest: a page can stand at half a pixel, and a scroll to its end must not stop short of it.
+  let left = Math.ceil(Math.abs(distance) - 0.01);
   const ticks = [];
   let first = true;
   while (left > 0) {

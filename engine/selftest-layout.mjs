@@ -29,7 +29,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const run0 = promisify(execFile);
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-layout-test-'));
 const onWindows = process.platform === 'win32' || process.env.LAYOUT_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 900)})` : ''}`); if (!cond) failures++; };
 const read = (p) => fs.readFile(p).catch(() => null);
@@ -113,7 +113,7 @@ async function pixels(jpg, points) {
 
 // ---------------------------------------------------------------------------- sessions
 const phone = onWindows ? null : { browser: browserName, device: 'mobile' };
-const desk = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'desktop' };
+const desk = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'desktop' };
 let seq = 0, s = null, out = null;
 const openAt = async (name, url, extra = {}) => {
   out = path.join(tmp, name); seq = 0;

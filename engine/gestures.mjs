@@ -329,6 +329,29 @@ export async function pull(env) {
 }
 
 // A finger (or, without a touch screen, the mouse) put down at `from`, moved to `to`, and lifted.
+// Things marked draggable="true", links and pictures are carried by the browser itself (dragstart ... drop, dragend),
+// not by the page's mouse handlers. Carries out `act` and says whether the browser took something up and let it go.
+export async function ownDrag(page, act) {
+  const frames = [];   // those that can be watched
+  await Promise.all(page.frames().map((f) => f.evaluate(() => {
+    const d = window.__bridgeDrag = { started: false, ended: false };
+    d.start = () => { d.started = true; }; d.end = () => { d.ended = true; };
+    addEventListener('dragstart', d.start, true); addEventListener('drop', d.end, true); addEventListener('dragend', d.end, true);
+  }).then(() => frames.push(f), () => {})));
+  const seen = async (last) => {
+    const all = (await Promise.all(frames.map((f) => f.evaluate((off) => {
+      const d = window.__bridgeDrag; if (!d) return null;
+      if (off) { removeEventListener('dragstart', d.start, true); removeEventListener('drop', d.end, true); removeEventListener('dragend', d.end, true); delete window.__bridgeDrag; }
+      return { started: d.started, ended: d.ended };
+    }, last).catch(() => null)))).filter(Boolean);
+    return { started: all.some((d) => d.started), ended: all.some((d) => d.ended) || all.length < frames.length };   // a drop may also open another page
+  };
+  let did;
+  try { did = await act(); } catch (e) { await seen(true); throw e; }
+  for (let i = 0; i < 10; i++) { const n = await seen(false); if (!n.started || n.ended) break; await sleep(100); }
+  return { did, ...(await seen(true)) };
+}
+
 export async function fingerDrag(env, from, to, { holdMs = 0, durationMs = 500 } = {}) {
   const { cdp, mouse } = env;
   const hold = Math.min(Math.max(Number(holdMs) || 0, 0), 5000), ms = Math.min(Math.max(Number(durationMs) || 500, 100), 5000), steps = 16;

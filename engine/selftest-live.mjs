@@ -19,10 +19,13 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { startLocal } from './session.mjs';
+import { Live } from './live.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-live-test-'));
 const onWindows = process.platform === 'win32' || process.env.LIVE_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
+// The installed Firefox on Windows is told by Windows' own setting.
+const ownMotion = process.platform === 'win32' && browserName === 'firefox';
 const canSlow = browserName === 'chromium' || browserName === 'edge';
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 1100)})` : ''}`); if (!cond) failures++; };
@@ -62,7 +65,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const mode = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'mobile' };
+const mode = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'mobile' };
 let seq = 0, s = null;
 const openAt = async (name, extra = {}) => { seq = 0; s = await startLocal({ url: `${base}/`, outDir: path.join(tmp, name), ...mode, ...extra }); };
 const run = async (c) => s.execute({ ...c, seq: ++seq });
@@ -160,10 +163,26 @@ try {
   }
   r = await run({ action: 'motion', value: 'reduced' });
   t = await told();
-  check('motion reduced: the page is told that less motion is wanted, and the stamp says so', r.ok && t.reduced === true && /motion reduced \(emulated\)/.test(r.conditions.line), JSON.stringify({ t, line: r.conditions?.line, e: r.error }));
+  check('motion reduced: the page is told that less motion is wanted, and the stamp says so', r.ok && t.reduced === true && (ownMotion ? /motion reduced(?! \(emulated)/ : /motion reduced \(emulated\)/).test(r.conditions.line), JSON.stringify({ t, line: r.conditions?.line, e: r.error }));
   r = await run({ action: 'motion', value: 'normal' });
   t = await told();
   check('motion normal: back again, and gone from the stamp', r.ok && t.reduced === false && !/motion/.test(r.conditions.line), JSON.stringify({ t, line: r.conditions?.line }));
+
+  if (ownMotion) {
+    r = await run({ action: 'watch', ms: 400, reduced: 1 });
+    const during = r.ok, after = (await told()).reduced;
+    check('watch reduced=1 works with that setting too, and puts it back', during && after === false, JSON.stringify({ after, e: r.error }));
+  } else {
+    // The same path with a switch that works, and with one the browser does not pass on.
+    const page = s.page(), env = (lessMotion) => () => ({ page, context: page.context(), lessMotion });
+    const good = new Live(env((less) => page.emulateMedia({ reducedMotion: less ? 'reduce' : 'no-preference' })));
+    await good.set('motion', 'reduced');
+    const yes = (await told()).reduced, kept = good.now().motion;
+    await good.set('motion', 'normal');
+    const deaf = new Live(env(async () => {}));
+    const no = await deaf.set('motion', 'reduced').then(() => 'accepted', (e) => e.message);
+    check('where it is the system\'s own setting: the page is asked whether it was told, and a setting that did not arrive is refused and not on the stamp', yes === true && kept === 'reduced' && /did not tell the page/.test(no) && !deaf.now().motion, JSON.stringify({ yes, kept, no, now: deaf.now() }));
+  }
 
   // A slow processor.
   if (canSlow) {

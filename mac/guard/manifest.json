@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "browser-bridge guard",
+  "version": "1.0",
+  "description": "Safari itself refuses to submit forms (docs/mac.md). It asks for no access to pages.",
+  "permissions": ["declarativeNetRequest"],
+  "declarative_net_request": { "rule_resources": [{ "id": "forms", "enabled": true, "path": "rules.json" }] }
+}

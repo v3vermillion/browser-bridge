@@ -23,7 +23,7 @@ import { startLocal } from './session.mjs';
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-between-test-'));
 const onWindows = process.platform === 'win32' || process.env.BETWEEN_OS === 'windows';
-const browserName = onWindows ? 'edge' : process.env.BROWSER || 'chromium';
+const browserName = process.env.BROWSER || (onWindows ? 'edge' : 'chromium');
 const measuresJumps = browserName === 'chromium' || browserName === 'edge';
 let failures = 0;
 const check = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `  (${String(detail).slice(0, 1100)})` : ''}`); if (!cond) failures++; };
@@ -53,6 +53,8 @@ document.getElementById('later').onclick = () => {
 };
 document.getElementById('keep').onclick = () => { const p = document.createElement('p'); p.id = 'kept'; p.textContent = 'This stays on the page'; document.body.appendChild(p); };
 </script></body></html>`,
+  // The same with a wrong text that stands long enough for any machine to take its picture.
+  '/slow': `${head('A slow shop')}<h1>A slow shop</h1><p id="count">0 items</p><script>setTimeout(() => { document.getElementById('count').textContent = '5 items'; }, 2000);</script></body></html>`,
   '/sheet': `${head('A sheet')}<h1>A sheet</h1><button id="open">Open</button>
 <script>document.getElementById('open').onclick = () => { const d = document.createElement('div'); d.id = 'sheet'; d.setAttribute('role', 'dialog'); d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:300px;background:#eee;padding:16px'; d.innerHTML = '<p>Choose a size</p><button id="close">Close</button>'; document.body.appendChild(d); document.getElementById('close').onclick = () => d.remove(); };</script></body></html>`,
   // A page busy with its own work: the watcher's timer runs three seconds late, so only a look at the step's end
@@ -86,7 +88,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 }
 
 // ---------------------------------------------------------------------------- sessions
-const mode = onWindows ? { os: 'windows', device: 'desktop' } : { browser: browserName, device: 'mobile' };
+const mode = onWindows ? { os: 'windows', browser: browserName, device: 'desktop' } : { browser: browserName, device: 'mobile' };
 let seq = 0, s = null, out = null;
 const openAt = async (name, url, extra = {}) => { out = path.join(tmp, name); seq = 0; s = await startLocal({ url, outDir: out, ...mode, ...extra }); };
 const run = async (c) => s.execute({ ...c, seq: ++seq });
@@ -102,7 +104,9 @@ try {
   check('a number that was wrong when the page loaded ("0 items" for a third of a second) is reported with what it became', r.ok && !!first && first.text === '0 items' && first.became === '3 items' && first.first === true && first.shownMs >= 150 && first.shownMs < 2500 && /from when the page loaded, then "3 items"/.test(first.words), JSON.stringify(r.between || r.betweenError));
 
   const firstPic = first?.picture ? await read(path.join(stepDir(), first.picture)) : null;
-  check('...with a picture of the page as it first showed itself', !!firstPic && firstPic.length > 2000 && r.files.includes(first.picture), JSON.stringify({ p: first?.picture, f: r.files }));
+  // A third of a second can be too short for the first picture of a browser that has just started (Firefox on a slow
+  // Windows machine). A picture finished too late shows something else, so it is left out, and the result says that.
+  check('...with a picture of the page as it first showed itself, or the word that it was gone before one could be taken', firstPic ? firstPic.length > 2000 && r.files.includes(first.picture) : /gone before a picture could be taken/.test(first?.noPicture || ''), JSON.stringify({ e: first, f: r.files }));
 
   r = await run({ action: 'tap', selector: '#add' });
   const spin = ev(r, 'came-and-went')[0];
@@ -179,6 +183,13 @@ try {
   const r = await run({ action: 'observe' });
   const rep = ev(r, 'repeats');
   check('a clock that keeps changing is one line, not one per tick', r.ok && rep.length === 1 && rep[0].times >= 6 && ev(r, 'text').length === 0 && /keeps changing: p#clock .* changed \d+ times/.test(rep[0].words) && /1 thing keeps changing/.test(r.between.line), JSON.stringify(r.between || r.betweenError));
+} finally { await s.close(); }
+
+await openAt('slow', `${base}/slow`);
+try {
+  const r = await run({ action: 'wait', ms: 2600 });
+  const e = ev(r, 'text')[0], pic = e?.picture ? await read(path.join(stepDir(), e.picture)) : null;
+  check('a wrong text that stands for two seconds after the page loaded is reported with a picture of it, always', r.ok && e?.text === '0 items' && e.became === '5 items' && !!pic && pic.length > 2000 && r.files.includes(e.picture), JSON.stringify(r.between || r.betweenError));
 } finally { await s.close(); }
 
 await openAt('secret', `${base}/login`, { secrets: { values: { SHOP_PASS: PASSWORD }, sites: { SHOP_PASS: ['127.0.0.1'] } } });

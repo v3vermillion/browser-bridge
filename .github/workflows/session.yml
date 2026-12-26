@@ -14,7 +14,7 @@ on:
         required: true
         type: string
       config:
-        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). Android: {"os":"android","device"} (docs/android.md). Private sessions: only {"channel":"relay","browser","os","windows","key" (a public key half)}. No secrets: inputs are visible in the Actions UI.'
+        description: 'JSON: {"url","device","browser" (chromium|chrome|webkit|firefox),"detail","maxMinutes","idleMinutes","hide"}; Windows + Edge: {"os":"windows","device","screen","scale","theme","zoom","file"} (docs/windows.md). Firefox there: "browser":"firefox". A Mac: {"os":"mac","device","mac"} (docs/mac.md). Android: {"os":"android","device"} (docs/android.md). Private sessions: only {"channel":"relay","browser","os","windows","mac","key" (a public key half)}. No secrets: inputs are visible in the Actions UI.'
         required: true
         type: string
 
@@ -33,8 +33,9 @@ jobs:
     # "os": "windows" runs on GitHub's Windows machine (Windows Server 2025, the Windows 11 generation), where
     # Microsoft Edge is already installed; "windows": "10" picks the Windows 10 generation (Server 2022).
     # "os": "ios" is real iPhone Safari on Apple's simulator, on GitHub's Mac (docs/iphone.md); "ios": "18" picks the
-    # Mac that has the older iOS. "os": "android" is Chrome on Google's Android emulator, on the Linux machine.
-    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || fromJSON(inputs.config).os == 'ios' && (startsWith(fromJSON(inputs.config).ios, '18') && 'macos-15' || 'macos-26') || 'ubuntu-24.04' }}
+    # Mac that has the older iOS. "os": "mac" is Safari on that Mac itself (docs/mac.md); "mac": "15" picks macOS 15,
+    # otherwise 26. "os": "android" is Chrome on Google's Android emulator, on the Linux machine.
+    runs-on: ${{ fromJSON(inputs.config).os == 'windows' && (fromJSON(inputs.config).windows == '10' && 'windows-2022' || 'windows-2025') || fromJSON(inputs.config).os == 'ios' && (startsWith(fromJSON(inputs.config).ios, '18') && 'macos-15' || 'macos-26') || fromJSON(inputs.config).os == 'mac' && (fromJSON(inputs.config).mac == '15' && 'macos-15' || 'macos-26') || 'ubuntu-24.04' }}
     timeout-minutes: 70
     defaults:
       run:
@@ -74,7 +75,7 @@ jobs:
 
       # The app that puts real touches on the simulated iPhone, kept from an earlier run (.github/actions/touch).
       - name: Touches for the iPhone
-        if: runner.os == 'macOS'
+        if: fromJSON(inputs.config).os == 'ios'
         uses: ./.github/actions/touch
 
       # A saved sign-in (cookies and site storage, encrypted with BRIDGE_STATE_KEY by the engine) lives in the

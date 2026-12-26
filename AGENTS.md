@@ -9,7 +9,7 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 
 ## What you get
 
-**Six ways to look** (pick the lightest that answers the question):
+**Seven ways to look** (pick the lightest that answers the question):
 
 | Mode | Use it for | Speed |
 |---|---|---|
@@ -19,7 +19,8 @@ It describes judgment, not a checklist. Adapt to what the user actually needs.
 | Real Android and Chrome: `session start URL --os android` (`--device small\|large\|tablet`), batch: `run --os android` | What only a real Android shows: its keyboard and what it hides, the back button with a sheet or dialog open, Chrome's menus and questions, the camera with Android's own question before it, dark mode and fewer animations as the phone's settings. About two minutes to start (docs/android.md) |
 | Real iPhone Safari, live: `session start URL --os ios` (`--ios 18` for the older iOS, `--device small\|large\|tablet`) | What only real iOS shows: its keyboard (and what it hides), the folding address bar, notch/safe areas, menus, pickers, the phone's own questions (`answer "Allow"`). The same steps as other sessions; each picture is the whole screen. See docs/iphone.md | 3 to 6 minutes to start (iOS 18 sooner than the newest) |
 | The same as one batch: `ios --url URL --keyboard SELECTOR` / `ios --url URL --steps steps.json` | A list of steps in one run, plus a video of the keyboard opening. See docs/ios.md | a few minutes (macOS runner + simulator boot) |
-| Real Microsoft Edge on Windows: add `--os windows` to `session start` or `run` (`--device desktop\|laptop\|laptop-150\|laptop-hd`, `--contrast`, `--dark`, `--zoom 125`, `--file app.html`) | What only a Windows PC shows: the scrollbar that takes up space (and what hides behind it), Windows fonts, 125%/150% display scale, contrast themes, Edge's zoom, a page opened from a file, Edge's print output (`session do print`). Whole-screen pictures (`session do screen`) show Edge's own parts. Every result says which PC it was and lists anything approximated. See docs/windows.md | ~2 min to start, ~10 s per round trip; changing PC or theme restarts Edge (~15 s) |
+| Real Safari on a Mac: `session start URL --os mac` (`--mac 15` for the older macOS, `--device desktop\|macbook\|small\|1280x800`, `--dark`) | What only Safari on a Mac shows: its form fields, fonts, focus, scroll bars (`scrollbars always`), layout faults that no other browser has. The same steps as other sessions. No Retina screen. See docs/mac.md | about a minute to start, a second or two per step on the Mac |
+| Real Microsoft Edge on Windows: add `--os windows` to `session start` or `run` (`--device desktop\|laptop\|laptop-150\|laptop-hd`, `--contrast`, `--dark`, `--zoom 125`, `--file app.html`) | What only a Windows PC shows (`--browser firefox`: the real Firefox there instead of Edge): the scrollbar that takes up space (and what hides behind it), Windows fonts, 125%/150% display scale, contrast themes, Edge's zoom, a page opened from a file, Edge's print output (`session do print`). Whole-screen pictures (`session do screen`) show Edge's own parts. Every result says which PC it was and lists anything approximated. See docs/windows.md | ~2 min to start, ~10 s per round trip; changing PC or theme restarts Edge (~15 s) |
 | Before / after: `compare --before A --after B [--pages ...] [--devices ...] [--os windows]`, where A and B are web addresses, files or folders, or `REV:PATH` in a git repository | What changed between two versions: a numbered list in words plus both pictures with the same numbers framed. Use it to check a fix, a redesign or a deploy instead of eyeballing two screenshots. See docs/compare.md | about a minute on the machine per comparison (measured: 53-80 s), plus the wait for a machine; longer with several browsers |
 
 **Measurements**, as much as the request needs (quick looks include text and page metadata; `standard`
@@ -179,6 +180,8 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 | Suspected motion bug while scrolling (flicker, jumping, snap-back) | `session do livescroll bottom fresh=1 --frames`, then `perceive.py motion <folder>`; view flagged frames beside their predecessors. |
 | Problem only on a real iPhone (keyboard covers a field or bar, layout jumps when the address bar collapses, picker looks wrong) | Phone emulation can't show iOS itself. Use `session start URL --os ios` (docs/iphone.md) and look at the pictures; for how the keyboard moves in, `ios --keyboard` (docs/ios.md). |
 | Problem only on a Windows PC (something cut off at the right edge, a layout that breaks at 125% or 150%, fonts, high contrast, a print layout) | Linux browsers draw an overlay scrollbar and other fonts. Use `--os windows` (docs/windows.md): `observe` reports the scrollbar's width and anything reaching under it; `device laptop` is 125%; `contrast` and `print` do what they say. |
+| Problem only in Safari on a Mac | Playwright's WebKit is close to Safari but is not Safari. Use `--os mac` (docs/mac.md). |
+| Problem only in Firefox on Windows | `--os windows --browser firefox` (docs/windows.md, "Firefox on the same machines"). |
 | A Windows result says `APPROXIMATED` | That setting could not be made for real on the machine (e.g. 150% on a 1366x768 screen); the note says what was done instead. Report it with the finding. |
 | `type` refused: "password field" | Plain text would be public. Ask the user to add a line `NAME=value` to the repository secret `BRIDGE_SECRETS` and list its site in the variable `BRIDGE_SECRET_SITES`; then `type N secret:NAME`. |
 | Bot protection / CAPTCHA | Datacenter IPs are sometimes blocked. Report it; don't try to evade it. |
@@ -193,7 +196,8 @@ If `check` fails, its message says why. Tell the user plainly what to fix.
 - `docs/ios.md` - the batch run on real iPhone Safari (keyboard opening recorded)
 - Every result has `conditions`: what it was taken under and whether each item was real, emulated or approximate. Quote its `line` when reporting a finding, and never present an emulated or approximate condition as what a real device shows.
 - `docs/signin.md` - signing in by name from repository secrets; saved sign-ins
-- `docs/windows.md` - real Microsoft Edge on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
+- `docs/mac.md` - real Safari on a Mac (`--os mac`): steps, what is real, what stops a page from sending there and what gets past it
+- `docs/windows.md` - real Microsoft Edge, or Firefox, on Windows (scrollbars, fonts, display scale, contrast, zoom, files, printing)
 - `docs/compare.md` - before/after comparison: what it reports, what it does not count, what it cannot do
 - `docs/files.md` - files in and out: downloads returned with the step, `download`, `save`, `upload`; what is never returned
 - `docs/camera.md` - a camera for pages that ask for one (`--camera`, `camera`): what it shows, how it is held, the answers a person can give

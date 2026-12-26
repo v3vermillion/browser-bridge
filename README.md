@@ -53,6 +53,8 @@ The goal is any device a person might use. Each gap between emulation and the re
 | Phone, tablet and desktop web (Chromium, WebKit, Firefox) | Linux runners | Working |
 | One-link access for chats without a code sandbox | `see` Cloudflare Worker | Working |
 | **Real iPhone Safari**: on-screen keyboard, address bar, notch, menus, the phone's own questions | `session start URL --os ios` opens a live session on Apple's simulated iPhone (GitHub's Macs, free): the same steps as every other session with a finger on the screen, each picture the phone's whole screen, files in and out (`docs/iphone.md`). `bridge.py ios` is the batch run, which also records the keyboard opening (`docs/ios.md`) | Working on iOS 26 and 18. The simulator has no camera, and its speed says nothing about a phone |
+| **Real Safari on a Mac**: its layout, fonts, form fields, scroll bars, dark mode | `session start URL --os mac` opens a live session in the Safari of one of GitHub's Macs (free): the same steps as every other session with a mouse, a wheel and keys (`docs/mac.md`) | Working on macOS 26 and 15. No Retina screen, and Safari's own permission questions cannot be answered |
+| **Real Firefox on Windows** | `--os windows --browser firefox`, or `--browsers edge,firefox` in a batch run (`docs/windows.md`) | Working on both Windows generations |
 | Real Microsoft Edge on Windows: Windows scrollbars and fonts, display scale (125%, 150%), contrast themes, browser zoom, apps opened from a file, printing | GitHub's Windows runners (`docs/windows.md`) | Working: `--os windows`. What it can and can't reproduce, with a screenshot for each claim, is in `docs/windows.md` |
 | **Real Android and Chrome**: Android's own keyboard, back button, questions, menus, camera and settings | `session start URL --os android` opens a live session on Android 17 in Google's emulator (GitHub's Linux machines, free): the same steps as every other session with a finger on the screen, each picture the whole phone. A page can film with the phone's camera (`camera barcode 4006381333931`), Android's own questions are answered (`answer "Allow"`), `back` is the real button. `run --os android --devices phone,small,tablet` is the batch run. What the emulator cannot show is listed in [docs/android.md](docs/android.md) | Working |
 
@@ -239,8 +241,8 @@ each change, and the weekly self-check carries out each of its steps on a public
   only from frames. Headless frame timing is indicative, not a device benchmark.
 - Styles can change with scroll position, hover, and "current section" states; inspections include a
   same-moment image of the element so values and pictures match.
-- Windows + Edge runs on GitHub's Windows Server machines: the same Edge, scrollbars and Windows fonts as a
-  home PC, but no graphics card, no touch screen, a fresh Edge profile, and screens up to 1920x1080.
+- Windows runs on GitHub's Windows Server machines: the same Edge and Firefox, scrollbars and Windows fonts as a
+  home PC, but no graphics card, no touch screen, a fresh profile, and screens up to 1920x1080.
   `docs/windows.md` lists what is real, what is approximated and what can't be shown.
 - Some sites block datacenter traffic or show CAPTCHAs to automated browsers.
 - Very tall full-page screenshots are scaled down when viewed; tiles, zoom, and element captures keep detail.
@@ -256,9 +258,10 @@ docs/sessions.md                 live session actions
 docs/job-spec.md                 batch job options, step actions, output files
 docs/iphone.md                   a live session on real iPhone Safari: what is real, what Apple's simulator cannot show, start time, with proof
 docs/android.md                  real Android and Chrome, live and in batch runs: what is real, what the emulator cannot show, start time, with proof
+docs/mac.md                      a live session in real Safari on a Mac: what is real, what is missing, what stops a page from sending there
 docs/ios.md                      the batch run on real iPhone Safari, with the keyboard opening recorded
 docs/signin.md                   signing in with values kept in GitHub secrets, and the proof that nothing leaks
-docs/windows.md                  Windows + Edge mode: what it reproduces of a real Windows PC, with proof screenshots
+docs/windows.md                  Windows mode, Edge and Firefox: what it reproduces of a real Windows PC, with proof screenshots
 docs/compare.md                  before/after: what changed between two versions, what counts and what does not, with proof
 docs/files.md                    files in and out: downloads returned, files put into a page, what is never returned, with proof
 docs/health.md                   page health with every result: errors, load time, accessibility scan; what it cannot say, with proof
@@ -279,6 +282,7 @@ engine/conditions.mjs            shared base for every mode: which devices exist
 docs/proposals/                  planned capabilities (live observation) and the original Windows/Edge proposal
 android/                         the emulated Android phone: fetching and starting it, its camera
 ios/                             the simulated iPhone: starting it, touches, reading the page, the live session, the batch run
+mac/                             Safari on a Mac: its driver, the live session, what stops a page from sending, the Mac's settings
 templates/                       brief and findings templates
 playbooks/                       shared, reusable expert knowledge, written during audits
 examples/                        ready-to-edit batch jobs

@@ -28,6 +28,7 @@ bridge session end --cleanup
 - One step: `bridge session do 'STEP'`.
 - Several in one round trip: `bridge session do 'tap 7' 'wait 500' observe`.
 - Every result names its pictures and says under which conditions it was taken.
+- Real Safari on a Mac: `--os mac` at the start (`--mac 15` for the older macOS, `--device macbook`). ([mac.md](mac.md))
 - Real iPhone Safari: `--os ios` at the start (`--ios 18` for the older iOS). It takes minutes to start. A question of the phone is answered with `answer "Allow"`. ([iphone.md](iphone.md))
 - Real Android and Chrome: `--os android` at the start, about two minutes. Its questions are answered with `answer "Allow"`; `back` is the real button. ([android.md](android.md))
 - Devices: `mobile` (iPhone), `android`, `tablet`, `laptop`, `desktop`, or a name such as `"iPhone 15 Pro Max"`.
@@ -122,7 +123,7 @@ bridge session start URL --device android \
   --no-brief "scanner check"
 ```
 
-Also: `--installed` (as an app from the home screen), `--health`, `--private`, `--signin SHOP`, `--os windows` (real Edge on Windows, [windows.md](windows.md)).
+Also: `--installed` (as an app from the home screen), `--health`, `--private`, `--signin SHOP`, `--os windows` (real Edge on Windows, or Firefox with `--browser firefox`, [windows.md](windows.md)), `--os mac` (real Safari on a Mac, [mac.md](mac.md)).
 
 ## Without a session
 

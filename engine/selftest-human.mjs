@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { startLocal } from './session.mjs';
 import { movePlan, typePlan, scrollPlan, seeded } from './human.mjs';
 import { onWindows } from './windows.mjs';
+import { ownDrag } from './gestures.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let failures = 0, seq = 0;
@@ -45,6 +46,7 @@ const bow = (pts) => { const [a, b] = [pts[0], pts[pts.length - 1]]; const len =
   const sc = scrollPlan(2400, { rand: seeded(5), viewportHeight: 800 });
   check('scrolling comes in strokes that add up exactly, each tailing off', sc.ticks.reduce((s, t) => s + t.dy, 0) === 2400 && sc.strokes >= 3 && sc.strokes <= 8 && sc.ticks[0].dy > sc.ticks[5].dy, `${sc.strokes} strokes`);
   check('scrolling up is the same in reverse', scrollPlan(-900, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === -900);
+  check('a page that stands at half a pixel is scrolled all the way: 3244.5 px take 3245, a whole number takes itself', scrollPlan(-3244.5, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === -3245 && scrollPlan(1800, { rand: seeded(5) }).ticks.reduce((s, t) => s + t.dy, 0) === 1800);
   // Found on GitHub's machine: about one plan in 800 ended with a movement of one pixel the other way, to make the sum
   // come out. At the top of a page the browser had already cut the excess off, so the page ended one pixel down.
   let wrongWay = 0, inexact = 0;
@@ -62,7 +64,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const out = await fs.mkdtemp(path.join(os.tmpdir(), 'bridge-human-'));
 const browser = process.env.BROWSER || 'chromium';
 const s = await startLocal({
-  url: `http://127.0.0.1:${server.address().port}/`, outDir: out, device: 'desktop', ...(onWindows ? { os: 'windows', browser: 'edge' } : { browser }),
+  url: `http://127.0.0.1:${server.address().port}/`, outDir: out, device: 'desktop', ...(onWindows ? { os: 'windows', browser: process.env.BROWSER || 'edge' } : { browser }),
   secrets: { values: { LOGIN: 'correct horse battery' }, sites: { LOGIN: ['127.0.0.1'] } },
 });
 const run = (c) => s.execute({ seq: ++seq, ...c });
@@ -121,17 +123,54 @@ try {
   r = await run({ action: 'human', do: 'drag', from: { selector: '#box' }, to: { selector: '#zone' } });
   l = await log();
   check('drag: pressed, carried along a path, dropped on the target', r.ok && l.drag && l.drag.inside === true && l.drag.moves > 15 && l.drag.ms > 400 && await said() === 'box dropped in the zone', JSON.stringify([l.drag, r.error]));
-  if (browser === 'chromium' || onWindows) {
+  if (browser === 'firefox' && onWindows) {
+    const answers = [];
+    for (const step of [{ action: 'human', do: 'drag' }, { action: 'drag' }]) answers.push(await run({ ...step, from: { selector: '#card' }, to: { selector: '#bin' } }));
+    l = await log();
+    check('drag: the installed Firefox takes up what it carries itself and does not drop it, and both steps say so', l.dragstart === 1 && !l.dropped && answers.every((x) => !x.ok && /^Picked up and carried, but not dropped.*--browser edge/.test(x.error || '')), JSON.stringify([l.dragstart, l.dropped, ...answers.map((x) => x.error)]));
+  } else if (browser === 'chromium' || onWindows) {
     r = await run({ action: 'human', do: 'drag', from: { selector: '#card' }, to: { selector: '#bin' } });
     l = await log();
     check('drag: the browser\'s own drag and drop works too', r.ok && l.dragstart === 1 && l.dropped === 'card', JSON.stringify([l.dragstart, l.dropped, r.error]));
+    // How it is told whether the browser took it up: a real drag, and a press that never becomes one.
+    const page = s.page(), at = async (q) => { const b = await page.locator(q).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const card = await at('#card'), bin = await at('#bin'), carry = (letGo) => async () => { await page.mouse.move(card.x, card.y); await page.mouse.down(); await page.mouse.move(bin.x, bin.y, { steps: 12 }); if (letGo) await page.mouse.up(); return 'done'; };
+    const real = await ownDrag(page, carry(true)), stuck = await ownDrag(page, carry(false)); await page.mouse.up();
+    const left = await page.evaluate(() => typeof window.__bridgeDrag);
+    check('a drag the browser finished is told from one it only took up, and nothing of the watching stays in the page', real.started && real.ended && real.did === 'done' && stuck.started && !stuck.ended && left === 'undefined', JSON.stringify({ real, stuck, left }));
   }
 
+  // Bringing the target into the window moves the thing itself: it is pressed where it is then. (The press went where it
+  // had been, onto the bare page, and the step said it was done.)
+  const lay = (gap) => s.page().evaluate((g) => {
+    document.getElementById('far')?.remove();
+    const d = document.createElement('div'); d.id = 'far'; d.innerHTML = '<div id="thing">thing</div><div id="place">place</div>';
+    document.body.appendChild(d); window.__far = {};
+    const css = (el, top) => { el.style.cssText = `position:absolute;left:300px;top:${top}px;width:120px;height:60px;background:#cde`; };
+    const thing = document.getElementById('thing'), place = document.getElementById('place');
+    css(thing, innerHeight - 200); css(place, innerHeight - 200 + g);
+    thing.addEventListener('mousedown', (e) => { e.preventDefault(); window.__far.pressed = true; });
+    addEventListener('mouseup', (e) => { const b = place.getBoundingClientRect(); window.__far.on = e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom; }, { once: true });
+    scrollTo(0, 0);
+  }, gap);
+  for (const step of [{ action: 'human', do: 'drag' }, { action: 'drag' }]) {
+    await lay(450);
+    r = await run({ ...step, from: { selector: '#thing' }, to: { selector: '#place' } });
+    const near = await s.page().evaluate(() => ({ ...window.__far, y: scrollY }));
+    check(`${step.do ? 'drag at a person\'s pace' : 'drag'}: a target below the window is scrolled to, and the thing is still pressed and dropped on it`, r.ok && near.pressed === true && near.on === true && near.y > 0, JSON.stringify([near, r.error]));
+    await lay(3000);
+    r = await run({ ...step, from: { selector: '#thing' }, to: { selector: '#place' } });
+    const apart = await s.page().evaluate(() => window.__far);
+    check('...and one too far away to be in the window with it is refused, with nothing pressed', !r.ok && /^Nothing was dragged: the two ends are too far apart/.test(r.error || '') && !apart.pressed, JSON.stringify([apart, r.error]));
+  }
+  await s.page().evaluate(() => { document.getElementById('far').remove(); scrollTo(0, 0); });
+
   await clear();
+  const from = await s.page().evaluate(() => scrollY);   // a drag can have moved the page
   r = await run({ action: 'human', do: 'scroll', dy: 1800 });
   l = await log();
   const pauses = l.wheels.slice(1).map((w, i) => w[1] - l.wheels[i][1]).filter((g) => g > 200).length;
-  check('scroll: many small wheel movements in strokes with pauses, ending where asked', r.ok && l.wheels.length > 12 && pauses >= 1 && Math.abs(r.human.reached - 1800) < 120, `${l.wheels.length} wheel events, ${pauses} pauses, reached ${r.human?.reached}; ${r.error || ''}`);
+  check('scroll: many small wheel movements in strokes with pauses, ending where asked', r.ok && l.wheels.length > 12 && pauses >= 1 && Math.abs(r.human.reached - from - 1800) < 120, `${l.wheels.length} wheel events, ${pauses} pauses, from ${from}, reached ${r.human?.reached}; ${r.error || ''}`);
   r = await run({ action: 'human', do: 'scroll', selector: '#late' });
   l = await log();
   check('scroll to an element: it comes into view, and what loads on the way has loaded', r.ok && l.lazy >= 1 && await s.page().evaluate(() => { const b = document.getElementById('late').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), `lazy ${l.lazy}, ${r.error || ''}`);

@@ -41,7 +41,7 @@ import { Hand, appearedProbe } from './human.mjs';
 import { mapElements, drawMarks, clearMarks, inspectElement, pageState } from './inpage.mjs';
 import { NAMED, judge, sayAt, notShown, refusal, touchedLine } from './target.mjs';
 import { compareImages } from './imagediff.mjs';
-import { WindowsPC, resolveTheme, ZOOM_STEPS, localFolder, onWindows } from './windows.mjs';
+import { WindowsPC, resolveTheme, BROWSERS, localFolder, onWindows } from './windows.mjs';
 import { assertAddress, foreignFile } from './addresses.mjs';
 import { printPage } from './print.mjs';
 import { Downloads, putFiles, readUploads, fetchFile, awaitDownload, LIMITS as FILE_LIMITS } from './files.mjs';
@@ -49,7 +49,7 @@ import { checkLayout, checkLayoutWholePage, sameFindings } from './layout.mjs';
 import { Between } from './between.mjs';
 import { Android, connectWith } from './android.mjs';
 import { Camera } from './camera.mjs';
-import { Live, KINDS as LIVE_KINDS, tellHidden } from './live.mjs';
+import { Live, KINDS as LIVE_KINDS, tellHidden, lessMotion } from './live.mjs';
 import { Tabs, tabsLine, ownPage, opensInPage, opensAsked, GESTURES, ACTIVATION_MS, SAFARI_MS, MAX_TABS, TAB_WAIT_MS } from './tabs.mjs';
 import { Clock, readZone } from './clock.mjs';
 import { Keyboard, familyOf, inWords as keyboardInWords } from './keyboard.mjs';
@@ -124,6 +124,16 @@ let ownFolder = null;   // the folder filled from the files sent with the sessio
 // is held (no dialog appears on the machine) until "upload" answers it.
 const downloads = new Downloads();
 let askedChooser = null, readSentFile = null;
+// Firefox opens no second chooser for a field whose first one the tool has held: it takes that one for still open. A
+// person's Firefox does. So there the click on a file field is watched for too (chooserAgain, after each step).
+const watchFileFields = () => addEventListener('click', (e) => { const t = e.composedPath()[0]; if (t instanceof HTMLInputElement && t.type === 'file') setTimeout(() => { if (!e.defaultPrevented) window.__bridge_file_field = t; }, 0); }, true);
+async function chooserAgain(take = true) {
+  if (!pc || pc.standIn || cfg.browser !== 'firefox') return;
+  const el = (await page.evaluateHandle(() => { const f = window.__bridge_file_field || null; window.__bridge_file_field = null; return f; }).catch(() => null))?.asElement();
+  if (!el || !take || askedChooser) return;
+  const many = await el.evaluate((f) => f.multiple);
+  askedChooser = { fc: { isMultiple: () => many, element: () => el, setFiles: (files, o) => el.setInputFiles(files, o) }, url: page.url(), told: false };
+}
 // The layout check (layout.mjs) with every picture a step returns: what a person would notice at a glance, in words.
 // A step that finds what the look before it found says so instead of repeating it. Off with --no-layout.
 let lastLayout = null, stepUntil = null;
@@ -189,6 +199,41 @@ const gesturePoint = async (c, what) => {
   return p;
 };
 
+// Both ends of a drag, where they are at the same time: bringing the second into the window can move the first.
+// Where the first is then is read without scrolling again.
+async function bothEnds(point, a, b) {
+  const corner = async (c) => {
+    if (c.x !== undefined && c.y !== undefined) return [0, 0];
+    let loc = locatorFor(c);
+    if (c.selector && c.ref === undefined && !(await loc.isVisible().catch(() => true))) loc = page.locator(c.selector).filter({ visible: true }).first();   // as pointFor chooses
+    if (inputScale !== 1) return loc.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top]; }, null, { timeout: 5000 });
+    const r = await loc.boundingBox({ timeout: 5000 });
+    return r ? [r.x, r.y] : null;
+  };
+  const moved = async (p, c, was) => { const now = await corner(c); return now && was ? { x: p.x + now[0] - was[0], y: p.y + now[1] - was[1] } : p; };
+  const vp = await viewport(), inside = (p) => p.x >= 0 && p.y >= 0 && p.x < vp.width && p.y < vp.height;
+  let from = await point(a), was = await corner(a), to = await point(b);
+  from = await moved(from, a, was);
+  if (!inside(from) || !inside(to)) {
+    // One pushes the other out. With the middle between them in the middle of the window both may fit.
+    was = await corner(a); const wasB = await corner(b);
+    await page.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), (from.y + to.y) / 2 - vp.height / 2);
+    await sleep(100);
+    from = await moved(from, a, was); to = await moved(to, b, wasB);
+  }
+  if (!inside(from) || !inside(to)) throw new Error('Nothing was dragged: the two ends are too far apart to be in the window at the same time. Drag to something nearer first, or use a taller window or a smaller zoom.');
+  return [from, to];
+}
+
+// A drag. The installed Firefox, while it is driven from outside, takes a thing up by its own drag and drop and carries
+// it, and at the release the page hears neither a drop nor the end of the drag. That is not passed off as done.
+async function carried(act) {
+  if (!pc?.installedFirefox) return act();
+  const { did, started, ended } = await gestures.ownDrag(page, act);
+  if (started && !ended) throw new Error('Picked up and carried, but not dropped: this is moved by the browser\'s own drag and drop (as with draggable="true"), and Firefox does not finish that while it is driven from outside. The page may still look as if it were being dragged. Edge does finish it: --browser edge. Things a page moves with its own mouse handling can be dragged here.');
+  return did;
+}
+
 // The on-screen keyboard at phone and tablet sizes (keyboard.mjs): the Linux browsers have none, so the space it
 // would take is drawn while a text field has the cursor, and what lies under it is found. Off with "keyboard": false.
 let keyboard = null;
@@ -224,7 +269,7 @@ const landscapeOf = (name) => {
   const twin = devices[`${PRESET_IS[name] || name} landscape`];
   return twin?.viewport ? { ...twin.viewport } : null;
 };
-const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf })));
+const liveNow = () => (live ??= new Live(() => ({ page, context, cdp, touch: touchDevice, device: cfg.device, windows: isWindows(), landscapeOf, lessMotion: pc?.installedFirefox ? (less) => pc.lessMotion(less) : null })));
 
 // A camera for pages that ask for one (camera.mjs): a stand-in stream that shows a picture, a video or a made
 // barcode. Only in sessions that ask for it (started with "camera", or by the first `camera` step).
@@ -296,7 +341,7 @@ async function settlePrompts(c, res) {
 const tabs = new Tabs();
 let lastGesture = { start: 0, end: 0 }, tabNotes = [];
 const realTabs = () => !!((pc && !pc.standIn) || android);
-const hasCdp = () => (android || pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
+const hasCdp = () => (pc && pc.browser.engine === 'firefox' ? false : android || pc ? cfg.cdp !== false : (cfg.browser === 'chromium' || cfg.browser === 'chrome') && cfg.cdp !== false);
 const tabCdp = new WeakMap();
 async function cdpFor(p) {
   if (!hasCdp()) return null;
@@ -462,15 +507,22 @@ const signedIn = () => secretTyped || secrets.used.size > 0 || !!(restoredSignin
 const isWindows = () => cfg.os === 'windows';
 // Real iPhone Safari (docs/iphone.md): a session of its own kind (ios/iphone.mjs) behind the same commands, channels
 // and results. Loaded only on the Mac it needs.
-const isIphone = () => cfg.os === 'ios';
+const isIphone = () => cfg.os === 'ios' || isMac();
+// Real Safari on a Mac (docs/mac.md): the same kind of session with a mouse and keys (mac/mac.mjs).
+const isMac = () => cfg.os === 'mac';
 let iphone = null, iphoneReady = null;
 // Real Android (docs/android.md): Chrome on a real Android system in Google's emulator. The page is read by this
 // engine as in any session; what a person's hand does goes through the phone (android.mjs).
 const isAndroid = () => cfg.os === 'android';
 let android = null, androidReady = null;
-const androidHand = { page: () => page, pointFor: (c) => pointFor(c), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
+const androidHand = { page: () => page, pointFor: (c) => pointFor(c), bothEnds: (point, a, b) => bothEnds(point, a, b), touched: (p, c, res) => touched(p, c, res), typeInto: (c, res, typist) => typeInto(c, res, typist), loaded: async () => { if (health) await health.noteLoad(page); await preparePage(page, { hide: cfg.hide, revealLazyContent: false, waitMs: 400 }).catch(() => {}); }, reopen: () => openAndroid(page.url()) };
 const iphoneApp = () => path.resolve(process.env.BRIDGE_TOUCH_APP || path.join(REPO_DIR, 'touch-app', 'WebDriverAgentRunner-Runner.app'));
 async function startIphone() {
+  if (isMac()) {
+    const { MacSafari } = await import('../mac/mac.mjs');
+    iphone = await MacSafari.start(cfg, { ready: iphoneReady, readSent: readSentFile, write: async (file, res) => { await writeJson(file, res); return JSON.parse(secrets.scrub(JSON.stringify(res))); } });
+    return;
+  }
   const { IPhone } = await import('../ios/iphone.mjs');
   iphone = await IPhone.start(cfg, {
     ready: iphoneReady, readSent: readSentFile, app: iphoneApp(),
@@ -494,7 +546,7 @@ const mouse = {
   click: (x, y) => page.mouse.click(x * inputScale, y * inputScale),
   wheel: async (dx, dy) => {
     if (!wheelByScript) {
-      try { lastWheelAt = Date.now(); return await page.mouse.wheel(dx * inputScale, dy * inputScale); }
+      try { lastWheelAt = Date.now(); return await page.mouse.wheel(Math.round(dx * inputScale), Math.round(dy * inputScale)); }   // whole pixels: Firefox takes no others
       catch (e) { if (!/not supported in mobile WebKit/.test(String(e.message || e))) throw e; wheelByScript = true; }
     }
     await page.evaluate(({ x, y, dx, dy }) => {
@@ -545,13 +597,13 @@ async function blockWrites() {
   });
 }
 
-// Opens Edge on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
-// then a fresh Edge starts maximized, as it would for someone who just switched their PC on.
+// Opens the browser (Edge, or Firefox) on the PC as configured (cfg.device / screen / scale / theme): Windows' settings are changed first,
+// then a fresh browser starts maximized, as it would for someone who just switched their PC on.
 async function openWindows(url, change = {}) {
   tabs.leaving();
   if (context) await context.close().catch(() => {});
   context = null;
-  if (!pc) pc = await WindowsPC.start({ standIn: !onWindows });
+  if (!pc) pc = await WindowsPC.start({ standIn: !onWindows, browser: cfg.browser });
   if (change.device !== undefined || pc.applied.width === null) {
     const want = resolveDevice('windows', change.device ?? cfg.device, change.device !== undefined ? {} : { screen: cfg.screen, scale: cfg.scale });
     await pc.apply({ ...want, theme: resolveTheme(change.theme ?? cfg.theme ?? pc.asked.theme) });
@@ -561,7 +613,8 @@ async function openWindows(url, change = {}) {
   // The profile (saved data, per-site zoom) survives a restart, as on a PC, unless a new one is asked for.
   if (change.newProfile && profileDir) { await fs.rm(profileDir, { recursive: true, force: true }).catch(() => {}); profileDir = null; }
   profileDir ??= await pc.newProfile();
-  context = await ENGINES.chromium.launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
+  await pc.cleanProfile(profileDir);
+  context = await ENGINES[pc.standIn ? 'chromium' : pc.browser.engine].launchPersistentContext(profileDir, { ...pc.launchOptions(), ...zoneOption() });
   touchEnabled = false; touchDevice = false;
   watchFiles(context);
   if (between) await between.watch(context);
@@ -576,13 +629,14 @@ async function openWindows(url, change = {}) {
       try { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); } catch {}
     };
   });
+  if (pc.browser.engine === 'firefox' && !pc.standIn) await context.addInitScript(watchFileFields);
   await watchOpens(context);
   const lostTabs = tabs.watch(context);
   if (lostTabs) tabNotes.push(`the ${lostTabs === 1 ? 'other tab was' : `${lostTabs} other tabs were`} closed with the old browser window; this is tab 1 again`);
   page = context.pages()[0] || await context.newPage();
   tabs.adopt(page);
   await clockAtStart(page);
-  cdp = cfg.cdp !== false ? await context.newCDPSession(page) : null;
+  cdp = hasCdp() ? await context.newCDPSession(page) : null;
   pc.window = 'maximized';
   zoom = 100; inputScale = 1;
   if (url) {
@@ -707,31 +761,33 @@ async function describedPicture(describe, file) {
   } finally { if (bar > 0) await restoreScrollbar(bar); }
 }
 
-// What the page is really being shown at. Edge's zoom is remembered per site, so it is measured, not assumed.
+// What the page is really being shown at. The browser's zoom is remembered per site, so it is measured, not assumed.
 async function measure() {
   if (!pc) return;
   const dpr = await page.evaluate(() => devicePixelRatio).catch(() => null);
   if (!dpr) return;
   cfg.detail = Math.round(dpr * 1000) / 1000;
   const z = (dpr / (pc.applied.scale / 100)) * 100;
-  const now = ZOOM_STEPS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
+  const now = pc.browser.zoomSteps.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a));
   if (now === zoom) return;
   zoom = now;
   inputScale = 1;
   if (zoom === 100) return;
   // Find out where a mouse position lands in a zoomed page by trying it once.
   try {
-    await page.evaluate(() => { window.__bridgeMouse = null; addEventListener('mousemove', (e) => { window.__bridgeMouse = e.clientX; }, { once: true, capture: true }); });
+    // The browser can report the pointer's old place first (the page has moved under it), so the one near the top counts.
+    await page.evaluate(() => { window.__bridgeMouse = null; const on = (e) => { if (e.clientY < 8) { window.__bridgeMouse = e.clientX; removeEventListener('mousemove', on, true); } }; addEventListener('mousemove', on, true); });
     await page.mouse.move(240, 2);
-    const x = await page.evaluate(() => window.__bridgeMouse);
+    let x = null;
+    for (let i = 0; i < 10 && !(x = await page.evaluate(() => window.__bridgeMouse)); i++) await sleep(30);
     if (x > 0) inputScale = Math.round((240 / x) * 100) / 100;
   } catch {}
 }
 
-// Sets Edge's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
+// Sets the browser's own zoom the way a person does (Ctrl + / Ctrl - / Ctrl 0), one step at a time.
 async function setBrowserZoom(percent) {
   const target = Number(String(percent).replace('%', ''));
-  if (!ZOOM_STEPS.includes(target)) throw new Error(`Edge zooms in steps: ${ZOOM_STEPS.join(', ')} (percent). "${percent}" is not one of them.`);
+  if (!pc.browser.zoomSteps.includes(target)) throw new Error(`${pc.browser.name} zooms in steps: ${pc.browser.zoomSteps.join(', ')} (percent). "${percent}" is not one of them.`);
   await measure();
   if (pc.standIn) {
     // No real browser window to zoom: scale the page's CSS instead, and say so.
@@ -751,16 +807,18 @@ async function setBrowserZoom(percent) {
   }
   await sleep(400);
   await measure();
-  if (zoom !== target) throw new Error(`Edge's zoom is at ${zoom}%, not ${target}% (the key presses did not all take effect).`);
-  return { zoom, by: 'Edge (Ctrl +/-)' };
+  if (zoom !== target) throw new Error(`${pc.browser.name}'s zoom is at ${zoom}%, not ${target}% (the key presses did not all take effect).`);
+  return { zoom, by: `${pc.browser.name} (Ctrl +/-)` };
 }
 
-// Resizes Edge's window: maximized (the default), half (as when snapped to one side), or WxH.
+// Resizes the browser's window: maximized (the default), half (as when snapped to one side), or WxH.
 async function setWindow(spec) {
   const how = String(spec || 'maximized').toLowerCase();
-  const { windowId } = await cdp.send('Browser.getWindowForTarget');
-  const set = (bounds) => cdp.send('Browser.setWindowBounds', { windowId, bounds });
-  if (how === 'maximized' || how === 'max') { await set({ windowState: 'normal' }).catch(() => {}); await set({ windowState: 'maximized' }); pc.window = 'maximized'; }
+  const windowId = cdp && (await cdp.send('Browser.getWindowForTarget')).windowId;
+  // Without the Chromium protocol Windows itself resizes it, in the screen's own pixels.
+  const set = (bounds) => (cdp ? cdp.send('Browser.setWindowBounds', { windowId, bounds }) : pc.place(Math.round((bounds.width || 0) * k), Math.round((bounds.height || 0) * k)));
+  const k = pc.applied.scaleBy === 'windows' ? pc.applied.scale / 100 : 1;
+  if (how === 'maximized' || how === 'max') { if (cdp) await set({ windowState: 'normal' }).catch(() => {}); await set({ windowState: 'maximized' }); pc.window = 'maximized'; }
   else {
     const scr = await page.evaluate(() => ({ w: screen.availWidth, h: screen.availHeight }));
     let w, h;
@@ -768,7 +826,7 @@ async function setWindow(spec) {
     if (how === 'half' || how === 'snap') { w = Math.round(scr.w / 2); h = scr.h; }
     else if (m) { w = Math.min(+m[1], scr.w); h = Math.min(+m[2], scr.h); }
     else throw new Error('window must be maximized | half | WIDTHxHEIGHT (the window\'s outer size, e.g. 1280x800)');
-    await set({ windowState: 'normal' });
+    if (cdp) await set({ windowState: 'normal' });
     await set({ left: 0, top: 0, width: w, height: h });
     pc.window = how === 'half' || how === 'snap' ? `half the screen (${w}x${h})` : `${w}x${h}`;
   }
@@ -1677,7 +1735,7 @@ async function human(c, res) {
       if (c.submit) { await sleep(250); await page.keyboard.press('Enter'); }
       break;
     }
-    case 'drag': did = await hand.drag(io, await point(c.from, 'what to drag ("from")'), await point(c.to, 'where to drop it ("to")')); break;
+    case 'drag': { const [from, to] = await bothEnds((t) => point(t, t === c.from ? 'what to drag ("from")' : 'where to drop it ("to")'), c.from, c.to); did = await carried(() => hand.drag(io, from, to)); break; }
     case 'scroll': {
       const vp = await viewport();
       const at = await page.evaluate(() => ({ y: scrollY, max: document.documentElement.scrollHeight - innerHeight }));
@@ -1756,7 +1814,10 @@ async function watch(c, dir, res) {
   let rec = null, zero = null, collected = null, recording = null, init = null, source = null;
   try {
     // Conditions for this recording only.
-    if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
+    if (on(c.reduced) && pc?.installedFirefox) {
+      const e = { page, lessMotion: (less) => pc.lessMotion(less) }, before = live?.now().motion === 'reduced';
+      restore.push(() => lessMotion(e, before)); await lessMotion(e, true);
+    } else if (on(c.reduced)) { await page.emulateMedia({ reducedMotion: 'reduce' }); restore.push(() => page.emulateMedia({ reducedMotion: 'no-preference' })); /* not null: WebKit on Linux would fall back to the machine's "reduce" */ }
     if (c.network || c.cpu) {
       if (!cdp) notes.push('network/cpu throttling needs Chromium; recorded without it');
       else {
@@ -2156,7 +2217,7 @@ async function withhold(dir, res, hits) {
 const KEYS_NOT_SENT = ['alt+f4', 'ctrl+w', 'ctrl+shift+w', 'ctrl+f4', 'ctrl+t', 'ctrl+n', 'ctrl+shift+n', 'ctrl+shift+t', 'ctrl+shift+delete', 'ctrl+tab', 'ctrl+shift+tab', 'alt+tab', 'alt+space', 'ctrl+escape', 'ctrl+alt+delete'];
 
 async function doPrint(c, dir, res) {
-  const out = await printPage({ cdp, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc ? (pc.standIn ? 'Chromium' : 'Microsoft Edge') : 'Chromium' });
+  const out = await printPage({ cdp, pdfOf: pc && !cdp ? (o) => page.pdf(o) : null, dir, toolPage, opts: c, scrub: (t) => secrets.scrub(t), browserName: pc && !pc.standIn ? pc.browser.full : 'Chromium' });
   res.print = out.summary;
   res.files.push(...out.files);
   // A PDF keeps the address behind every link. Where one of them holds a secret or sign-in data, the PDF is not
@@ -2386,7 +2447,8 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'drag': {
         if (!c.from || !c.to) throw new Error('drag needs where to put the finger down and where to lift it: drag 5 to 9, drag "Item A" to "Item C", drag 100,200 to 100,500');
-        res.gesture = await gestures.fingerDrag(gestureEnv(), await gesturePoint(c.from, 'drag (from)'), await gesturePoint(c.to, 'drag (to)'), { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs });
+        const [from, to] = await bothEnds((t) => gesturePoint(t, t === c.from ? 'drag (from)' : 'drag (to)'), c.from, c.to);
+        res.gesture = await carried(() => gestures.fingerDrag(gestureEnv(), from, to, { holdMs: c.hold ?? c.holdMs, durationMs: c.ms ?? c.durationMs }));
         await sleep(Number(c.waitMs) || 500); break;
       }
       case 'reset': {
@@ -2514,7 +2576,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'network': case 'orientation': case 'colors': case 'colours': case 'motion': case 'cpu': case 'textsize': {
         const kind = c.action === 'colours' ? 'colors' : c.action;
         // On a real Windows machine the colours are Windows' own setting (the theme step), not an emulation.
-        if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (Edge starts again on the new setting).');
+        if (kind === 'colors' && isWindows()) throw new Error('On Windows the colours are the real system setting: use "theme dark" or "theme light" (the browser starts again on the new setting).');
         res.live = { said: [await liveNow().set(kind, c.value ?? c.name ?? c.to)], now: live.now() };
         await sleep(Number(c.waitMs) || 500);   // the page hears of the change (its events, its styles) before the picture
         break;
@@ -2694,7 +2756,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
           // into it is gone, as after closing the browser).
           await openWindows(url, { device: String(c.name || 'desktop') });
           if (live) await live.apply();
-          res.restarted = 'Edge was closed and started again on the new screen settings (same profile)';
+          res.restarted = `${pc.browser.name} was closed and started again on the new screen settings (same profile)`;
         } else await openContext(String(c.name || (android ? 'phone' : 'desktop')), url);
         if (android) res.restarted = 'the phone got another screen, so Chrome was started afresh and the page loaded again (cookies and storage kept)';
         // The connection, the colours and the rest hold across a change of device; what cannot hold there is said.
@@ -2708,7 +2770,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         await openWindows(page.url(), { theme: name });
         if (live) await live.apply();
         res.theme = pc.environment().theme;
-        res.restarted = 'Edge was closed and started again with the new Windows theme (same profile)';
+        res.restarted = `${pc.browser.name} was closed and started again with the new Windows theme (same profile)`;
         break;
       }
       case 'restart': {
@@ -2718,7 +2780,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // like a different computer.
         await openWindows(assertAddress(c.here ? page.url() : (c.url || startUrl || page.url()), ownFolder), { newProfile: !!c.new });
         if (live) await live.apply();
-        res.restarted = c.new ? 'Edge was closed and started again with a new, empty profile (like a different computer)' : 'Edge was closed and started again with the same profile (saved data kept)';
+        res.restarted = `${pc.browser.name} was closed and started again with ${c.new ? 'a new, empty profile (like a different computer)' : 'the same profile (saved data kept)'}`;
         break;
       }
       case 'browserzoom': {
@@ -2728,7 +2790,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       }
       case 'window': {
         needPc('window');
-        if (!cdp) throw new Error('window needs protocol access to the browser');
+        if (!cdp && pc.standIn) throw new Error('window needs a real Windows machine for this browser (this run is a stand-in).');
         res.window = await setWindow(c.size ?? c.name);
         break;
       }
@@ -2741,7 +2803,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
         // The effect is often in Edge itself (print preview, find bar, zoom bubble), which only the screen shows.
         await pc.screenshot(path.join(dir, 'screen.jpg'));
         res.files.push('screen.jpg');
-        res.sentTo = 'Windows, as real key presses to the Edge window';
+        res.sentTo = `Windows, as real key presses to the ${pc.browser.name} window`;
         break;
       }
       case 'screen': {
@@ -2767,7 +2829,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
       case 'upload': {
         const files = await readUploads(c.files ?? c.file, readSentFile);
         const held = askedChooser && askedChooser.url === page.url() ? askedChooser.fc : null;
-        res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: () => (askedChooser ? askedChooser.fc : null), forget: () => { askedChooser = null; } });
+        res.upload = await putFiles({ page, loc: locatorFor(c), chooser: held, files, drop: !!c.drop && c.drop !== '0' && c.drop !== 'false', asked: async () => { if (!askedChooser) await chooserAgain(); return askedChooser ? askedChooser.fc : null; }, forget: () => { askedChooser = null; } });
         askedChooser = null; filePutIn = true;
         await sleep(Number(c.waitMs) || 700); break;
       }
@@ -2938,6 +3000,7 @@ async function execute(c, dir = outDirFor(c.seq)) {
     if (tainted.length) await dropPdfs(dir, res, 'it holds a secret or sign-in data in readable form', tainted);
   }
   await returnDownloads(c, dir, res);
+  await chooserAgain(c.action !== 'upload');
   if (askedChooser && !askedChooser.told && c.action !== 'upload') {
     askedChooser.told = true;
     res.fileChooser = { multiple: askedChooser.fc.isMultiple(), note: 'the page opened a file chooser and is waiting for a file (no dialog is shown on the machine); answer it with: upload <file>' };
@@ -3107,7 +3170,7 @@ async function resultFiles(res, dir, withFrames) {
 }
 
 // Where machines of one kind wait to be claimed: the same name on both ends, never anything about a session.
-export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? 'edge' : c.os === 'ios' ? 'safari' : c.browser || 'chromium'}`;
+export const poolName = (c) => `pool|${c.os === 'windows' ? `windows-${c.windows === '10' ? '10' : '11'}` : c.os === 'ios' ? `ios-${c.ios || 'newest'}` : c.os === 'mac' ? `mac-${c.mac || 'newest'}` : c.os === 'android' ? 'android' : 'linux'}|${c.os === 'windows' ? (c.browser === 'firefox' ? 'firefox' : 'edge') : c.os === 'ios' || c.os === 'mac' ? 'safari' : c.browser || 'chromium'}`;
 let sessionId = ID;
 
 // A key for this session only (docs/relay.md, "A key per session"): the machine's public half and a sealed note
@@ -3269,7 +3332,7 @@ async function main() {
   const started = Date.now();
   if (isIphone()) {
     // A phone takes a minute or two to switch on: it starts now, while the client is still sending what to open.
-    iphoneReady = import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
+    iphoneReady = isMac() ? import('../mac/mac.mjs').then(({ MacSafari }) => MacSafari.prepare()) : import('../ios/iphone.mjs').then(({ IPhone }) => IPhone.prepare({ device: PRIVATE ? null : cfg.device, ios: cfg.ios, app: iphoneApp() }));
     iphoneReady.catch(() => {});   // said when the session starts on it
   }
   if (isAndroid()) { androidReady = Android.prepare(); androidReady.catch(() => {}); }
@@ -3364,7 +3427,7 @@ async function prepareConfig(readSent) {
   if (isIphone()) {
     if (!cfg.url) throw new Error('Nothing to open: give a web address.');
     const not = ['camera', 'signin', 'health', 'clock', 'timezone', 'installed', 'location', 'notifications', 'file'].filter((k) => cfg[k]);
-    if (not.length) throw new Error(`Not offered in iPhone sessions yet: ${not.join(', ')} (docs/iphone.md says what is).`);
+    if (not.length) throw new Error(`Not offered in ${isMac() ? 'Mac' : 'iPhone'} sessions yet: ${not.join(', ')} (docs/${isMac() ? 'mac' : 'iphone'}.md says what is).`);
     cfg.browser = 'safari';
     return;
   }
@@ -3382,7 +3445,7 @@ async function prepareConfig(readSent) {
     return;
   }
   if (cfg.browser === 'chromium' || !cfg.browser) cfg.browser = 'edge';
-  if (cfg.browser !== 'edge') throw new Error(`A Windows session runs Microsoft Edge (not "${cfg.browser}").`);
+  if (!BROWSERS[cfg.browser]) throw new Error(`A Windows session runs Microsoft Edge or Firefox (not "${cfg.browser}").`);
   if (cfg.contrast && !cfg.theme) cfg.theme = cfg.contrast === true ? 'aquatic' : cfg.contrast;
   cfg.theme = resolveTheme(cfg.theme);
   const files = [cfg.file, ...(cfg.files || [])].filter(Boolean);
@@ -3447,6 +3510,7 @@ export async function startLocal({ url, outDir, secrets: testSecrets, filesDir, 
   readSentFile = filesDir ? (f) => fs.readFile(path.join(filesDir, f.split('/').pop())) : null;
   await prepareConfig(readSentFile);
   if (isIphone()) {
+    if (isMac()) iphoneReady = overrides.phone ? Promise.resolve(overrides.phone) : null;
     await startIphone();
     return { execute: (c) => (Array.isArray(c.actions) ? executeBatch(c) : execute(c)), page: () => iphone.page, close: shutdown, config: () => ({ ...cfg }), phone: iphone };
   }

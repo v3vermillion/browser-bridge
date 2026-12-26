@@ -33,7 +33,9 @@ Commands:
                                 with every result), or later: session do health (docs/health.md)
   session end                   close the live browser
   --os windows                  (run, session start) real Microsoft Edge on a real Windows desktop: Windows
-                                scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md)
+                                scrollbars and fonts, display scale, contrast themes, printing (docs/windows.md);
+                                --browser firefox (run: --browsers firefox) for Mozilla Firefox there
+  --os mac                      (session start) real Safari in a real window on a Mac (docs/mac.md)
   playbook list|get|put         shared expert briefs (see docs/expert-brief.md)
 
 Examples:
@@ -333,6 +335,18 @@ WINDOWS_PCS = ("desktop", "laptop", "laptop-150", "laptop-hd")
 WINDOWS_THEMES = ("light", "dark", "aquatic", "desert", "dusk", "night-sky")
 
 
+WINDOWS_BROWSERS = ("edge", "firefox")
+MAC_WINDOWS = ("desktop", "macbook", "small")
+
+
+def mac_device(name):
+    """The Safari window of a Mac session: a name, or a size of your own in points."""
+    if name in MAC_WINDOWS or re.fullmatch(r"\d{3,4}x\d{3,4}", name):
+        return name
+    raise BridgeError(f'On a Mac --device is the size of the Safari window: {" | ".join(MAC_WINDOWS)} (desktop = the whole of a 1920x1080 screen, '
+                      f'macbook = 1470x860, as on a 13-inch MacBook, small = 1024x700), or one of your own such as 1280x800. Got "{name}".')
+
+
 def windows_device(name):
     if name in WINDOWS_PCS or re.fullmatch(r"\d{3,4}x\d{3,4}(@\d{2,3})?", name):
         return name
@@ -398,8 +412,11 @@ def build_windows_job(args):
         job["devices"] = args.devices.split(",")
     for d in job.get("devices", []):
         windows_device(d)
-    if args.browsers and args.browsers != "edge":
-        raise BridgeError("A Windows run uses Microsoft Edge; leave --browsers out.")
+    if args.browsers:
+        job["browsers"] = args.browsers.split(",")
+    other = [b for b in job.get("browsers") or [] if b not in WINDOWS_BROWSERS]
+    if other:
+        raise BridgeError(f"A Windows run uses the browsers installed there: --browsers edge, firefox or edge,firefox (not {', '.join(map(str, other))}).")
     if args.print:
         job["print"] = True
     if getattr(args, "health", False):
@@ -1371,7 +1388,9 @@ def ios_version(text):
 def pool_name(public):
     """Where machines of one kind wait to be claimed (the same name is made in engine/session.mjs)."""
     if public.get("os") == "windows":
-        return f"pool|windows-{'10' if public.get('windows') == '10' else '11'}|edge"
+        return f"pool|windows-{'10' if public.get('windows') == '10' else '11'}|{'firefox' if public.get('browser') == 'firefox' else 'edge'}"
+    if public.get("os") == "mac":
+        return f"pool|mac-{public.get('mac') or 'newest'}|safari"
     if public.get("os") == "ios":
         return f"pool|ios-{public.get('ios') or 'newest'}|safari"
     if public.get("os") == "android":
@@ -1677,7 +1696,7 @@ def print_matrix(res):
 def print_prompts(res):
     """The phone's own prompts (docs/prompts.md): what the page asked for, what is open, how to answer."""
     if res.get("startedIn"):
-        print(f"  the phone: {res['startedIn']}")
+        print(f"  {'the Mac' if (res.get('conditions') or {}).get('mode') == 'mac' else 'the phone'}: {res['startedIn']}")
     if res.get("answered"):
         print(f"  pressed: {res['answered']}")
     if (res.get("question") or {}).get("line"):
@@ -2031,7 +2050,7 @@ ACTIONS = {"observe", "tap", "click", "hover", "type", "fill", "press", "scroll"
            # a camera for pages that ask for one (docs/camera.md): what it shows, and the answer to the browser's question
            "camera",
            # conditions changed mid-session (docs/conditions-live.md)
-           "network", "orientation", "colors", "colours", "motion", "cpu", "textsize", "background", "foreground", "storage",
+           "network", "orientation", "colors", "colours", "motion", "scrollbars", "cpu", "textsize", "background", "foreground", "storage",
            # the on-screen keyboard at phone sizes (docs/keyboard.md)
            "keyboard",
            # one page on several devices, and what an older iPhone lacks (docs/matrix.md)
@@ -2442,6 +2461,7 @@ LIVE_CONDITIONS = {
     "colors": ("dark", "light"),
     "colours": ("dark", "light"),
     "motion": ("reduced", "normal"),
+    "scrollbars": ("always", "automatic"),   # Mac sessions (docs/mac.md)
     "cpu": ("2 to 20 (times slower)", "normal"),
     "textsize": ("50 to 300 (percent)", "larger", "largest", "normal"),
 }
@@ -2598,25 +2618,30 @@ def cmd_session(token, repo, args):
         probe = RelayLink(relay, "probe")
         probe.retrying(probe.health, tries=2)
         windows = args.os == "windows"
-        public = {"channel": "relay", "warm": True, "warmMinutes": max(1, min(args.minutes, 20)), "browser": "edge" if windows else (args.browser or "chromium")}
+        public = {"channel": "relay", "warm": True, "warmMinutes": max(1, min(args.minutes, 20)), "browser": (args.browser or "edge") if windows else (args.browser or "chromium")}
         if windows:
             public["os"] = "windows"
+            if public["browser"] not in WINDOWS_BROWSERS:
+                raise BridgeError("On Windows --browser is edge or firefox.")
             if args.windows == "10":
                 public["windows"] = "10"
+        mac = args.os == "mac"
+        if mac:
+            public.update({"os": "mac", "browser": "safari", **({"mac": args.mac} if args.mac else {})})
         iphone = args.os == "ios"
         if iphone:
             public.update({"os": "ios", "browser": "safari", **({"ios": ios_version(args.ios)} if args.ios else {})})
         android = args.os == "android"
         if android:
             public.update({"os": "android", "browser": "chrome"})
-        kind = "Windows machine" if windows else "Mac with an iPhone" if iphone else "machine with an Android phone" if android else "Linux machine"
+        kind = "Windows machine" if windows else "Mac" if mac else "Mac with an iPhone" if iphone else "machine with an Android phone" if android else "Linux machine"
         ref = args.ref or default_branch(token, repo)
         wid = "w" + os.urandom(8).hex()
         request(token, "POST", f"/repos/{repo}/actions/workflows/{SESSION_WORKFLOW}/dispatches",
                 body={"ref": ref, "inputs": {"id": wid, "config": json.dumps(public)}})
         print(f"warming a {kind} ({public['browser']}); it is usually waiting within {'seven minutes' if iphone else 'three minutes' if android else 'a minute'} and stops by itself "
               f"after {public['warmMinutes']} minutes if no session claims it. Its public name is {wid}; nothing about a session is in it.\n"
-              f"Then: session start --private{' --os ' + args.os if windows or iphone or android else ''}{' --ios ' + args.ios if iphone and args.ios else ''} --url ...")
+              f"Then: session start --private{' --os ' + args.os if args.os != 'linux' else ''}{' --browser firefox' if windows and args.browser == 'firefox' else ''}{' --mac ' + args.mac if mac and args.mac else ''}{' --ios ' + args.ios if iphone and args.ios else ''} --url ...")
         return
     if args.session_cmd == "start":
         if args.address:   # "session start URL" and "session start --url URL" are the same
@@ -2668,6 +2693,19 @@ def cmd_session(token, repo, args):
                 raise BridgeError("An iPhone session runs Safari; leave --browser out.")
             if args.timeout == 300:
                 args.timeout = 720   # a Mac is slower to come, and its phone to switch on
+        mac = args.os == "mac"
+        if args.mac and not mac:
+            raise BridgeError("--mac chooses the Mac's macOS: add --os mac.")
+        if mac:
+            # Real Safari on a Mac (docs/mac.md). What it does not offer is said before a machine is started.
+            not_yet = [n for n, v in (("--camera", args.camera), ("--installed", args.installed), ("--health", args.health), ("--signin", args.signin),
+                                      ("--clock", args.clock), ("--timezone", args.timezone), ("--location", args.location),
+                                      ("--notifications", args.notifications)) if v]
+            if not_yet:
+                raise BridgeError(f"{', '.join(not_yet)}: not offered in Mac sessions (docs/mac.md says why, and which mode has it).")
+            if args.browser not in (None, "safari"):
+                raise BridgeError("A Mac session runs Safari; leave --browser out.")
+            mac_device(args.device)
         android = args.os == "android"
         if android:
             # Chrome on a real Android (docs/android.md). What it does not offer is said before a machine is started.
@@ -2683,27 +2721,27 @@ def cmd_session(token, repo, args):
             if args.timeout == 300:
                 args.timeout = 480   # the phone is downloaded and switched on first
         files = args.file or []
-        if not windows and (files or args.screen or args.scale or args.contrast or args.dark or args.zoom or args.browser == "edge"):
+        if not windows and (files or args.screen or args.scale or args.contrast or (args.dark and not mac) or args.zoom or args.browser == "edge"):
             raise BridgeError("--file, --screen, --scale, --contrast, --dark, --zoom and Edge belong to Windows sessions: add --os windows.")
         if not args.url and not files:
             raise BridgeError("Give --url URL" + (" or --file PATH" if windows else "") + ".")
         if windows:
-            if args.browser not in (None, "edge"):
-                raise BridgeError("A Windows session runs Microsoft Edge; leave --browser out.")
+            if args.browser not in (None, *WINDOWS_BROWSERS):
+                raise BridgeError("A Windows session runs Microsoft Edge, or Firefox with --browser firefox.")
             windows_device(args.device)
             if args.contrast and args.dark:
                 raise BridgeError("Choose --contrast or --dark, not both (a contrast theme replaces light/dark).")
             for f in files:
                 if not re.match(r"https?://", f) and not os.path.isfile(f):
                     raise BridgeError(f"--file {f}: no such file.")
-        browser = "edge" if windows else "safari" if iphone else "chrome" if android else (args.browser or "chromium")
+        browser = (args.browser or "edge") if windows else "safari" if iphone or mac else "chrome" if android else (args.browser or "chromium")
         if iphone and args.device == "desktop":
             args.device = "iphone"
-        where_on = " on Windows" if windows else f", {'iOS ' + args.ios if args.ios else 'the newest iOS'}, on a Mac" if iphone else ", on an Android phone" if android else ""
+        where_on = " on Windows" if windows else f" on a Mac{' with macOS ' + args.mac if args.mac else ''}" if mac else f", {'iOS ' + args.ios if args.ios else 'the newest iOS'}, on a Mac" if iphone else ", on an Android phone" if android else ""
         ref = args.ref or default_branch(token, repo)
         base = ref_sha(token, repo, ref)
         cmd_branch = f"bs-{sid}-cmd"
-        st = {"id": sid, "repo": repo, "seq": 0, **({"os": args.os} if iphone or android else {}), "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
+        st = {"id": sid, "repo": repo, "seq": 0, **({"os": args.os} if iphone or android or mac else {}), "out": os.path.join(args.out, sid), "startedAt": time.time(), "ref": ref,
               "brief": "attached" if brief else f"none ({args.no_brief})"}
         channel = None if private else CommandBranch(token, repo, sid, st)
         send = {"brief.md": brief.encode()} if brief else {}
@@ -2772,6 +2810,13 @@ def cmd_session(token, repo, args):
             config["os"] = "ios"
             if args.ios:
                 config["ios"] = ios_version(args.ios)
+        if mac:
+            config = {k: v for k, v in config.items() if k in ("url", "device", "browser", "maxMinutes", "idleMinutes", "layout", "blockWrites")}
+            config["os"] = "mac"
+            if args.mac:
+                config["mac"] = args.mac
+            if args.dark:
+                config["theme"] = "dark"
         if android:
             config["os"] = "android"
         if windows:
@@ -2801,7 +2846,7 @@ def cmd_session(token, repo, args):
                 config["file"], config["files"] = sent[0], sent[1:]
         if private:
             # Publicly: only which kind of machine to start. The address, options and files go through the relay, sealed.
-            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows", "ios") if k in config}}
+            public = {"channel": "relay", "browser": browser, **{k: config[k] for k in ("os", "windows", "ios", "mac") if k in config}}
             st.update({"channel": "relay", "name": own_name})
             sent_files = [(n, d) for n, d in send.items() if n.startswith("files/")]
             st["startedAt"] = time.time()
@@ -2902,7 +2947,7 @@ def cmd_session(token, repo, args):
                 body={"ref": ref, "inputs": {"id": sid, "config": json.dumps(config)}})
         save_session(st)
         print(f"starting live session {sid} ({browser}/{args.device}{where_on}); brief: {st['brief']}. "
-              f"{'A Windows machine is usually ready in under a minute...' if windows else 'A Mac and its iPhone usually take three to eight minutes...' if iphone else 'Usually ready in about a minute...'}")
+              f"{'A Windows machine is usually ready in under a minute...' if windows else 'A Mac is usually ready in one to three minutes...' if mac else 'A Mac and its iPhone usually take three to eight minutes...' if iphone else 'Usually ready in about a minute...'}")
         out_branch = f"bs-{sid}-out"
         deadline = time.time() + args.timeout
         last_run_check = time.time() - 9
@@ -3080,13 +3125,13 @@ def main():
     r.add_argument("--devices", help="comma list, e.g. desktop,mobile (with --url)")
     r.add_argument("--browsers", help="comma list, e.g. chromium,webkit (with --url)")
     r.add_argument("--os", choices=["linux", "windows", "android"], default="linux",
-                   help="windows = real Microsoft Edge on a Windows machine (docs/windows.md); --devices are then PCs: desktop,laptop,...; "
+                   help="windows = real Microsoft Edge (or --browsers firefox) on a Windows machine (docs/windows.md); --devices are then PCs: desktop,laptop,...; "
                         "android = Chrome on a real Android in Google's emulator (docs/android.md); --devices: phone,small,large,tablet")
     r.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
     r.add_argument("--file", help="(--os windows) web address of an HTML file to download and open from disk, like a desktop shortcut")
-    r.add_argument("--print", action="store_true", help="(--os windows) also print each page to PDF through Edge and return the pages")
+    r.add_argument("--print", action="store_true", help="(--os windows) also print each page to PDF through the browser and return the pages")
     r.add_argument("--theme", choices=list(WINDOWS_THEMES), help="(--os windows) Windows theme: light, dark, or a contrast theme")
-    r.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent, e.g. 125")
+    r.add_argument("--zoom", type=int, help="(--os windows) the browser's own zoom in percent, e.g. 125")
     r.add_argument("--health", action="store_true",
                    help="page health for each page: errors, how it loaded and an accessibility scan, in health.json and the summary (docs/health.md)")
     r.add_argument("--label")
@@ -3110,7 +3155,7 @@ def main():
     c.add_argument("--os", choices=["linux", "windows"], default="linux", help="windows = real Microsoft Edge on a Windows machine")
     c.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation")
     c.add_argument("--theme", choices=list(WINDOWS_THEMES), help="(--os windows) Windows theme")
-    c.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent")
+    c.add_argument("--zoom", type=int, help="(--os windows) the browser's own zoom in percent")
     c.add_argument("--hide", action="append", help="CSS selector to hide in both versions (cookie banners...); repeatable")
     c.add_argument("--wait", type=int, metavar="MS", help="settle time after load, in milliseconds (default 800)")
     c.add_argument("--detail", type=int, choices=[1, 2, 3], help="pixel ratio of the pictures (default 1)")
@@ -3162,20 +3207,22 @@ def main():
     st.add_argument("--url")
     st.add_argument("--device", default="desktop", help="desktop | laptop | tablet | mobile | android | Playwright device name. "
                     "With --os windows, a PC: desktop (1920x1080, 100%%) | laptop (125%%) | laptop-150 | laptop-hd (1366x768) | WxH[@scale]. With --os android: phone | small | large | tablet | WxH@density")
-    st.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox", "edge"],
-                    help="chrome = Google Chrome: plays H.264/MP4 video, which Playwright's chromium can't. Default chromium; edge with --os windows")
-    st.add_argument("--os", choices=["linux", "windows", "ios", "android"], default="linux",
-                    help="windows = real Microsoft Edge in a real window on a Windows machine (docs/windows.md); "
+    st.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox", "edge", "safari"],
+                    help="chrome = Google Chrome: plays H.264/MP4 video, which Playwright's chromium can't. Default chromium; edge with --os windows, where firefox is the other one")
+    st.add_argument("--os", choices=["linux", "windows", "mac", "ios", "android"], default="linux",
+                    help="windows = real Microsoft Edge (or --browser firefox) in a real window on a Windows machine (docs/windows.md); "
+                         "mac = real Safari in a real window on a Mac (docs/mac.md); "
                          "ios = real iPhone Safari on Apple's simulator, on a Mac (docs/iphone.md); "
                          "android = Chrome on a real Android in Google's emulator (docs/android.md)")
     st.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version: 18 is the older one, the default is the newest")
+    st.add_argument("--mac", choices=["15", "26"], help="(--os mac) the Mac's macOS: the default is the newest, 26")
     st.add_argument("--windows", choices=["11", "10"], default="11", help="(--os windows) Windows generation; 10 is lightly tested")
     st.add_argument("--screen", help="(--os windows) screen resolution, e.g. 1600x900 (overrides the device's)")
     st.add_argument("--scale", type=int, help="(--os windows) Windows display scale in percent: 100, 125, 150, 175...")
     st.add_argument("--contrast", nargs="?", const="aquatic", choices=["aquatic", "desert", "dusk", "night-sky"],
                     help="(--os windows) a Windows contrast theme (high contrast); default aquatic")
-    st.add_argument("--dark", action="store_true", help="(--os windows) Windows dark mode")
-    st.add_argument("--zoom", type=int, help="(--os windows) Edge's own zoom in percent (Ctrl +/-), e.g. 125")
+    st.add_argument("--dark", action="store_true", help="(--os windows, mac) the system's dark mode")
+    st.add_argument("--zoom", type=int, help="(--os windows) the browser's own zoom in percent (Ctrl +/-), e.g. 125")
     st.add_argument("--file", action="append", help="(--os windows) an HTML file (path, or web address to download) to open from the "
                     "Documents folder, as a desktop shortcut would; repeat for files that belong with it (the first is opened)")
     st.add_argument("--folder", help="(--os windows) name of the folder under Documents the file is put in")
@@ -3246,8 +3293,9 @@ def main():
     st.add_argument("--brief", help="expert brief markdown file; kept with the session's evidence")
     st.add_argument("--no-brief", metavar="REASON", help="start without a brief, stating why")
     sw = ss.add_parser("warm", help="start a machine ahead of need; the next private session of that kind takes it at once")
-    sw.add_argument("--os", choices=["linux", "windows", "ios", "android"], default="linux")
+    sw.add_argument("--os", choices=["linux", "windows", "mac", "ios", "android"], default="linux")
     sw.add_argument("--ios", metavar="VERSION", help="(--os ios) an iOS version")
+    sw.add_argument("--mac", choices=["15", "26"], help="(--os mac) the Mac's macOS")
     sw.add_argument("--windows", choices=["11", "10"], default="11")
     sw.add_argument("--browser", choices=["chromium", "chrome", "webkit", "firefox"])
     sw.add_argument("--minutes", type=int, default=10, help="how long it waits to be claimed (1 to 20)")

@@ -75,7 +75,11 @@ Android sessions (`session start --os android`, see [android.md](android.md)) ru
 Android in Google's emulator, with `answer "Allow"`, the real back button, the phone's own camera (`camera ...`), and its
 own settings behind `orientation`, `colors`, `motion`, `textsize` and `network offline`.
 
-Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
+Mac sessions (`session start --os mac`, see [mac.md](mac.md)) run these steps in real Safari on a Mac, and add
+`answer "OK"` (a message of the page), `screen`, `scrollbars always | automatic`, and `device` for the size of the window
+(`desktop`, `macbook`, `small`, `1280x800`).
+
+Windows sessions, in Edge or with `--browser firefox` in Firefox (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
 Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
 `window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).
 

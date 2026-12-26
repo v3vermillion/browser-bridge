@@ -58,8 +58,8 @@ nothing runs until the first such step.
 | `storage full` | Real: Chromium refuses the writes itself. | Only Chromium and Edge. `localStorage` has its own limit (about 5 MB) and is not affected; `navigator.storage.estimate()` may still report the old room. |
 
 Not here, because an emulated browser has no such setting: the phone's bold-text setting (it changes the system's
-own fonts, and a page shows it only where it uses them) and battery saver. They belong to the real iPhone and
-Android modes.
+own fonts, and a page shows it only where it uses them) and battery saver. On real Android (`--os android`) these
+conditions are the phone's own settings, except the slower connections ([android.md](android.md)).
 
 ## Start time and cost
 

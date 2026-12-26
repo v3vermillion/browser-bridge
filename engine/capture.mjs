@@ -784,10 +784,10 @@ async function main() {
       const { runCompareJob } = await import('./compare-run.mjs');
       process.exit(await runCompareJob(raw, { outDir, label }));
     }
-    if (raw && raw.os === 'windows') {
-      // Real Microsoft Edge on a Windows machine: its own runner, same results layout (capture-windows.mjs).
-      const { runWindowsJob } = await import('./capture-windows.mjs');
-      process.exit(await runWindowsJob(raw, { outDir, label }));
+    if (raw && (raw.os === 'windows' || raw.os === 'android')) {
+      // Real Edge on a Windows machine, or Chrome on a real Android: one runner, same results layout (capture-machine.mjs).
+      const { runMachineJob } = await import('./capture-machine.mjs');
+      process.exit(await runMachineJob(raw, { outDir, label }));
     }
     job = normalizeJob(raw);
   } catch (e) {

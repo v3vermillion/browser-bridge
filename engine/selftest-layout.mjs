@@ -262,9 +262,9 @@ if (!onWindows) {
   const offDir = path.join(off, (JSON.parse((await read(path.join(off, 'manifest.json')) || '{}').toString()).variants || [])[0]?.dir || 'x');
   check('a job with "layout": false gets none', !(await read(path.join(offDir, 'layout.json'))) && !((await read(path.join(offDir, 'summary.md'))) || '').toString().includes('- Layout:'));
 } else {
-  const { runWindowsJob } = await import('./capture-windows.mjs');
+  const { runMachineJob } = await import('./capture-machine.mjs');
   const batch = path.join(tmp, 'batch');
-  await runWindowsJob({ os: 'windows', url: `${base}/`, devices: ['desktop'], fullpage: false }, { outDir: batch, label: 'layout-test' }).catch((e) => console.log(String(e.message || e)));
+  await runMachineJob({ os: 'windows', url: `${base}/`, devices: ['desktop'], fullpage: false }, { outDir: batch, label: 'layout-test' }).catch((e) => console.log(String(e.message || e)));
   const manifest = JSON.parse((await read(path.join(batch, 'manifest.json')) || '{}').toString());
   const summary = ((await read(path.join(batch, (manifest.variants || [])[0]?.dir || 'x', 'summary.md'))) || '').toString();
   check('a Windows batch run lists the first screen\'s layout check in its summary', /- Layout \(the first screen\): .*texts? cut off/.test(summary) && /  - cut off: "A long label/.test(summary), summary.slice(0, 900));

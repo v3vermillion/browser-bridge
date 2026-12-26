@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.image == 'android' && 'ubuntu-24.04' || matrix.image }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -40,7 +40,8 @@ jobs:
         # The Windows machines run real Edge; the Linux machine runs the items that need a phone-sized screen
         # (the layout check on a phone, tour, zoom at a phone's pixel density) and repeats those that run anywhere.
         # The Macs run the iPhone item: the newest iOS on one, iOS 18 on the other.
-        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15]
+        # One more Linux machine runs a phone: Android in Google's emulator.
+        image: [windows-2025, windows-2022, ubuntu-24.04, macos-26, macos-15, android]
     defaults:
       run:
         shell: bash
@@ -49,11 +50,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Android phone
+        if: matrix.image == 'android'
+        uses: ./.github/actions/phone
       - name: Install engine
         working-directory: engine
         run: npm ci --no-audit --no-fund
       - name: The Linux browser
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.image != 'android'
         uses: ./.github/actions/browser
         with:
           browsers: chromium

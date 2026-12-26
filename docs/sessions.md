@@ -71,6 +71,10 @@ iPhone sessions (`session start --os ios`, see [iphone.md](iphone.md)) run these
 simulated iPhone, and add `answer "Allow"` (a question of the phone, a message of the page, a menu entry),
 `textsize`, and `background` / `foreground` with the real home button. What they do not offer is refused in words.
 
+Android sessions (`session start --os android`, see [android.md](android.md)) run these steps in real Chrome on a real
+Android in Google's emulator, with `answer "Allow"`, the real back button, the phone's own camera (`camera ...`), and its
+own settings behind `orientation`, `colors`, `motion`, `textsize` and `network offline`.
+
 Windows + Edge sessions (`session start --os windows`, see [windows.md](windows.md)) add: `screen` (the whole
 Windows screen), `keys ctrl+p` (real key presses), `browserzoom 125`, `theme dark`, `contrast [name]`,
 `window half`, `restart`, and `device` takes PCs (`desktop`, `laptop`, `1366x768@125`).

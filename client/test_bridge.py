@@ -972,6 +972,12 @@ class LayoutTourZoomUntil(unittest.TestCase):
         with self.assertRaises(bridge.BridgeError):
             build("zoom", "16", "227", "0", "60")
 
+    def test_evaluate_takes_its_script(self):
+        a = bridge.parse_action(["evaluate", "[1, 2].map((x) => x * 2) + ' a=b'"], argparse.Namespace(json=None, no_shot=False))
+        self.assertEqual(a["script"], "[1, 2].map((x) => x * 2) + ' a=b'")
+        with self.assertRaisesRegex(bridge.BridgeError, "needs a script"):
+            bridge.parse_action(["evaluate"], argparse.Namespace(json=None, no_shot=False))
+
     def test_tour_is_a_step(self):
         self.assertIn("tour", bridge.ACTIONS)
         self.assertEqual(build("tour", "max=5", "tall=1"), {"action": "tour", "max": 5, "tall": 1})
@@ -1551,8 +1557,31 @@ class IPhoneSessions(unittest.TestCase):
                 bridge.ios_version(bad)
 
     def test_a_waiting_iphone_is_not_taken_for_another_kind(self):
-        names = [bridge.pool_name(p) for p in ({}, {"os": "windows"}, {"os": "ios"}, {"os": "ios", "ios": "18"})]
-        self.assertEqual(len(set(names)), 4, names)
+        names = [bridge.pool_name(p) for p in ({}, {"os": "windows"}, {"os": "ios"}, {"os": "ios", "ios": "18"},
+                                                      {"os": "android"})]
+        self.assertEqual(len(set(names)), 5, names)
+
+
+class AndroidRuns(unittest.TestCase):
+    """Chrome on a real Android, in Google's emulator (docs/android.md)."""
+
+    def ns(self, **kw):
+        base = dict(job=None, url=None, file=None, devices=None, browsers=None, print=False, theme=None, zoom=None, health=False,
+                    os="android", preset=None)
+        return argparse.Namespace(**{**base, **kw})
+
+    def test_a_job(self):
+        self.assertEqual(bridge.build_job(self.ns(url="https://example.org")), {"os": "android", "url": "https://example.org"})
+        job = bridge.build_job(self.ns(url="https://example.org", devices="mobile,small,1080x2340@420", health=True))
+        self.assertEqual(job, {"os": "android", "url": "https://example.org", "devices": ["phone", "small", "1080x2340@420"], "health": True})
+        self.assertEqual(bridge.build_job(self.ns(job='{"url": "https://example.org", "devices": ["tablet"]}'))["devices"], ["tablet"])
+
+    def test_what_a_phone_does_not_have_is_refused(self):
+        for kw, words in ((dict(print=True), "--print"), (dict(theme="dark"), "--theme"), (dict(browsers="firefox"), "uses Chrome"),
+                          (dict(devices="iPhone 15"), "phone | small"), (dict(url=None), "Give a job")):
+            with self.assertRaises(bridge.BridgeError) as e:
+                bridge.build_job(self.ns(**{"url": "https://example.org", **kw}))
+            self.assertIn(words, str(e.exception))
 
 
 class StepWait(unittest.TestCase):
@@ -1561,6 +1590,7 @@ class StepWait(unittest.TestCase):
         self.assertEqual(bridge.wait_for_steps([tap] * 11, 120), 120)
         self.assertGreaterEqual(bridge.wait_for_steps([tap] * 11, 120, iphone=True), 400)
         self.assertEqual(bridge.wait_for_steps([tap], 900, iphone=True), 900)
+        self.assertGreaterEqual(bridge.wait_for_steps([tap] * 11, 120, android=True), 280)
         self.assertEqual(bridge.wait_for_steps([{"action": "download", "wait": 200}], 120), 320)
 
 

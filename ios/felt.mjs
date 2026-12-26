@@ -22,3 +22,17 @@ export const feelScript = (x, y) => `(async () => {
   return true;
 })()`;
 export const feltScript = `(() => { const t = window.__bridge_touch; return t && t.on ? { tells: t.tells, clicks: t.clicks, at: t.at, end: t.end, ago: t.end ? Date.now() - t.since : 0, click: t.click, kept: t.kept, scale: visualViewport.scale } : null; })()`;
+
+// Two fingers at x, y. When the page's size stays as it was, either the page takes them itself (a map: "own") or iOS
+// lost them. Safari enlarges a page unless something at that place forbids it (touch-action) or a script stops it.
+export const twoFingersScript = (x, y) => `(async () => {
+  const e = document.elementFromPoint(${Number(x)}, ${Number(y)}), t = window.__bridge_two = { own: !!(e && /^(IFRAME|OBJECT|EMBED|FRAME)$/.test(e.tagName)) };
+  for (let n = e; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode() || {}).host) if (!/auto|manipulation|pinch-zoom/.test(getComputedStyle(n).touchAction || 'auto')) t.own = true;
+  const kinds = ['touchstart', 'touchmove', 'gesturestart', 'gesturechange'];
+  const on = (ev) => { if (!ev.touches || ev.touches.length > 1) setTimeout(() => { if (ev.defaultPrevented) t.own = true; }); };
+  for (const k of kinds) addEventListener(k, on, { capture: true, passive: true });
+  t.stop = () => { for (const k of kinds) removeEventListener(k, on, { capture: true }); };
+  await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 500); });
+  return true;
+})()`;
+export const twoFeltScript = `(() => { const t = window.__bridge_two; if (!t) return null; t.stop(); delete window.__bridge_two; return { own: t.own }; })()`;

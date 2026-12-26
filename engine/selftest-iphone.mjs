@@ -255,6 +255,19 @@ check('a file that is still being filled is waited for, not returned empty or cu
   check('words that take no tap, on a page that says nothing: no fault, and said', r.ok && /gave no sign of the touch/.test(r.note || ''), [r.error, r.note]);
   touch.tap = tap; r = await run({ action: 'tap', text: 'Add to list', until: 'Added' });
   check('the same step again works', r.ok, [r.error, before]); }
+// Two fingers that a busy phone loses come again; a page that takes them itself gets them once.
+{ const old = touch.pinch, size = (n) => pw.evaluate((k) => { Object.defineProperty(visualViewport, 'scale', { configurable: true, get: () => k }); }, n); let times = 0;
+  touch.pinch = async () => { if (++times === 2) await size(2); }; r = await run({ action: 'pinch', direction: 'out' }); await size(1);
+  check('two fingers that got lost come again, and it is said', r.ok && times === 2 && /shown at 200%/.test(r.gesture?.line) && /came again \(2 times/.test(r.note || ''), [r.error, r.gesture, r.note, times]);
+  times = 0; touch.pinch = async () => { times++; }; r = await run({ action: 'pinch', direction: 'out' });
+  check('lost three times: said, with what to do', r.ok && times === 3 && /stayed at 100%/.test(r.gesture?.line) && /came three times/.test(r.note || ''), [r.error, r.gesture, r.note, times]);
+  times = 0; await pw.evaluate(() => { document.body.style.touchAction = 'pan-y'; }); r = await run({ action: 'pinch', direction: 'out' }); await pw.evaluate(() => { document.body.style.touchAction = ''; });
+  check('a page whose style takes two fingers itself gets them once', r.ok && times === 1 && /takes two fingers there itself/.test(r.note || ''), [r.error, r.note, times]);
+  times = 0; await pw.evaluate(() => { window.mine = (e) => e.preventDefault(); addEventListener('touchmove', window.mine, { passive: false }); });
+  touch.pinch = async (x, y) => { times++; const two = (d) => [{ x, y: y - TOP - d, id: 0 }, { x, y: y - TOP + d, id: 1 }]; for (const [type, touchPoints] of [['touchStart', two(30)], ['touchMove', two(80)], ['touchEnd', []]]) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints }); };
+  r = await run({ action: 'pinch', direction: 'out' }); await pw.evaluate(() => { removeEventListener('touchmove', window.mine); });
+  check('and so does one whose script takes them', r.ok && times === 1 && /takes two fingers there itself/.test(r.note || ''), [r.error, r.note, times]);
+  touch.pinch = old; }
 // The touch service stops answering: said once, not waited for by each of the things a step asks.
 { let dead = true; const asked = [], slow = http.createServer((q, w) => { asked.push(q.url); if (!dead) w.end('{"value":{"ready":true}}'); });
   await new Promise((ok) => slow.listen(0, '127.0.0.1', ok));

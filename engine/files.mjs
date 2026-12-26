@@ -143,6 +143,14 @@ export class Downloads {
     this.items.push(item);
   }
 
+  // A file on its way to somewhere else than this machine (a phone keeps its own): `arrives` gives the copy here.
+  begun({ name, from, arrives }) {
+    const item = { n: ++this.count, name, from, done: false, file: null, failure: null, waited: false };
+    item.finished = arrives.then((f) => { item.file = f; }).catch((e) => { item.failure = oneLine(e); }).then(() => { item.done = true; });
+    item.drop = () => (item.file ? fs.rm(item.file, { force: true }).catch(() => {}) : undefined);
+    this.items.push(item);
+  }
+
   // A file the engine fetched itself ("save"): it goes the same way as one the browser downloaded.
   add({ name, from, file, how }) {
     this.items.push({ n: ++this.count, name, from, file, how, done: true, failure: null, waited: true, finished: Promise.resolve(), drop: () => fs.rm(file, { force: true }).catch(() => {}) });

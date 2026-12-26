@@ -29,6 +29,7 @@ bridge session end --cleanup
 - Several in one round trip: `bridge session do 'tap 7' 'wait 500' observe`.
 - Every result names its pictures and says under which conditions it was taken.
 - Real iPhone Safari: `--os ios` at the start (`--ios 18` for the older iOS). It takes minutes to start. A question of the phone is answered with `answer "Allow"`. ([iphone.md](iphone.md))
+- Real Android and Chrome: `--os android` at the start, about two minutes. Its questions are answered with `answer "Allow"`; `back` is the real button. ([android.md](android.md))
 - Devices: `mobile` (iPhone), `android`, `tablet`, `laptop`, `desktop`, or a name such as `"iPhone 15 Pro Max"`.
 - A session goes through the private relay when one is set up, and its results are then not public. `--private` at the start refuses to fall back to the public channel ([relay.md](relay.md)).
 - Nothing is sent to the site (forms, orders) unless started with `--allow-writes`.

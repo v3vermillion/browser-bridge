@@ -92,7 +92,12 @@ It cannot:
   The result says when a video cannot be played.
 - **A page that kept its own copy of the camera function** before the first `camera` step would not see the
   stand-in. Start the session with `--camera` to be sure.
-- **The iPhone mode** (Apple's simulator) has no camera and is not covered yet; neither are batch runs.
+- **The iPhone mode** (Apple's simulator) has no camera; batch runs have none either, except on Android.
+
+**Real Android is different** (`session start --os android`, [android.md](android.md)): there the page gets the phone's own
+camera through Android and Chrome, which films what these steps show, and the phone's own question comes first
+(`answer "Allow while visiting the site"`). So the answers (`camera allow`, `camera deny`, `ask`, `none`, `busy`) belong to
+the phone there and are refused as steps, and a page's own copy of the camera function films too.
 
 Why not Chromium's own "use a file as the camera": tried, and it fits worse. It is missing from the headless
 build these sessions use, it names the camera after the file's path on the machine, and it has no back camera, so

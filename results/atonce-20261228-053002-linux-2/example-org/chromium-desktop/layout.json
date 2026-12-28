@@ -1,0 +1,36 @@
+{
+  "line": "1 tap target under 24 px",
+  "found": 1,
+  "counts": {
+    "tap-target": 1
+  },
+  "issues": [
+    {
+      "kind": "tap-target",
+      "element": "a",
+      "text": "Learn more",
+      "box": [
+        674,
+        813,
+        91,
+        19
+      ],
+      "size": [
+        91,
+        19
+      ],
+      "needs": 24,
+      "words": "tap target 91x19 px, under 24: \"Learn more\" (a) (at 674,813 from the top of the page, 91x19 px)",
+      "screen": 1
+    }
+  ],
+  "screens": 1,
+  "pageHeight": 900,
+  "screenHeight": 900,
+  "allOfIt": true,
+  "checked": "the page, one screen (1440x900 px) after another; tap targets against 24 px (a mouse: 24 px is the WCAG minimum, 44 px applies to touch screens)",
+  "ms": 6,
+  "notes": [
+    "nothing is checked against a notch, home bar or on-screen keyboard: this mode draws none"
+  ]
+}
